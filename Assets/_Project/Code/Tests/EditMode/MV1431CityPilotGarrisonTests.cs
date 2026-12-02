@@ -23,54 +23,70 @@ namespace MaxWorlds.Tests.EditMode
         {
             new object[] { "a1", new[] {
                 "bolter 12.0 23.5 P a1_w",
-                "bolter 33.5 23.5 P a1_e",
                 "bruiser 14.6 22.1 - a1_w",
                 "bruiser 31.9 21.3 - a1_e",
                 "gunner 20.0 18.0 P a1_e",
                 "rusher 18.0 3.2 - a1_s",
-                "rusher 33.0 3.6 - a1_s"
+                "rusher 33.0 3.6 - a1_s",
+                "launcher 33.5 23.5 - ~"
             }, new[] {
                 "a1_canister1 16.2 22.9",
-                "a1_canister2 30.7 21.9"
+                "a1_v11can1 32.5 21.5"
             } },
             new object[] { "a2", new[] {
                 "rusher 18.0 41.5 - a2_r",
-                "bolter 10.7 63.5 P a2_n",
-                "bolter 22.0 63.5 P a2_n",
-                "launcher 10.7 61.5 P a2_n",
                 "gunner 24.5 56.8 P a2_n",
-                "gunner 25.5 58.5 P a2_n",
                 "turret 21.5 60.5 P a2_n",
-                "bruiser 17.0 57.5 - a2_n"
+                "bruiser 17.0 57.5 - a2_n",
+                "gunner 11.5 61.5 P a2_n",
+                "bolter 17.5 47.5 P a2_n"
             }, new[] {
                 "a2_canister1 12.4 48.6",
-                "a2_canister2 27.0 56.8"
+                "a2_v11can1 19.5 61.5",
+                "a2_v11can2 22.5 61.5",
+                "a2_v11can3 28.5 58.5"
             } },
             new object[] { "a3", new[] {
                 "turret 64.3 46.45 P a3_k",
                 "gunner 64.5 50.0 P a3_k",
-                "bolter 52.5 33.5 P a3_k",
                 "launcher 63.0 42.0 P a3_k",
-                "bolter 49.0 33.5 P a3_l",
                 "bruiser 59.0 38.0 - a3_k",
                 "bruiser 62.17 40.35 - a3_k",
                 "blinker 56.5 41.6 - a3_k"
             }, new[] {
-                "a3_canister1 56.6 34.4",
                 "a3_canister2 63.8 38.2",
-                "a3_canister3 52.2 38.6"
+                "a3_canister3 52.2 38.6",
+                "a3_v11can1 35.5 49.5",
+                "a3_v11can2 35.5 51.5",
+                "a3_v11can3 37.5 49.5",
+                "a3_v11can4 37.5 51.5",
+                "a3_v11can5 50.5 48.5",
+                "a3_v11can6 50.5 49.5",
+                "a3_v11can7 51.5 48.5",
+                "a3_v11can8 51.5 49.5",
+                "a3_v11can9 59.5 41.5",
+                "a3_v11can10 63.5 51.5"
             } },
             new object[] { "a4", new[] {
                 "bolter 53.5 75.0 P a4_e",
-                "orbital 46.5 68.0 P a4_e",   // MV-1477: the a4 gunner is now the City's first Orbital
-                "launcher 50.0 72.0 P a4_n",
-                "arcstriker 60.0 74.5 - a4_n",
+                "orbital 46.5 68.0 P a4_e",
                 "bruiser 51.5 79.0 - a4_n",
                 "bruiser 56.5 69.0 - a4_e",
-                "blinker 49.0 74.5 - a4_e"
+                "arcstriker 34.5 79.5 - a4_n",
+                "arcstriker 42.5 83.5 - a4_n",
+                "blinker 49.5 76.5 - a4_e",
+                "arcstriker 50.5 83.5 - a4_n",
+                "arcstriker 60.5 83.5 - a4_n",
+                "arcstriker 61.5 58.5 - a4_n",
+                "arcstriker 61.5 64.5 - a4_n",
+                "arcstriker 61.5 71.5 - a4_n",
+                "arcstriker 61.5 78.5 - a4_n"
             }, new[] {
-                "a4_canister1 44.5 74.5",
-                "a4_canister2 55.6 79.4"
+                "a4_canister2 55.6 79.4",
+                "a4_v11can1 57.5 81.5",
+                "a4_v11can2 58.5 81.5",
+                "a4_v11can3 59.5 58.5",
+                "a4_v11can4 59.5 59.5"
             } },
             new object[] { "a5", new[] {
                 "launcher 6.0 68.3 P a5_s",
@@ -81,11 +97,24 @@ namespace MaxWorlds.Tests.EditMode
                 "rusher 11.0 86.6 - a5_n",
                 "bruiser 27.5 69.6 - a5_h",
                 "bruiser 24.75 81.05 - a5_h",
-                "blinker 13.6 81.8 - a5_h"
+                "blinker 13.6 81.8 - a5_h",
+                "blinker 9.5 90.5 - ~",
+                "bruiser 12.5 90.5 - ~",
+                "bruiser 14.5 88.5 - ~",
+                "bruiser 15.5 90.5 - ~",
+                "orbital 16.5 81.5 - ~",
+                "bruiser 17.5 88.68 - ~"
             }, new[] {
-                "a5_canister1 10.5 74.5",
                 "a5_canister2 24.75 82.2",
-                "a5_canister3 -3.2 80.5"
+                "a5_canister3 -3.2 80.5",
+                "a5_v11can1 0.5 77.5",
+                "a5_v11can2 0.5 78.5",
+                "a5_v11can3 0.5 79.5",
+                "a5_v11can4 0.5 80.5",
+                "a5_v11can5 0.5 81.5",
+                "a5_v11can6 0.5 82.5",
+                "a5_v11can7 0.5 83.5",
+                "a5_v11can8 8.5 72.5"
             } },
         };
 
@@ -173,7 +202,7 @@ namespace MaxWorlds.Tests.EditMode
                     RobotEnemy hit = unmatched.FirstOrDefault(r =>
                         r.Kind.ToString().ToLowerInvariant() == t[0]
                         && Vector2.Distance(new Vector2(r.transform.position.x, r.transform.position.z), new Vector2(x, z)) <= 0.1f
-                        && r.SquadId == t[4]
+                        && r.SquadId == (t[4] == "~" ? null : t[4]) // MV-1490: "~" = no squad
                         && (bool)HasPostField.GetValue(r) == post);
                     Assert.IsNotNull(hit, id + " no spawned robot matches " + e);
                     unmatched.Remove(hit);

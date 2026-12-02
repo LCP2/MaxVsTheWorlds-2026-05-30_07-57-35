@@ -54,7 +54,10 @@ namespace MaxWorlds.Tests.EditMode
                     if (area.id != "stub" && area.index >= 3)
                     {
                         int n = area.canisters?.Length ?? 0;
-                        Assert.That(n, Is.InRange(MinCanisters, MaxCanisters),
+                        // MV-1490: Lee's V11 sheet wins for City a1-a8 (a3 has 12 canisters): no upper bound there.
+                        // The lower bound holds everywhere; Reef and Mothership keep 2-4.
+                        int maxHere = key == WorldLibrary.City && area.index <= 8 ? int.MaxValue : MaxCanisters;
+                        Assert.That(n, Is.InRange(MinCanisters, maxHere),
                             $"'{key}' area '{area.id}' (index {area.index}) has {n} canisters");
                     }
 

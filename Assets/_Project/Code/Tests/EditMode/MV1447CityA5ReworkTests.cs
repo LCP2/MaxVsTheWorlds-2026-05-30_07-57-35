@@ -22,22 +22,54 @@ namespace MaxWorlds.Tests.EditMode
         // "x z width depth", solid corner ("" for non-wedge)
         private static readonly string[][] Cover =
         {
-            new[] { "15.0 69.9 6.0 4.2", "" }, new[] { "23.25 69.9 5.5 4.2", "" }, new[] { "30.75 69.9 4.5 4.2", "" },
-            new[] { "13.5 78.5 3.0 4.0", "" }, new[] { "20.5 78.5 6.0 4.0", "" }, new[] { "28.75 78.75 5.5 3.5", "" },
-            new[] { "15.5 85.5 7.0 5.0", "" }, new[] { "24.75 85.5 6.5 5.0", "" }, new[] { "31.75 85.5 2.5 5.0", "" },
-            new[] { "20.5 91.85 7.0 2.7", "" }, new[] { "29.75 91.85 6.5 2.7", "" }, new[] { "22.5 74.25 1.0 4.5", "" },
-            new[] { "26.5 81.75 1.0 2.5", "" }, new[] { "16.5 81.75 1.0 2.5", "" }, new[] { "21.5 89.25 1.0 2.5", "" },
-            new[] { "8.5 72.4 1.0 9.2", "" }, new[] { "3.0 77.5 10.0 1.0", "" }, new[] { "3.0 81.25 10.0 6.5", "" },
-            new[] { "4.0 75.6 1.2 1.2", "" }, new[] { "-3.3 86.2 0.72 0.72", "" }, new[] { "3.6 89.2 1.2 1.2", "" },
-            new[] { "26.5 68.5 1.0 1.0", "SW" }, new[] { "25.5 76.5 1.0 1.0", "SW" }, new[] { "11.5 82.5 1.0 1.0", "SW" },
+            new[] { "15.0 69.9 6.0 4.2", "" },
+            new[] { "23.25 69.9 5.5 4.2", "" },
+            new[] { "30.75 69.9 4.5 4.2", "" },
+            new[] { "13.5 78.25 3.0 3.5", "" },
+            new[] { "20.5 78.5 6.0 4.0", "" },
+            new[] { "28.75 78.75 5.5 3.5", "" },
+            new[] { "32.0 85.5 2.0 5.0", "" },
+            new[] { "20.5 91.85 7.0 2.7", "" },
+            new[] { "29.75 91.85 6.5 2.7", "" },
+            new[] { "22.5 74.25 1.0 4.5", "" },
+            new[] { "26.5 81.75 1.0 2.5", "" },
+            new[] { "21.5 89.25 1.0 2.5", "" },
+            new[] { "4.0 75.6 1.2 1.2", "" },
+            new[] { "-3.3 86.2 0.72 0.72", "" },
+            new[] { "3.6 89.2 1.2 1.2", "" },
+            new[] { "26.5 68.5 1.0 1.0", "SW" },
+            new[] { "11.5 82.5 1.0 1.0", "SW" },
+            new[] { "4.5 80.5 7.0 7.0", "" },
+            new[] { "21.5 85.0 13.0 2.0", "" },
+            new[] { "-1.0 80.5 2.0 7.0", "" },
+            new[] { "26.5 83.5 9.0 1.0", "" },
+            new[] { "17.0 87.0 4.0 2.0", "" },
+            new[] { "15.5 83.5 7.0 1.0", "" },
+            new[] { "8.5 75.0 1.0 4.0", "" },
+            new[] { "8.5 70.0 1.0 4.0", "" },
+            new[] { "13.5 84.5 3.0 1.0", "" },
+            new[] { "12.5 81.5 1.0 3.0", "" },
+            new[] { "24.5 74.5 1.0 1.0", "SW" },
         };
 
         // "kind x z P|- squad"
         private static readonly string[] Robots =
         {
-            "launcher 6.0 68.3 P a5_s", "gunner 2.0 91.0 P a5_n", "rusher 2.9 74.6 - a5_s", "rusher -3.3 72.8 - a5_s",
-            "rusher 5.6 86.2 - a5_n", "rusher 11.0 86.6 - a5_n", "bruiser 27.5 69.6 - a5_h",
-            "bruiser 24.75 81.05 - a5_h", "blinker 13.6 81.8 - a5_h",
+            "launcher 6.0 68.3 P a5_s",
+            "gunner 2.0 91.0 P a5_n",
+            "rusher 2.9 74.6 - a5_s",
+            "rusher -3.3 72.8 - a5_s",
+            "rusher 5.6 86.2 - a5_n",
+            "rusher 11.0 86.6 - a5_n",
+            "bruiser 27.5 69.6 - a5_h",
+            "bruiser 24.75 81.05 - a5_h",
+            "blinker 13.6 81.8 - a5_h",
+            "blinker 9.5 90.5 - ~",
+            "bruiser 12.5 90.5 - ~",
+            "bruiser 14.5 88.5 - ~",
+            "bruiser 15.5 90.5 - ~",
+            "orbital 16.5 81.5 - ~",
+            "bruiser 17.5 88.68 - ~",
         };
 
         private static readonly FieldInfo HasPostField =
@@ -153,7 +185,7 @@ namespace MaxWorlds.Tests.EditMode
                 RobotEnemy hit = unmatched.FirstOrDefault(rb =>
                     rb.Kind.ToString().ToLowerInvariant() == t[0]
                     && Vector2.Distance(new Vector2(rb.transform.position.x, rb.transform.position.z), at) <= 0.1f
-                    && rb.SquadId == t[4]
+                    && rb.SquadId == (t[4] == "~" ? null : t[4]) // MV-1490: "~" = no squad
                     && (bool)HasPostField.GetValue(rb) == post);
                 Assert.IsNotNull(hit, "no spawned robot matches " + e);
                 unmatched.Remove(hit);

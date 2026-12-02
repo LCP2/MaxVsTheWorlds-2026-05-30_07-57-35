@@ -204,9 +204,13 @@ namespace MaxWorlds.Tests.EditMode
             }
 
             // --- Repair bay: exactly 1, area index 18-22, not excluded ---
-            Assert.AreEqual(1, bays.Count, $"{label}: expected 1 repair bay, found {bays.Count}");
+            // MV-1490: Lee's V11 sheet adds two City repair bays (a5_v11repair1, a8_v11repair1), so the City has 3;
+            // the index-18-22 rule applies to the original bay (a20_repair1) only. The Reef assertion is unchanged.
+            int expectedBays = label == "City" ? 3 : 1;
+            Assert.AreEqual(expectedBays, bays.Count, $"{label}: expected {expectedBays} repair bay, found {bays.Count}");
             foreach (MaxWorlds.Arena.MapEntity b in bays)
             {
+                if (b.id.Contains("_v11repair")) continue; // MV-1490: Lee's V11 additions are exempt from the 18-22 placement rule
                 string areaId = AreaOf(b.id);
                 int idx = ParseAreaIndex(areaId);
                 Assert.IsTrue(idx >= 18 && idx <= 22, $"{label}: repair bay '{b.id}' area index {idx} not in [18,22]");

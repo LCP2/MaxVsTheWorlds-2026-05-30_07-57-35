@@ -22,19 +22,15 @@ namespace MaxWorlds.Tests.EditMode
         {
             new object[] { "a2", new[] {
                 "rusher 18.0 41.5 - a2_r",
-                "bolter 10.7 63.5 P a2_n",
-                "bolter 22.0 63.5 P a2_n",
-                "launcher 10.7 61.5 P a2_n",
                 "gunner 24.5 56.8 P a2_n",
-                "gunner 25.5 58.5 P a2_n",
                 "turret 21.5 60.5 P a2_n",
-                "bruiser 17.0 57.5 - a2_n" } },
+                "bruiser 17.0 57.5 - a2_n",
+                "gunner 11.5 61.5 P a2_n",
+                "bolter 17.5 47.5 P a2_n" } },
             new object[] { "a3", new[] {
                 "turret 64.3 46.45 P a3_k",
                 "gunner 64.5 50.0 P a3_k",
-                "bolter 52.5 33.5 P a3_k",
                 "launcher 63.0 42.0 P a3_k",
-                "bolter 49.0 33.5 P a3_l",
                 "bruiser 59.0 38.0 - a3_k",
                 "bruiser 62.17 40.35 - a3_k",
                 "blinker 56.5 41.6 - a3_k" } },
@@ -47,7 +43,13 @@ namespace MaxWorlds.Tests.EditMode
                 "rusher 11.0 86.6 - a5_n",
                 "bruiser 27.5 69.6 - a5_h",
                 "bruiser 24.75 81.05 - a5_h",
-                "blinker 13.6 81.8 - a5_h" } },
+                "blinker 13.6 81.8 - a5_h",
+                "blinker 9.5 90.5 - ~",
+                "bruiser 12.5 90.5 - ~",
+                "bruiser 14.5 88.5 - ~",
+                "bruiser 15.5 90.5 - ~",
+                "orbital 16.5 81.5 - ~",
+                "bruiser 17.5 88.68 - ~" } },
         };
 
         private static readonly FieldInfo HasPostField =
@@ -138,7 +140,7 @@ namespace MaxWorlds.Tests.EditMode
                     RobotEnemy hit = unmatched.FirstOrDefault(r =>
                         r.Kind.ToString().ToLowerInvariant() == t[0]
                         && Vector2.Distance(new Vector2(r.transform.position.x, r.transform.position.z), new Vector2(x, z)) <= 0.1f
-                        && r.SquadId == t[4]
+                        && r.SquadId == (t[4] == "~" ? null : t[4]) // MV-1490: "~" = no squad
                         && (bool)HasPostField.GetValue(r) == post);
                     Assert.IsNotNull(hit, id + " no spawned robot matches " + e);
                     unmatched.Remove(hit);
