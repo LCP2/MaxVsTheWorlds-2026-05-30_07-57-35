@@ -584,7 +584,7 @@ namespace MaxWorlds.Enemies
 
             // MV-1043: p.y (untouched by this clamp) can already be non-finite off an unguarded write
             // elsewhere — guarded so the deck leash never becomes a second path that ships a NaN.
-            NanMoveLog.GuardedWrite(transform, new Vector3(nearest.x, p.y, nearest.y), name,
+            NanMoveLog.GuardedWrite(transform, ProofClamp(new Vector3(nearest.x, p.y, nearest.y)), name,   // MV-1501
                 "RobotEnemy.ClampToDeckFootprint", dt);
         }
 
@@ -711,9 +711,11 @@ namespace MaxWorlds.Enemies
                 _seekStallTimer = 0f; // MV-812: fresh stall window for a fresh seek
                 _seekLastProgressDist = -1f;
                 _seekElapsedSeconds = 0f; // MV-1066: fresh guaranteed-arrival window for a fresh seek
+                _seekGiveUpDist = -1f; _seekGiveUpTimer = 0f; // MV-1501
                 _zoneRouteBudget.Reset(); // MV-1066: a stale Chase-session cached step is never this seek's
                 _bar?.SetReplicatorMarker(true);
             }
+            if ((ReplicatorSeekTarget - hatchPosition).sqrMagnitude > 1e-4f) { _seekGiveUpDist = -1f; _seekGiveUpTimer = 0f; }   // MV-1501
             ReplicatorSeekTarget = hatchPosition;
         }
 
@@ -782,6 +784,43 @@ namespace MaxWorlds.Enemies
         public bool IsInGuaranteedArrivalGlide =>
             Current == State.ReplicatorSeeking && !IsBeingDrawnIn && _seekElapsedSeconds >= GuaranteedArrivalSeconds;
 
+        /// <summary>MV-1501: seconds a seeking robot may make no progress before it drops the lure.</summary>
+        private const float ReplicatorSeekGiveUpSeconds = 3f;
+        /// <summary>MV-1501: within this distance of its slot a robot is "there", never "stuck".</summary>
+        private const float ReplicatorSeekGiveUpMinDistance = 1f;
+        /// <summary>MV-1501: after giving up, seconds before this robot may be lured again.</summary>
+        private const float ReplicatorLureLockoutSeconds = 8f;
+        private float _seekGiveUpTimer;
+        private float _seekGiveUpDist = -1f;
+        private float _lureLockoutTimer;
+        private int _proofIgnoreVersion;
+
+        /// <summary>MV-1501: true while this robot has recently given up on a relay and may not be lured again.</summary>
+        public bool ReplicatorLureLockedOut => _lureLockoutTimer > 0f;
+
+        /// <summary>MV-1501: a direct position write, clamped so it cannot end inside, or on the far side of,
+        /// robot-proof cover. Y is whatever the caller asked for.</summary>
+        private Vector3 ProofClamp(Vector3 to) => RobotProofCover.Clamp(_cc, transform.position, to);
+
+        private bool TrackSeekGiveUp(float dist, float dt)
+        {
+            if (dist <= ReplicatorSeekGiveUpMinDistance) { _seekGiveUpTimer = 0f; _seekGiveUpDist = -1f; return false; }
+            if (_seekGiveUpDist < 0f || _seekGiveUpDist - dist >= ReplicatorSeekProgressThreshold)
+            {
+                _seekGiveUpDist = dist;
+                _seekGiveUpTimer = 0f;
+                return false;
+            }
+            // Moved AWAY (knocked back, or repositioned): re-baseline here, so only walking forward from the
+            // new spot counts as progress; the no-progress clock keeps running.
+            if (dist - _seekGiveUpDist >= ReplicatorSeekProgressThreshold) _seekGiveUpDist = dist;
+            _seekGiveUpTimer += dt;
+            if (_seekGiveUpTimer < ReplicatorSeekGiveUpSeconds) return false;
+            _lureLockoutTimer = ReplicatorLureLockoutSeconds;
+            CancelReplicatorSeeking();   // back to Chase: it fights; it may be lured again after the lockout
+            return true;
+        }
+
         /// <summary>Walks toward <see cref="ReplicatorSeekTarget"/> (MV-706), routing around this room's
         /// own authored cover the same <see cref="EnemyNavigation.Waypoint"/>/<see cref="ZoneRouteGrid"/>
         /// way <c>TickChase</c> does (MV-1066 Step 2.2) — no sight gate, just the room-local steering,
@@ -822,10 +861,19 @@ namespace MaxWorlds.Enemies
             // read as "something is happening".
             if (_seekElapsedSeconds >= GuaranteedArrivalSeconds)
             {
-                Vector3 glideDir = rawTo / rawDist;
+                // MV-1501: the glide no longer cuts straight through whatever stands between this robot and
+                // the slot. It follows the same routed waypoint the walk uses, and every write is clamped
+                // so it can never end inside, or on the far side of, robot-proof cover. A glide that makes
+                // no progress for ReplicatorSeekGiveUpSeconds drops the lure (TrackSeekGiveUp).
+                if (TrackSeekGiveUp(rawDist, dt)) return;
+                MapZone glideZone = EnemyNavigation.Map?.ZoneAt(transform.position.x, transform.position.z);
+                Vector3 glideWaypoint = EnemyNavigation.Waypoint(transform.position, ReplicatorSeekTarget,
+                    glideZone?.id, true, _zoneRouteBudget, dt);   // MV-1501: every kind routes around cover on a lure
+                Vector3 glideDir = glideWaypoint - transform.position; glideDir.y = 0f;
+                glideDir = glideDir.sqrMagnitude > 1e-6f ? glideDir.normalized : rawTo / rawDist;
                 RotateToward(glideDir, dt);
                 float glideStep = Mathf.Min(EffectiveMoveSpeed * dt, rawDist);
-                NanMoveLog.GuardedWrite(transform, transform.position + glideDir * glideStep, name,
+                NanMoveLog.GuardedWrite(transform, ProofClamp(transform.position + glideDir * glideStep), name,
                     "RobotEnemy.TickReplicatorSeeking.GuaranteedArrival", dt);
                 return;
             }
@@ -836,7 +884,7 @@ namespace MaxWorlds.Enemies
             // through walls and other boxes on its way to the hatch.
             MapZone rawZone = EnemyNavigation.Map?.ZoneAt(transform.position.x, transform.position.z);
             Vector3 waypoint = EnemyNavigation.Waypoint(transform.position, ReplicatorSeekTarget,
-                rawZone?.id, UsesGridRoute(Kind), _zoneRouteBudget, dt);
+                rawZone?.id, true, _zoneRouteBudget, dt);   // MV-1501: every kind routes around cover on a lure, not just the melee ones
 
             Vector3 to = waypoint - transform.position;
             to.y = 0f;
@@ -860,6 +908,8 @@ namespace MaxWorlds.Enemies
             // a lured robot doesn't visibly drag sideways still facing Max.
             RotateToward(dir, dt);
 
+            if (TrackSeekGiveUp(rawDist, dt)) return;   // MV-1501: progress toward the slot itself, not the rolling waypoint
+
             // MV-812 change 3: track whether this seek is actually closing the gap.
             if (_seekLastProgressDist < 0f) _seekLastProgressDist = dist; // first tick of this seek
             if (_seekLastProgressDist - dist >= ReplicatorSeekProgressThreshold)
@@ -879,7 +929,7 @@ namespace MaxWorlds.Enemies
                 // MV-1043: guarded the same as every other direct transform write this ticket found —
                 // dir is a normalized (to/dist) vector, so a non-finite ReplicatorSeekTarget is the only
                 // way this could turn non-finite.
-                NanMoveLog.GuardedWrite(transform, transform.position + dir * step, name,
+                NanMoveLog.GuardedWrite(transform, ProofClamp(transform.position + dir * step), name,   // MV-1501
                     "RobotEnemy.TickReplicatorSeeking", dt);
                 _seekStallTimer = 0f;
                 _seekLastProgressDist = dist - step;
@@ -2664,7 +2714,12 @@ namespace MaxWorlds.Enemies
         }
 
         private float _hitHoldTimer;
-        private void TickHitHold(float dt) { if (_hitHoldTimer > 0f) _hitHoldTimer = Mathf.Max(0f, _hitHoldTimer - dt); }
+        private void TickHitHold(float dt)
+        {
+            if (_hitHoldTimer > 0f) _hitHoldTimer = Mathf.Max(0f, _hitHoldTimer - dt);
+            if (_lureLockoutTimer > 0f) _lureLockoutTimer = Mathf.Max(0f, _lureLockoutTimer - dt);   // MV-1501
+            RobotProofCover.ApplyLowPropIgnores(_cc, ref _proofIgnoreVersion);   // MV-1501: low props never block a robot body
+        }
 
         /// <summary>MV-1480: true while a player-weapon hit has this robot held in place (no walking, no
         /// chasing, no new melee lunge/charge). It can still turn, aim and fire.</summary>
@@ -3322,7 +3377,7 @@ namespace MaxWorlds.Enemies
                     // Blinker's flank MATHS don't apply to a fixed authored grate, but the mechanism
                     // (disable the controller, set the position, re-enable it) is the same one reused.
                     CharacterControllerSafety.SafeReposition(_cc,
-                        LurkerCycle.PickReappearGrate(_grateHome, _areaGrates, LurkerCycle.ReappearRadius),
+                        RobotProofCover.ClampDestination(_cc, LurkerCycle.PickReappearGrate(_grateHome, _areaGrates, LurkerCycle.ReappearRadius)),   // MV-1501
                         "RobotEnemy.OnLurkerPhaseChanged");
                     _grateHome = transform.position;
                     SetBodyVisible(false);
@@ -5299,7 +5354,7 @@ namespace MaxWorlds.Enemies
             // while it's enabled fights that on the next Move(). Disable around the jump so the
             // controller re-reads the new spot instead of resisting it. MV-1021: routed through the
             // guard — a refused jump leaves this robot at `from` rather than feeding PhysX a bad desc.
-            CharacterControllerSafety.SafeReposition(_cc, _teleportTarget, "RobotEnemy.TickTeleport");
+            CharacterControllerSafety.SafeReposition(_cc, RobotProofCover.ClampDestination(_cc, _teleportTarget), "RobotEnemy.TickTeleport");   // MV-1501: never lands inside robot-proof cover
 
             // The reposition above is instant with nothing to see (MV-330) — HudSignals carries both
             // points so the VFX layer (CombatVfx) can play the surge/vanish/reappear beat without this
@@ -5447,7 +5502,7 @@ namespace MaxWorlds.Enemies
             if (_playerTarget == null) return;
             Vector3 corrected = EnemyBodySeparation.Clamp(transform.position, _playerTarget.position, MinBodyDistance);
             if (corrected == transform.position) return;
-            CharacterControllerSafety.SafeReposition(_cc, corrected, "RobotEnemy.ClampBodySeparation");
+            CharacterControllerSafety.SafeReposition(_cc, ProofClamp(corrected), "RobotEnemy.ClampBodySeparation");   // MV-1501
         }
 
         /// <summary>Remember the last piece of world geometry we walked into, so the chase can steer
@@ -5578,13 +5633,13 @@ namespace MaxWorlds.Enemies
                     : Current == State.ReplicatorSeeking ? "replicator seek" : IsHitHeld ? "weapon push" : "unknown";
                 Debug.LogWarning($"[AreaContainment] {Kind} of area {AreaIndex} escaped to {p} (state {Current}, cause {cause}); moved to {to}");
             }
-            CharacterControllerSafety.SafeReposition(_cc, to, "RobotEnemy.AreaContainment");
+            CharacterControllerSafety.SafeReposition(_cc, ProofClamp(to), "RobotEnemy.AreaContainment");   // MV-1501
             _verticalVel = 0f;
         }
 
         private void RecoverFromFall(Vector3 position)
         {
-            CharacterControllerSafety.SafeReposition(_cc, position, "RobotEnemy.RecoverFromFall");
+            CharacterControllerSafety.SafeReposition(_cc, RobotProofCover.ClampDestination(_cc, position), "RobotEnemy.RecoverFromFall");   // MV-1501
             _verticalVel = 0f;
         }
 

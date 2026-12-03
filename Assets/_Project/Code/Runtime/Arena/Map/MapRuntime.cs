@@ -1397,6 +1397,9 @@ namespace MaxWorlds.Arena
             // destructible cover pieces, not the previous level's (or the previous test's) ghosts.
             DestructibleCover.ResetRegistry();
 
+            // MV-1501: robot-proof / low-prop collider sets belong to ONE built level.
+            RobotProofCover.Reset();
+
             // MV-1320: same reasoning again — a level loaded a second time must count its own secret
             // caches, not the previous level's (or the previous test's) ghosts.
             SecretCensus.Reset();
@@ -1537,6 +1540,15 @@ namespace MaxWorlds.Arena
             // MV-741: this world's own Invasion Dial wording (empty means "use World 1's default"),
             // fired the same way and at the same point as the factory wording just above.
             HudSignals.EmitPressureWording(map.pressureNoun, map.pressureCaption);
+
+            // MV-1501: everything on the Cover layer that is not a low prop (walls, gates, props, hutches,
+            // caches) plus every relay / pylon / vault / cache body is robot-proof. Cover pieces
+            // registered themselves in BuildCover (hedge/pipe/see-through are off the Cover layer).
+            RobotProofCover.RegisterTree(root, anyLayer: false);
+            foreach (Replicator rp in built.Replicators) if (rp != null) RobotProofCover.RegisterTree(rp.transform, anyLayer: true);
+            foreach (Pylon py in built.Pylons) if (py != null) RobotProofCover.RegisterTree(py.transform, anyLayer: true);
+            foreach (Vault vt in built.Vaults) if (vt != null) RobotProofCover.RegisterTree(vt.transform, anyLayer: true);
+            foreach (PartsCache pc in built.PartsCaches) if (pc != null) RobotProofCover.RegisterTree(pc.transform, anyLayer: true);
 
             root.gameObject.AddComponent<MapStaticBatchRoot>().Configure(staticGeometry.ToArray(), map, rendererZones);
 
@@ -2586,6 +2598,14 @@ namespace MaxWorlds.Arena
             if (cover.Kind != CoverKind.SeeThrough
                 && cover.Dressing != CoverDressing.Hedge && cover.Dressing != CoverDressing.Pipe)
                 CoverLayer.Assign(body);
+
+            // MV-1501: a low prop (solid, indestructible, < 1 m) does not block a robot body; every
+            // other piece - destructible, hedge, pipe, see-through, tall solid - is robot-proof.
+            Collider bodyCollider = body.GetComponent<Collider>();
+            if (RobotProofCover.IsLowProp(cover.Kind, cover.Dressing, cover.Size.y, e.hp))
+                RobotProofCover.RegisterLow(bodyCollider);
+            else
+                RobotProofCover.RegisterProof(bodyCollider);
 
             return new CoverPiece(cover, body);
         }

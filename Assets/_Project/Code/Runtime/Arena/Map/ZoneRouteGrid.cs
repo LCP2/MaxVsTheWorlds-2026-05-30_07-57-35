@@ -161,11 +161,17 @@ namespace MaxWorlds.Arena
                 {
                     foreach (MapEntity e in map.entities)
                     {
-                        if (e == null || e.Kind != EntityKind.Cover) continue;
+                        if (e == null) continue;
+                        // MV-1501: a relay, pylon or Parts Cache is robot-proof too - a robot may not walk through
+                        // it, so the route must go round it (the relay's own slot is outside its footprint).
+                        bool body = e.Kind == EntityKind.Replicator || e.Kind == EntityKind.Pylon || e.Kind == EntityKind.PartsCache;
+                        if (e.Kind != EntityKind.Cover && !body) continue;
                         if (e.broken) continue;   // MV-1298: a broken destructible piece no longer blocks
                         if (!zone.Contains(e.x, e.z)) continue;   // cover sits inside a room (MapRoutes)
 
-                        Rect fp = e.ToCover().Footprint;
+                        Rect fp = body
+                            ? new Rect(e.x - e.width * 0.5f, e.z - e.depth * 0.5f, e.width, e.depth)
+                            : e.ToCover().Footprint;
                         var inflated = new Rect(
                             fp.xMin - ObstacleInflation, fp.yMin - ObstacleInflation,
                             fp.width + ObstacleInflation * 2f, fp.height + ObstacleInflation * 2f);

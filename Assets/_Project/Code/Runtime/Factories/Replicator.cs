@@ -864,6 +864,8 @@ namespace MaxWorlds.Factories
         public const float CapRecheckSeconds = 0.5f;
         private bool _capHeld;
         private float _capRecheckTimer;
+        private const float RelureSeconds = 1f;   // MV-1501
+        private float _relureTimer;
 
         /// <summary>MV-1488: true while this relay cannot take a robot in because the area is at the
         /// world's alive cap - it keeps no queue and does not lure while held.</summary>
@@ -903,6 +905,7 @@ namespace MaxWorlds.Factories
             r != null && r.IsAlive
             && r.Kind != EnemyKind.Lurker && r.Kind != EnemyKind.Turret && r.Kind != EnemyKind.Dreadnought
             && !r.NoReplicate && !r.IsAssignedToReplicator
+            && !r.ReplicatorLureLockedOut   // MV-1501: gave up on a relay it could not reach; not lured again yet
             && r.AreaIndex == areaIndex
             && CombatLevel.SameLevel(EnemyNavigation.Map, replicatorPosition, r.transform.position);
 
@@ -1017,6 +1020,15 @@ namespace MaxWorlds.Factories
             // MV-1488: re-check the alive cap every CapRecheckSeconds so robots never flip-flop.
             _capRecheckTimer -= dt;
             if (_capRecheckTimer <= 0f) RefreshCapHold();
+
+            // MV-1501: a robot that gave up on this relay (no progress for 3 s) is locked out for a while and
+            // is then lured again - so a free queue slot is re-offered once a second, not only on events.
+            _relureTimer -= dt;
+            if (_relureTimer <= 0f)
+            {
+                _relureTimer = RelureSeconds;
+                if (_playerInArea && !_capHeld && _queue.Count < EffectiveQueueCap) TickLure();
+            }
 
             // MV-807: a queued robot that died, got converted, or is otherwise no longer eligible is
             // dropped and every remaining slot behind it closes up — re-targeted onto its new slot.
