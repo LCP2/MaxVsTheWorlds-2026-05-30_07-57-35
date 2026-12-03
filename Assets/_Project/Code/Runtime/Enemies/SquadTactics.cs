@@ -18,7 +18,6 @@ namespace MaxWorlds.Enemies
         public const float BodyguardOffsetMeters = 2f;
         public const float PostRadiusMeters = 1.5f;
         public const float PostSettleMeters = 1.0f;
-        public const float BolterBackOffMeters = 9f;
         public const float BlinkBehindMeters = 2.5f;
 
         public static bool IsChaser(EnemyKind k) =>

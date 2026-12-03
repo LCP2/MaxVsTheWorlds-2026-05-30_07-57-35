@@ -3690,7 +3690,12 @@ namespace MaxWorlds.Enemies
             bool retreating = false;
             if (ranged && standoffRange > 0f && _sight.HasSight)
             {
-                if (dist < standoffRange * StandoffBackOffFraction) { dir = -dir; retreating = true; }
+                if (dist < standoffRange * StandoffBackOffFraction)
+                {
+                    // MV-1504: the Bolter never retreats - inside its standoff it holds and fires like in the band.
+                    if (Kind == EnemyKind.Bolter) { dir = to.normalized; inStandoffBand = true; }
+                    else { dir = -dir; retreating = true; }
+                }
                 else if (dist <= standoffRange * StandoffCloseInFraction) { dir = to.normalized; inStandoffBand = true; }
             }
 
@@ -3746,7 +3751,7 @@ namespace MaxWorlds.Enemies
                 else speed = 0f;
             }
 
-            // MV-1427: hold the post (a marksman Bolter's own back-off wins inside 9 m) and stop on the
+            // MV-1427: hold the post (MV-1504: a Bolter never backs off) and stop on the
             // bodyguard point rather than shuffling off it.
             if (SquadOn && _hasPost)
             {
@@ -3889,7 +3894,6 @@ namespace MaxWorlds.Enemies
         {
             if (!_postSet) { _postPos = transform.position; _postSet = true; }
             Vector3 toMax = target.position - transform.position; toMax.y = 0f;
-            if (Kind == EnemyKind.Bolter && toMax.magnitude < SquadTactics.BolterBackOffMeters) return;
 
             Vector3 toPost = _postPos - transform.position; toPost.y = 0f;
             float d = toPost.magnitude;
@@ -5156,14 +5160,9 @@ namespace MaxWorlds.Enemies
         public bool IsMarksman { get; private set; }
 
         private MarksmanRifle _rifle;
-        private bool _rifleBackingOff;
-        private float _rifleBlockedTimer;
 
         /// <summary>The aim/fire weapon (null until the first awake tick) — read by the rig and tests.</summary>
         public MarksmanRifle Rifle => _rifle;
-
-        /// <summary>Back off when Max is closer than this, to <see cref="MarksmanBackOffTo"/>.</summary>
-        public const float MarksmanBackOffTo = 11f;
 
         private void TickMarksmanWeapon(float dt)
         {
@@ -5175,8 +5174,7 @@ namespace MaxWorlds.Enemies
         }
 
         /// <summary>Approach to 9-13 m with line of sight (walking at Max until it has it), hold and face him
-        /// while aiming or in the band, and back directly away to 11 m when he is inside 9 m (gives up after
-        /// 1 s blocked). Replaces Chase/Search, so a marksman never telegraphs, lunges or touches.</summary>
+        /// while aiming or in range (MV-1504: it never backs away, however close he walks). Replaces Chase/Search, so a marksman never telegraphs, lunges or touches.</summary>
         private void TickMarksmanMove(float dt)
         {
             if (target == null) { AcquireTarget(); return; }
@@ -5186,29 +5184,7 @@ namespace MaxWorlds.Enemies
             float dist = away.magnitude;
             Vector3 toMax = dist > 1e-3f ? -away / dist : Vector3.forward;
 
-            if (!_rifleBackingOff && dist < MarksmanRifle.BandMin)
-            {
-                _rifleBackingOff = true;
-                _rifleBlockedTimer = 0f;
-            }
-            else if (_rifleBackingOff && (dist >= MarksmanBackOffTo || _rifleBlockedTimer >= 1f))
-            {
-                _rifleBackingOff = false;
-            }
-
             Vector3 sepPush = SeparationPush();   // MV-1442
-
-            if (_rifleBackingOff)
-            {
-                Vector3 before = transform.position;
-                RotateToward(toMax, dt);
-                CharacterControllerMotion.SafeMove(_cc,
-                    EnemySeparation.Steer(away / Mathf.Max(dist, 1e-3f), sepPush) * (EffectiveMoveSpeed * dt));
-                Vector3 moved = transform.position - before; moved.y = 0f;
-                if (moved.magnitude < EffectiveMoveSpeed * dt * 0.25f) _rifleBlockedTimer += dt;
-                else _rifleBlockedTimer = 0f;
-                return;
-            }
 
             bool aiming = _rifle != null && _rifle.IsAiming;
             bool inBand = dist <= MarksmanRifle.BandMax && _sight.HasSight;

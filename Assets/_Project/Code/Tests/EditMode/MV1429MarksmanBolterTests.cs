@@ -13,7 +13,7 @@ namespace MaxWorlds.Tests.EditMode
     /// <summary>
     /// MV-1429 — the City MARKSMAN Bolter. ONE test (MV-465 Rule 1), Tier 2 resolved values, driven through
     /// the real spawner and the robot's own public <see cref="RobotEnemy.Tick"/>: it closes from 20 m into
-    /// 9-13 m, backs off from 5 m to at least 9 m, aims for 0.6 s (+-0.05) before a bolt exists, the bolt's
+    /// 9-13 m, aims for 0.6 s (+-0.05) before a bolt exists, the bolt's
     /// resolved core is >= 0.3 m in a colour that is not the Bolter body colour, it does exactly 50 to an
     /// unshielded Max, and a World 2 Bolter under the same setup is not a marksman and grows no rifle. On the base commit <c>RobotEnemy.IsMarksman</c> does not exist, so this fails to compile.
     /// </summary>
@@ -116,14 +116,7 @@ namespace MaxWorlds.Tests.EditMode
                 for (int i = 0; i < 200 && bolt != null; i++) bolt.Tick(Dt);
                 Assert.AreEqual(50f, before - health.Current, 0.01f, "the bolt does 50 to Max");
 
-                // 5. Max at 5 m: after 3 s it is at least 9 m away.
-                maxGo.transform.position = marksman.transform.position + new Vector3(5f, 0f, 0f);
-                Physics.SyncTransforms();
-                TickFor(marksman, 6f);   // MV-1475: MEDIUM tier
-                Assert.GreaterOrEqual(Flat(marksman.transform.position, maxGo.transform.position), 9f,
-                    "5 m away: it backs off to at least 9 m within 6 s");
-
-                // 6. A World 2 Bolter under the same setup is not a marksman and keeps today's behaviour
+                // 5. A World 2 Bolter under the same setup is not a marksman and keeps today's behaviour
                 //    (no rifle, no marksman role).
                 maxGo.transform.position = Origin + new Vector3(0f, 0f, 60f) + new Vector3(20f, 0f, 0f);
                 Physics.SyncTransforms();

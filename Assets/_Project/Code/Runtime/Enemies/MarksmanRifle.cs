@@ -12,7 +12,6 @@ namespace MaxWorlds.Enemies
     /// </summary>
     public sealed class MarksmanRifle
     {
-        public const float BandMin = 9f;
         public const float BandMax = 13f;
         public const float AimSeconds = 0.6f;
         public const float LockSeconds = 0.1f;
@@ -54,14 +53,14 @@ namespace MaxWorlds.Enemies
 
             if (!_aiming)
             {
-                if (loseLock || !hasSight || _cooldown > 0f || dist < BandMin || dist > BandMax + 0.01f) return false;
+                if (loseLock || !hasSight || _cooldown > 0f || dist > BandMax + 0.01f) return false;
                 _aiming = true;
                 _aimElapsed = 0f;
                 _lockedDir = dir;
             }
-            else if (!hasSight || dist < BandMin)
+            else if (!hasSight)
             {
-                Cancel();   // Max closed in (it backs off) or ducked behind cover: the shot is dropped
+                Cancel();   // Max ducked behind cover: the shot is dropped
                 return false;
             }
 
