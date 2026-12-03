@@ -231,6 +231,15 @@ namespace MaxWorlds.Rendering
             return root.gameObject;
         }
 
+        /// <summary>MV-1506: one solid 0.1 m parking-bay line (same paint, same height as the edge line).</summary>
+        public static GameObject BuildCarBayLine(Transform parent, Vector2 a, Vector2 b)
+        {
+            Transform root = NewRoot(parent, "CarBayLine");
+            SegmentLine(root, "Bay", a, b, 0.1f, PaintThickness, PaintY, Line);
+            StormdrainKit.Strip(root.gameObject);
+            return root.gameObject;
+        }
+
         public static GameObject BuildEdgeLine(Transform parent, Vector2 a, Vector2 b)
         {
             Transform root = NewRoot(parent, "Edge Line");

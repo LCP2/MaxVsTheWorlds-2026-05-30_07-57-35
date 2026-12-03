@@ -717,6 +717,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1486CityPools());
             Add(BuildMv1502Railing());
             Add(BuildMv1499CityCar());
+            Add(BuildMv1506CarBay());
             Add(BuildMv1436A5TopDown());
             return d;
         }
@@ -3424,6 +3425,56 @@ namespace MaxWorlds.Dev
                 Prepare = Prepare,
                 Shots = new List<CaptureShot> { new CaptureShot("mv1499-city-car", NoSetup) },
                 Cleanup = () => { if (host != null) UnityEngine.Object.Destroy(host); },
+            };
+        }
+
+        /// <summary>MV-1506 AC2: ONE capture of City a1's real parked car a1_k6 with its parking-bay lines, from the play camera,
+        /// HUD hidden. Writes <c>docs/press/mv1506-car-bay.png</c>. Run via <c>cc-mv1506-capture.bat</c>.</summary>
+        private static CapturePreset BuildMv1506CarBay()
+        {
+            string outDir = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "..", "docs", "press"));
+
+            IEnumerator Prepare(Camera cam)
+            {
+                for (int i = 0; i < 6; i++) yield return null;
+                var hud = FindFirstObjectByType<HudController>();
+                if (hud != null) hud.gameObject.SetActive(false);
+                if (!DevModeController.TryJumpToArea("a1"))
+                    throw new CaptureAbortException("DevModeController.TryJumpToArea(a1) found no map/player to jump");
+                float until = Time.time + 3f;
+                while (Time.time < until) yield return null;
+                var player = GameObject.FindGameObjectWithTag("Player");
+                if (player == null) throw new CaptureAbortException("no Player");
+                var cc = player.GetComponent<CharacterController>();
+                if (cc != null) cc.enabled = false;
+                player.transform.position = new Vector3(25f, player.transform.position.y, 5f); // a1_k6 stands at (25, 1.1)
+                if (cc != null) cc.enabled = true;
+                until = Time.time + 2f;
+                while (Time.time < until) yield return null;
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1506carbay",
+                LogTag = "[MV1506Capture]",
+                Flag = "-mv1506shot",
+                ArmFile = "Temp/mv1506.arm",
+                HeadlessMarker = "Temp/mv1506.headless",
+                DoneFileName = "_mv1506_done.txt",
+                Width = 1600,
+                Height = 1000,
+                DisableBrain = false,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 200,
+                BeforeSceneLoad = () =>
+                {
+                    SaveSlotData data = SaveSystem.Load(0);
+                    data.WorldIndex = WorldCatalog.IndexOf(WorldIds.City);
+                    SaveSystem.Save(0, data);
+                    SaveSystem.ActiveSlot = 0;
+                },
+                Prepare = Prepare,
+                Shots = new List<CaptureShot> { new CaptureShot("mv1506-car-bay", NoSetup) },
             };
         }
 

@@ -70,6 +70,7 @@ namespace MaxWorlds.Arena
             DressWalls(root, host, map, cfg);
             DressDoorFrames(root, host);
             DressCover(root, cover);
+            DressCarBays(root, map, cfg, cover);
         }
 
 
@@ -533,6 +534,99 @@ namespace MaxWorlds.Arena
 
                 var rend = piece.Body.GetComponent<Renderer>();
                 if (rend != null) rend.enabled = false;
+            }
+        }
+
+        // ---------------------------------------------------------------- car parking bays (MV-1506)
+
+        public const float CarBayOffset = 0.3f;   // line centre, outside the car's long side
+        public const float CarBayOverhang = 0.25f; // past each end of the car
+
+        /// <summary>MV-1506: every cover piece dressed as a car gets one solid parking line along each
+        /// long side, clipped to its area's floor and cut where cover or a wall would lie over it.</summary>
+        private static void DressCarBays(Transform root, MapData map, WorldConfig cfg, IReadOnlyList<CoverPiece> cover)
+        {
+            if (cover == null) return;
+            var bays = new GameObject("Car Bays").transform;
+            bays.SetParent(root, false);
+
+            var blockers = new List<Rect>();
+            foreach (CoverPiece p in cover) blockers.Add(p.Cover.Footprint);
+            // A wall flush with an area's own edge is the boundary the line is already clipped to (the
+            // line may kiss that edge); only walls standing inside the floor cut a line.
+            var walls = new List<Rect>();
+            foreach (WallSegment w in MapGeometry.Walls(map))
+                walls.Add(new Rect(w.Center.x - w.Size.x * 0.5f, w.Center.z - w.Size.z * 0.5f, w.Size.x, w.Size.z));
+
+            foreach (CoverPiece p in cover)
+            {
+                ArenaCover c = p.Cover;
+                if (c.Dressing != CoverDressing.Car) continue;
+
+                Rect floor = default;
+                bool found = false;
+                if (cfg.areas != null)
+                    foreach (WorldArea area in cfg.areas)
+                    {
+                        if (area == null || area.id == "stub") continue;
+                        if (area.Footprint.Contains(c.CenterXz)) { floor = area.Footprint; found = true; break; }
+                    }
+                if (!found) continue;
+
+                bool alongX = c.Size.x >= c.Size.z;
+                float half = alongX ? c.Size.z * 0.5f : c.Size.x * 0.5f;
+                float len = (alongX ? c.Size.x : c.Size.z) + CarBayOverhang * 2f;
+                float centreLong = alongX ? c.CenterXz.x : c.CenterXz.y;
+                float centreCross = alongX ? c.CenterXz.y : c.CenterXz.x;
+                var host = new GameObject($"Bays {c.Name}").transform;
+                host.SetParent(bays, false);
+                host.gameObject.AddComponent<KeepsOwnMaterial>();
+
+                foreach (int side in new[] { -1, 1 })
+                {
+                    float cross = centreCross + side * (half + CarBayOffset);
+                    float lo = centreLong - len * 0.5f, hi = centreLong + len * 0.5f;
+                    var pieces = new List<Vector2> { new Vector2(lo, hi) };
+
+                    void Cut(float cutLo, float cutHi)
+                    {
+                        for (int i = pieces.Count - 1; i >= 0; i--)
+                        {
+                            Vector2 s = pieces[i];
+                            if (cutHi <= s.x || cutLo >= s.y) continue;
+                            pieces.RemoveAt(i);
+                            if (cutLo > s.x) pieces.Add(new Vector2(s.x, cutLo));
+                            if (cutHi < s.y) pieces.Add(new Vector2(cutHi, s.y));
+                        }
+                    }
+
+                    float crossMin = alongX ? floor.yMin : floor.xMin, crossMax = alongX ? floor.yMax : floor.xMax;
+                    // A line may kiss or hug the area's edge wall (a1_k6's near line is at z -0.1, flush against it).
+                    if (cross < crossMin - 0.15f || cross > crossMax + 0.15f) continue;
+                    Cut(float.NegativeInfinity, (alongX ? floor.xMin : floor.yMin));
+                    Cut(alongX ? floor.xMax : floor.yMax, float.PositiveInfinity);
+
+                    float inset = map.wallThickness * 0.5f + 0.01f;
+                    var inner = new Rect(floor.xMin + inset, floor.yMin + inset, floor.width - inset * 2f, floor.height - inset * 2f);
+                    var all = new List<Rect>(blockers);
+                    foreach (Rect w in walls)
+                        if (w.xMax > inner.xMin && w.xMin < inner.xMax && w.yMax > inner.yMin && w.yMin < inner.yMax)
+                            all.Add(w);
+                    foreach (Rect b in all)
+                    {
+                        float bc0 = alongX ? b.yMin : b.xMin, bc1 = alongX ? b.yMax : b.xMax;
+                        if (bc1 <= cross + 0.001f || bc0 >= cross - 0.001f) continue;
+                        Cut(alongX ? b.xMin : b.yMin, alongX ? b.xMax : b.yMax);
+                    }
+
+                    foreach (Vector2 s in pieces)
+                    {
+                        if (s.y - s.x < 0.05f) continue;
+                        Vector2 a = alongX ? new Vector2(s.x, cross) : new Vector2(cross, s.x);
+                        Vector2 e = alongX ? new Vector2(s.y, cross) : new Vector2(cross, s.y);
+                        CityKit.BuildCarBayLine(host, a, e);
+                    }
+                }
             }
         }
 
