@@ -30,8 +30,7 @@ namespace MaxWorlds.Enemies
         private static readonly Color CoreColor = new Color(1f, 0.96f, 0.92f);
 
         private const float ColliderRadius = 0.3f;
-        private const float ShoveSpeed = 5f;
-        private const float ShoveSeconds = 0.1f;
+        internal float _nonPlayerDamage = -1f;      // MV-1496: what a Sentinel / ally takes (today's rule, world multiplier included)
 
         private static readonly List<OrbitalMissile> s_pool = new List<OrbitalMissile>();
 
@@ -124,6 +123,7 @@ namespace MaxWorlds.Enemies
             m._popTimer = 0f;
             m._scheduledPopIn = -1f;
             m._damageOverride = damage;
+            m._nonPlayerDamage = -1f;
             m._trailOverride = trailSeconds;
             m._straight = straight;
             m._active = true;
@@ -239,10 +239,13 @@ namespace MaxWorlds.Enemies
             float dealt = 0f;
             if (_targetDamageable != null && _targetDamageable.IsAlive && _targetDamageable.Team != Team.Enemy)
             {
-                dealt = _damageOverride >= 0f ? _damageOverride : OrbitalTuning.Damage;
+                bool isMax = _target.TryGetComponent(out PlayerHealth health);
+                if (_damageOverride >= 0f) dealt = _damageOverride;                       // the Helmsman's own volleys (MV-1370)
+                else if (isMax) dealt = OrbitalTuning.HitPercent * 0.01f * health.Max;    // MV-1496: flat % of Max's health, any world
+                else dealt = _nonPlayerDamage >= 0f ? _nonPlayerDamage : OrbitalTuning.Damage;
                 _targetDamageable.TakeDamage(new DamageInfo(dealt, transform.position, _dir, Team.Enemy));
                 if (_target != null && _target.TryGetComponent(out PlayerController player))
-                    player.ApplyForcedMove(_dir * ShoveSpeed, ShoveSeconds, ForcedMoveSource.Knockback);
+                    player.ApplyForcedMove(_dir * OrbitalTuning.ShoveSpeed, OrbitalTuning.ShoveSeconds, ForcedMoveSource.Knockback);
             }
             Pop(dealt);
         }
@@ -439,10 +442,10 @@ namespace MaxWorlds.Enemies
             Vector3 line = dist > 1e-3f ? to / dist : Vector3.forward;
             Vector3 heading = Quaternion.AngleAxis(OrbitalTuning.LaunchAngle(_step), Vector3.up) * line;
             OrbitalMissile m = OrbitalMissile.Spawn(feet, heading, target, areaIndex,
-                                                    TubeMouth?.Invoke(NextTube), bright: Bright,
-                                                    damage: Mathf.Approximately(DamageMultiplier, 1f) ? -1f : OrbitalTuning.Damage * DamageMultiplier);
+                                                    TubeMouth?.Invoke(NextTube), bright: Bright);
             if (m == null) return 0;   // world budget spent — try again next tick
 
+            m._nonPlayerDamage = OrbitalTuning.Damage * DamageMultiplier;   // MV-1496: Max's hit is a flat % now; Sentinels/allies keep this
             _live.Add(m);
             _step++;
             _cycle -= interval;

@@ -644,6 +644,10 @@ namespace MaxWorlds.UI
                 () => OrbitalTuning.InnerAngle, v => DevTuning.OrbitalInnerAngle = v, tab: TabOrbital);
             Add("ORBITAL missile damage", "hp", 0f, 30f, OrbitalTuning.DefaultDamage,
                 () => OrbitalTuning.Damage, v => DevTuning.OrbitalDamage = v, tab: TabOrbital);
+            Add("ORBITAL hit on Max", "% of max health", 0f, 20f, OrbitalTuning.DefaultHitPercent,
+                () => OrbitalTuning.HitPercent, v => DevTuning.OrbitalHitPercent = v, tab: TabOrbital);
+            Add("ORBITAL shove on Max", "m/s", 0f, 8f, OrbitalTuning.DefaultShoveSpeed,
+                () => OrbitalTuning.ShoveSpeed, v => DevTuning.OrbitalShoveSpeed = v, tab: TabOrbital);
             Add("ORBITAL trail length", "s", 0f, 2f, OrbitalTuning.DefaultTrailSeconds,
                 () => OrbitalTuning.TrailSeconds, v => DevTuning.OrbitalTrailSeconds = v, tab: TabOrbital);
             Add("ORBITAL robot HP", "hp", 10f, 200f, OrbitalTuning.DefaultRobotHp,

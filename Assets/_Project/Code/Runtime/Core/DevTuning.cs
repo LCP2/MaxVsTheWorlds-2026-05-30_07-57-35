@@ -439,6 +439,8 @@ namespace MaxWorlds.Core
         public static float? OrbitalInnerAngle { get; set; }
 
         public static float? OrbitalDamage { get; set; }
+        public static float? OrbitalHitPercent { get; set; }     // MV-1496
+        public static float? OrbitalShoveSpeed { get; set; }     // MV-1496
 
         public static float? OrbitalTrailSeconds { get; set; }
 
@@ -511,6 +513,8 @@ namespace MaxWorlds.Core
             OrbitalOuterAngle.HasValue ||
             OrbitalInnerAngle.HasValue ||
             OrbitalDamage.HasValue ||
+            OrbitalHitPercent.HasValue ||
+            OrbitalShoveSpeed.HasValue ||
             OrbitalTrailSeconds.HasValue ||
             OrbitalRobotHp.HasValue;
 
@@ -620,6 +624,8 @@ namespace MaxWorlds.Core
             OrbitalOuterAngle = null;
             OrbitalInnerAngle = null;
             OrbitalDamage = null;
+            OrbitalHitPercent = null;
+            OrbitalShoveSpeed = null;
             OrbitalTrailSeconds = null;
             OrbitalRobotHp = null;
         }
@@ -738,6 +744,8 @@ namespace MaxWorlds.Core
             (PrefsPrefix + nameof(OrbitalOuterAngle), () => OrbitalOuterAngle, v => OrbitalOuterAngle = v),
             (PrefsPrefix + nameof(OrbitalInnerAngle), () => OrbitalInnerAngle, v => OrbitalInnerAngle = v),
             (PrefsPrefix + nameof(OrbitalDamage), () => OrbitalDamage, v => OrbitalDamage = v),
+            (PrefsPrefix + nameof(OrbitalHitPercent), () => OrbitalHitPercent, v => OrbitalHitPercent = v),
+            (PrefsPrefix + nameof(OrbitalShoveSpeed), () => OrbitalShoveSpeed, v => OrbitalShoveSpeed = v),
             (PrefsPrefix + nameof(OrbitalTrailSeconds), () => OrbitalTrailSeconds, v => OrbitalTrailSeconds = v),
             (PrefsPrefix + nameof(OrbitalRobotHp), () => OrbitalRobotHp, v => OrbitalRobotHp = v),
         };
