@@ -338,7 +338,9 @@ namespace MaxWorlds.Enemies
         {
             Vector3 raw = FactoryMouth.MusterPoint(exitPoint, dir, slotIndex);
             MapData map = EnemyNavigation.Map;
-            return map != null ? map.SnapToWalkableSurface(transform.position, raw, MusterEdgeMargin) : raw;
+            if (map == null) return raw;
+            return AreaContainment.ClampToInterior(map, AreaContainment.ZoneAtFactory(map, transform.position),
+                map.SnapToWalkableSurface(transform.position, raw, MusterEdgeMargin));   // MV-1494: never off the area
         }
 
         /// <summary>A robot is due — the cadence has come round and there is room on the field. The

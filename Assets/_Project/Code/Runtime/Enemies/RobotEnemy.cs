@@ -2196,6 +2196,8 @@ namespace MaxWorlds.Enemies
             // life's own spawn position (already stamped onto transform.position by EnemySpawner before
             // SetActive) is the only "last grounded" point that means anything to it.
             _fallRecovery = new FallRecoveryState(transform.position);
+            _areaNetTimer = 0f;       // MV-1494
+            _areaNetLogged = false;
             // MV-998: a pooled robot must not carry the last life's muster-in-progress state forward —
             // BeginEmergence/BeginDormant re-stamp _musterTarget/_hasMusterTarget fresh whenever they
             // actually matter, but _musterAttempts otherwise keeps counting toward a life that's over.
@@ -2630,6 +2632,8 @@ namespace MaxWorlds.Enemies
                     RecoverFromFall(recoverTo.Value);
                 }
             }
+
+            TickAreaContainment(dt);   // MV-1494
 
             // MV-697: applied after every state's own movement, regardless of state.
             FrameCost.BeginRobotSub(FrameCost.RobotSubPhase.Movement);
@@ -5548,6 +5552,36 @@ namespace MaxWorlds.Enemies
         /// falling and immediately start re-accumulating gravity from a large negative <see cref="_verticalVel"/>.
         /// Named distinctly from <see cref="State.Recover"/>/<see cref="TickRecover"/> above — that state
         /// is this robot's post-attack wind-down, an unrelated mechanic that happens to share the word.</summary>
+        private float _areaNetTimer;
+        private bool _areaNetLogged;
+
+        /// <summary>MV-1494: the safety net. Every <see cref="AreaContainment.CheckInterval"/> s a live robot
+        /// that stands more than <see cref="AreaContainment.EscapeSlack"/> beyond its own area's inner wall face
+        /// (and not in a zone linked to it) is moved to the nearest free interior point, logged once per life.</summary>
+        private void TickAreaContainment(float dt)
+        {
+            _areaNetTimer += dt;
+            if (_areaNetTimer < AreaContainment.CheckInterval) return;
+            _areaNetTimer = 0f;
+            if (AreaIndex <= 0 || _cc == null || !_cc.enabled || IsBeingDrawnIn || _trapHeld || _walkOutActive) return;
+            MapData map = EnemyNavigation.Map;
+            MapZone zone = AreaContainment.ZoneOfArea(map, AreaIndex);
+            Vector3 p = transform.position;
+            if (zone == null || !AreaContainment.IsEscaped(map, zone, p)) return;
+
+            Vector3 to = AreaContainment.NearestFreeInterior(map, zone, p);
+            if (!_areaNetLogged)
+            {
+                _areaNetLogged = true;
+                string cause = _seekElapsedSeconds >= GuaranteedArrivalSeconds && Current == State.ReplicatorSeeking
+                    ? "replicator guaranteed-arrival glide"
+                    : Current == State.ReplicatorSeeking ? "replicator seek" : IsHitHeld ? "weapon push" : "unknown";
+                Debug.LogWarning($"[AreaContainment] {Kind} of area {AreaIndex} escaped to {p} (state {Current}, cause {cause}); moved to {to}");
+            }
+            CharacterControllerSafety.SafeReposition(_cc, to, "RobotEnemy.AreaContainment");
+            _verticalVel = 0f;
+        }
+
         private void RecoverFromFall(Vector3 position)
         {
             CharacterControllerSafety.SafeReposition(_cc, position, "RobotEnemy.RecoverFromFall");

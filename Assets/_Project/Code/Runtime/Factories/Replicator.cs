@@ -648,6 +648,8 @@ namespace MaxWorlds.Factories
                         if (found) break;
                     }
                 }
+                if (!SlotClear(pos))   // MV-1494: no clear bend found - never leave the slot off the area
+                    pos = AreaContainment.ClampToInterior(EnemyNavigation.Map, AreaContainment.ZoneAtFactory(EnemyNavigation.Map, transform.position), pos);
                 pos.y = y;
                 prev = pos;
             }
@@ -664,6 +666,9 @@ namespace MaxWorlds.Factories
             if (Physics.CheckSphere(c, TwinSpotColliderRadius + QueueSlotCoverMargin, CoverLayer.Mask, QueryTriggerInteraction.Ignore))
                 return false;
             MapData map = EnemyNavigation.Map;
+            // MV-1494: a slot off the area's walkable interior is never clear - the guaranteed-arrival glide and the
+            // stall nudge write position with collisions ignored, so a slot past a wall carried the robot through it.
+            if (!AreaContainment.FitsInterior(map, AreaContainment.ZoneAtFactory(map, transform.position), p)) return false;
             if (map != null)
             {
                 Vector3 snapped = map.SnapToWalkableSurface(transform.position, new Vector3(p.x, GroundY, p.z), MusterEdgeMargin);
@@ -736,7 +741,9 @@ namespace MaxWorlds.Factories
         {
             Vector3 raw = FactoryMouth.MusterPoint(OutRampFootPosition, OutputOutwardNormal, slotIndex);
             MapData map = EnemyNavigation.Map;
-            return map != null ? map.SnapToWalkableSurface(transform.position, raw, MusterEdgeMargin) : raw;
+            if (map == null) return raw;
+            return AreaContainment.ClampToInterior(map, AreaContainment.ZoneAtFactory(map, transform.position),
+                map.SnapToWalkableSurface(transform.position, raw, MusterEdgeMargin));   // MV-1494
         }
 
         /// <summary>MV-808: where twin <paramref name="twinIndex"/> (0 or 1) actually lands — the
@@ -791,6 +798,8 @@ namespace MaxWorlds.Factories
                 {
                     float ang = a * (Mathf.PI * 2f / Angles);
                     Vector3 c = foot + new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * r;
+                    if (!AreaContainment.FitsInterior(EnemyNavigation.Map, AreaContainment.ZoneAtFactory(EnemyNavigation.Map, transform.position), c))
+                        continue;   // MV-1494: a twin is never placed outside its area's walls
                     bool clear = true;
                     for (int i = 0; i < active.Count && clear; i++)
                     {
