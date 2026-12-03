@@ -459,6 +459,10 @@ namespace MaxWorlds.Factories
         /// <see cref="CensusIntervalSeconds"/>).</summary>
         public void InvalidateCensus() => _censusTimer = 0f;
 
+        /// <summary>MV-1495: where each live robot still keeping this cache sealed stands (set by the last census), so the map can
+        /// mark them and "N ROBOTS LEFT" can be chased down.</summary>
+        public readonly List<Vector3> RobotPositionsLeft = new List<Vector3>();
+
         private void Update() => Tick(Time.deltaTime);
 
         public void Tick(float dt)
@@ -500,8 +504,17 @@ namespace MaxWorlds.Factories
         {
             if (_director == null) _director = FindFirstObjectByType<AreaAccumulationDirector>();
             int robots = 0;
+            RobotPositionsLeft.Clear();
+            // MV-1495: Max is in this area, so none of its robots may stay parked (deactivated = invisible but alive = a cache
+            // that never unseals). Wake them so they are visible and fight; they are counted either way.
+            bool maxHere = _director != null && _director.PhysicalArea == AreaIndex;
             foreach (RobotEnemy r in RobotEnemy.All)   // MV-1493: registry, not a scene-wide scan
-                if (r != null && r.IsAlive && r.AreaIndex == AreaIndex) robots++;
+            {
+                if (r == null || !r.IsAlive || r.AreaIndex != AreaIndex) continue;
+                if (maxHere && !r.gameObject.activeSelf) r.SetParked(false);
+                robots++;
+                RobotPositionsLeft.Add(r.transform.position);
+            }
             if (_director != null) robots += _director.QueuedForArea(AreaIndex);
             RobotsLeft = robots;
 
