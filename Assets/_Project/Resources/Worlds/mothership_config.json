@@ -1,7 +1,7 @@
 {
   "$schema": "MaxVsTheWorlds/world-config@0.6-draft",
   "world": "World 5 \u2014 The Mothership",
-  "revision": "WORLD 5 V3 2026-10-19 (MV-1233): full 30-area layout generated from Tools/World5/generate_mothership_layout.py, reading the Areas tab of MVW_World5_Design.xlsx (47 cradles, 903 robots). Area 1 (MV-1232) carried unchanged; areas 2-30 are new. Welder, Orbitals and plasma vents are later tickets and author no slots here. MV-1238 hand-authored 2 Tractor garrison slots each in a15/a16/a22/a23/a30, per the workbook Areas tab notes -- outside the generator's own pass, so a future re-run of generate_mothership_layout.py will drop them until the generator itself is taught about the Tractor. MV-1244: added 2 Welder garrison entries each to areas 8/12/22/24 beside cradle 1, and \"welder\": 1 onto every cradle's own composition in areas 8 onward. MV-1310: added \"airlocks\" to every area a1-a30 (a1-a3 one each, a30 two per MV-1313, every other area one), each on the area's own outline, >= 4 m from every gate, >= 6 m from every cradle, with a clear 12 m open-floor cone in front -- via Tools/World5/add_airlock_placements.py. MV-1302: added \"canisters\" to every area index>=3 (2-4 each, 83 total), marked 42 eligible cover piece(s) destructible (hp=150) across 21 areas -- via Tools/MV1302/add_canisters_and_cover.py.",
+  "revision": "WORLD 5 V3 2026-10-19 (MV-1233): full 30-area layout generated from Tools/World5/generate_mothership_layout.py, reading the Areas tab of MVW_World5_Design.xlsx (47 cradles, 903 robots). Area 1 (MV-1232) carried unchanged; areas 2-30 are new. Welder, Orbitals and plasma vents are later tickets and author no slots here. MV-1238 hand-authored 2 Tractor garrison slots each in a15/a16/a22/a23/a30, per the workbook Areas tab notes -- outside the generator's own pass, so a future re-run of generate_mothership_layout.py will drop them until the generator itself is taught about the Tractor. MV-1244: added 2 Welder garrison entries each to areas 8/12/22/24 beside cradle 1, and \"welder\": 1 onto every cradle's own composition in areas 8 onward. MV-1310: added \"airlocks\" to every area a1-a30 (a1-a3 one each, a30 two per MV-1313, every other area one), each on the area's own outline, >= 4 m from every gate, >= 6 m from every cradle, with a clear 12 m open-floor cone in front -- via Tools/World5/add_airlock_placements.py. MV-1302: added \"canisters\" to every area index>=3 (2-4 each, 83 total), marked 42 eligible cover piece(s) destructible (hp=150) across 21 areas -- via Tools/MV1302/add_canisters_and_cover.py. 2026-12-03 (MV-1500): every destructible box longer than 2 m split into equal sections of at most 2 m along its length (Lee: destructible cover opens in robot/Max-wide sections, all worlds).",
   "note": "MV-1232: Lee's own design image (C:\\Dev\\MaxVsTheWorlds-Images\\MV-1232.png, BUILD MODE: INDICATIVE) is the layout source of truth -- cover/cradle positions and gate pos come from the ticket's own exact numbers; garrison positions are read off the drawing.",
   "units": "1 world unit = 1 metre",
   "wallHeight": 3,
@@ -543,18 +543,19 @@
         "d": 10
       },
       "hasShed": false,
-      "garrisonDensity": "none"
+      "garrisonDensity": "none",
+      "cover": []
     },
     {
       "id": "a1",
       "index": 1,
-   "partsCaches": [
-    {
-     "id": "a1_partscache1",
-     "x": 51.0,
-     "z": 2.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a1_partscache1",
+          "x": 51.0,
+          "z": 2.0
+        }
+      ],
       "name": "Hangar Bay",
       "role": "normal",
       "origin": {
@@ -658,10 +659,22 @@
           "coverKind": "solid"
         },
         {
-          "id": "a1_crate1",
-          "x": 23,
+          "id": "a1_crate1_1",
+          "x": 22.25,
           "z": 3,
-          "width": 3,
+          "width": 1.5,
+          "height": 1.0,
+          "depth": 3,
+          "shape": "box",
+          "dressing": "ship_crate_low",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a1_crate1_2",
+          "x": 23.75,
+          "z": 3,
+          "width": 1.5,
           "height": 1.0,
           "depth": 3,
           "shape": "box",
@@ -797,13 +810,13 @@
     {
       "id": "a2",
       "index": 2,
-   "partsCaches": [
-    {
-     "id": "a2_partscache1",
-     "x": 26.0,
-     "z": 54.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a2_partscache1",
+          "x": 26.0,
+          "z": 54.0
+        }
+      ],
       "name": "Pod Racks A",
       "role": "normal",
       "origin": {
@@ -997,13 +1010,13 @@
     {
       "id": "a3",
       "index": 3,
-   "partsCaches": [
-    {
-     "id": "a3_partscache1",
-     "x": 102.0,
-     "z": 40.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a3_partscache1",
+          "x": 102.0,
+          "z": 40.0
+        }
+      ],
       "name": "Hangar Spine",
       "role": "normal",
       "origin": {
@@ -1154,13 +1167,13 @@
     {
       "id": "a4",
       "index": 4,
-   "partsCaches": [
-    {
-     "id": "a4_partscache1",
-     "x": 83.5,
-     "z": 92.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a4_partscache1",
+          "x": 83.5,
+          "z": 92.0
+        }
+      ],
       "name": "Fuel Junction",
       "role": "normal",
       "origin": {
@@ -1381,13 +1394,13 @@
     {
       "id": "a5",
       "index": 5,
-   "partsCaches": [
-    {
-     "id": "a5_partscache1",
-     "x": 148.0,
-     "z": 66.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a5_partscache1",
+          "x": 148.0,
+          "z": 66.0
+        }
+      ],
       "name": "Cargo Bay A",
       "role": "normal",
       "origin": {
@@ -1413,10 +1426,22 @@
           "coverKind": "solid"
         },
         {
-          "id": "a5_cover2",
-          "x": 126.0,
+          "id": "a5_cover2_1",
+          "x": 125.25,
           "z": 72.0,
-          "width": 3.0,
+          "width": 1.5,
+          "height": 1.6,
+          "depth": 3.0,
+          "shape": "box",
+          "dressing": "ship_crate",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a5_cover2_2",
+          "x": 126.75,
+          "z": 72.0,
+          "width": 1.5,
           "height": 1.6,
           "depth": 3.0,
           "shape": "box",
@@ -1447,10 +1472,22 @@
           "coverKind": "solid"
         },
         {
-          "id": "a5_cover5",
-          "x": 118.0,
+          "id": "a5_cover5_1",
+          "x": 117.25,
           "z": 80.0,
-          "width": 3.0,
+          "width": 1.5,
+          "height": 1.6,
+          "depth": 3.0,
+          "shape": "box",
+          "dressing": "ship_crate",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a5_cover5_2",
+          "x": 118.75,
+          "z": 80.0,
+          "width": 1.5,
           "height": 1.6,
           "depth": 3.0,
           "shape": "box",
@@ -1470,10 +1507,22 @@
           "coverKind": "solid"
         },
         {
-          "id": "a5_cover7",
-          "x": 134.0,
+          "id": "a5_cover7_1",
+          "x": 133.25,
           "z": 80.0,
-          "width": 3.0,
+          "width": 1.5,
+          "height": 1.6,
+          "depth": 3.0,
+          "shape": "box",
+          "dressing": "ship_crate",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a5_cover7_2",
+          "x": 134.75,
+          "z": 80.0,
+          "width": 1.5,
           "height": 1.6,
           "depth": 3.0,
           "shape": "box",
@@ -1696,13 +1745,13 @@
     {
       "id": "a6",
       "index": 6,
-   "partsCaches": [
-    {
-     "id": "a6_partscache1",
-     "x": 114.0,
-     "z": 126.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a6_partscache1",
+          "x": 114.0,
+          "z": 126.0
+        }
+      ],
       "name": "Parts Store",
       "role": "normal",
       "origin": {
@@ -1739,10 +1788,22 @@
           "coverKind": "solid"
         },
         {
-          "id": "a6_cover3",
-          "x": 136.0,
+          "id": "a6_cover3_1",
+          "x": 135.25,
           "z": 104.0,
-          "width": 3.0,
+          "width": 1.5,
+          "height": 1.6,
+          "depth": 3.0,
+          "shape": "box",
+          "dressing": "ship_crate",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a6_cover3_2",
+          "x": 136.75,
+          "z": 104.0,
+          "width": 1.5,
           "height": 1.6,
           "depth": 3.0,
           "shape": "box",
@@ -1795,10 +1856,22 @@
           "coverKind": "solid"
         },
         {
-          "id": "a6_cover8",
-          "x": 144.0,
+          "id": "a6_cover8_1",
+          "x": 143.25,
           "z": 112.0,
-          "width": 3.0,
+          "width": 1.5,
+          "height": 1.6,
+          "depth": 3.0,
+          "shape": "box",
+          "dressing": "ship_crate",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a6_cover8_2",
+          "x": 144.75,
+          "z": 112.0,
+          "width": 1.5,
           "height": 1.6,
           "depth": 3.0,
           "shape": "box",
@@ -1840,10 +1913,22 @@
           "coverKind": "solid"
         },
         {
-          "id": "a6_cover12",
-          "x": 144.0,
+          "id": "a6_cover12_1",
+          "x": 143.25,
           "z": 120.0,
-          "width": 3.0,
+          "width": 1.5,
+          "height": 1.6,
+          "depth": 3.0,
+          "shape": "box",
+          "dressing": "ship_crate",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a6_cover12_2",
+          "x": 144.75,
+          "z": 120.0,
+          "width": 1.5,
           "height": 1.6,
           "depth": 3.0,
           "shape": "box",
@@ -2036,13 +2121,13 @@
     {
       "id": "a7",
       "index": 7,
-   "partsCaches": [
-    {
-     "id": "a7_partscache1",
-     "x": 192.0,
-     "z": 116.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a7_partscache1",
+          "x": 192.0,
+          "z": 116.0
+        }
+      ],
       "name": "Assembly Spine",
       "role": "normal",
       "origin": {
@@ -2224,13 +2309,13 @@
     {
       "id": "a8",
       "index": 8,
-   "partsCaches": [
-    {
-     "id": "a8_partscache1",
-     "x": 147.0,
-     "z": 162.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a8_partscache1",
+          "x": 147.0,
+          "z": 162.0
+        }
+      ],
       "name": "Assembly Line",
       "role": "normal",
       "origin": {
@@ -2505,13 +2590,13 @@
     {
       "id": "a9",
       "index": 9,
-   "partsCaches": [
-    {
-     "id": "a9_partscache1",
-     "x": 239.0,
-     "z": 142.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a9_partscache1",
+          "x": 239.0,
+          "z": 142.0
+        }
+      ],
       "name": "Pod Racks B",
       "role": "normal",
       "origin": {
@@ -2792,13 +2877,13 @@
     {
       "id": "a10",
       "index": 10,
-   "partsCaches": [
-    {
-     "id": "a10_partscache1",
-     "x": 232.0,
-     "z": 188.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a10_partscache1",
+          "x": 232.0,
+          "z": 188.0
+        }
+      ],
       "name": "Vent Hall A",
       "role": "normal",
       "origin": {
@@ -3036,13 +3121,13 @@
     {
       "id": "a11",
       "index": 11,
-   "partsCaches": [
-    {
-     "id": "a11_partscache1",
-     "x": 281.0,
-     "z": 165.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a11_partscache1",
+          "x": 281.0,
+          "z": 165.0
+        }
+      ],
       "name": "Crew Quarters A",
       "role": "normal",
       "origin": {
@@ -3112,12 +3197,24 @@
           "coverKind": "solid"
         },
         {
-          "id": "a11_cover6",
+          "id": "a11_cover6_1",
           "x": 274.33,
-          "z": 175.25,
+          "z": 174.5,
           "width": 1.6,
           "height": 1.6,
-          "depth": 3.0,
+          "depth": 1.5,
+          "shape": "box",
+          "dressing": "ship_crate_low",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a11_cover6_2",
+          "x": 274.33,
+          "z": 176.0,
+          "width": 1.6,
+          "height": 1.6,
+          "depth": 1.5,
           "shape": "box",
           "dressing": "ship_crate_low",
           "coverKind": "solid",
@@ -3135,12 +3232,24 @@
           "coverKind": "solid"
         },
         {
-          "id": "a11_cover8",
+          "id": "a11_cover8_1",
           "x": 265.0,
-          "z": 180.75,
+          "z": 180.0,
           "width": 1.6,
           "height": 1.6,
-          "depth": 3.0,
+          "depth": 1.5,
+          "shape": "box",
+          "dressing": "ship_crate_low",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a11_cover8_2",
+          "x": 265.0,
+          "z": 181.5,
+          "width": 1.6,
+          "height": 1.6,
+          "depth": 1.5,
           "shape": "box",
           "dressing": "ship_crate_low",
           "coverKind": "solid",
@@ -3158,12 +3267,24 @@
           "coverKind": "solid"
         },
         {
-          "id": "a11_cover10",
+          "id": "a11_cover10_1",
           "x": 255.67,
-          "z": 186.25,
+          "z": 185.5,
           "width": 1.6,
           "height": 1.6,
-          "depth": 3.0,
+          "depth": 1.5,
+          "shape": "box",
+          "dressing": "ship_crate_low",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a11_cover10_2",
+          "x": 255.67,
+          "z": 187.0,
+          "width": 1.6,
+          "height": 1.6,
+          "depth": 1.5,
           "shape": "box",
           "dressing": "ship_crate_low",
           "coverKind": "solid",
@@ -3355,13 +3476,13 @@
     {
       "id": "a12",
       "index": 12,
-   "partsCaches": [
-    {
-     "id": "a12_partscache1",
-     "x": 258.5,
-     "z": 227.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a12_partscache1",
+          "x": 258.5,
+          "z": 227.0
+        }
+      ],
       "name": "Weld Shop",
       "role": "normal",
       "origin": {
@@ -3619,13 +3740,13 @@
     {
       "id": "a13",
       "index": 13,
-   "partsCaches": [
-    {
-     "id": "a13_partscache1",
-     "x": 323.0,
-     "z": 199.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a13_partscache1",
+          "x": 323.0,
+          "z": 199.0
+        }
+      ],
       "name": "Cargo Bay B",
       "role": "normal",
       "origin": {
@@ -3662,10 +3783,22 @@
           "coverKind": "solid"
         },
         {
-          "id": "a13_cover3",
-          "x": 311.5,
+          "id": "a13_cover3_1",
+          "x": 310.75,
           "z": 205.33,
-          "width": 3.0,
+          "width": 1.5,
+          "height": 1.6,
+          "depth": 3.0,
+          "shape": "box",
+          "dressing": "ship_crate",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a13_cover3_2",
+          "x": 312.25,
+          "z": 205.33,
+          "width": 1.5,
           "height": 1.6,
           "depth": 3.0,
           "shape": "box",
@@ -3729,10 +3862,10 @@
           "coverKind": "solid"
         },
         {
-          "id": "a13_cover9",
-          "x": 293.5,
+          "id": "a13_cover9_1",
+          "x": 292.75,
           "z": 222.67,
-          "width": 3.0,
+          "width": 1.5,
           "height": 1.6,
           "depth": 3.0,
           "shape": "box",
@@ -3741,10 +3874,34 @@
           "hp": 150.0
         },
         {
-          "id": "a13_cover10",
-          "x": 302.5,
+          "id": "a13_cover9_2",
+          "x": 294.25,
           "z": 222.67,
-          "width": 3.0,
+          "width": 1.5,
+          "height": 1.6,
+          "depth": 3.0,
+          "shape": "box",
+          "dressing": "ship_crate",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a13_cover10_1",
+          "x": 301.75,
+          "z": 222.67,
+          "width": 1.5,
+          "height": 1.6,
+          "depth": 3.0,
+          "shape": "box",
+          "dressing": "ship_crate",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a13_cover10_2",
+          "x": 303.25,
+          "z": 222.67,
+          "width": 1.5,
           "height": 1.6,
           "depth": 3.0,
           "shape": "box",
@@ -3960,13 +4117,13 @@
     {
       "id": "a14",
       "index": 14,
-   "partsCaches": [
-    {
-     "id": "a14_partscache1",
-     "x": 289.0,
-     "z": 249.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a14_partscache1",
+          "x": 289.0,
+          "z": 249.0
+        }
+      ],
       "name": "Hold Spine",
       "role": "normal",
       "origin": {
@@ -4157,13 +4314,13 @@
     {
       "id": "a15",
       "index": 15,
-   "partsCaches": [
-    {
-     "id": "a15_partscache1",
-     "x": 365.0,
-     "z": 221.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a15_partscache1",
+          "x": 365.0,
+          "z": 221.0
+        }
+      ],
       "name": "Specimen Vault",
       "role": "normal",
       "origin": {
@@ -4491,13 +4648,13 @@
     {
       "id": "a16",
       "index": 16,
-   "partsCaches": [
-    {
-     "id": "a16_partscache1",
-     "x": 350.5,
-     "z": 291.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a16_partscache1",
+          "x": 350.5,
+          "z": 291.0
+        }
+      ],
       "name": "Crew Quarters B",
       "role": "normal",
       "origin": {
@@ -4512,24 +4669,48 @@
       "garrisonDensity": "none",
       "cover": [
         {
-          "id": "a16_cover1",
+          "id": "a16_cover1_1",
           "x": 348.0,
-          "z": 269.75,
+          "z": 269.0,
           "width": 1.6,
           "height": 1.6,
-          "depth": 3.0,
+          "depth": 1.5,
           "shape": "box",
           "dressing": "ship_crate_low",
           "coverKind": "solid",
           "hp": 150.0
         },
         {
-          "id": "a16_cover2",
-          "x": 358.0,
-          "z": 269.75,
+          "id": "a16_cover1_2",
+          "x": 348.0,
+          "z": 270.5,
           "width": 1.6,
           "height": 1.6,
-          "depth": 3.0,
+          "depth": 1.5,
+          "shape": "box",
+          "dressing": "ship_crate_low",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a16_cover2_1",
+          "x": 358.0,
+          "z": 269.0,
+          "width": 1.6,
+          "height": 1.6,
+          "depth": 1.5,
+          "shape": "box",
+          "dressing": "ship_crate_low",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a16_cover2_2",
+          "x": 358.0,
+          "z": 270.5,
+          "width": 1.6,
+          "height": 1.6,
+          "depth": 1.5,
           "shape": "box",
           "dressing": "ship_crate_low",
           "coverKind": "solid",
@@ -4569,12 +4750,24 @@
           "coverKind": "solid"
         },
         {
-          "id": "a16_cover6",
+          "id": "a16_cover6_1",
           "x": 368.0,
-          "z": 275.25,
+          "z": 274.5,
           "width": 1.6,
           "height": 1.6,
-          "depth": 3.0,
+          "depth": 1.5,
+          "shape": "box",
+          "dressing": "ship_crate_low",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a16_cover6_2",
+          "x": 368.0,
+          "z": 276.0,
+          "width": 1.6,
+          "height": 1.6,
+          "depth": 1.5,
           "shape": "box",
           "dressing": "ship_crate_low",
           "coverKind": "solid",
@@ -4835,13 +5028,13 @@
     {
       "id": "a17",
       "index": 17,
-   "partsCaches": [
-    {
-     "id": "a17_partscache1",
-     "x": 417.0,
-     "z": 269.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a17_partscache1",
+          "x": 417.0,
+          "z": 269.0
+        }
+      ],
       "name": "Pod Racks C",
       "role": "normal",
       "origin": {
@@ -5121,13 +5314,13 @@
     {
       "id": "a18",
       "index": 18,
-   "partsCaches": [
-    {
-     "id": "a18_partscache1",
-     "x": 397.0,
-     "z": 331.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a18_partscache1",
+          "x": 397.0,
+          "z": 331.0
+        }
+      ],
       "name": "Cross Junction",
       "role": "normal",
       "origin": {
@@ -5384,13 +5577,13 @@
     {
       "id": "a19",
       "index": 19,
-   "partsCaches": [
-    {
-     "id": "a19_partscache1",
-     "x": 465.0,
-     "z": 311.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a19_partscache1",
+          "x": 465.0,
+          "z": 311.0
+        }
+      ],
       "name": "Vent Hall B",
       "role": "normal",
       "origin": {
@@ -5665,13 +5858,13 @@
     {
       "id": "a20",
       "index": 20,
-   "partsCaches": [
-    {
-     "id": "a20_partscache1",
-     "x": 427.0,
-     "z": 355.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a20_partscache1",
+          "x": 427.0,
+          "z": 355.0
+        }
+      ],
       "name": "Coolant Spine",
       "role": "normal",
       "origin": {
@@ -5885,13 +6078,13 @@
     {
       "id": "a21",
       "index": 21,
-   "partsCaches": [
-    {
-     "id": "a21_partscache1",
-     "x": 507.0,
-     "z": 331.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a21_partscache1",
+          "x": 507.0,
+          "z": 331.0
+        }
+      ],
       "name": "Cargo Bay C",
       "role": "normal",
       "origin": {
@@ -5952,10 +6145,22 @@
           "coverKind": "solid"
         },
         {
-          "id": "a21_cover5",
-          "x": 477.5,
+          "id": "a21_cover5_1",
+          "x": 476.75,
           "z": 346.0,
-          "width": 3.0,
+          "width": 1.5,
+          "height": 1.6,
+          "depth": 3.0,
+          "shape": "box",
+          "dressing": "ship_crate",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a21_cover5_2",
+          "x": 478.25,
+          "z": 346.0,
+          "width": 1.5,
           "height": 1.6,
           "depth": 3.0,
           "shape": "box",
@@ -5997,10 +6202,22 @@
           "coverKind": "solid"
         },
         {
-          "id": "a21_cover9",
-          "x": 477.5,
+          "id": "a21_cover9_1",
+          "x": 476.75,
           "z": 354.67,
-          "width": 3.0,
+          "width": 1.5,
+          "height": 1.6,
+          "depth": 3.0,
+          "shape": "box",
+          "dressing": "ship_crate",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a21_cover9_2",
+          "x": 478.25,
+          "z": 354.67,
+          "width": 1.5,
           "height": 1.6,
           "depth": 3.0,
           "shape": "box",
@@ -6267,13 +6484,13 @@
     {
       "id": "a22",
       "index": 22,
-   "partsCaches": [
-    {
-     "id": "a22_partscache1",
-     "x": 478.5,
-     "z": 409.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a22_partscache1",
+          "x": 478.5,
+          "z": 409.0
+        }
+      ],
       "name": "Reactor Ring",
       "role": "normal",
       "origin": {
@@ -6656,13 +6873,13 @@
     {
       "id": "a23",
       "index": 23,
-   "partsCaches": [
-    {
-     "id": "a23_partscache1",
-     "x": 557.0,
-     "z": 391.5
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a23_partscache1",
+          "x": 557.0,
+          "z": 391.5
+        }
+      ],
       "name": "Vent Hall C",
       "role": "normal",
       "origin": {
@@ -6951,13 +7168,13 @@
     {
       "id": "a24",
       "index": 24,
-   "partsCaches": [
-    {
-     "id": "a24_partscache1",
-     "x": 531.0,
-     "z": 451.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a24_partscache1",
+          "x": 531.0,
+          "z": 451.0
+        }
+      ],
       "name": "Engine Junction",
       "role": "normal",
       "origin": {
@@ -7277,13 +7494,13 @@
     {
       "id": "a25",
       "index": 25,
-   "partsCaches": [
-    {
-     "id": "a25_partscache1",
-     "x": 599.0,
-     "z": 425.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a25_partscache1",
+          "x": 599.0,
+          "z": 425.0
+        }
+      ],
       "name": "Crew Quarters C",
       "role": "normal",
       "origin": {
@@ -7298,12 +7515,24 @@
       "garrisonDensity": "none",
       "cover": [
         {
-          "id": "a25_cover1",
+          "id": "a25_cover1_1",
           "x": 570.33,
-          "z": 430.0,
+          "z": 429.25,
           "width": 1.6,
           "height": 1.6,
-          "depth": 3.0,
+          "depth": 1.5,
+          "shape": "box",
+          "dressing": "ship_crate_low",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a25_cover1_2",
+          "x": 570.33,
+          "z": 430.75,
+          "width": 1.6,
+          "height": 1.6,
+          "depth": 1.5,
           "shape": "box",
           "dressing": "ship_crate_low",
           "coverKind": "solid",
@@ -7332,12 +7561,24 @@
           "coverKind": "solid"
         },
         {
-          "id": "a25_cover4",
+          "id": "a25_cover4_1",
           "x": 570.33,
-          "z": 436.0,
+          "z": 435.25,
           "width": 1.6,
           "height": 1.6,
-          "depth": 3.0,
+          "depth": 1.5,
+          "shape": "box",
+          "dressing": "ship_crate_low",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a25_cover4_2",
+          "x": 570.33,
+          "z": 436.75,
+          "width": 1.6,
+          "height": 1.6,
+          "depth": 1.5,
           "shape": "box",
           "dressing": "ship_crate_low",
           "coverKind": "solid",
@@ -7366,12 +7607,24 @@
           "coverKind": "solid"
         },
         {
-          "id": "a25_cover7",
+          "id": "a25_cover7_1",
           "x": 570.33,
-          "z": 442.0,
+          "z": 441.25,
           "width": 1.6,
           "height": 1.6,
-          "depth": 3.0,
+          "depth": 1.5,
+          "shape": "box",
+          "dressing": "ship_crate_low",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a25_cover7_2",
+          "x": 570.33,
+          "z": 442.75,
+          "width": 1.6,
+          "height": 1.6,
+          "depth": 1.5,
           "shape": "box",
           "dressing": "ship_crate_low",
           "coverKind": "solid",
@@ -7622,13 +7875,13 @@
     {
       "id": "a26",
       "index": 26,
-   "partsCaches": [
-    {
-     "id": "a26_partscache1",
-     "x": 559.0,
-     "z": 481.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a26_partscache1",
+          "x": 559.0,
+          "z": 481.0
+        }
+      ],
       "name": "Pod Racks D",
       "role": "normal",
       "origin": {
@@ -7968,13 +8221,13 @@
     {
       "id": "a27",
       "index": 27,
-   "partsCaches": [
-    {
-     "id": "a27_partscache1",
-     "x": 645.0,
-     "z": 453.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a27_partscache1",
+          "x": 645.0,
+          "z": 453.0
+        }
+      ],
       "name": "Cargo Bay D",
       "role": "normal",
       "origin": {
@@ -8024,10 +8277,22 @@
           "coverKind": "solid"
         },
         {
-          "id": "a27_cover4",
-          "x": 642.25,
+          "id": "a27_cover4_1",
+          "x": 641.5,
           "z": 459.67,
-          "width": 3.0,
+          "width": 1.5,
+          "height": 1.6,
+          "depth": 3.0,
+          "shape": "box",
+          "dressing": "ship_crate",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a27_cover4_2",
+          "x": 643.0,
+          "z": 459.67,
+          "width": 1.5,
           "height": 1.6,
           "depth": 3.0,
           "shape": "box",
@@ -8080,10 +8345,22 @@
           "coverKind": "solid"
         },
         {
-          "id": "a27_cover9",
-          "x": 613.75,
+          "id": "a27_cover9_1",
+          "x": 613.0,
           "z": 478.33,
-          "width": 3.0,
+          "width": 1.5,
+          "height": 1.6,
+          "depth": 3.0,
+          "shape": "box",
+          "dressing": "ship_crate",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a27_cover9_2",
+          "x": 614.5,
+          "z": 478.33,
+          "width": 1.5,
           "height": 1.6,
           "depth": 3.0,
           "shape": "box",
@@ -8367,13 +8644,13 @@
     {
       "id": "a28",
       "index": 28,
-   "partsCaches": [
-    {
-     "id": "a28_partscache1",
-     "x": 609.0,
-     "z": 513.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a28_partscache1",
+          "x": 609.0,
+          "z": 513.0
+        }
+      ],
       "name": "Vent Hall D",
       "role": "normal",
       "origin": {
@@ -8673,13 +8950,13 @@
     {
       "id": "a29",
       "index": 29,
-   "partsCaches": [
-    {
-     "id": "a29_partscache1",
-     "x": 695.0,
-     "z": 495.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a29_partscache1",
+          "x": 695.0,
+          "z": 495.0
+        }
+      ],
       "name": "Command Spine",
       "role": "normal",
       "origin": {
@@ -8930,13 +9207,13 @@
     {
       "id": "a30",
       "index": 30,
-   "partsCaches": [
-    {
-     "id": "a30_partscache1",
-     "x": 657.0,
-     "z": 555.0
-    }
-   ],
+      "partsCaches": [
+        {
+          "id": "a30_partscache1",
+          "x": 657.0,
+          "z": 555.0
+        }
+      ],
       "name": "The Bridge",
       "role": "boss+exit",
       "origin": {
@@ -9015,10 +9292,22 @@
           "coverKind": "solid"
         },
         {
-          "id": "a30_cover6",
-          "x": 684.0,
+          "id": "a30_cover6_1",
+          "x": 683.375,
           "z": 533.0,
-          "width": 2.5,
+          "width": 1.25,
+          "height": 1.6,
+          "depth": 1.5,
+          "shape": "box",
+          "dressing": "ship_console_bank",
+          "coverKind": "solid",
+          "hp": 150.0
+        },
+        {
+          "id": "a30_cover6_2",
+          "x": 684.625,
+          "z": 533.0,
+          "width": 1.25,
           "height": 1.6,
           "depth": 1.5,
           "shape": "box",
