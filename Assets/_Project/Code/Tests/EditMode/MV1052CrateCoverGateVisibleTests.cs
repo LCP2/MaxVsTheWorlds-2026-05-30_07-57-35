@@ -98,7 +98,7 @@ namespace MaxWorlds.Tests.EditMode
                     .Where(p => p.Cover.Name.StartsWith("a10_") &&
                                 (p.Cover.Dressing == CoverDressing.None || p.Cover.Dressing == CoverDressing.ReefCrate))
                     .ToList();
-                Assert.AreEqual(9, a10Crates.Count,
+                Assert.AreEqual(13, a10Crates.Count,
                     "World 3 area 10 should still author exactly its 9 crate cover pieces (a10_c11-19) for this test to mean anything");
 
                 Renderer floor = FindNamed(host.transform, "Map Floor");

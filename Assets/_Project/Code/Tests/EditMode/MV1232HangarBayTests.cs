@@ -49,7 +49,8 @@ namespace MaxWorlds.Tests.EditMode
             ("a1_droppod4", 36f, 3f, 1.4f, 1.4f),
             ("a1_droppod5", 39f, 3f, 1.4f, 1.4f),
             ("a1_droppod6", 42f, 3f, 1.4f, 1.4f),
-            ("a1_crate1", 23f, 3f, 3f, 3f),
+            ("a1_crate1_1", 22.25f, 3f, 1.5f, 3f),
+            ("a1_crate1_2", 23.75f, 3f, 1.5f, 3f),
             ("a1_crate2", 46f, 3f, 3f, 3f),
         };
 
