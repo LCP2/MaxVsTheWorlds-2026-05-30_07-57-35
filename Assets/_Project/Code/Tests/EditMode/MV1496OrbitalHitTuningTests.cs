@@ -32,7 +32,7 @@ namespace MaxWorlds.Tests.EditMode
 
         [TestCase(1.5f, TestName = "City")]
         [TestCase(1f, TestName = "Reef")]
-        public void MissileHit_CostsFivePercentOfMaxHealth_AndShovesUnderQuarterMetre(float worldRangedMultiplier)
+        public void MissileHit_CostsFivePercentOfMaxHealth_AndShoves(float worldRangedMultiplier)
         {
             DevTuning.Reset();
             OrbitalMissile.DestroyPoolForTests();
@@ -61,7 +61,7 @@ namespace MaxWorlds.Tests.EditMode
             MethodInfo tick = typeof(PlayerController).GetMethod("TickForcedMove", BindingFlags.NonPublic | BindingFlags.Instance);
             for (int i = 0; i < 100 && player.IsForcedMoveActive; i++) tick.Invoke(player, new object[] { 0.02f });
             float shoved = Vector3.Distance(posBefore, _max.transform.position);
-            Assert.LessOrEqual(shoved, 0.25f, "forced-move displacement from the hit");
+            Assert.LessOrEqual(shoved, 0.7f, "forced-move displacement from the hit (MV-1505: half the 1.25 m shield radius)");
         }
     }
 }

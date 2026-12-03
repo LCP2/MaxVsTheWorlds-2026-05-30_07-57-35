@@ -439,8 +439,8 @@ namespace MaxWorlds.Core
         public static float? OrbitalInnerAngle { get; set; }
 
         public static float? OrbitalDamage { get; set; }
-        public static float? OrbitalHitPercent { get; set; }     // MV-1496
-        public static float? OrbitalShoveSpeed { get; set; }     // MV-1496
+        public static float? OrbitalHitPercent { get; set; }     // MV-1505: x shield radius
+        public static float? OrbitalPushRadii { get; set; }     // MV-1505: x shield radius
 
         public static float? OrbitalTrailSeconds { get; set; }
 
@@ -517,7 +517,7 @@ namespace MaxWorlds.Core
             OrbitalInnerAngle.HasValue ||
             OrbitalDamage.HasValue ||
             OrbitalHitPercent.HasValue ||
-            OrbitalShoveSpeed.HasValue ||
+            OrbitalPushRadii.HasValue ||
             OrbitalTrailSeconds.HasValue ||
             OrbitalRobotHp.HasValue ||
             TeleportLoseLockSeconds.HasValue;
@@ -629,7 +629,7 @@ namespace MaxWorlds.Core
             OrbitalInnerAngle = null;
             OrbitalDamage = null;
             OrbitalHitPercent = null;
-            OrbitalShoveSpeed = null;
+            OrbitalPushRadii = null;
             OrbitalTrailSeconds = null;
             OrbitalRobotHp = null;
             TeleportLoseLockSeconds = null;
@@ -750,7 +750,7 @@ namespace MaxWorlds.Core
             (PrefsPrefix + nameof(OrbitalInnerAngle), () => OrbitalInnerAngle, v => OrbitalInnerAngle = v),
             (PrefsPrefix + nameof(OrbitalDamage), () => OrbitalDamage, v => OrbitalDamage = v),
             (PrefsPrefix + nameof(OrbitalHitPercent), () => OrbitalHitPercent, v => OrbitalHitPercent = v),
-            (PrefsPrefix + nameof(OrbitalShoveSpeed), () => OrbitalShoveSpeed, v => OrbitalShoveSpeed = v),
+            (PrefsPrefix + nameof(OrbitalPushRadii), () => OrbitalPushRadii, v => OrbitalPushRadii = v),
             (PrefsPrefix + nameof(OrbitalTrailSeconds), () => OrbitalTrailSeconds, v => OrbitalTrailSeconds = v),
             (PrefsPrefix + nameof(OrbitalRobotHp), () => OrbitalRobotHp, v => OrbitalRobotHp = v),
             (PrefsPrefix + nameof(TeleportLoseLockSeconds), () => TeleportLoseLockSeconds, v => TeleportLoseLockSeconds = v),

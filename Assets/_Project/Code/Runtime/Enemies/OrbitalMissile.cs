@@ -248,7 +248,11 @@ namespace MaxWorlds.Enemies
                 else dealt = _nonPlayerDamage >= 0f ? _nonPlayerDamage : OrbitalTuning.Damage;
                 _targetDamageable.TakeDamage(new DamageInfo(dealt, transform.position, _dir, Team.Enemy));
                 if (_target != null && _target.TryGetComponent(out PlayerController player))
-                    player.ApplyForcedMove(_dir * OrbitalTuning.ShoveSpeed, OrbitalTuning.ShoveSeconds, ForcedMoveSource.Knockback);
+                    {
+                    // MV-1505: exactly PushRadii x the shield radius AT IMPACT, over ShoveSeconds, shield up or not.
+                    float metres = OrbitalTuning.PushRadii * PlayerAbilities.ForceFieldRadius;
+                    player.ApplyForcedMove(_dir * (metres / OrbitalTuning.ShoveSeconds), OrbitalTuning.ShoveSeconds, ForcedMoveSource.Knockback);
+                }
             }
             Pop(dealt);
         }

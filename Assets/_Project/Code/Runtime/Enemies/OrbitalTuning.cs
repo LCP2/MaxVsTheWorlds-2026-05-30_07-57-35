@@ -23,8 +23,8 @@ namespace MaxWorlds.Enemies
         public const float DefaultRobotHp = 90f;
         /// <summary>MV-1496: a missile hit on Max costs this percent of his max health, in every world.</summary>
         public const float DefaultHitPercent = 5f;
-        /// <summary>MV-1496: the shove on Max, m/s for <see cref="ShoveSeconds"/> (about 0.2 m).</summary>
-        public const float DefaultShoveSpeed = 2f;
+        /// <summary>MV-1505: each hit pushes Max this many shield radii (0.5 = half the radius), over <see cref="ShoveSeconds"/>.</summary>
+        public const float DefaultPushRadii = 0.5f;
         public const float ShoveSeconds = 0.1f;
 
         /// <summary>The 0.25 s glow on the firing tube before each launch (rule 3).</summary>
@@ -52,7 +52,7 @@ namespace MaxWorlds.Enemies
         public static float InnerAngle => DevTuning.Or(DevTuning.OrbitalInnerAngle, DefaultInnerAngle);
         public static float Damage => DevTuning.Or(DevTuning.OrbitalDamage, DefaultDamage);
         public static float HitPercent => DevTuning.Or(DevTuning.OrbitalHitPercent, DefaultHitPercent);
-        public static float ShoveSpeed => DevTuning.Or(DevTuning.OrbitalShoveSpeed, DefaultShoveSpeed);
+        public static float PushRadii => DevTuning.Or(DevTuning.OrbitalPushRadii, DefaultPushRadii);
         public static float TrailSeconds => DevTuning.Or(DevTuning.OrbitalTrailSeconds, DefaultTrailSeconds);
         public static float RobotHp => DevTuning.Or(DevTuning.OrbitalRobotHp, DefaultRobotHp);
 
