@@ -265,7 +265,7 @@ namespace MaxWorlds.Enemies
         public int ActiveCountForArea(int areaIndex)
         {
             int count = 0;
-            foreach (RobotEnemy r in Object.FindObjectsByType<RobotEnemy>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (RobotEnemy r in RobotEnemy.All)   // MV-1493: registry (inactive included), not a scene-wide scan
                 if (r != null && r.IsAlive && r.AreaIndex == areaIndex) count++;
             return count;
         }
@@ -463,12 +463,20 @@ namespace MaxWorlds.Enemies
         /// rather than <see cref="RobotEnemy.Active"/> (same reasoning as <see cref="RestoreArea"/>):
         /// an already-parked robot is inactive, which <see cref="RobotEnemy.Active"/> never contains,
         /// and outside Play mode it is never populated at all.</summary>
+        private HashSet<int> _reachableNow;
+
+        /// <summary>MV-1493: true when <paramref name="areaIndex"/> is the area Max is in or one it links to (what
+        /// <see cref="ParkByReach"/> last computed). Everything per-area that polls (a Parts Cache's census) runs only for these.
+        /// True for every area before a map is configured (nothing computed yet).</summary>
+        public bool IsAreaInReach(int areaIndex) => _reachableNow == null || _reachableNow.Contains(areaIndex);
+
         private void ParkByReach(int physicalArea)
         {
             if (_map == null) return;
             HashSet<int> reachable = ReachableAreas(physicalArea);
+            _reachableNow = reachable;
 
-            foreach (RobotEnemy robot in Object.FindObjectsByType<RobotEnemy>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (RobotEnemy robot in RobotEnemy.All)   // MV-1493: registry (inactive included), not a scene-wide scan
             {
                 if (robot == null || !robot.IsAlive || !robot.IsResting) continue;
                 robot.SetParked(!reachable.Contains(robot.AreaIndex));
@@ -528,7 +536,7 @@ namespace MaxWorlds.Enemies
             MapZone zone = _map.Zone($"area{areaIndex}");
             if (zone == null) return;
 
-            foreach (RobotEnemy robot in Object.FindObjectsByType<RobotEnemy>(FindObjectsSortMode.None))
+            foreach (RobotEnemy robot in SceneScan.Find<RobotEnemy>(false))
             {
                 if (robot == null || !robot.IsAlive) continue;
                 Vector3 p = robot.transform.position;
@@ -562,7 +570,7 @@ namespace MaxWorlds.Enemies
             MapZone zone = _map.Zone($"area{areaIndex}");
             if (zone == null) return;
 
-            foreach (RobotEnemy robot in Object.FindObjectsByType<RobotEnemy>(FindObjectsSortMode.None))
+            foreach (RobotEnemy robot in SceneScan.Find<RobotEnemy>(false))
             {
                 if (robot == null || !robot.IsAlive) continue;
                 Vector3 p = robot.transform.position;

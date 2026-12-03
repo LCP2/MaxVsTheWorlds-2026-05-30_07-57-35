@@ -410,7 +410,7 @@ namespace MaxWorlds.VFX
                 areaDirector?.DiscardQueuedForArea(areaIndex);
                 StopFinalAreaProduction(areaIndex);
 
-                foreach (RobotEnemy r in FindObjectsByType<RobotEnemy>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                foreach (RobotEnemy r in new List<RobotEnemy>(RobotEnemy.All))   // MV-1493: registry; copy, a kill may re-enter
                     if (r != null && r.IsAlive && r.AreaIndex == areaIndex) r.KillWithoutDrops();
             }
 

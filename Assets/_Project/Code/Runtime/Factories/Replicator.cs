@@ -358,6 +358,7 @@ namespace MaxWorlds.Factories
         public void SetAreaIndex(int area)
         {
             AreaIndex = area;
+            _all.Add(this);
             if (area > 0) MapStaticBatchRoot.Active?.RegisterGatedActor(this, $"area{area}");
         }
 
@@ -457,8 +458,14 @@ namespace MaxWorlds.Factories
             if (director != null) OnAreaEntered(director.PhysicalArea);
         }
 
+        private static readonly HashSet<Replicator> _all = new HashSet<Replicator>();
+
+        /// <summary>MV-1493: every Replicator that exists (inactive included) - the census reads this, not a scene scan.</summary>
+        public static IReadOnlyCollection<Replicator> All => _all;
+
         private void OnDestroy()
         {
+            _all.Remove(this);
             if (_areaDirector != null) _areaDirector.PlayerCrossedIntoArea -= OnAreaEntered;
             // MV-981: same "grep every IZoneGatedActor implementer" fix as CorrosionPuddle/RobotEnemy —
             // this box is never destroyed by ordinary gameplay (see MapStaticBatchRoot.MarkPermanentlyHidden's

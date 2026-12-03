@@ -212,6 +212,14 @@ namespace MaxWorlds.Enemies
         // enemy count, and got more expensive exactly as YT-185 grew the population it was scanning.
         private static readonly List<RobotEnemy> _active = new List<RobotEnemy>(32);
 
+        // MV-1493: every robot that EXISTS (pooled/parked/dead included), so a per-area census reads a registry
+        // instead of a scene-wide FindObjectsByType(Include). Registered from Awake, OnEnable and SetAreaIndex
+        // (EditMode never runs Awake/OnEnable, SetAreaIndex is how a test robot is placed); removed in OnDestroy.
+        private static readonly HashSet<RobotEnemy> _all = new HashSet<RobotEnemy>();
+
+        /// <summary>MV-1493: every robot that exists, active or not (pooled, parked, dead).</summary>
+        public static IReadOnlyCollection<RobotEnemy> All => _all;
+
         /// <summary>Every robot switched on right now, across every factory.</summary>
         public static IReadOnlyList<RobotEnemy> Active => _active;
 
@@ -241,6 +249,7 @@ namespace MaxWorlds.Enemies
         public static void ResetRegistry()
         {
             _active.Clear();
+            _all.Clear();
             _nextDeterministicId = 0;   // MV-1466
             _separationGrid.Clear();   // MV-611: test/level-reset hygiene — see SeparationGrid's own doc comment
             _converted.Clear();        // MV-716: same test/level-reset hygiene for the conversion cap
@@ -606,6 +615,7 @@ namespace MaxWorlds.Enemies
         /// robot inactive between lives) is a no-op registration; the next real placement re-registers.</summary>
         public void SetAreaIndex(int area)
         {
+            _all.Add(this);
             AreaIndex = area;
             if (area > 0)
                 MapStaticBatchRoot.Active?.RegisterGatedActor(this, $"area{area}");
@@ -1980,6 +1990,7 @@ namespace MaxWorlds.Enemies
 
         private void Awake()
         {
+            _all.Add(this);
             _cc = GetComponent<CharacterController>();
             _mpb = new MaterialPropertyBlock();
             _preferSign = ObstacleSteering.PreferSignFor(Uid);
@@ -2020,6 +2031,7 @@ namespace MaxWorlds.Enemies
         private void OnEnable()
         {
             _active.Add(this);
+            _all.Add(this);
             // MV-966: SetParked(false) stamps this so a park/unpark round-trip comes back exactly as
             // it left — health, position, Dormant/Submerged sub-state, garrison slot — instead of
             // ResetState() (built for POOLED reuse, a genuinely fresh life) stomping all of that back
@@ -2040,7 +2052,11 @@ namespace MaxWorlds.Enemies
         /// destroyed, but scene teardown/reload still runs Unity's own <c>OnDestroy</c> — unregistering
         /// here means a stale entry can never outlive this robot the way a <c>CorrosionPuddle</c>'s did
         /// (MV-981's root cause), regardless of what eventually destroys it.</summary>
-        private void OnDestroy() => MapStaticBatchRoot.Active?.UnregisterGatedActor(this);
+        private void OnDestroy()
+        {
+            _all.Remove(this);
+            MapStaticBatchRoot.Active?.UnregisterGatedActor(this);
+        }
 
         private bool _skipResetOnNextEnable;
 

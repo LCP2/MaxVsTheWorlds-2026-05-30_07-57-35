@@ -474,6 +474,7 @@ namespace MaxWorlds.Factories
                     // An area nobody has entered holds no robots yet: that is "not populated", not "cleared" - and it is not
                     // worth three scene-wide searches five times a second for each of the world's 30 caches.
                     _populated = AreaPopulated();
+                    if (_populated && _director != null && !_director.IsAreaInReach(AreaIndex)) return;   // MV-1493: only Max's area and its neighbours poll
                     if (!_populated) { RobotsLeft = 0; ProducerAlive = false; UpdateLabel(); }
                     else
                     {
@@ -499,16 +500,16 @@ namespace MaxWorlds.Factories
         {
             if (_director == null) _director = FindFirstObjectByType<AreaAccumulationDirector>();
             int robots = 0;
-            foreach (RobotEnemy r in Object.FindObjectsByType<RobotEnemy>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (RobotEnemy r in RobotEnemy.All)   // MV-1493: registry, not a scene-wide scan
                 if (r != null && r.IsAlive && r.AreaIndex == AreaIndex) robots++;
             if (_director != null) robots += _director.QueuedForArea(AreaIndex);
             RobotsLeft = robots;
 
             bool producer = false;
-            foreach (Replicator rep in Object.FindObjectsByType<Replicator>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (Replicator rep in Replicator.All)
                 if (rep != null && rep.IsAlive && rep.AreaIndex == AreaIndex) { producer = true; break; }
             if (!producer)
-                foreach (AssemblyCradle cr in Object.FindObjectsByType<AssemblyCradle>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                foreach (AssemblyCradle cr in AssemblyCradle.All)
                     if (cr != null && cr.IsAlive && cr.AreaIndex == AreaIndex) { producer = true; break; }
             ProducerAlive = producer;
         }

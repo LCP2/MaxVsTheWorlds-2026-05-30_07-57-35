@@ -143,7 +143,7 @@ namespace MaxWorlds.Factories
         /// until stamped, same default every unplaced <see cref="RobotEnemy.AreaIndex"/> starts at.</summary>
         public int AreaIndex { get; private set; }
 
-        public void SetAreaIndex(int area) => AreaIndex = area;
+        public void SetAreaIndex(int area) { AreaIndex = area; _all.Add(this); }
 
         /// <summary>MV-1248: this cradle's own stable id (the <c>"{area.id}_cradleN"</c> fallback
         /// <see cref="MaxWorlds.Arena.WorldRunner"/> already computes to look itself up in the built
@@ -238,8 +238,14 @@ namespace MaxWorlds.Factories
             HudSignals.EmitFactoryRegistered();
         }
 
+        private static readonly HashSet<AssemblyCradle> _all = new HashSet<AssemblyCradle>();
+
+        /// <summary>MV-1493: every Assembly Cradle that exists (inactive included).</summary>
+        public static IReadOnlyCollection<AssemblyCradle> All => _all;
+
         private void OnDestroy()
         {
+            _all.Remove(this);
             RepairableRegistry.Unregister(this);
             if (_areaDirector != null) _areaDirector.PlayerCrossedIntoArea -= OnAreaEntered;
         }
