@@ -144,10 +144,18 @@ namespace MaxWorlds.Weapons
             Quaternion launchOffset = Quaternion.Euler(-LaunchPitchDegrees, LaunchYawDegrees * yawSign, 0f);
             go.transform.rotation = aimRot * launchOffset;
 
-            BuildVisual(go.transform);
+            // MV-1492: the look is decided here, at fire time, from the live ROCKETS level.
+            int lookTier = LookTierFor(RigBoard.ActiveWorldIndex,
+                WeaponSystemState.ShoulderRackTrackLevel(ShoulderRackTrackKind.RocketDamage));
+            BuildVisual(go.transform, lookTier);
 
             var rocket = go.AddComponent<PlayerRocket>();
             rocket.Init(target, speed, damage, splashRadius, cluster);
+            rocket.LookTier = lookTier;
+            rocket.BodyColorResolved = lookTier == 2 ? BodyColorTier2 : lookTier == 1 ? BodyColorTier1 : BodyColor;
+            float flameMul = FlameLengthMultiplier(lookTier);
+            rocket._outerBaseScaleY = OuterFlameBaseScaleY * flameMul;
+            rocket._innerBaseScaleY = InnerFlameBaseScaleY * flameMul;
             rocket._origin = origin;
             s_active.Add(rocket);
             return rocket;
@@ -168,11 +176,35 @@ namespace MaxWorlds.Weapons
         /// play camera, barely wider than its own smoke trail).</summary>
         private static readonly CombatVfxTuning.RocketBodyTuning BodyTuning = CombatVfxTuning.RocketBody();
 
-        private static void BuildVisual(Transform parent)
+        /// <summary>MV-1492: 0 = original look (World 1/2, or City ROCKETS level 1); 1 = City levels 2-4
+        /// (all red, flame/trail x1.5); 2 = City levels 5-8 (deeper red, gold band, x2.5).</summary>
+        public static int LookTierFor(int worldIndex, int level)
+        {
+            if (worldIndex < WorldCatalog.IndexOf(WorldIds.City)) return 0;
+            return level >= 5 ? 2 : level >= 2 ? 1 : 0;
+        }
+
+        private static float FlameLengthMultiplier(int tier) => tier == 2 ? 2.5f : tier == 1 ? 1.5f : 1f;
+
+        /// <summary>MV-1492: look tier this rocket was built at (see <see cref="LookTierFor"/>).</summary>
+        public int LookTier { get; private set; }
+
+        /// <summary>MV-1492: the body colour this rocket was built with.</summary>
+        public Color BodyColorResolved { get; private set; }
+
+        /// <summary>MV-1492: the outer exhaust flame's resolved world-space-local length (metres).</summary>
+        public float OuterFlameLengthResolved => _outerFlame != null ? _outerFlame.localScale.y * 2f : 0f;
+
+        private float _outerBaseScaleY;
+        private float _innerBaseScaleY;
+
+        private static void BuildVisual(Transform parent, int tier)
         {
             parent.gameObject.AddComponent<KeepsOwnMaterial>();
 
-            Material bodyMat = MaterialLibrary.Tinted(SurfaceKind.Metal, BodyColor);
+            Material bodyMat = MaterialLibrary.Tinted(SurfaceKind.Metal,
+                tier == 2 ? BodyColorTier2 : tier == 1 ? BodyColorTier1 : BodyColor);
+            float flameMul = FlameLengthMultiplier(tier);
             float halfLength = BodyTuning.Length * 0.5f;
 
             var shaft = GameObject.CreatePrimitive(PrimitiveType.Capsule);
@@ -195,9 +227,9 @@ namespace MaxWorlds.Weapons
             if (bodyMat != null) nose.GetComponent<MeshRenderer>().sharedMaterial = bodyMat;
 
             BuildFins(parent, halfLength, bodyMat);
-            BuildHazardBand(parent, halfLength);
-            BuildExhaustFlame(parent, halfLength);
-            BuildFireTrail(parent);
+            BuildHazardBand(parent, halfLength, tier == 2 ? BandColorTier2 : tier == 1 ? BandColorTier1 : HazardBandColor);
+            BuildExhaustFlame(parent, halfLength, flameMul);
+            BuildFireTrail(parent, flameMul);
         }
 
         /// <summary>Three thin blades at the tail, 120 degrees apart — the silhouette detail that
@@ -223,16 +255,18 @@ namespace MaxWorlds.Weapons
         /// hot yellow-white inner core nested at its base, both anchored off the tail the same way the
         /// old single flame was. <see cref="_outerFlame"/>/<see cref="_innerFlame"/> hold the built
         /// transforms so <see cref="UpdateFlameFlicker"/> can rescale them every frame.</summary>
-        private static void BuildExhaustFlame(Transform parent, float halfLength)
+        private static void BuildExhaustFlame(Transform parent, float halfLength, float mul)
         {
+            float outerLen = BodyTuning.OuterFlameLength * mul;
+            float innerLen = BodyTuning.InnerFlameLength * mul;
             var outer = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             outer.name = "ExhaustFlameOuter";
             Strip(outer);
             outer.transform.SetParent(parent, false);
             outer.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            outer.transform.localPosition = new Vector3(0f, 0f, -halfLength - BodyTuning.OuterFlameLength * 0.5f);
+            outer.transform.localPosition = new Vector3(0f, 0f, -halfLength - outerLen * 0.5f);
             outer.transform.localScale =
-                new Vector3(BodyTuning.OuterFlameWidth, BodyTuning.OuterFlameLength * 0.5f, BodyTuning.OuterFlameWidth);
+                new Vector3(BodyTuning.OuterFlameWidth, outerLen * 0.5f, BodyTuning.OuterFlameWidth);
             Material outerMat = VfxMaterials.AdditiveTinted(OuterFlameColor);
             if (outerMat != null) outer.GetComponent<MeshRenderer>().sharedMaterial = outerMat;
 
@@ -241,9 +275,9 @@ namespace MaxWorlds.Weapons
             Strip(inner);
             inner.transform.SetParent(parent, false);
             inner.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            inner.transform.localPosition = new Vector3(0f, 0f, -halfLength - BodyTuning.InnerFlameLength * 0.5f);
+            inner.transform.localPosition = new Vector3(0f, 0f, -halfLength - innerLen * 0.5f);
             inner.transform.localScale =
-                new Vector3(BodyTuning.InnerFlameWidth, BodyTuning.InnerFlameLength * 0.5f, BodyTuning.InnerFlameWidth);
+                new Vector3(BodyTuning.InnerFlameWidth, innerLen * 0.5f, BodyTuning.InnerFlameWidth);
             Material innerMat = VfxMaterials.AdditiveTinted(InnerFlameColor);
             if (innerMat != null) inner.GetComponent<MeshRenderer>().sharedMaterial = innerMat;
         }
@@ -251,7 +285,7 @@ namespace MaxWorlds.Weapons
         /// <summary>MV-1025: the hazard-red band "behind the nose" — a thin painted ring on the
         /// otherwise-gunmetal shaft, same lit <see cref="MaterialLibrary"/> path as the body (a physical
         /// marking, not a light source, so it stays off the additive/unlit VFX path the flame uses).</summary>
-        private static void BuildHazardBand(Transform parent, float halfLength)
+        private static void BuildHazardBand(Transform parent, float halfLength, Color bandColor)
         {
             var band = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             band.name = "HazardBand";
@@ -261,17 +295,17 @@ namespace MaxWorlds.Weapons
             float bandHalf = BodyTuning.HazardBandWidth * 0.5f;
             band.transform.localPosition = new Vector3(0f, 0f, halfLength - bandHalf);
             band.transform.localScale = new Vector3(0.13f, bandHalf, 0.13f);
-            Material hazardMat = MaterialLibrary.Tinted(SurfaceKind.Metal, HazardBandColor);
+            Material hazardMat = MaterialLibrary.Tinted(SurfaceKind.Metal, bandColor);
             if (hazardMat != null) band.GetComponent<MeshRenderer>().sharedMaterial = hazardMat;
         }
 
         /// <summary>MV-1025: replaces the old grey smoke trail with a fire-to-smoke one — red-orange at
         /// the tail fading through dark red to grey smoke by the time it dissipates, additive/unlit so
         /// the fresh end actually reads as burning rather than merely tinted.</summary>
-        private static void BuildFireTrail(Transform parent)
+        private static void BuildFireTrail(Transform parent, float mul)
         {
             var trail = parent.gameObject.AddComponent<TrailRenderer>();
-            trail.time = BodyTuning.TrailTime;
+            trail.time = BodyTuning.TrailTime * mul;
             trail.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0f));
             trail.widthMultiplier = BodyTuning.TrailWidth;
             trail.minVertexDistance = 0.03f;
@@ -307,6 +341,12 @@ namespace MaxWorlds.Weapons
 
         /// <summary>MV-1025 inner core — HDR hot yellow-white, nested inside the outer flame's base.</summary>
         private static readonly Color InnerFlameColor = new Color(2.2f, 1.7f, 0.9f, 1f);
+
+        /// <summary>MV-1492 City look tiers: body and band colours (levels 2-4, then 5-8).</summary>
+        private static readonly Color BodyColorTier1 = new Color(0.75f, 0.09f, 0.06f);
+        private static readonly Color BodyColorTier2 = new Color(0.85f, 0.07f, 0.04f);
+        private static readonly Color BandColorTier1 = new Color(1.0f, 0.55f, 0.1f);
+        private static readonly Color BandColorTier2 = new Color(1.0f, 0.75f, 0.2f);
 
         /// <summary>MV-1025 hazard band, behind the nose.</summary>
         private static readonly Color HazardBandColor = new Color(1.0f, 0.2f, 0.15f);
@@ -357,13 +397,13 @@ namespace MaxWorlds.Weapons
             if (_outerFlame != null)
             {
                 Vector3 sc = _outerFlame.localScale;
-                sc.y = OuterFlameBaseScaleY * scale;
+                sc.y = _outerBaseScaleY * scale;
                 _outerFlame.localScale = sc;
             }
             if (_innerFlame != null)
             {
                 Vector3 sc = _innerFlame.localScale;
-                sc.y = InnerFlameBaseScaleY * scale;
+                sc.y = _innerBaseScaleY * scale;
                 _innerFlame.localScale = sc;
             }
         }

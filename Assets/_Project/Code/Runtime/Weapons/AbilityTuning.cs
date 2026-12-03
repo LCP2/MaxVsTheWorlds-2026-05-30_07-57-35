@@ -125,6 +125,25 @@ namespace MaxWorlds.Weapons
         public static float ShoulderRackDamagePerLevelForWorld(int worldIndex) =>
             worldIndex >= WorldCatalog.IndexOf(WorldIds.City) ? DefaultShoulderRackDamagePerLevelWorld3 : DefaultShoulderRackDamagePerLevel;
 
+        /// <summary>MV-1492: the last ROCKETS level on the old 20 + 4/level curve (City on).</summary>
+        public const int CityRocketLateLevelsFrom = 4;
+
+        /// <summary>MV-1492: flat damage each ROCKETS level past <see cref="CityRocketLateLevelsFrom"/> adds
+        /// in the City and later (L5 42 ... L8 72).</summary>
+        public const float CityRocketLateDamagePerLevel = 10f;
+
+        /// <summary>MV-1492: a rocket's damage at <paramref name="level"/> in <paramref name="worldIndex"/> —
+        /// the world's own base + step, plus (City on) +10 per level beyond level 4. World 1/2 unchanged.</summary>
+        public static float ShoulderRackRocketDamageAt(int worldIndex, int level)
+        {
+            float baseDmg = ShoulderRackBaseDamageForWorld(worldIndex);
+            float step = ShoulderRackDamagePerLevelForWorld(worldIndex);
+            if (worldIndex < WorldCatalog.IndexOf(WorldIds.City) || level <= CityRocketLateLevelsFrom)
+                return ShoulderRackRocketDamage(level, baseDmg, step);
+            return ShoulderRackRocketDamage(CityRocketLateLevelsFrom, baseDmg, step)
+                + CityRocketLateDamagePerLevel * (level - CityRocketLateLevelsFrom);
+        }
+
         /// <summary>Rockets fired per salvo at a maxed Salvo (<c>s_sal</c>) track — the AC's own
         /// "SalvoCount (1, s_sal -&gt; 3)".</summary>
         public const int DefaultShoulderRackMaxSalvoCount = 3;

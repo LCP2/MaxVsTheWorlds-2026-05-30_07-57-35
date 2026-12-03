@@ -113,7 +113,7 @@ namespace MaxWorlds.Weapons
                     {
                         case "s_rkt":
                             int w = RigBoard.ActiveWorldIndex;
-                            v = AbilityTuning.ShoulderRackRocketDamage(l, AbilityTuning.ShoulderRackBaseDamageForWorld(w), AbilityTuning.ShoulderRackDamagePerLevelForWorld(w)); return true;
+                            v = AbilityTuning.ShoulderRackRocketDamageAt(w, l); return true;
                         case "s_sal": v = AbilityTuning.ShoulderRackSalvoCount(l, AbilityTuning.DefaultShoulderRackMaxSalvoCount); return true;
                         case "s_rld": v = AbilityTuning.ShoulderRackReloadSeconds(l, AbilityTuning.DefaultShoulderRackBaseReloadSeconds,
                             AbilityTuning.DefaultShoulderRackReloadFloorSeconds, WeaponCatalog.MaxLevel(ShoulderRackTrackKind.Reload)); u = "s"; return true;

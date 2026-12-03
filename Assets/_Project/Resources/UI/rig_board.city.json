@@ -255,7 +255,7 @@
       "icon": "rkt",
       "label": "ROCKETS",
       "effect": "Rocket damage",
-      "maxLevel": 4,
+      "maxLevel": 8,
       "kind": "cap",
       "parent": null,
       "startLevel": 0,

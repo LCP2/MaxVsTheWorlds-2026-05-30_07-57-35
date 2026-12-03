@@ -164,7 +164,11 @@ namespace MaxWorlds.Weapons
         {
             string worldPath = RigBoardLibrary.ForWorld(worldIndex);
             string primaryPath = RigBoardLibrary.ForWorld(WorldCatalog.HomeWorldIndexForPrimary(primary));
-            string secondaryPath = RigBoardLibrary.ForWorld(WorldCatalog.HomeWorldIndexForSecondary(secondary));
+            // MV-1492: a world's OWN native secondary comes from that world's own file, not the home row's
+            // copy — the City's s_rkt now runs to 8 levels while Stormdrain's stays at 4.
+            string secondaryPath = WorldCatalog.Get(worldIndex).SecondaryWeapon == secondary
+                ? worldPath
+                : RigBoardLibrary.ForWorld(WorldCatalog.HomeWorldIndexForSecondary(secondary));
             ApplyResourcePaths(worldIndex, worldPath, primaryPath, secondaryPath);
         }
 
