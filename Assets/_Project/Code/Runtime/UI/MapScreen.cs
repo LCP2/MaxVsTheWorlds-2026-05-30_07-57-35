@@ -537,12 +537,15 @@ namespace MaxWorlds.UI
 
         private void AddCoverMarker(MapEntity entity)
         {
-            var marker = AddImage(_content, HudTextures.RoundedBox(12, 0.2f), MapScreenDesign.Cover, "Cover");
+            bool railing = entity.Dressing == CoverDressing.Railing; // MV-1502: thin line, own colour
+            var marker = AddImage(_content, HudTextures.RoundedBox(12, 0.2f),
+                railing ? MapScreenDesign.Railing : MapScreenDesign.Cover, railing ? "Railing" : "Cover");
             Anchor(marker.rectTransform, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f));
             marker.rectTransform.anchoredPosition = ContentPoint(entity.x, entity.z);
             // Same axes as every other marker and the room rectangles themselves (ContentPoint,
             // MinimapModel.NormalizedZoneRect): world X along screen X, world Z along screen Y.
-            marker.rectTransform.sizeDelta = new Vector2(Mathf.Max(1.2f, entity.width), Mathf.Max(1.2f, entity.depth));
+            float minSide = railing ? 0.5f : 1.2f;
+            marker.rectTransform.sizeDelta = new Vector2(Mathf.Max(minSide, entity.width), Mathf.Max(minSide, entity.depth));
             marker.type = Image.Type.Sliced;
             marker.raycastTarget = false;
         }

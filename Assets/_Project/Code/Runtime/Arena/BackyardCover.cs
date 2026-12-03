@@ -66,6 +66,7 @@ namespace MaxWorlds.Arena
         ReefBulkhead,
         ShipDropship, ShipDropPod, ShipCrate, ShipCrateLow, ShipGlassCase, ShipConveyor,
         ShipConsoleBank, ShipBulkheadStub,
+        Railing, // MV-1502: always see-through (blocks bodies, not sight/shots), never destructible
     }
 
     /// <summary>MV-917: a cover piece's behaviour, as an explicit, data-driven property rather than an

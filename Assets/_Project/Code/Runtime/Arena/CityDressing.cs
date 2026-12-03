@@ -572,6 +572,7 @@ namespace MaxWorlds.Arena
                 case CoverDressing.CafeTable: return BuildCafeTable(parent, at, size);
                 case CoverDressing.Lockers: return BuildLockers(parent, at, size);
                 case CoverDressing.BikeRack: return BuildBikeRack(parent, at, size);
+                case CoverDressing.Railing: return CityKit.BuildRailing(parent, at, size);
 
                 default: return null;
             }

@@ -715,6 +715,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1472CityStreetLook());
             Add(BuildMv1483CityMood());
             Add(BuildMv1486CityPools());
+            Add(BuildMv1502Railing());
             Add(BuildMv1436A5TopDown());
             return d;
         }
@@ -3318,6 +3319,58 @@ namespace MaxWorlds.Dev
                 },
                 Prepare = Prepare,
                 Shots = shots,
+            };
+        }
+
+        /// <summary>MV-1502 AC2: ONE capture of a railing run (an L of two 6 m runs) from the play camera, City a2, HUD hidden.
+        /// The runs are built by <c>CityKit.BuildRailing</c> beside Max for the shot only. Writes <c>docs/press/mv1502-railing.png</c>.
+        /// Run via <c>cc-mv1502-capture.bat</c>.</summary>
+        private static CapturePreset BuildMv1502Railing()
+        {
+            string outDir = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "..", "docs", "press"));
+            GameObject host = null;
+
+            IEnumerator Prepare(Camera cam)
+            {
+                for (int i = 0; i < 6; i++) yield return null;
+                var hud = FindFirstObjectByType<HudController>();
+                if (hud != null) hud.gameObject.SetActive(false);
+                if (!DevModeController.TryJumpToArea("a2"))
+                    throw new CaptureAbortException("DevModeController.TryJumpToArea(a2) found no map/player to jump");
+                float until = Time.time + 3f;
+                while (Time.time < until) yield return null;
+                var player = GameObject.FindGameObjectWithTag("Player");
+                if (player == null) throw new CaptureAbortException("no Player");
+                Vector3 p = player.transform.position;
+                host = new GameObject("MV1502 Railing Host");
+                CityKit.BuildRailing(host.transform, new Vector3(p.x + 2f, 0f, p.z + 3f), new Vector3(6f, 1.1f, 0.2f));
+                CityKit.BuildRailing(host.transform, new Vector3(p.x + 5f, 0f, p.z + 0f), new Vector3(0.2f, 1.1f, 6f));
+                for (int i = 0; i < 3; i++) yield return null;
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1502railing",
+                LogTag = "[MV1502Capture]",
+                Flag = "-mv1502shot",
+                ArmFile = "Temp/mv1502.arm",
+                HeadlessMarker = "Temp/mv1502.headless",
+                DoneFileName = "_mv1502_done.txt",
+                Width = 1600,
+                Height = 1000,
+                DisableBrain = false,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 200,
+                BeforeSceneLoad = () =>
+                {
+                    SaveSlotData data = SaveSystem.Load(0);
+                    data.WorldIndex = WorldCatalog.IndexOf(WorldIds.City);
+                    SaveSystem.Save(0, data);
+                    SaveSystem.ActiveSlot = 0;
+                },
+                Prepare = Prepare,
+                Shots = new List<CaptureShot> { new CaptureShot("mv1502-railing", NoSetup) },
+                Cleanup = () => { if (host != null) UnityEngine.Object.Destroy(host); },
             };
         }
 

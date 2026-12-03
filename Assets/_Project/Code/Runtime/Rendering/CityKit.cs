@@ -885,6 +885,126 @@ namespace MaxWorlds.Rendering
             return root.gameObject;
         }
 
+        // ---------------------------------------------------------------- MV-1502 railing
+
+        public static readonly Color RailingIron = Rgb(22, 52, 38);
+        public static readonly Color RailingGold = Rgb(200, 164, 64);
+
+        /// <summary>MV-1502: a 1.1 m dark-green iron railing run - ONE mesh (two sub-meshes: iron, gold
+        /// finials), so it batches with the rest of the cover. The run goes along the collider's longer
+        /// side; posts every 1 m, bars 12.5 cm apart, top and bottom rails, a gold spear tip on every
+        /// bar and a larger one on every post. The collider is the authored box and is left alone.</summary>
+        public static GameObject BuildRailing(Transform parent, Vector3 centre, Vector3 colliderSize)
+        {
+            Transform root = NewRoot(parent, "Railing");
+            bool alongX = colliderSize.x >= colliderSize.z;
+            float length = alongX ? colliderSize.x : colliderSize.z;
+            const float height = 1.1f;
+            const float barSpacing = 0.125f;
+            const float tipH = 0.1f;
+
+            var iron = new RailingMeshBuilder();
+            var gold = new RailingMeshBuilder();
+            float half = length * 0.5f;
+            int posts = Mathf.Max(2, Mathf.RoundToInt(length) + 1);
+            float bodyTop = height - tipH;
+
+            for (int i = 0; i < posts; i++)
+            {
+                float u = -half + (posts == 1 ? 0f : length * i / (posts - 1));
+                iron.Box(new Vector3(u, bodyTop * 0.5f, 0f), new Vector3(0.09f, bodyTop, 0.09f));
+                gold.Pyramid(new Vector3(u, bodyTop, 0f), 0.07f, tipH);
+            }
+            iron.Box(new Vector3(0f, bodyTop - 0.05f, 0f), new Vector3(length, 0.06f, 0.05f));
+            iron.Box(new Vector3(0f, 0.16f, 0f), new Vector3(length, 0.06f, 0.05f));
+            int bars = Mathf.Max(1, Mathf.RoundToInt(length / barSpacing));
+            for (int b = 0; b < bars; b++)
+            {
+                float u = -half + (b + 0.5f) * length / bars;
+                iron.Box(new Vector3(u, bodyTop * 0.5f, 0f), new Vector3(0.022f, bodyTop - 0.02f, 0.022f));
+                gold.Pyramid(new Vector3(u, bodyTop - 0.02f, 0f), 0.034f, tipH * 0.7f);
+            }
+
+            Mesh mesh = RailingMeshBuilder.Combine(iron, gold, alongX);
+            mesh.name = "RailingRun";
+            var go = new GameObject("Run");
+            go.transform.SetParent(root, false);
+            go.transform.localPosition = new Vector3(centre.x, 0f, centre.z);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var rend = go.AddComponent<MeshRenderer>();
+            rend.sharedMaterials = new[]
+            {
+                MaterialLibrary.Tinted(SurfaceKind.Metal, RailingIron),
+                MaterialLibrary.Tinted(SurfaceKind.Metal, RailingGold),
+            };
+            go.isStatic = true;
+            return root.gameObject;
+        }
+
+        /// <summary>Accumulates boxes and 4-sided pyramids into one vertex/triangle list.</summary>
+        private sealed class RailingMeshBuilder
+        {
+            public readonly List<Vector3> V = new List<Vector3>();
+            public readonly List<int> T = new List<int>();
+
+            private void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            {
+                int i = V.Count;
+                V.Add(a); V.Add(b); V.Add(c); V.Add(d);
+                T.Add(i); T.Add(i + 1); T.Add(i + 2); T.Add(i); T.Add(i + 2); T.Add(i + 3);
+            }
+
+            public void Box(Vector3 c, Vector3 s)
+            {
+                Vector3 h = s * 0.5f;
+                Vector3 p000 = c + new Vector3(-h.x, -h.y, -h.z), p100 = c + new Vector3(h.x, -h.y, -h.z);
+                Vector3 p010 = c + new Vector3(-h.x, h.y, -h.z), p110 = c + new Vector3(h.x, h.y, -h.z);
+                Vector3 p001 = c + new Vector3(-h.x, -h.y, h.z), p101 = c + new Vector3(h.x, -h.y, h.z);
+                Vector3 p011 = c + new Vector3(-h.x, h.y, h.z), p111 = c + new Vector3(h.x, h.y, h.z);
+                Quad(p000, p010, p110, p100); // -z
+                Quad(p101, p111, p011, p001); // +z
+                Quad(p001, p011, p010, p000); // -x
+                Quad(p100, p110, p111, p101); // +x
+                Quad(p010, p011, p111, p110); // top
+                Quad(p000, p100, p101, p001); // bottom
+            }
+
+            /// <summary>Base centre <paramref name="b"/>, square half-side <paramref name="r"/>.</summary>
+            public void Pyramid(Vector3 b, float r, float h)
+            {
+                Vector3 a = b + new Vector3(-r, 0f, -r), bb = b + new Vector3(r, 0f, -r);
+                Vector3 cc = b + new Vector3(r, 0f, r), d = b + new Vector3(-r, 0f, r);
+                Vector3 tip = b + Vector3.up * h;
+                int i = V.Count;
+                V.Add(a); V.Add(bb); V.Add(tip);
+                V.Add(bb); V.Add(cc); V.Add(tip);
+                V.Add(cc); V.Add(d); V.Add(tip);
+                V.Add(d); V.Add(a); V.Add(tip);
+                for (int k = 0; k < 4; k++) { T.Add(i + k * 3); T.Add(i + k * 3 + 2); T.Add(i + k * 3 + 1); }
+            }
+
+            /// <summary>Two sub-meshes (iron, gold). Run axis u maps to world X, or to Z when not alongX.</summary>
+            public static Mesh Combine(RailingMeshBuilder iron, RailingMeshBuilder gold, bool alongX)
+            {
+                var verts = new List<Vector3>();
+                var mesh = new Mesh { subMeshCount = 2 };
+                var tris0 = new List<int>(iron.T);
+                var tris1 = new List<int>(gold.T.Count);
+                verts.AddRange(iron.V);
+                int off = verts.Count;
+                verts.AddRange(gold.V);
+                foreach (int t in gold.T) tris1.Add(t + off);
+                if (!alongX)
+                    for (int i = 0; i < verts.Count; i++) verts[i] = new Vector3(verts[i].z, verts[i].y, -verts[i].x); // rotation, no mirror
+                mesh.SetVertices(verts);
+                mesh.SetTriangles(tris0, 0);
+                mesh.SetTriangles(tris1, 1);
+                mesh.RecalculateNormals();
+                mesh.RecalculateBounds();
+                return mesh;
+            }
+        }
+
         public static GameObject BuildBollard(Transform parent, Vector3 centre, Vector3 colliderSize)
         {
             Transform root = NewRoot(parent, "Bollard");

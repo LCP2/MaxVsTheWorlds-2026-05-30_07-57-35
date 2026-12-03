@@ -41,6 +41,8 @@ namespace MaxWorlds.UI
 
         // ---- contents ---------------------------------------------------------------------------
         public static readonly Color Cover        = new Color32(0x4F, 0x8A, 0x4F, 0xFF);
+        /// <summary>MV-1502: a railing is a thin line in its own colour (gold, like its finials).</summary>
+        public static readonly Color Railing      = new Color32(0xD8, 0xB0, 0x40, 0xFF);
         public static readonly Color Gate         = new Color32(0xFF, 0xD2, 0x4A, 0xFF);
         public static readonly Color BossGate     = new Color32(0xFF, 0x80, 0x80, 0xFF);
         public static readonly Color Player       = new Color32(0x4A, 0xA3, 0xFF, 0xFF);

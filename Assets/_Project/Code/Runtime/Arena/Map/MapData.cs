@@ -362,7 +362,11 @@ namespace MaxWorlds.Arena
         {
             get
             {
-                if (_coverKindCache < 0) _coverKindCache = (int)MapEnums.CoverBehaviour(coverKind);
+                // MV-1502: a railing is always see-through, whether or not coverKind is authored.
+                if (_coverKindCache < 0)
+                    _coverKindCache = Dressing == CoverDressing.Railing
+                        ? (int)CoverKind.SeeThrough
+                        : (int)MapEnums.CoverBehaviour(coverKind);
                 return (CoverKind)_coverKindCache;
             }
         }
