@@ -26,6 +26,7 @@ namespace MaxWorlds.Enemies
         private bool _aiming;
         private Vector3 _lockedDir;
         private LineRenderer _line;
+        private TeleportLoseLock.Follower _lose = TeleportLoseLock.Follower.New();   // MV-1503
 
         public bool IsAiming => _aiming;
         public float AimElapsed => _aimElapsed;
@@ -41,6 +42,10 @@ namespace MaxWorlds.Enemies
         {
             if (_cooldown > 0f) _cooldown = Mathf.Max(0f, _cooldown - dt);
 
+            // MV-1503: Max teleported - the aim is dropped and nothing new starts until the window ends.
+            bool loseLock = _lose.Tick(dt, out bool teleported);
+            if (teleported) Cancel();
+
             if (target == null || !sameLevel) { Cancel(); return false; }
 
             Vector3 flat = target.position - feet; flat.y = 0f;
@@ -49,7 +54,7 @@ namespace MaxWorlds.Enemies
 
             if (!_aiming)
             {
-                if (!hasSight || _cooldown > 0f || dist < BandMin || dist > BandMax + 0.01f) return false;
+                if (loseLock || !hasSight || _cooldown > 0f || dist < BandMin || dist > BandMax + 0.01f) return false;
                 _aiming = true;
                 _aimElapsed = 0f;
                 _lockedDir = dir;

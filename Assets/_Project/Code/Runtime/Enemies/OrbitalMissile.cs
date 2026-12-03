@@ -39,6 +39,7 @@ namespace MaxWorlds.Enemies
         private int _areaIndex;
         private Vector3 _dir;
         private float _age;
+        private TeleportLoseLock.Follower _lose = TeleportLoseLock.Follower.New();   // MV-1503
         private float _travelled;
         private bool _active;
         private bool _popping;
@@ -118,6 +119,7 @@ namespace MaxWorlds.Enemies
             m._targetDamageable = target != null ? target.GetComponent<IDamageable>() : null;
             m._areaIndex = areaIndex;
             m._age = 0f;
+            m._lose = TeleportLoseLock.Follower.New();   // MV-1503
             m._travelled = 0f;
             m._popping = false;
             m._popTimer = 0f;
@@ -201,7 +203,8 @@ namespace MaxWorlds.Enemies
             _trail.time = Mathf.Max(0.01f, _trailOverride > 0f ? _trailOverride : OrbitalTuning.TrailSeconds);
 
             // Steer toward Max's CURRENT position, but only after the first straight metre (rule 4).
-            if (!_straight && _target != null && _travelled >= OrbitalTuning.StraightMetres)
+            bool loseLock = _lose.Tick(dt, out _);   // MV-1503: Max teleported - fly straight for the window
+            if (!_straight && !loseLock && _target != null && _travelled >= OrbitalTuning.StraightMetres)
             {
                 Vector3 want = _target.position - transform.position;
                 want.y = 0f;
@@ -363,6 +366,7 @@ namespace MaxWorlds.Enemies
         private float _spinUp;
         private float _cycle;
         private int _step;
+        private TeleportLoseLock.Follower _lose = TeleportLoseLock.Follower.New();   // MV-1503
 
         /// <summary>Missiles in flight right now (popped ones, still fading their trails, don't count).</summary>
         public int InFlight { get { Prune(); return _live.Count; } }
@@ -410,6 +414,10 @@ namespace MaxWorlds.Enemies
         public int Tick(float dt, Vector3 feet, Transform target, int areaIndex)
         {
             Prune();
+            // MV-1503: Max teleported - the tube glow/charge restarts from zero and nothing launches until
+            // the window ends (spin-up is kept; missiles already flying handle their own homing).
+            bool loseLock = _lose.Tick(dt, out bool teleported);
+            if (teleported) _cycle = 0f;
             if (target == null) return 0;
 
             Vector3 to = target.position - feet;
@@ -435,6 +443,7 @@ namespace MaxWorlds.Enemies
             if (dist > OrbitalTuning.SpinUpRange * 1.5f) return 0;
 
             float interval = OrbitalTuning.FireInterval;
+            if (loseLock) return 0;
             _cycle = Mathf.Min(_cycle + dt, interval);
             if (_cycle < interval) return 0;
             if (_live.Count >= OrbitalTuning.MaxInFlight) return 0;   // at the cap it waits

@@ -446,6 +446,9 @@ namespace MaxWorlds.Core
 
         public static float? OrbitalRobotHp { get; set; }
 
+        /// <summary>MV-1503: seconds ranged robots lose their lock after Max teleports (default 1, 0-3).</summary>
+        public static float? TeleportLoseLockSeconds { get; set; }
+
         /// <summary>
         /// The number gameplay should actually use: the override if the Settings panel has set one,
         /// otherwise the authored value.
@@ -516,7 +519,8 @@ namespace MaxWorlds.Core
             OrbitalHitPercent.HasValue ||
             OrbitalShoveSpeed.HasValue ||
             OrbitalTrailSeconds.HasValue ||
-            OrbitalRobotHp.HasValue;
+            OrbitalRobotHp.HasValue ||
+            TeleportLoseLockSeconds.HasValue;
 
         /// <summary>Drop every override, back to the authored numbers.</summary>
         public static void Reset()
@@ -628,6 +632,7 @@ namespace MaxWorlds.Core
             OrbitalShoveSpeed = null;
             OrbitalTrailSeconds = null;
             OrbitalRobotHp = null;
+            TeleportLoseLockSeconds = null;
         }
 
         // ------------------------------------------------------------------ persistence (YT-201)
@@ -748,6 +753,7 @@ namespace MaxWorlds.Core
             (PrefsPrefix + nameof(OrbitalShoveSpeed), () => OrbitalShoveSpeed, v => OrbitalShoveSpeed = v),
             (PrefsPrefix + nameof(OrbitalTrailSeconds), () => OrbitalTrailSeconds, v => OrbitalTrailSeconds = v),
             (PrefsPrefix + nameof(OrbitalRobotHp), () => OrbitalRobotHp, v => OrbitalRobotHp = v),
+            (PrefsPrefix + nameof(TeleportLoseLockSeconds), () => TeleportLoseLockSeconds, v => TeleportLoseLockSeconds = v),
         };
 
         /// <summary>True once a save has actually happened. Lets the panel and tests tell "never

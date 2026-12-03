@@ -2515,6 +2515,25 @@ namespace MaxWorlds.Enemies
 
         /// <summary>MV-940: split out of <see cref="Tick"/> purely so the sub-phase try/finally above
         /// has a single call to wrap — no behaviour here changed by this split.</summary>
+        private TeleportLoseLock.Follower _teleportLose = TeleportLoseLock.Follower.New();
+        private bool _teleportLocked;
+
+        /// <summary>MV-1503: the kinds whose attack is the generic Telegraph->Lunge ranged shot (Gunner beam,
+        /// Launcher missile, a non-marksman Bolter's bolt, Turret glob).</summary>
+        private bool IsGenericRangedKind =>
+            Kind == EnemyKind.Gunner || Kind == EnemyKind.Launcher || Kind == EnemyKind.Turret ||
+            (Kind == EnemyKind.Bolter && !IsMarksman);
+
+        /// <summary>MV-1503: drop an in-progress ranged wind-up/shot back to Chase (it re-commits from zero
+        /// once the lose-lock window ends) and give back its attack token.</summary>
+        private void CancelRangedWindUp()
+        {
+            if (_holdsAttackToken) { LungeTokenPool.Release(); _holdsAttackToken = false; }
+            Current = State.Chase;
+            _stateTimer = 0f;
+            SetTell(idleTell);
+        }
+
         private void TickBody(float dt)
         {
             // MV-1278: re-evaluated every awake tick (not just on a discrete transition, unlike
@@ -2551,6 +2570,13 @@ namespace MaxWorlds.Enemies
             // transform — the robot no longer knows where Max is, only where it last saw him.
             if (target != null)
                 _sight.Tick(LineOfSight.Between(transform, target), target.position, dt);
+
+            // MV-1503: Max teleported - every ranged/targeted attack loses its lock for the window (the
+            // Orbital/Arc Striker/Marksman weapons own their own follower; this one gates the generic
+            // Telegraph->Lunge ranged kinds and the Dreadnought turrets). Ticked once per awake frame.
+            _teleportLocked = _teleportLose.Tick(dt, out bool teleportedNow);
+            if (teleportedNow && IsGenericRangedKind && (Current == State.Telegraph || Current == State.Lunge))
+                CancelRangedWindUp();
 
             // MV-1217: the Dreadnought's two shoulder turrets tick every frame regardless of this body's
             // own Current state — each is an independent emitter with its own 2.5 s cycle, not a single
@@ -3839,7 +3865,8 @@ namespace MaxWorlds.Enemies
             // independently of this body's own state (see TickBody's TickDreadnoughtTurrets), so there
             // is no single body-wide commit for it to walk into here the way every other ranged kind
             // (whose ONE weapon IS the body's commit) does.
-            if (Kind != EnemyKind.Dreadnought && Kind != EnemyKind.Orbital && _sight.HasSight && dist <= lungeRange && !retreating)
+            if (Kind != EnemyKind.Dreadnought && Kind != EnemyKind.Orbital && _sight.HasSight && dist <= lungeRange && !retreating
+                && !(_teleportLocked && IsGenericRangedKind))   // MV-1503: no new ranged wind-up during the lose-lock
             {
                 // MV-428 Change 2: Rusher/Blinker must hold an attack token to commit. Without one, a
                 // robot just keeps closing and pressuring at normal move speed (exactly what the
@@ -5067,7 +5094,7 @@ namespace MaxWorlds.Enemies
         /// kind's own range (12 m), not the Bolter's.</summary>
         private void TryFireDreadnoughtTurret(in DreadnoughtTurretState s, Vector3 origin)
         {
-            if (target == null || !_sight.HasSight) return;
+            if (target == null || !_sight.HasSight || _teleportLocked) return;   // MV-1503
             if (!CombatLevel.SameLevel(EnemyNavigation.Map, transform.position, target.position)) return;
 
             Vector3 toTarget = target.position - origin; toTarget.y = 0f;

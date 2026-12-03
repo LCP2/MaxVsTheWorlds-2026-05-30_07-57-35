@@ -32,6 +32,7 @@ namespace MaxWorlds.Enemies
         private bool _marking;
         private Vector3 _center;
         private GroundRing _ring;
+        private TeleportLoseLock.Follower _lose = TeleportLoseLock.Follower.New();   // MV-1503
 
         /// <summary>MV-1434: where the orb is in world space (set by the rig); null falls back to a point
         /// <see cref="MaxWorlds.VFX.RobotBodies.ArcStrikerOrbHeight"/> above the striker's feet.</summary>
@@ -147,6 +148,11 @@ namespace MaxWorlds.Enemies
             _feet = feet;
             if (_cooldown > 0f) _cooldown = Mathf.Max(0f, _cooldown - dt);
 
+            // MV-1503: Max teleported - drop a live mark (it restarts from zero once the window ends, aimed at
+            // his new spot) and start nothing new while the lock holds.
+            bool loseLock = _lose.Tick(dt, out bool teleported);
+            if (teleported) { Cancel(); _cooldown = 0f; }
+
             if (_marking)
             {
                 _markElapsed += dt;
@@ -156,7 +162,7 @@ namespace MaxWorlds.Enemies
                 return true;
             }
 
-            if (target == null || !hasSight || _cooldown > 0f) return false;
+            if (loseLock || target == null || !hasSight || _cooldown > 0f) return false;
             Vector3 d = target.position - feet; d.y = 0f;
             if (d.magnitude > MarkRange) return false;
 

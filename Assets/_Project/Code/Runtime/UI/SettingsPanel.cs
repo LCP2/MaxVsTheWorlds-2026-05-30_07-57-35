@@ -622,6 +622,9 @@ namespace MaxWorlds.UI
                 () => DevTuning.Or(DevTuning.LungeTokenCap, RobotCompositionTuning.DefaultLungeTokenCap),
                 v => DevTuning.LungeTokenCap = v, tab: TabEnemies);
 
+            Add("Teleport Lose-Lock", "s", 0f, 3f, TeleportLoseLock.DefaultSeconds,   // MV-1503
+                () => TeleportLoseLock.Seconds, v => DevTuning.TeleportLoseLockSeconds = v, tab: TabEnemies);
+
             // ---- ORBITAL (test) tab (MV-1344): every number of the new light-missile robot, live —
             // OrbitalTuning reads each through DevTuning on every tick, so a moved slider changes the
             // missiles already in flight and every ORBITAL on the field at once. Included in "Copy

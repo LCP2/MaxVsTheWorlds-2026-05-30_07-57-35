@@ -64,6 +64,7 @@ namespace MaxWorlds.Enemies
         private enum FlightState { Flying, Sputtering, Bouncing, Detonated }
 
         private Transform _target;
+        private TeleportLoseLock.Follower _lose = TeleportLoseLock.Follower.New();   // MV-1503
         private IDamageable _targetDamageable;
         private float _speed;
         private float _damage;
@@ -364,7 +365,9 @@ namespace MaxWorlds.Enemies
         {
             _age += dt;
 
-            if (_target != null)
+            // MV-1503: Max teleported - fly straight for the lose-lock window, then home again.
+            bool loseLock = _lose.Tick(dt, out _);
+            if (_target != null && !loseLock)
             {
                 // MV-708: shared with SeekerPulse via HomingSteering — see that class's own doc comment.
                 transform.rotation = HomingSteering.TurnToward(transform.rotation, transform.position,
