@@ -470,7 +470,10 @@ namespace MaxWorlds.Intro
             // MV-1123 §2: same solid banks the exit corridor carries, replacing the old floor-level
             // ground apron (MV-1076) -- the shell's far end (where Max first appears) has nothing
             // beyond it either.
-            BuildBanks(_arrivalRoot, wallThickness, wallHeight, (0f, _entry.ArrivalShellLength, ground));
+            // MV-1497: the City carries one uniform outside mass (CityDressing.BuildOutsideMass) around the
+            // shell instead - banks here ended at their own ragged places beside it.
+            if (WorldCatalog.Get(toWorld).ArrivalDressing != ArrivalDressingKind.ArrivalCity)
+                BuildBanks(_arrivalRoot, wallThickness, wallHeight, (0f, _entry.ArrivalShellLength, ground));
 
             // MV-1123 §3: guide lights, same as the exit corridor -- the world ahead, here, is simply
             // the world Max has already arrived in.

@@ -51,6 +51,8 @@ namespace MaxWorlds.Arena
             root.gameObject.AddComponent<KeepsOwnMaterial>();
 
             DressGround(host);
+            DressStub(root, cfg);
+            BuildOutsideMass(root, map, cfg);
 
             // MV-1472: every City area's authored road paint is built, not just a1's. This used to
             // dress only a1 (cfg.Area("a1")), so a2..a30's authored pavement, centre lines, zebras and
@@ -68,6 +70,89 @@ namespace MaxWorlds.Arena
             DressWalls(root, host, map, cfg);
             DressDoorFrames(root, host);
             DressCover(root, cover);
+        }
+
+
+        // ---------------------------------------------------------------- (0b) stub + outside mass (MV-1497)
+
+        /// <summary>MV-1497: the plain dark tone of the one outside mass - a city-block roof. No paving
+        /// texture (SurfaceKind.Prop keeps the plain grain).</summary>
+        public static readonly Color RoofTone = new Color(0.085f, 0.085f, 0.105f);
+
+        /// <summary>Margin the outside mass extends past the whole map (and the arrival shell).</summary>
+        public const float OutsideMargin = 6f;
+
+        /// <summary>MV-1497: makes the arrival stub read as the start of the street - a tarmac slab, a
+        /// pavement strip along its far (north) edge, a lamp with its pool, two barrier sections and a cone
+        /// on the south edge. Everything stays outside 2 m of the stub centre (where Max spawns) and clear
+        /// of the g0 mouth on the east wall and the arrival door on the west wall.</summary>
+        private static void DressStub(Transform root, WorldConfig cfg)
+        {
+            WorldArea stub = cfg.Area("stub");
+            if (stub == null) return;
+            Rect f = stub.Footprint;
+
+            Transform s = NewRoot(root, "Stub Street");
+
+            StormdrainKit.Box(s, "Stub Tarmac", new Vector3(f.center.x, 0.004f, f.center.y),
+                new Vector3(f.width, 0.008f, f.height), CityKit.Asphalt, SurfaceKind.Asphalt);
+
+            const float stripDepth = 1.4f;
+            CityKit.BuildPavement(s, new Rect(f.xMin, f.yMax - stripDepth, f.width, stripDepth));
+            CityKit.BuildKerbLine(s, new Vector2(f.xMin, f.yMax - stripDepth), new Vector2(f.xMax, f.yMax - stripDepth));
+
+            CityKit.BuildStreetLamp(s, new Vector3(f.center.x, 0f, f.yMax - 0.5f), new Vector3(0f, 0f, -1f));
+
+            foreach (float dx in new[] { -1.4f, 1.4f })
+                CityKit.BuildConcreteBarrier(s, new Vector3(f.center.x + dx, 0f, f.yMin + 0.9f), new Vector3(1.4f, 0.9f, 0.3f));
+
+            var orange = new Color(0.92f, 0.45f, 0.10f);
+            Vector3 cone = new Vector3(f.xMax - 0.8f, 0f, f.yMin + 0.7f);
+            StormdrainKit.Box(s, "Cone Base", cone + Vector3.up * 0.025f, new Vector3(0.4f, 0.05f, 0.4f), orange);
+            StormdrainKit.Box(s, "Cone Body", cone + Vector3.up * 0.3f, new Vector3(0.2f, 0.5f, 0.2f), orange);
+
+            StormdrainKit.Strip(s.gameObject);
+        }
+
+        /// <summary>The single outside mass: every square metre outside the areas' walls (and outside the
+        /// world-join arrival shell) inside ONE bounding rectangle - the map plus the shell, plus
+        /// <see cref="OutsideMargin"/> on every side - is one flat dark block at wall-top height.</summary>
+        private static void BuildOutsideMass(Transform root, MapData map, WorldConfig cfg)
+        {
+            if (map.zones == null || map.zones.Length == 0) return;
+
+            float wt = map.wallThickness;
+            var holes = new List<Rect>();
+            foreach (MapZone z in map.zones)
+                if (z != null && z.level <= 0)
+                    holes.Add(new Rect(z.XMin - wt, z.ZMin - wt, z.width + wt * 2f, z.depth + wt * 2f));
+
+            Rect bounds = map.Bounds();
+            WorldTransitionEntry arrival = WorldTransitions.For(WorldCatalog.IndexOf(WorldIds.Stormdrain));
+            if (arrival != null)
+            {
+                Rect shell = arrival.ArrivalFootprint(cfg, wt);
+                if (shell.width > 0f && shell.height > 0f)
+                {
+                    holes.Add(shell);
+                    bounds = Rect.MinMaxRect(Mathf.Min(bounds.xMin, shell.xMin), Mathf.Min(bounds.yMin, shell.yMin),
+                        Mathf.Max(bounds.xMax, shell.xMax), Mathf.Max(bounds.yMax, shell.yMax));
+                }
+            }
+
+            var outer = new Rect(bounds.xMin - OutsideMargin, bounds.yMin - OutsideMargin,
+                bounds.width + OutsideMargin * 2f, bounds.height + OutsideMargin * 2f);
+
+            Material roof = MaterialLibrary.Tinted(SurfaceKind.Prop, RoofTone);
+            Transform massRoot = new GameObject("City Outside Mass").transform;
+            massRoot.SetParent(root, false);
+
+            foreach ((Vector2 min, Vector2 max) in World2GroundFill.FillRects(outer, holes))
+            {
+                var size = new Vector3(max.x - min.x, map.wallHeight, max.y - min.y);
+                var centre = new Vector3((min.x + max.x) * 0.5f, map.wallHeight * 0.5f, (min.y + max.y) * 0.5f);
+                World2GroundFill.BuildBox(massRoot, "City Outside Mass Block", centre, size, roof);
+            }
         }
 
         // ---------------------------------------------------------------- (0) ground

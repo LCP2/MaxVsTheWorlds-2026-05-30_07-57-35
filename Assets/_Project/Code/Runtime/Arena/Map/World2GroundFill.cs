@@ -114,7 +114,7 @@ namespace MaxWorlds.Arena
         /// cells on the same Z band are merged into one run -- the same "chop at every line, merge
         /// what's left" idea <see cref="MapGeometry.Walls"/> itself solves the wall layout with, one
         /// dimension up.</summary>
-        private static IEnumerable<(Vector2 min, Vector2 max)> FillRects(Rect outer, List<Rect> holes)
+        internal static IEnumerable<(Vector2 min, Vector2 max)> FillRects(Rect outer, List<Rect> holes)
         {
             var xs = new List<float> { outer.xMin, outer.xMax };
             var zs = new List<float> { outer.yMin, outer.yMax };
@@ -161,7 +161,7 @@ namespace MaxWorlds.Arena
             }
         }
 
-        private static GameObject BuildBox(Transform root, string name, Vector3 center, Vector3 size, Material mat)
+        internal static GameObject BuildBox(Transform root, string name, Vector3 center, Vector3 size, Material mat)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
