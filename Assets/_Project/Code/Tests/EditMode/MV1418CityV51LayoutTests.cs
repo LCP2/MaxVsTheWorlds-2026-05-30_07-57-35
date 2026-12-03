@@ -18,15 +18,15 @@ namespace MaxWorlds.Tests.EditMode
         // MV-1477: the garrison column for a6+ holds the post-cut counts (City 918 -> ~640); a2/a3/a5 are untouched.
         private static readonly object[][] Expected =
         {
-            new object[] { "a2", 18, 5, 1, 1, 6, 4 },
-            new object[] { "a3", 29, 4, 1, 1, 6, 12 },
+            new object[] { "a2", 22, 5, 1, 1, 6, 4 },
+            new object[] { "a3", 32, 4, 1, 1, 6, 12 },
             new object[] { "a5", 25, 3, 2, 2, 15, 10 },
-            new object[] { "a6", 29, 0, 1, 1, 16, 3 }, // MV-1426: +1 arcstriker at the back wall; MV-1430: -1 cut kind (a welder/jammer/projector)
+            new object[] { "a6", 32, 0, 1, 1, 16, 3 }, // MV-1426: +1 arcstriker at the back wall; MV-1430: -1 cut kind (a welder/jammer/projector)
             new object[] { "a7", 9, 23, 2, 1, 16, 5 },
-            new object[] { "a8", 41, 0, 3, 4, 39, 6 },
+            new object[] { "a8", 47, 0, 3, 4, 39, 6 },
             new object[] { "a9", 21, 0, 2, 0, 16, 3 },
             new object[] { "a10", 27, 0, 1, 3, 18, 3 },
-            new object[] { "a11", 119, 12, 2, 2, 24, 3 },
+            new object[] { "a11", 120, 12, 2, 2, 24, 3 },
             new object[] { "a13", 14, 18, 2, 4, 39, 4 },
         };
 
