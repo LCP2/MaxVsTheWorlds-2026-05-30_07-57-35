@@ -655,7 +655,7 @@ namespace MaxWorlds.Arena
                 // MV-1185: a fresh run is unchanged -- FreshRun already lands PickupWallet at 0/0.
                 DevStartParts = 0,
                 DevStartCells = 0,
-                RocketCapacity = 10,
+                RocketCapacity = 0,
             },
             new WorldDefinition
             {
@@ -707,7 +707,7 @@ namespace MaxWorlds.Arena
                 // board), so Capacity resolves to DefaultCapacity(20) + 4*10 = 60 -- 50% rounded down = 30.
                 DevStartParts = 30,
                 DevStartCells = 15,
-                RocketCapacity = 20,
+                RocketCapacity = 0,
             },
             new WorldDefinition
             {
@@ -765,7 +765,7 @@ namespace MaxWorlds.Arena
                 // every board), so Capacity resolves to 60 the same as every other row here -- 50% = 30.
                 DevStartParts = 30,
                 DevStartCells = 20,
-                RocketCapacity = 30,
+                RocketCapacity = 0,
                 // MV-1455 (Lee, 25 Nov): one flat rate per robot instead of the rising per-area budget, set
                 // so the world's total Parts max every RIG node by a30 (WorldEconomyModel / MV1455WorldEconomyTests).
                 PartsPerLargeKill = CellEconomyTuning.DefaultCityPartsPerLargeKill,
@@ -840,7 +840,7 @@ namespace MaxWorlds.Arena
                 // other board), so Capacity resolves to 60 here as well -- 50% = 30.
                 DevStartParts = 30,
                 DevStartCells = 25,
-                RocketCapacity = 40,
+                RocketCapacity = 0,
             },
             new WorldDefinition
             {
@@ -906,7 +906,7 @@ namespace MaxWorlds.Arena
                 DevStart = DevStartLoadout.PreviousWorldExitRig,
                 DevStartParts = 30,
                 DevStartCells = 25,
-                RocketCapacity = 40,
+                RocketCapacity = 0,
             },
         };
     }

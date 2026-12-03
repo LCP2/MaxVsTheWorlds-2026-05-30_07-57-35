@@ -54,6 +54,7 @@ namespace MaxWorlds.Tests.EditMode
             foreach (PickupDirector d in Object.FindObjectsByType<PickupDirector>(FindObjectsInactive.Include))
                 Object.DestroyImmediate(d.gameObject);
             SaveSystem.ResetForTests();
+            WorldCatalog.ResetForTests();
             PickupWallet.Reset();
             RocketCrateCensus.Reset();
             Pickup.ResetRegistry();
@@ -64,6 +65,9 @@ namespace MaxWorlds.Tests.EditMode
         public void RackIsCappedPerWorld_WorldStartLevels_CrateLightsOnlyWhenTenFit_AndHudReadsNOverCap()
         {
             int city = WorldCatalog.IndexOf(WorldIds.City);
+            // MV-1491: no shipped world is capped any more; this test still pins the cap MECHANISM, so it
+            // authors a 30 cap on the City row for its own run (restored in TearDown).
+            WorldCatalog.Get(city).RocketCapacity = 30;
             PickupDirector director = PickupDirector.EnsureInstalled();
             _player = new GameObject("Player") { tag = "Player" };
             _player.transform.position = Vector3.zero;
