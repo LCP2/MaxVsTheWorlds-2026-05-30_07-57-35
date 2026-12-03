@@ -716,6 +716,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1483CityMood());
             Add(BuildMv1486CityPools());
             Add(BuildMv1502Railing());
+            Add(BuildMv1499CityCar());
             Add(BuildMv1436A5TopDown());
             return d;
         }
@@ -3370,6 +3371,58 @@ namespace MaxWorlds.Dev
                 },
                 Prepare = Prepare,
                 Shots = new List<CaptureShot> { new CaptureShot("mv1502-railing", NoSetup) },
+                Cleanup = () => { if (host != null) UnityEngine.Object.Destroy(host); },
+            };
+        }
+
+        /// <summary>MV-1499 AC2: ONE capture of City cars (one along X, one along Z, two body colours) beside Max from the play
+        /// camera, City a1, HUD hidden. Built by <c>CityKit.BuildCar</c> for the shot only. Writes <c>docs/press/mv1499-city-car.png</c>.
+        /// Run via <c>cc-mv1499-capture.bat</c>.</summary>
+        private static CapturePreset BuildMv1499CityCar()
+        {
+            string outDir = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "..", "docs", "press"));
+            GameObject host = null;
+
+            IEnumerator Prepare(Camera cam)
+            {
+                for (int i = 0; i < 6; i++) yield return null;
+                var hud = FindFirstObjectByType<HudController>();
+                if (hud != null) hud.gameObject.SetActive(false);
+                if (!DevModeController.TryJumpToArea("a1"))
+                    throw new CaptureAbortException("DevModeController.TryJumpToArea(a1) found no map/player to jump");
+                float until = Time.time + 3f;
+                while (Time.time < until) yield return null;
+                var player = GameObject.FindGameObjectWithTag("Player");
+                if (player == null) throw new CaptureAbortException("no Player");
+                Vector3 p = player.transform.position;
+                host = new GameObject("MV1499 Car Host");
+                CityKit.BuildCar(host.transform, new Vector3(p.x + 3.5f, 0f, p.z + 2.5f), new Vector3(4f, 1.2f, 1.8f));
+                CityKit.BuildCar(host.transform, new Vector3(p.x - 3.5f, 0f, p.z + 3.5f), new Vector3(1.8f, 1.2f, 4f));
+                for (int i = 0; i < 3; i++) yield return null;
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1499citycar",
+                LogTag = "[MV1499Capture]",
+                Flag = "-mv1499shot",
+                ArmFile = "Temp/mv1499.arm",
+                HeadlessMarker = "Temp/mv1499.headless",
+                DoneFileName = "_mv1499_done.txt",
+                Width = 1600,
+                Height = 1000,
+                DisableBrain = false,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 200,
+                BeforeSceneLoad = () =>
+                {
+                    SaveSlotData data = SaveSystem.Load(0);
+                    data.WorldIndex = WorldCatalog.IndexOf(WorldIds.City);
+                    SaveSystem.Save(0, data);
+                    SaveSystem.ActiveSlot = 0;
+                },
+                Prepare = Prepare,
+                Shots = new List<CaptureShot> { new CaptureShot("mv1499-city-car", NoSetup) },
                 Cleanup = () => { if (host != null) UnityEngine.Object.Destroy(host); },
             };
         }

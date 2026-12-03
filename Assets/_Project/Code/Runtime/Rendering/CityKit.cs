@@ -766,32 +766,293 @@ namespace MaxWorlds.Rendering
 
         public static GameObject BuildCar(Transform parent, Vector3 centre, Vector3 colliderSize)
         {
+            // MV-1499: a proper low-poly car. Built in a car frame (front = +X, across = Z, up = Y) from
+            // flat-shaded hulls and quads, then turned 90 deg when the authored piece runs along Z. The
+            // footprint is the authored L x W (bumpers/plates/tyres/mirrors reach it exactly), the roof
+            // stands at 0.95 H, and there is NO collider. Three materials per car, all static-batchable:
+            // the body colour, one dark trim (tyres, bumpers, mirrors, seams, arches) and ONE unlit
+            // palette material (glass, headlights, tail lights, plates) - the palette is a 1 x 8 texture
+            // and every light/glass vertex carries its own UV, so lights stay distinct parts.
             Transform root = NewRoot(parent, "Car");
             Color[] bodyColors = { Navy, Olive, Mustard, Slate };
             int idx = Mathf.FloorToInt(Frac(centre.x * 0.317f + centre.z * 0.871f) * bodyColors.Length) % bodyColors.Length;
 
-            SolidBody(root, "Body", centre, colliderSize, bodyColors[idx]);
-            float bodyTopRel = colliderSize.y * 0.94f; // SolidBody's own Y fraction, relative to centre.y
+            bool alongX = colliderSize.x >= colliderSize.z;
+            float L = alongX ? colliderSize.x : colliderSize.z;
+            float W = alongX ? colliderSize.z : colliderSize.x;
+            float H = colliderSize.y;
+            Quaternion turn = alongX ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f);
+            float hl = L * 0.5f, hw = W * 0.5f;
 
-            Vector3 cabinSize = new Vector3(colliderSize.x * 0.6f, colliderSize.y * 0.4f, colliderSize.z * 0.5f);
-            StormdrainKit.Box(root, "Cabin", centre + Vector3.up * (bodyTopRel - 0.02f + cabinSize.y * 0.4f), cabinSize, Glass, SurfaceKind.Metal);
+            Material bodyMat = MaterialLibrary.Tinted(SurfaceKind.Prop, bodyColors[idx]);
+            Material trimMat = MaterialLibrary.Tinted(SurfaceKind.Metal, Tyre);
+            Material paletteMat = CarPaletteMaterial();
 
-            float wheelR = colliderSize.y * 0.14f;
-            float xOff = colliderSize.x * 0.32f, zOff = colliderSize.z * 0.42f;
+            float bd = L * 0.06f; // bumper depth
+            float yRoof = H * 0.95f, yDeck = H * 0.56f;
+
+            // ---- body: lower tub, tapered bonnet and boot, cabin with sloped glass faces ----
+            var b = new CarMesh();
+            b.Hull(0.2f * H, yDeck, -hl + bd, hl - bd, -hl + bd, hl - bd, hw * 0.92f, hw * 0.88f);
+            CarPart(root, "Body", b, centre, turn, bodyMat);
+
+            b = new CarMesh();
+            b.Hull(yDeck, H * 0.66f, 0.17f * L, hl - bd, 0.17f * L, hl - bd - L * 0.05f, hw * 0.60f, hw * 0.52f);
+            CarPart(root, "Bonnet", b, centre, turn, bodyMat);
+
+            b = new CarMesh();
+            b.Hull(yDeck, H * 0.68f, -hl + bd, -0.2f * L, -hl + bd + L * 0.05f, -0.2f * L, hw * 0.60f, hw * 0.52f);
+            CarPart(root, "Boot", b, centre, turn, bodyMat);
+
+            // cabin: bottom x [-0.21L, 0.17L], top x [-0.13L, 0.07L]; half-width 0.84 hw -> 0.66 hw
+            float cbR0 = -0.21f * L, cbF0 = 0.17f * L, cbR1 = -0.13f * L, cbF1 = 0.07f * L;
+            float cbW0 = hw * 0.84f, cbW1 = hw * 0.66f;
+            b = new CarMesh();
+            b.Hull(yDeck, yRoof, cbR0, cbF0, cbR1, cbF1, cbW0, cbW1);
+            CarPart(root, "Cabin", b, centre, turn, bodyMat);
+
+            // Point on the cabin's sloped faces: t = 0 (deck) .. 1 (roof), u = 0 (rear) .. 1 (front).
+            Vector3 CabinPt(float t, float u, float side)
+            {
+                float xr = Mathf.Lerp(cbR0, cbR1, t), xf = Mathf.Lerp(cbF0, cbF1, t);
+                return new Vector3(Mathf.Lerp(xr, xf, u), Mathf.Lerp(yDeck, yRoof, t), side * Mathf.Lerp(cbW0, cbW1, t));
+            }
+
+            // ---- glass (palette 0) ----
+            const float lift = 0.012f;
+            b = new CarMesh();
+            b.Quad(0, new Vector3(lift, 0.006f, 0f) + FacePt(cbF0, cbF1, yDeck, yRoof, cbW0, cbW1, 0.18f, -0.82f),
+                      new Vector3(lift, 0.006f, 0f) + FacePt(cbF0, cbF1, yDeck, yRoof, cbW0, cbW1, 0.82f, -0.82f),
+                      new Vector3(lift, 0.006f, 0f) + FacePt(cbF0, cbF1, yDeck, yRoof, cbW0, cbW1, 0.82f, 0.82f),
+                      new Vector3(lift, 0.006f, 0f) + FacePt(cbF0, cbF1, yDeck, yRoof, cbW0, cbW1, 0.18f, 0.82f),
+                   new Vector3(1f, 0.4f, 0f));
+            CarPart(root, "Windscreen", b, centre, turn, paletteMat);
+
+            b = new CarMesh();
+            b.Quad(0, new Vector3(-lift, 0.006f, 0f) + FacePt(cbR0, cbR1, yDeck, yRoof, cbW0, cbW1, 0.2f, -0.78f),
+                      new Vector3(-lift, 0.006f, 0f) + FacePt(cbR0, cbR1, yDeck, yRoof, cbW0, cbW1, 0.78f, -0.78f),
+                      new Vector3(-lift, 0.006f, 0f) + FacePt(cbR0, cbR1, yDeck, yRoof, cbW0, cbW1, 0.78f, 0.78f),
+                      new Vector3(-lift, 0.006f, 0f) + FacePt(cbR0, cbR1, yDeck, yRoof, cbW0, cbW1, 0.2f, 0.78f),
+                   new Vector3(-1f, 0.4f, 0f));
+            CarPart(root, "RearWindow", b, centre, turn, paletteMat);
+
+            int win = 0;
+            foreach (float side in new[] { -1f, 1f })
+            foreach (float[] span in new[] { new[] { 0.06f, 0.47f }, new[] { 0.53f, 0.94f } })
+            {
+                Vector3 off = new Vector3(0f, 0.004f, side * lift);
+                b = new CarMesh();
+                b.Quad(0, CabinPt(0.2f, span[0], side) + off, CabinPt(0.8f, span[0], side) + off,
+                          CabinPt(0.8f, span[1], side) + off, CabinPt(0.2f, span[1], side) + off,
+                       new Vector3(0f, 0.3f, side));
+                CarPart(root, $"SideWindow{win++}", b, centre, turn, paletteMat);
+            }
+
+            // ---- trim (dark) ----
+            int seam = 0;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Vector3 off = new Vector3(0f, 0.004f, side * lift);
+                const float sw = 0.012f; // fraction of the cabin's side length either side of the B pillar
+                b = new CarMesh();
+                b.Quad(1, CabinPt(0.05f, 0.5f - sw, side) + off, CabinPt(0.95f, 0.5f - sw, side) + off,
+                          CabinPt(0.95f, 0.5f + sw, side) + off, CabinPt(0.05f, 0.5f + sw, side) + off,
+                       new Vector3(0f, 0.3f, side));
+                CarPart(root, $"DoorSeam{seam++}", b, centre, turn, trimMat);
+            }
+
+            b = new CarMesh();
+            b.Hull(0.14f * H, 0.26f * H, -0.24f * L, 0.2f * L, -0.24f * L, 0.2f * L, hw * 0.94f, hw * 0.94f);
+            CarPart(root, "Sill", b, centre, turn, trimMat);
+
+            b = new CarMesh();
+            b.Hull(0.14f * H, 0.38f * H, hl - bd - 0.01f * L, hl - 0.005f, hl - bd - 0.01f * L, hl - 0.005f, hw * 0.90f, hw * 0.90f);
+            CarPart(root, "BumperFront", b, centre, turn, trimMat);
+            b = new CarMesh();
+            b.Hull(0.14f * H, 0.38f * H, -hl + 0.005f, -hl + bd + 0.01f * L, -hl + 0.005f, -hl + bd + 0.01f * L, hw * 0.90f, hw * 0.90f);
+            CarPart(root, "BumperRear", b, centre, turn, trimMat);
+
+            float mirrorX = 0.10f * L;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                b = new CarMesh();
+                b.Hull(0.60f * H, 0.70f * H, mirrorX - 0.035f * L, mirrorX + 0.035f * L, mirrorX - 0.03f * L, mirrorX + 0.03f * L,
+                       hw * 0.1f, hw * 0.1f, side * hw * 0.9f);
+                CarPart(root, side < 0 ? "MirrorL" : "MirrorR", b, centre, turn, trimMat);
+            }
+
+            // wheel arches: dark flat panels on the body deck behind each tyre
+            float wheelR = H * 0.19f;
+            float wheelX = 0.30f * L;
+            int arch = 0;
             foreach (float sx in new[] { -1f, 1f })
             foreach (float sz in new[] { -1f, 1f })
             {
-                var wheel = new GameObject($"Tyre{(sx < 0 ? "L" : "R")}{(sz < 0 ? "B" : "F")}");
-                wheel.transform.SetParent(root, false);
-                wheel.transform.localPosition = centre + new Vector3(sx * xOff, wheelR, sz * zOff);
-                wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                wheel.AddComponent<MeshFilter>().sharedMesh = CharacterMeshes.Beam(colliderSize.x * 0.12f, wheelR, wheelR, 12);
-                var rend = wheel.AddComponent<MeshRenderer>();
-                rend.sharedMaterial = MaterialLibrary.Tinted(SurfaceKind.Metal, Tyre);
+                b = new CarMesh();
+                float y = yDeck + 0.004f, z0 = hw * 0.58f, z1 = hw * 0.86f, r = wheelR * 1.15f;
+                b.Quad(1, new Vector3(sx * wheelX - r, y, sz * z0), new Vector3(sx * wheelX - r, y, sz * z1),
+                          new Vector3(sx * wheelX + r, y, sz * z1), new Vector3(sx * wheelX + r, y, sz * z0),
+                       Vector3.up);
+                CarPart(root, $"WheelArch{arch++}", b, centre, turn, trimMat);
             }
+
+            // tyres: 8-sided drums, axle along Z, outer face flush with the authored width
+            foreach (float sx in new[] { -1f, 1f })
+            foreach (float sz in new[] { -1f, 1f })
+            {
+                b = new CarMesh();
+                b.Drum(new Vector3(sx * wheelX, wheelR, sz * (hw - W * 0.045f)), wheelR, W * 0.045f, 8);
+                CarPart(root, $"Tyre{(sx < 0 ? "B" : "F")}{(sz < 0 ? "L" : "R")}", b, centre, turn, trimMat);
+            }
+
+            // ---- lights and plates (palette: 1 headlight, 2 tail light, 3 yellow plate, 4 white plate) ----
+            foreach (float sz in new[] { -1f, 1f })
+            {
+                b = new CarMesh();
+                b.Hull(0.38f * H, 0.52f * H, hl - bd - 0.02f * L, hl - 0.005f, hl - bd - 0.02f * L, hl - 0.005f,
+                       hw * 0.2f, hw * 0.2f, sz * hw * 0.68f, 1);
+                CarPart(root, sz < 0 ? "HeadlightL" : "HeadlightR", b, centre, turn, paletteMat);
+
+                b = new CarMesh();
+                b.Hull(0.38f * H, 0.52f * H, -hl + 0.005f, -hl + bd + 0.02f * L, -hl + 0.005f, -hl + bd + 0.02f * L,
+                       hw * 0.2f, hw * 0.2f, sz * hw * 0.68f, 2);
+                CarPart(root, sz < 0 ? "TailLightL" : "TailLightR", b, centre, turn, paletteMat);
+            }
+            b = new CarMesh();
+            b.Hull(0.17f * H, 0.30f * H, hl - 0.025f * L, hl, hl - 0.025f * L, hl, hw * 0.26f, hw * 0.26f, 0f, 3);
+            CarPart(root, "PlateFront", b, centre, turn, paletteMat);
+            b = new CarMesh();
+            b.Hull(0.17f * H, 0.30f * H, -hl, -hl + 0.025f * L, -hl, -hl + 0.025f * L, hw * 0.26f, hw * 0.26f, 0f, 4);
+            CarPart(root, "PlateRear", b, centre, turn, paletteMat);
 
             StormdrainKit.Strip(root.gameObject);
             return root.gameObject;
+        }
+
+        /// <summary>A point on one sloped cabin end face: <paramref name="v"/> 0..1 up the slope,
+        /// <paramref name="z"/> the fraction of the half-width at that height (front/rear faces).</summary>
+        private static Vector3 FacePt(float x0, float x1, float y0, float y1, float w0, float w1, float v, float z)
+            => new Vector3(Mathf.Lerp(x0, x1, v), Mathf.Lerp(y0, y1, v), z * Mathf.Lerp(w0, w1, v));
+
+        /// <summary>The shared 1 x 8 palette for every car's glass and lights: 0 glass, 1 headlight,
+        /// 2 tail light, 3 yellow plate, 4 white plate. Unlit, so the lights stay lit in the dark city.</summary>
+        public static readonly Color[] CarPalette =
+        {
+            Rgb(104, 134, 160), Rgb(255, 238, 190), Rgb(232, 36, 36), Rgb(232, 200, 48), Rgb(238, 238, 232),
+            Rgb(0, 0, 0), Rgb(0, 0, 0), Rgb(0, 0, 0),
+        };
+
+        private static Material s_carPalette;
+
+        public static Material CarPaletteMaterial()
+        {
+            if (s_carPalette != null) return s_carPalette;
+            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null || !shader.isSupported) shader = MaterialLibrary.SurfaceShader;
+            if (shader == null) return null;
+
+            var tex = new Texture2D(CarPalette.Length, 1, TextureFormat.RGBA32, false)
+            {
+                name = "CarPalette",
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.HideAndDontSave,
+            };
+            tex.SetPixels(CarPalette);
+            tex.Apply(false, false);
+
+            var mat = new Material(shader) { name = "City_CarPalette", hideFlags = HideFlags.HideAndDontSave, enableInstancing = true };
+            if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+            if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", Color.white);
+            s_carPalette = mat;
+            return mat;
+        }
+
+        private static GameObject CarPart(Transform root, string name, CarMesh mesh, Vector3 centre, Quaternion turn, Material mat)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(root, false);
+            go.transform.localPosition = centre;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh.ToMesh(name, turn);
+            var rend = go.AddComponent<MeshRenderer>();
+            rend.sharedMaterial = mat;
+            go.isStatic = true;
+            return go;
+        }
+
+        /// <summary>Flat-shaded hull/quad/drum accumulator for <see cref="BuildCar"/>. Winding is fixed
+        /// per face from an outward hint, so no face can be authored inside-out.</summary>
+        private sealed class CarMesh
+        {
+            private readonly List<Vector3> _v = new List<Vector3>();
+            private readonly List<Vector2> _uv = new List<Vector2>();
+            private readonly List<int> _t = new List<int>();
+
+            private void Tri(int pal, Vector3 a, Vector3 b, Vector3 c, Vector3 outward)
+            {
+                if (Vector3.Dot(Vector3.Cross(b - a, c - a), outward) < 0f) { Vector3 s = b; b = c; c = s; }
+                int i = _v.Count;
+                _v.Add(a); _v.Add(b); _v.Add(c);
+                var uv = new Vector2((pal + 0.5f) / CarPalette.Length, 0.5f);
+                _uv.Add(uv); _uv.Add(uv); _uv.Add(uv);
+                _t.Add(i); _t.Add(i + 1); _t.Add(i + 2);
+            }
+
+            public void Quad(int pal, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward)
+            {
+                Tri(pal, a, b, c, outward);
+                Tri(pal, a, c, d, outward);
+            }
+
+            /// <summary>A hull between a bottom rectangle (y0; x0b..x1b, half-width wb) and a top one
+            /// (y1; x0t..x1t, wt), centred at z = <paramref name="zc"/>. No bottom face.</summary>
+            public void Hull(float y0, float y1, float x0b, float x1b, float x0t, float x1t, float wb, float wt,
+                             float zc = 0f, int pal = 0)
+            {
+                Vector3 b0 = new Vector3(x0b, y0, zc - wb), b1 = new Vector3(x1b, y0, zc - wb),
+                        b2 = new Vector3(x1b, y0, zc + wb), b3 = new Vector3(x0b, y0, zc + wb);
+                Vector3 t0 = new Vector3(x0t, y1, zc - wt), t1 = new Vector3(x1t, y1, zc - wt),
+                        t2 = new Vector3(x1t, y1, zc + wt), t3 = new Vector3(x0t, y1, zc + wt);
+                Vector3 mid = (b0 + b2 + t0 + t2) * 0.25f;
+                Face(pal, mid, b0, b1, t1, t0); // -z
+                Face(pal, mid, b2, b3, t3, t2); // +z
+                Face(pal, mid, b3, b0, t0, t3); // rear
+                Face(pal, mid, b1, b2, t2, t1); // front
+                Face(pal, mid, t0, t1, t2, t3); // top
+            }
+
+            private void Face(int pal, Vector3 mid, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+                => Quad(pal, a, b, c, d, (a + b + c + d) * 0.25f - mid);
+
+            /// <summary>A drum with its axle along Z: <paramref name="sides"/> side quads and two caps.</summary>
+            public void Drum(Vector3 c, float radius, float halfWidth, int sides)
+            {
+                for (int i = 0; i < sides; i++)
+                {
+                    float a0 = i * Mathf.PI * 2f / sides, a1 = (i + 1) * Mathf.PI * 2f / sides;
+                    Vector3 p0 = new Vector3(Mathf.Cos(a0) * radius, Mathf.Sin(a0) * radius, 0f);
+                    Vector3 p1 = new Vector3(Mathf.Cos(a1) * radius, Mathf.Sin(a1) * radius, 0f);
+                    Vector3 zf = new Vector3(0f, 0f, halfWidth);
+                    Quad(0, c + p0 - zf, c + p1 - zf, c + p1 + zf, c + p0 + zf, (p0 + p1) * 0.5f);
+                    Tri(0, c - zf, c + p0 - zf, c + p1 - zf, -Vector3.forward);
+                    Tri(0, c + zf, c + p0 + zf, c + p1 + zf, Vector3.forward);
+                }
+            }
+
+            public Mesh ToMesh(string name, Quaternion turn)
+            {
+                var verts = new Vector3[_v.Count];
+                for (int i = 0; i < verts.Length; i++) verts[i] = turn * _v[i];
+                var mesh = new Mesh { name = name };
+                mesh.SetVertices(verts);
+                mesh.SetUVs(0, _uv);
+                mesh.SetTriangles(_t, 0);
+                mesh.RecalculateNormals();
+                mesh.RecalculateBounds();
+                return mesh;
+            }
         }
 
         public static GameObject BuildTruck(Transform parent, Vector3 centre, Vector3 colliderSize)
