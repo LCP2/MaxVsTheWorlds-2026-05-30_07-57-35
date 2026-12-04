@@ -53,5 +53,49 @@ namespace MaxWorlds.Tests.EditMode
             Assert.That(hud.MaxStatus, Is.EqualTo(expected));
             Assert.That(hud.CriticalVignetteEnabled, Is.EqualTo(vignette));
         }
+
+        // MV-1517: resolved view values - 24 px bars, both fills left-anchored at fraction x track width,
+        // track alpha 0.45 / fill alpha 0.75.
+        [Test]
+        public void BarsAreThinLeftAnchoredAndTranslucent()
+        {
+            WeaponSystemState.Reset();
+            _maxGo = new GameObject("Max", typeof(CharacterController), typeof(PlayerController));
+            var health = _maxGo.AddComponent<PlayerHealth>();
+            health.Initialize();
+            health.TakeDamage(new DamageInfo(health.Max * 0.5f, _maxGo.transform.position,
+                                             Vector3.forward, Team.Enemy));
+
+            _hudGo = new GameObject("HUD");
+            var hud = _hudGo.AddComponent<HudController>();
+            typeof(HudController).GetMethod("Awake", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(hud, null);
+            var bars = hud.MaxStatusView;
+            bars.ApplyLayout(true);
+            bars.Tick(0.016f, 1f, health, 0.5f, Color.cyan);
+
+            Assert.That(bars.HealthRect.rect.height, Is.EqualTo(24f).Within(0.01f), "bar height");
+            Assert.That(bars.WeaponRect.rect.height, Is.EqualTo(24f).Within(0.01f), "bar height");
+            AssertFill(bars.HealthRect, Img(bars.HealthRect, "Health Fill"), 0.5f);
+            AssertFill(bars.WeaponRect, Img(bars.WeaponRect, "Weapon Fill"), 0.5f);
+            Assert.That(Img(bars.HealthRect, "BG").color.a, Is.EqualTo(0.45f).Within(0.01f), "track alpha");
+            Assert.That(Img(bars.WeaponRect, "BG").color.a, Is.EqualTo(0.45f).Within(0.01f), "track alpha");
+            Assert.That(Img(bars.HealthRect, "Health Fill").color.a, Is.EqualTo(0.75f).Within(0.01f), "fill alpha");
+            Assert.That(Img(bars.WeaponRect, "Weapon Fill").color.a, Is.EqualTo(0.75f).Within(0.01f), "fill alpha");
+        }
+
+        private static UnityEngine.UI.Image Img(RectTransform bar, string child) =>
+            bar.Find(child).GetComponent<UnityEngine.UI.Image>();
+
+        private static void AssertFill(RectTransform track, UnityEngine.UI.Image fill, float fraction)
+        {
+            UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(track);
+            var corners = new Vector3[4];
+            var tc = new Vector3[4];
+            track.GetLocalCorners(tc);
+            fill.rectTransform.GetWorldCorners(corners);
+            for (int i = 0; i < 4; i++) corners[i] = track.InverseTransformPoint(corners[i]);
+            Assert.That(corners[0].x, Is.EqualTo(tc[0].x).Within(0.01f), "fill left edge == track left edge");
+            Assert.That(corners[2].x - corners[0].x, Is.EqualTo(fraction * track.rect.width).Within(0.5f), "fill width");
+        }
     }
 }

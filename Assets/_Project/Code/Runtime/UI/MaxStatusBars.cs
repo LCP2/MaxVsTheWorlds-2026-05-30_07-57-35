@@ -22,7 +22,10 @@ namespace MaxWorlds.UI
     /// </summary>
     public sealed class MaxStatusBars
     {
-        public const float BarHeight = 32f;
+        public const float BarHeight = 24f;
+        public const float CornerRadius = 6f;       // MV-1517: slight lozenge ends
+        public const float TrackAlpha = 0.45f;
+        public const float FillAlpha = 0.75f;
         public const float BarMaxWidth = 760f;
         public const float TopEdge = 30f;
         public const float LeftLimit = 170f;       // HOME ends at 154, +16
@@ -32,12 +35,13 @@ namespace MaxWorlds.UI
         public const float DamageChipSeconds = 0.4f;
         public const float LowGaugeFraction = 0.20f;
 
-        private static readonly Color PanelColor = new Color(0.05f, 0.06f, 0.09f, 0.75f);
+        private static readonly Color PanelColor = new Color(0.05f, 0.06f, 0.09f, TrackAlpha);
         private static readonly Color BoneWhite = new Color(0.96f, 0.94f, 0.86f);
         private static readonly Color VignetteRed = new Color(0.85f, 0.08f, 0.06f, 1f);
 
         private readonly RectTransform _root;
         private RectTransform _healthRoot, _weaponRoot, _boosterRoot;
+        private Image _healthTrack, _weaponTrack;
         private Image _healthFill, _healthChip, _healthPlating, _weaponFill;
         private Text _hpText, _weaponLabel, _lowLabel;
         private Image _weaponShimmer;
@@ -48,6 +52,8 @@ namespace MaxWorlds.UI
         private Image _vignette;
 
         private float _layoutWidth = -1f;
+        private float _barWidth = 600f;
+        private float _platingFraction;
         private float _healthBaseX;
         private float _chipFraction = 1f, _chipStart = 1f, _chipTarget = 1f, _chipT = DamageChipSeconds;
         private float _lastFraction = 1f;
@@ -57,6 +63,10 @@ namespace MaxWorlds.UI
         public bool VignetteEnabled => _vignette != null && _vignette.enabled;
         public bool LowGaugeShown => _lowLabel != null && _lowLabel.gameObject.activeSelf;
         public RectTransform HealthRect => _healthRoot;
+        public Image HealthTrack => _healthTrack;
+        public Image WeaponTrack => _weaponTrack;
+        public Image HealthFill => _healthFill;
+        public Image WeaponFill => _weaponFill;
         public RectTransform WeaponRect => _weaponRoot;
         public RectTransform BoosterRect => _boosterRoot;
         public bool BoosterVisible => _boosterRoot != null && _boosterRoot.gameObject.activeSelf;
@@ -85,7 +95,7 @@ namespace MaxWorlds.UI
             _vignette.enabled = false;
 
             // HEALTH — pivot centre so the 1.00 -> 1.04 pulse grows evenly.
-            _healthRoot = NewBar("Health Bar", safeRoot, box, out _);
+            _healthRoot = NewBar("Health Bar", safeRoot, box, out _healthTrack);
             _healthChip = NewFill(_healthRoot, box, Color.white, "Damage Chip", Image.OriginHorizontal.Left);
             _healthFill = NewFill(_healthRoot, box, Color.gray, "Health Fill", Image.OriginHorizontal.Left);
             _healthPlating = NewFill(_healthRoot, box, Color.clear, "Health Plating", Image.OriginHorizontal.Left);
@@ -93,14 +103,15 @@ namespace MaxWorlds.UI
             NewLabel(_healthRoot, "HEALTH", TextAnchor.MiddleLeft);
             _hpText = NewLabel(_healthRoot, "", TextAnchor.MiddleRight);
 
-            // WEAPON — mirrored: fills from the right, drains toward the centre.
-            _weaponRoot = NewBar("Weapon Bar", safeRoot, box, out _);
-            _weaponFill = NewFill(_weaponRoot, box, Color.cyan, "Weapon Fill", Image.OriginHorizontal.Right);
+            // WEAPON — MV-1517: fills from the LEFT like health; the fill's right edge moves left as it drains.
+            _weaponRoot = NewBar("Weapon Bar", safeRoot, box, out _weaponTrack);
+            _weaponFill = NewFill(_weaponRoot, box, Color.cyan, "Weapon Fill", Image.OriginHorizontal.Left);
             _weaponLabel = NewLabel(_weaponRoot, "WEAPON", TextAnchor.MiddleRight);
             _lowLabel = NewLabel(_weaponRoot, "LOW", TextAnchor.MiddleLeft);
             _lowLabel.gameObject.SetActive(false);
             // MV-1513 BOTTOMLESS: shimmer band sweeping along the locked-full gauge + an infinity sign at its right end.
-            _weaponShimmer = NewImage(_weaponRoot, HudTextures.Solid(), new Color(1f, 1f, 1f, 0.7f), "Bottomless Shimmer");
+            _weaponShimmer = NewImage(_weaponRoot, box, new Color(1f, 1f, 1f, 0.7f), "Bottomless Shimmer");
+            _weaponShimmer.type = Image.Type.Sliced;
             _weaponShimmer.enabled = false;
             _weaponInf = NewLabel(_weaponRoot, "\u221E", TextAnchor.MiddleRight);
             _weaponInf.fontSize = 26;
@@ -111,7 +122,7 @@ namespace MaxWorlds.UI
             _boosterRoot = NewRect("Booster Icon", safeRoot);
             Anchor(_boosterRoot, new Vector2(0.5f, 0.5f));
             _boosterRoot.sizeDelta = new Vector2(BoosterSize, BoosterSize);
-            _boosterDisc = NewImage(_boosterRoot, disc, new Color(0.04f, 0.05f, 0.08f, 0.92f), "Disc");
+            _boosterDisc = NewImage(_boosterRoot, disc, new Color(0.04f, 0.05f, 0.08f, FillAlpha), "Disc");
             Stretch(_boosterDisc.rectTransform);
             _boosterRing = NewImage(_boosterRoot, ring, BoneWhite, "Ring");
             Stretch(_boosterRing.rectTransform);
@@ -145,6 +156,7 @@ namespace MaxWorlds.UI
             float healthLeft = centre - CentreGap * 0.5f - barWidth;
             float weaponLeft = centre + CentreGap * 0.5f;
             float cy = -(TopEdge + BarHeight * 0.5f);
+            _barWidth = barWidth;
 
             _healthBaseX = healthLeft + barWidth * 0.5f;
             _healthRoot.sizeDelta = new Vector2(barWidth, BarHeight);
@@ -183,9 +195,9 @@ namespace MaxWorlds.UI
         /// <summary>Overlays a coloured plating on the health bar's fill, 0 = none.</summary>
         public void SetHealthPlating(float fraction, Color color)
         {
-            _healthPlating.enabled = fraction > 0f;
-            _healthPlating.fillAmount = Mathf.Clamp01(fraction);
-            _healthPlating.color = color;
+            _platingFraction = Mathf.Clamp01(fraction);
+            SetFill(_healthPlating, _platingFraction);
+            _healthPlating.color = WithAlpha(color, FillAlpha);
         }
 
         // ---------- per-frame ----------
@@ -198,8 +210,8 @@ namespace MaxWorlds.UI
             State = StateFor(f);
 
             // Health fill + colour (HealthBarColor thresholds/flash unchanged).
-            _healthFill.fillAmount = f;
-            _healthFill.color = HealthBarColor.At(f, time, desaturateWhenHealthy: true);
+            SetFill(_healthFill, f);
+            _healthFill.color = WithAlpha(HealthBarColor.At(f, time, desaturateWhenHealthy: true), FillAlpha);
             _hpText.text = health != null ? Mathf.CeilToInt(health.Current).ToString() : "";
 
             // Damage chip: white segment of the lost portion, draining to the new value over 0.4 s.
@@ -216,7 +228,8 @@ namespace MaxWorlds.UI
                 _chipT = Mathf.Min(DamageChipSeconds, _chipT + dt);
                 _chipFraction = Mathf.Lerp(_chipStart, _chipTarget, _chipT / DamageChipSeconds);
             }
-            _healthChip.fillAmount = Mathf.Max(f, _chipFraction);
+            SetFill(_healthChip, Mathf.Max(f, _chipFraction));
+            SetFill(_healthPlating, _platingFraction);
 
             // Pulse (Low and Critical): 1.00 -> 1.04 -> 1.00 at 2 Hz. Shake (Critical): +-3 px.
             float scale = 1f;
@@ -243,14 +256,14 @@ namespace MaxWorlds.UI
             float g = Mathf.Clamp01(gauge);
             if (_bottomless) g = 1f;
             bool low = g <= LowGaugeFraction;
-            _weaponFill.fillAmount = g;
-            _weaponFill.color = low
+            SetFill(_weaponFill, g);
+            _weaponFill.color = WithAlpha(low
                 ? Color.Lerp(gaugeColor, Color.white, 0.5f + 0.5f * Mathf.Sin(time * 2f * Mathf.PI * 3f))
-                : gaugeColor;
+                : gaugeColor, FillAlpha);
             if (_bottomless)
             {
                 Color c = new Color(0.624f, 0.965f, 1f);   // #9FF6FF
-                _weaponFill.color = _bottomlessDim ? new Color(c.r, c.g, c.b, 0.5f) : c;
+                _weaponFill.color = _bottomlessDim ? new Color(c.r, c.g, c.b, 0.5f) : WithAlpha(c, FillAlpha);
                 float x = Mathf.Repeat(time * 0.7f, 1f) * 1.2f - 0.1f;
                 var r = _weaponShimmer.rectTransform;
                 r.anchorMin = new Vector2(Mathf.Clamp01(x - 0.06f), 0f);
@@ -259,6 +272,12 @@ namespace MaxWorlds.UI
                 low = false;
             }
             if (_lowLabel.gameObject.activeSelf != low) _lowLabel.gameObject.SetActive(low);
+            if (low)
+            {
+                // LOW sits just right of the fill's end, or at the left end when the bar is empty.
+                float fw = g > 0f ? Mathf.Max(2f * CornerRadius, g * _barWidth) : 0f;
+                _lowLabel.rectTransform.offsetMin = new Vector2(fw > 0f ? fw + 8f : 10f, 0f);
+            }
         }
 
         // ---------- helpers ----------
@@ -302,15 +321,29 @@ namespace MaxWorlds.UI
             return r;
         }
 
+        private static Color WithAlpha(Color c, float a) { c.a = a; return c; }
+
+        /// <summary>MV-1517: fill = a left-anchored sliced rounded rect, width = fraction x track width
+        /// (min 2 x radius so the ends stay round), hidden at 0. Never a square-cut Image.Type.Filled.</summary>
+        private void SetFill(Image img, float fraction)
+        {
+            fraction = Mathf.Clamp01(fraction);
+            bool show = fraction > 0.0001f;
+            if (img.enabled != show) img.enabled = show;
+            if (!show) return;
+            float w = Mathf.Max(2f * CornerRadius, fraction * _barWidth);
+            img.rectTransform.sizeDelta = new Vector2(w, 0f);
+        }
+
         private static Image NewFill(RectTransform parent, Sprite box, Color color, string name, Image.OriginHorizontal origin)
         {
-            var img = NewImage(parent, HudTextures.Solid(), color, name);
-            Stretch(img.rectTransform);
-            img.rectTransform.offsetMin = new Vector2(2f, 2f);
-            img.rectTransform.offsetMax = new Vector2(-2f, -2f);
-            img.type = Image.Type.Filled;
-            img.fillMethod = Image.FillMethod.Horizontal;
-            img.fillOrigin = (int)origin;
+            var img = NewImage(parent, box, color, name);
+            var r = img.rectTransform;
+            r.anchorMin = new Vector2(0f, 0f); r.anchorMax = new Vector2(0f, 1f);
+            r.pivot = new Vector2(0f, 0.5f);
+            r.anchoredPosition = Vector2.zero;
+            r.sizeDelta = new Vector2(2f * CornerRadius, 0f);
+            img.type = Image.Type.Sliced;
             return img;
         }
 

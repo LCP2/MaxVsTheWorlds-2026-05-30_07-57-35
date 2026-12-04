@@ -1442,7 +1442,7 @@ namespace MaxWorlds.UI
 
         private void BuildMaxStatusBars()
         {
-            _maxStatus = new MaxStatusBars(Root, FullRoot, HudTextures.RoundedBox(32, 0.25f),
+            _maxStatus = new MaxStatusBars(Root, FullRoot, HudTextures.RoundedBox(24, 0.25f),
                                            HudTextures.Disc(64), HudTextures.Ring(64, 6f));
         }
 
