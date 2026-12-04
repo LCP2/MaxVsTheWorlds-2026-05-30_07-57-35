@@ -28,7 +28,8 @@ namespace MaxWorlds.Tests.EditMode
                 "gunner 20.0 18.0 P a1_e",
                 "rusher 18.0 3.2 - a1_s",
                 "rusher 33.0 3.6 - a1_s",
-                "launcher 33.5 23.5 - ~"
+                "launcher 33.41 23.5 - ~",
+                "bolter 10.5 9.5 - a1_w"
             }, new[] {
                 "a1_canister1 16.2 22.9",
                 "a1_v11can1 32.5 21.5"
@@ -39,7 +40,9 @@ namespace MaxWorlds.Tests.EditMode
                 "turret 21.5 60.5 P a2_n",
                 "bruiser 17.0 57.5 - a2_n",
                 "gunner 11.5 61.5 P a2_n",
-                "bolter 17.5 47.5 P a2_n"
+                "bolter 17.5 47.5 P a2_n",
+                "rusher 10.5 38.5 - a2_r",
+                "bolter 10.5 41.5 - a2_n"
             }, new[] {
                 "a2_canister1 12.4 48.6",
                 "a2_v11can1 19.5 61.5",
@@ -52,7 +55,17 @@ namespace MaxWorlds.Tests.EditMode
                 "launcher 63.0 42.0 P a3_k",
                 "bruiser 59.0 38.0 - a3_k",
                 "bruiser 62.17 40.35 - a3_k",
-                "blinker 56.5 41.6 - a3_k"
+                "blinker 45.5 42.5 - ~",
+                "gunner 45.5 46.5 - ~",
+                "gunner 45.5 49.5 - ~",
+                "blinker 48.5 42.5 - ~",
+                "gunner 48.5 49.5 - ~",
+                "bolter 54.5 49.5 - ~",
+                "bolter 54.5 52.5 - ~",
+                "blinker 56.5 39.5 - ~",
+                "blinker 56.5 41.5 - ~",
+                "bolter 60.5 49.5 - ~",
+                "bolter 60.5 52.5 - ~"
             }, new[] {
                 "a3_canister2 63.8 38.2",
                 "a3_canister3 52.2 38.6",
@@ -65,7 +78,8 @@ namespace MaxWorlds.Tests.EditMode
                 "a3_v11can7 51.5 48.5",
                 "a3_v11can8 51.5 49.5",
                 "a3_v11can9 59.5 41.5",
-                "a3_v11can10 63.5 51.5"
+                "a3_v11can10 63.5 51.5",
+                "a3_can12 57.5 38.5"
             } },
             new object[] { "a4", new[] {
                 "bolter 53.5 75.0 P a4_e",
@@ -114,7 +128,15 @@ namespace MaxWorlds.Tests.EditMode
                 "a5_v11can5 0.5 81.5",
                 "a5_v11can6 0.5 82.5",
                 "a5_v11can7 0.5 83.5",
-                "a5_v11can8 8.5 72.5"
+                "a5_v11can8 8.5 72.5",
+                "a5_can33 -0.5 77.5",
+                "a5_can34 -0.5 78.5",
+                "a5_can35 -0.5 79.5",
+                "a5_can36 -0.5 80.5",
+                "a5_can37 -0.5 81.5",
+                "a5_can38 -0.5 82.5",
+                "a5_can39 -0.5 83.5",
+                "a5_can40 8.5 70.5"
             } },
         };
 

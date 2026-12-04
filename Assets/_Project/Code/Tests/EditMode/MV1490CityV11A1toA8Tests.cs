@@ -76,11 +76,11 @@ namespace MaxWorlds.Tests.EditMode
 
             Assert.IsTrue(built.Replicators.Any(r => r.name.Contains("a4_rep1") && Near(r.transform.position, 48f, 79f)),
                 "a4 relay not built at (48, 79)");
-            Assert.IsTrue(built.RepairBays.Any(b => Near(b.transform.position, 26.5f, 88.5f)), "no repair bay at (26.5, 88.5)");
+            Assert.IsTrue(built.RepairBays.Any(b => Near(b.transform.position, 25.5f, 88.5f)), "no repair bay at (25.5, 88.5)");
             Assert.IsTrue(built.RepairBays.Any(b => Near(b.transform.position, 49.5f, 158.5f)), "no repair bay at (49.5, 158.5)");
 
             Rect a3 = city.Area("a3").Footprint;
-            Assert.AreEqual(12, built.Canisters.Count(c =>
+            Assert.AreEqual(13, built.Canisters.Count(c =>
                 a3.Contains(new Vector2(c.transform.position.x, c.transform.position.z))), "a3 built canister count");
 
             DevTuning.MaxActiveRobots = 1f;

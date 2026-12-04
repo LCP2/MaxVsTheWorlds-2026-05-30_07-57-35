@@ -122,7 +122,7 @@ namespace MaxWorlds.Tests.EditMode
             filled.Add(2);
 
             int baseline = PartsValueOnGround();   // the map itself places a few authored pickups; only what the test causes counts
-            PartsCache a1 = PartsCache.All.Single(c => c.Id == "a1_partscache1");
+            PartsCache a1 = PartsCache.All.Single(c => c.Id == "a1_pc54");
             PartsCache a2 = PartsCache.All.Single(c => c.Id == "a2_v11pc1");
             // area 2's one relay (a2_rep1 at 21.5, 38.5 in city_config.json); MapRuntime does not stamp its Id, WorldRunner does.
             Replicator rep = Object.FindObjectsByType<Replicator>(FindObjectsInactive.Include, FindObjectsSortMode.None)

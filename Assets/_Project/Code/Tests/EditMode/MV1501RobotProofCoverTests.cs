@@ -128,16 +128,16 @@ namespace MaxWorlds.Tests.EditMode
                 if (c != null && !IsLowProp(p)) proof.Add(c);
             }
 
-            // ---- the bus row north of the relay: a2_k13..k15 ----
+            // ---- the bus row north of the relay: a2_k13, a2_k14, a2_car1 ----
             Bounds row = Piece(built, "a2_k13").Body.GetComponent<Collider>().bounds;
             row.Encapsulate(Piece(built, "a2_k14").Body.GetComponent<Collider>().bounds);
-            row.Encapsulate(Piece(built, "a2_k15").Body.GetComponent<Collider>().bounds);
+            row.Encapsulate(Piece(built, "a2_car1").Body.GetComponent<Collider>().bounds);
             Assert.Greater(row.center.z, relay.transform.position.z, "the bus row must lie north of a2_rep1");
 
             var robots = new List<RobotEnemy>();
-            // North of the east end of the row (bus a2_k15): the way to the relay is round the open east end.
+            // North of the east end of the row (a2_car1): the way to the relay is round the open east end.
             for (int i = 0; i < 6; i++)
-                robots.Add(NewRobot(new Vector3(row.max.x - 1.3f + (i % 3) * 1.3f, 0.1f, row.max.z + 1.8f + (i / 3) * 1.6f), 2));
+                robots.Add(NewRobot(new Vector3(row.max.x + (i % 3) * 1.2f, 0.1f, row.max.z + 1.8f + (i / 3) * 1.6f), 2));
 
             relay.OnAreaEntered(2);
 

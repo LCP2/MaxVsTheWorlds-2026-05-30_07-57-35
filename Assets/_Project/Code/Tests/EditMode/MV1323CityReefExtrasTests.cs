@@ -92,7 +92,9 @@ namespace MaxWorlds.Tests.EditMode
             }
 
             // --- Secrets: exactly 6, all eligible, no two in one area, >= 1 per third ---
-            Assert.AreEqual(6, secrets.Count, $"{label}: expected 6 secret cover pieces, found {secrets.Count}");
+            // MV-1514: Lee's V13 a3 redraw removed a3_c4, so the City has 5 secrets (Lee's ruling, 2026-12-04).
+            int expectedSecrets = label == "City" ? 5 : 6;
+            Assert.AreEqual(expectedSecrets, secrets.Count, $"{label}: expected {expectedSecrets} secret cover pieces, found {secrets.Count}");
 
             // AC1's own "every pre-existing cover piece's other fields unchanged" — the six flagged
             // pieces are the only cover entities this ticket's diff ever touches (every other cover
@@ -210,7 +212,7 @@ namespace MaxWorlds.Tests.EditMode
             Assert.AreEqual(expectedBays, bays.Count, $"{label}: expected {expectedBays} repair bay, found {bays.Count}");
             foreach (MaxWorlds.Arena.MapEntity b in bays)
             {
-                if (b.id.Contains("_v11repair")) continue; // MV-1490: Lee's V11 additions are exempt from the 18-22 placement rule
+                if (b.id.Contains("_v11repair") || b.id == "a5_repair48") continue; // MV-1490: Lee's V11 additions are exempt from the 18-22 placement rule (MV-1514: V13 renamed a5_v11repair1 to a5_repair48, same bay)
                 string areaId = AreaOf(b.id);
                 int idx = ParseAreaIndex(areaId);
                 Assert.IsTrue(idx >= 18 && idx <= 22, $"{label}: repair bay '{b.id}' area index {idx} not in [18,22]");
@@ -294,7 +296,6 @@ namespace MaxWorlds.Tests.EditMode
             {
                 return new Dictionary<string, PreExistingCoverFields>
                 {
-                    ["a3_c4"] = new PreExistingCoverFields(42.25f, 37.0f, 1.2f, 1.0f, 1.2f, "box", "pallet"),
                     ["a9_c17"] = new PreExistingCoverFields(85.57f, 136.2f, 1.9f, 1.4f, 0.5f, "box", "roadSign"),
                     ["a13_c28"] = new PreExistingCoverFields(116.15f, // MV-1450: moved 1 m east, clear of the translated maze wall
                          208.53f, 0.6f, 0.9f, 0.6f, "cylinder", "bin"),

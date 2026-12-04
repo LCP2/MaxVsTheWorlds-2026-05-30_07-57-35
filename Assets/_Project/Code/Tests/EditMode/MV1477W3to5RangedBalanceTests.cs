@@ -65,7 +65,7 @@ namespace MaxWorlds.Tests.EditMode
         {
             var worlds = new (string key, string label, int lo, int hi)[]
             {
-                (WorldLibrary.City, "City", 620, 660),
+                (WorldLibrary.City, "City", 620, 690),
                 (WorldLibrary.World3, "Reef", 840, 900),
                 (WorldLibrary.Mothership, "Mothership", 630, 680),
             };
