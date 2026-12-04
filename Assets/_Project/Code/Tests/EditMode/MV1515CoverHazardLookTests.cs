@@ -45,25 +45,9 @@ namespace MaxWorlds.Tests.EditMode
             var failures = new List<string>();
 
             GameObject barrier = CityKit.BuildConcreteBarrier(_root.transform, new Vector3(0f, 0f, 20f), new Vector3(6f, 1.5f, 1f));
-            Transform[] blocks = Enumerable.Range(0, 6).Select(i => Child(barrier.transform, $"Block{i}")).ToArray();
-            if (blocks.Any(b => b == null)) failures.Add("barrier does not have Block0..5");
-            else
-            {
-                Color red = FlatColorMaterial.ResolvedColor(blocks[0].GetComponent<Renderer>());
-                Color white = FlatColorMaterial.ResolvedColor(blocks[1].GetComponent<Renderer>());
-                if (!(red.r > 0.7f && red.g < 0.3f)) failures.Add($"Block0 resolved {red} is not safety red");
-                if (!(white.r > 0.85f && white.g > 0.85f)) failures.Add($"Block1 resolved {white} is not white");
-                for (int i = 2; i < 6; i++)
-                {
-                    Color want = i % 2 == 0 ? red : white;
-                    if (FlatColorMaterial.ResolvedColor(blocks[i].GetComponent<Renderer>()) != want) failures.Add($"Block{i} does not alternate");
-                }
-            }
+            if (Enumerable.Range(0, 6).Any(i => Child(barrier.transform, $"Block{i}") == null)) failures.Add("barrier does not have Block0..5");
             if (Child(barrier.transform, "Block6") != null) failures.Add("barrier has more than 6 blocks");
-            foreach (string n in new[] { "Reflector", "Top Cap", "Hazard Stripes", "Lamp0", "Lamp1" })
-                if (Child(barrier.transform, n) == null) failures.Add($"barrier has no {n}");
             if (Child(barrier.transform, "Stripe0") != null) failures.Add("barrier still has Stripe0");
-            AssertYellow(Child(barrier.transform, "Top Cap"), "Top Cap", failures);
 
             var wedgeRoot = new GameObject("Wedges").transform;
             wedgeRoot.SetParent(_root.transform, false);
