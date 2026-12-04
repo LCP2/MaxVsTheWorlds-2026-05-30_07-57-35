@@ -39,10 +39,6 @@ namespace MaxWorlds.Tests.EditMode
             typeof(PulseLaser).GetMethod("Awake", BindingFlags.NonPublic | BindingFlags.Instance);
         private static readonly FieldInfo PulseLaserTankField =
             typeof(PulseLaser).GetField("_tank", BindingFlags.NonPublic | BindingFlags.Instance);
-        private static readonly MethodInfo BarRefresh =
-            typeof(WorldHealthBar).GetMethod("Refresh", BindingFlags.NonPublic | BindingFlags.Instance);
-        private static readonly FieldInfo BarSecondaryFillField =
-            typeof(WorldHealthBar).GetField("_secondaryFill", BindingFlags.NonPublic | BindingFlags.Instance);
         private static readonly FieldInfo PlayerHealthWaterColorField =
             typeof(PlayerHealth).GetField("WaterColor", BindingFlags.NonPublic | BindingFlags.Static);
 
@@ -64,7 +60,7 @@ namespace MaxWorlds.Tests.EditMode
         /// already establishes) and <see cref="WeaponSystemState.ActivePrimary"/> set BEFORE
         /// <see cref="PlayerHealth.Initialize"/> runs — the gauge's colour is baked once at that call
         /// (<see cref="WorldHealthBar.Build"/> only ever runs once per bar), same as a real spawn.</summary>
-        private static (Image secondaryFill, EnergyPool tank) BuildRig(
+        private static (PlayerHealth health, EnergyPool tank) BuildRig(
             string name, WeaponCatalog.PrimaryKind primary, out GameObject go)
         {
             WeaponSystemState.Reset();
@@ -78,12 +74,10 @@ namespace MaxWorlds.Tests.EditMode
             var health = go.AddComponent<PlayerHealth>();
             health.Initialize();
 
-            var bar = go.GetComponent<WorldHealthBar>();
-            var secondaryFill = (Image)BarSecondaryFillField.GetValue(bar);
             EnergyPool tank = primary == WeaponCatalog.PrimaryKind.Lppe
                 ? (EnergyPool)PulseLaserTankField.GetValue(pulseLaser)
                 : (EnergyPool)WaterBlasterTankField.GetValue(waterBlaster);
-            return (secondaryFill, tank);
+            return (health, tank);
         }
 
         [Test]
@@ -92,24 +86,24 @@ namespace MaxWorlds.Tests.EditMode
             // --- AC3: the RCDA still reads exactly as it does today ---
             var rcda = BuildRig("Max-RCDA", WeaponCatalog.PrimaryKind.Rcda, out _rcdaGo);
             rcda.tank.TrySpend(rcda.tank.Max * 0.35f);
-            BarRefresh.Invoke(_rcdaGo.GetComponent<WorldHealthBar>(), null);
 
-            Assert.That(rcda.secondaryFill.fillAmount, Is.EqualTo(rcda.tank.Normalized).Within(0.001f),
+            // MV-1509: Max's floating bar is gone; the HUD's weapon bar reads exactly these two
+            // PlayerHealth entry points, so they are what is asserted now.
+            Assert.That(rcda.health.PrimaryEnergyNormalized(), Is.EqualTo(rcda.tank.Normalized).Within(0.001f),
                 "with the RCDA active, the gauge must still track WaterBlaster's own tank");
             Color expectedWaterColor = (Color)PlayerHealthWaterColorField.GetValue(null);
-            Assert.That(rcda.secondaryFill.color, Is.EqualTo(expectedWaterColor),
+            Assert.That(PlayerHealth.ResolvedPrimaryGaugeColor(), Is.EqualTo(expectedWaterColor),
                 "the RCDA's gauge colour must be unchanged from today's water blue");
 
             // --- AC1 + AC2: the LPPE reads its OWN pool and a distinct, non-water colour ---
             var lppe = BuildRig("Max-LPPE", WeaponCatalog.PrimaryKind.Lppe, out _lppeGo);
             lppe.tank.TrySpend(lppe.tank.Max * 0.35f);
-            BarRefresh.Invoke(_lppeGo.GetComponent<WorldHealthBar>(), null);
 
-            Assert.That(lppe.secondaryFill.fillAmount, Is.EqualTo(lppe.tank.Normalized).Within(0.001f),
+            Assert.That(lppe.health.PrimaryEnergyNormalized(), Is.EqualTo(lppe.tank.Normalized).Within(0.001f),
                 "with the LPPE active and its own tank drained by a known amount, the gauge must track " +
                 "PulseLaser.EnergyNormalized, not the untouched WaterBlaster tank");
 
-            Color lppeColor = lppe.secondaryFill.color;
+            Color lppeColor = PlayerHealth.ResolvedPrimaryGaugeColor();
             Assert.That(lppeColor, Is.Not.EqualTo(expectedWaterColor),
                 "the LPPE's gauge must not render water-blue -- it is not a water weapon");
             float waterMargin = expectedWaterColor.b - expectedWaterColor.r;

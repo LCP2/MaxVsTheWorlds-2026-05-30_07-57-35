@@ -135,6 +135,15 @@ namespace MaxWorlds.Tests.EditMode
                     ("MAP", mapRect),
                 };
 
+                // MV-1509 AC3: Max's two top bars must clear HOME, RIG, the booster icon and each other,
+                // and the finale objective strip must sit in the bottom half, at 19.5:9 (this phone
+                // aspect) and at 16:9.
+                hud.SetBoosterIcon(true, 0.5f, Color.yellow, "S");
+                HudSignals.EmitObjective("TAKE THE CORE", Color.white);
+                AssertTopBarsAndObjective(hudGo, hud, effectiveWidth, effectiveHeight, "19.5:9");
+                AssertTopBarsAndObjective(hudGo, hud, RefW, RefH, "16:9");
+                HudSignals.EmitObjective(null, Color.white);
+
                 foreach (var (id, rect) in elements)
                 {
                     Assert.That(rect.yMax, Is.LessThanOrEqualTo(safeTop - MinMargin),
@@ -154,6 +163,46 @@ namespace MaxWorlds.Tests.EditMode
                 RigState.Reset();
                 RigFusionState.Reset();
                 PickupWallet.Reset();
+            }
+        }
+
+        private static void AssertTopBarsAndObjective(GameObject hudGo, HudController hud, float w, float h, string aspect)
+        {
+            var cam = ConfigureCanvasForCapture(hudGo.GetComponentInChildren<Canvas>(),
+                hudGo.GetComponentInChildren<CanvasScaler>(), w, h, out RenderTexture rt);
+            try
+            {
+                var safe = FindRect(hudGo, "Safe Area");
+                // 16:9 has no inset; the phone pass keeps the inset the caller applied.
+                if (aspect == "16:9") { safe.anchorMin = Vector2.zero; safe.anchorMax = Vector2.one; }
+                Canvas.ForceUpdateCanvases();
+                hud.MaxStatusView.ApplyLayout(force: true);
+                Canvas.ForceUpdateCanvases();
+
+                Rect health = ScreenRect(hud.MaxStatusView.HealthRect, cam);
+                Rect weapon = ScreenRect(hud.MaxStatusView.WeaponRect, cam);
+                Rect booster = ScreenRect(hud.MaxStatusView.BoosterRect, cam);
+                Rect home = ScreenRect(FindRect(hudGo, "Home Button"), cam);
+                Rect rig = ScreenRect(FindRect(hudGo, "Weapons Tap Target"), cam);
+                Rect strip = ScreenRect(FindRect(hudGo, "Objective Strip"), cam);
+
+                var named = new (string id, Rect r)[] { ("HOME", home), ("RIG", rig), ("booster icon", booster) };
+                foreach (var (id, r) in named)
+                {
+                    Assert.That(health.Overlaps(r), Is.False, $"{aspect}: health bar {health} overlaps {id} {r}");
+                    Assert.That(weapon.Overlaps(r), Is.False, $"{aspect}: weapon bar {weapon} overlaps {id} {r}");
+                }
+                Assert.That(health.Overlaps(weapon), Is.False, $"{aspect}: the two bars overlap");
+                Assert.That(weapon.xMin - health.xMax, Is.GreaterThanOrEqualTo(40f), $"{aspect}: gap between bars");
+                Assert.That(Mathf.Abs(health.width - weapon.width), Is.LessThan(0.5f), $"{aspect}: bars shrink equally");
+                Assert.That(strip.yMax, Is.LessThanOrEqualTo(h * 0.5f),
+                    $"{aspect}: objective strip {strip} must be in the bottom half of the {h:F0}-unit-tall screen");
+            }
+            finally
+            {
+                Object.DestroyImmediate(cam.gameObject);
+                rt.Release();
+                Object.DestroyImmediate(rt);
             }
         }
 

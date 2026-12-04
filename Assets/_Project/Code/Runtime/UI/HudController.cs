@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.OnScreen;
@@ -385,6 +385,7 @@ namespace MaxWorlds.UI
             BuildBiomeTint();
             BuildUtilityIcons();
             BuildHomeButton();
+            BuildMaxStatusBars();
             BuildHydroButton();
             BuildForceFieldButton();
             BuildSentinelButton();
@@ -809,6 +810,7 @@ namespace MaxWorlds.UI
             UpdateInvasionDial(dt);
             UpdateBoss();
             UpdateWarnings(dt);
+            UpdateMaxStatus(dt);
             UpdateDrops(dt);
             UpdateWeaponsButton();
             UpdateSupercellFx(Time.unscaledDeltaTime);
@@ -1434,6 +1436,43 @@ namespace MaxWorlds.UI
         /// <summary>The HOME button (YT-191): one tap from a live run back to the Home/save-slot
         /// screen. Sits just right of the utility icon column — the one gap the top-left corner has
         /// left, clear of the status strip, which is centred.</summary>
+        // ---------- MV-1509: Max's own status bars ----------
+
+        private MaxStatusBars _maxStatus;
+
+        private void BuildMaxStatusBars()
+        {
+            _maxStatus = new MaxStatusBars(Root, FullRoot, HudTextures.RoundedBox(32, 0.25f),
+                                           HudTextures.Disc(64), HudTextures.Ring(64, 6f));
+        }
+
+        private void UpdateMaxStatus(float dt)
+        {
+            TickMaxStatus(dt, Time.unscaledTime);
+        }
+
+        /// <summary>The state Max's status bars are drawing from (Normal / Low / Critical).</summary>
+        public MaxStatusState MaxStatus => _maxStatus != null ? _maxStatus.State : MaxStatusState.Normal;
+        public bool CriticalVignetteEnabled => _maxStatus != null && _maxStatus.VignetteEnabled;
+        public MaxStatusBars MaxStatusView => _maxStatus;
+
+        /// <summary>Steps Max's status view once with the given clock — the same call the frame loop
+        /// makes, exposed so an EditMode test can drive it without a running player loop.</summary>
+        public void TickMaxStatus(float dt, float time)
+        {
+            if (_maxStatus == null) return;
+            float gauge = _health != null ? _health.PrimaryEnergyNormalized() : 1f;
+            _maxStatus.Tick(dt, time, _health, gauge, PlayerHealth.ResolvedPrimaryGaugeColor());
+        }
+
+        /// <summary>Booster icon between the two bars (MV-1510 drives it): hidden when
+        /// <paramref name="visible"/> is false; ring drains clockwise with <paramref name="fraction"/>.</summary>
+        public void SetBoosterIcon(bool visible, float fraction, Color color, string glyph)
+            => _maxStatus?.SetBoosterIcon(visible, fraction, color, glyph);
+
+        /// <summary>Overlay on the health bar for the booster ticket; 0 = none.</summary>
+        public void SetHealthPlating(float fraction, Color color) => _maxStatus?.SetHealthPlating(fraction, color);
+
         private void BuildHomeButton()
         {
             var root = NewRect("Home Button", Root);
@@ -2277,12 +2316,14 @@ namespace MaxWorlds.UI
         /// Screen.height / its own scale factor) rather than a fixed reference-pixel constant, so "4% of
         /// screen height" reads true on any aspect, not just the 16:9 the reference resolution assumes.</summary>
         private const float ObjectiveTextHeightFraction = 0.04f;
-        private const float ObjectiveTopFraction = 0.034f;
+        private const float ObjectiveBottomInset = 20f;
 
         private void BuildObjectiveStrip()
         {
             _objectiveRoot = NewRect("Objective Strip", FullRoot);
-            Anchor(_objectiveRoot, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f));
+            // MV-1509: bottom-centre (the arena label's slot, which is hidden while this shows) — the top
+            // of the screen now belongs to Max's two status bars.
+            Anchor(_objectiveRoot, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f));
 
             _objectiveBg = AddImage(_objectiveRoot, HudTextures.RoundedBox(48, 0.5f), PanelColor, "BG");
             Stretch(_objectiveBg.rectTransform);
@@ -2315,10 +2356,9 @@ namespace MaxWorlds.UI
 
             float canvasHeight = Mathf.Max(1f, FullRoot.rect.height);
             float textHeight = canvasHeight * ObjectiveTextHeightFraction;
-            float topInset = canvasHeight * ObjectiveTopFraction;
 
             _objectiveRoot.sizeDelta = new Vector2(600f, textHeight * 1.8f);
-            _objectiveRoot.anchoredPosition = new Vector2(0f, -(topInset + textHeight * 0.9f));
+            _objectiveRoot.anchoredPosition = new Vector2(0f, ObjectiveBottomInset);
 
             _objectiveLabel.text = text;
             _objectiveLabel.fontSize = Mathf.RoundToInt(textHeight);

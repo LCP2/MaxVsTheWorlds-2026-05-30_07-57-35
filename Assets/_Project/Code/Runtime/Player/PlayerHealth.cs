@@ -94,13 +94,6 @@ namespace MaxWorlds.Player
         public float HealthCurrent => _health;
         public string ReadoutName => "MAX";
 
-        /// <summary>Metres above Max's origin his stack floats. His capsule is 2 m tall with its
-        /// origin at the centre, so his head is at +1.0 — clears it by the same <c>HeadClearance</c>
-        /// margin <see cref="MaxWorlds.Enemies.RobotEnemy"/> gives every robot kind (MV-473), so Max's
-        /// class isn't a one-off number nobody can trace back to a rule.</summary>
-        private const float BarHeight = 1.35f;
-        private const float BarWidth = 2.1f;   // wider than a robot's — it's you; prominence comes from width now (YT-136)
-
         /// <summary>The RCDA's own case of <see cref="PrimaryGaugeColor"/> — water blue (#33A0EB).</summary>
         private static readonly Color WaterColor = new Color(0.20f, 0.62f, 0.92f);
 
@@ -160,15 +153,9 @@ namespace MaxWorlds.Player
             // PROJECTILE hit, not CONTACT — see IsContactHit below.
             _timeSinceDamage = float.MaxValue;
 
-            // Max's whole status lives over his head (YT-121): the primary's gauge stacked directly
-            // above the life bar (MV-299, reinstating what MV-290 removed along with the primary's
-            // tank; MV-760 widens it from "the RCDA's tank" to "whichever primary is actually equipped").
-            WorldHealthBar.Attach(gameObject, this, BarHeight, BarWidth, alwaysShow: true,
-                                  secondary: PrimaryEnergyNormalized, secondaryColor: PrimaryGaugeColor,
-                                  secondaryColorSource: ResolvedPrimaryGaugeColor,
-                                  isPlayerBar: true, desaturateWhenHealthy: true,
-                                  shieldActive: () => Abilities != null && Abilities.ForceFieldActive,
-                                  shieldFraction: () => Abilities != null ? Abilities.ForceFieldAbsorbFraction : 0f);
+            // MV-1509: Max's status (health + primary gauge) is no longer a floating bar over his head —
+            // HudController draws it as two fixed bars across the top of the screen, reading
+            // Normalized / Current / PrimaryEnergyNormalized / ResolvedPrimaryGaugeColor from here.
 
             // MV-1005: get-or-add, since a re-Initialize (Revive/tests) must never stack a second one.
             _damageFeedback = GetComponent<DamageFeedbackVfx>();

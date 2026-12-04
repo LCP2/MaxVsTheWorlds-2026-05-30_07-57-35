@@ -34,8 +34,6 @@ namespace MaxWorlds.Tests.EditMode
     /// </summary>
     public sealed class MV805FireBoltTests
     {
-        private static readonly FieldInfo BarSecondaryFillField =
-            typeof(WorldHealthBar).GetField("_secondaryFill", BindingFlags.NonPublic | BindingFlags.Instance);
         private static readonly MethodInfo WaterBlasterAwake =
             typeof(WaterBlaster).GetMethod("Awake", BindingFlags.NonPublic | BindingFlags.Instance);
         private static readonly MethodInfo PulseLaserAwake =
@@ -90,9 +88,8 @@ namespace MaxWorlds.Tests.EditMode
             var health = _maxGo.AddComponent<PlayerHealth>();
             health.Initialize();
 
-            var bar = _maxGo.GetComponent<WorldHealthBar>();
-            var secondaryFill = (Image)BarSecondaryFillField.GetValue(bar);
-            Color gaugeColor = secondaryFill.color;
+            // MV-1509: the head bar is now the HUD's weapon bar, which draws this exact colour.
+            Color gaugeColor = PlayerHealth.ResolvedPrimaryGaugeColor();
 
             Assert.That(Mathf.Abs(gaugeColor.r - boltTint.r), Is.LessThanOrEqualTo(0.02f),
                 $"gauge red ({gaugeColor.r:0.000}) doesn't match the bolt's ({boltTint.r:0.000})");
