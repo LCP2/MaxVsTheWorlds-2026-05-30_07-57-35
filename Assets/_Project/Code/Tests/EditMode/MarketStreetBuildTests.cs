@@ -117,11 +117,17 @@ namespace MaxWorlds.Tests.EditMode
                 Vector3 size = piece.Cover.Size;
                 const float minFraction = 0.90f, maxOverrun = 0.15f, minHeightFraction = 0.9f, eps = 0.001f;
 
-                if (b.size.x < size.x * minFraction - eps)
+                // MV-1516: MV-1502's railing is a deliberately thin iron run (0.09 m posts, 0.14 m finials)
+                // inside a deeper collider, so skip ONLY the minimum-fraction check on its thin (shorter) axis.
+                bool railing = piece.Cover.Dressing == CoverDressing.Railing;
+                bool skipMinX = railing && size.x <= size.z;
+                bool skipMinZ = railing && size.z < size.x;
+
+                if (!skipMinX && b.size.x < size.x * minFraction - eps)
                     failures.Add($"{piece.Cover.Name} ({piece.Cover.Dressing}): X extent {b.size.x:F2} is under 90% of {size.x:F2}");
                 if (b.size.x > size.x + maxOverrun + eps)
                     failures.Add($"{piece.Cover.Name} ({piece.Cover.Dressing}): X extent {b.size.x:F2} overruns {size.x:F2} by more than {maxOverrun:F2}");
-                if (b.size.z < size.z * minFraction - eps)
+                if (!skipMinZ && b.size.z < size.z * minFraction - eps)
                     failures.Add($"{piece.Cover.Name} ({piece.Cover.Dressing}): Z extent {b.size.z:F2} is under 90% of {size.z:F2}");
                 if (b.size.z > size.z + maxOverrun + eps)
                     failures.Add($"{piece.Cover.Name} ({piece.Cover.Dressing}): Z extent {b.size.z:F2} overruns {size.z:F2} by more than {maxOverrun:F2}");
@@ -221,6 +227,7 @@ namespace MaxWorlds.Tests.EditMode
                 if (!c.enabled || c.isTrigger) continue;
                 if (c.gameObject.name == "Map Floor") continue; // the walkable ground plane, not a blocker
                 if (c.GetComponentInParent<AreaGate>() != null) continue; // MV-1436: a gate door is a mouth Max walks through (it opens), not cover
+                if (c.GetComponentInParent<MaxWorlds.Factories.DestructibleCover>() != null) continue; // MV-1516: destructibles are shootable, not permanent walls
                 blockers.Add(c.bounds);
             }
 
