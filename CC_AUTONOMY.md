@@ -90,6 +90,7 @@ cc-verify.bat editmode 2
 cc-verify.bat editmode <N>
 cc-verify.bat full 1
 cc-verify.bat full 2
+cc-verify.bat full 3
 cc-verify.bat build
 cc-verify.bat finish
 ```
@@ -102,9 +103,9 @@ cc-verify.bat finish
   jointly partition every MV-ticket number up to 9999 and the full A-Z + `_` first-character space, so a
   test in a new namespace or fixture still always lands in exactly one shard. Find `N` by counting
   non-empty lines in `cc-verify-shards.txt`; run every shard 1..N. Writes `Logs\editmode-results-<n>.xml`.
-* `full <k>` (k = 1, 2; MV-1468) — half of the EditMode suite run many-per-process in ONE Unity process, as `qa.yml` does, so cross-test pollution shows up locally. `full 1` = the tests of shards 2, 3, 5 and 6 (the slow fixtures, split for balance), `full 2` = every other shard, via an alternation of the explicit shard patterns. Each must finish under 450s. Writes `Logs\editmode-results-full-<k>.xml`. If a test fails here but passes alone and in its shard, it is pollution - bisect per the "When to run what" notes, do not retry.
+* `full <k>` (k = 1, 2, 3; MV-1468, MV-1520) — a third of the EditMode suite run many-per-process in ONE Unity process, as `qa.yml` does, so cross-test pollution shows up locally. `full 1` = the tests of shards 2 and 3, `full 2` = shards 4, 7, 8 and 10, `full 3` = every other shard (1, 5, 6, 9, 11, 12), via an alternation of the explicit shard patterns (grouping lives in `cc-verify-shard-filter.ps1`, balanced by measured time at ~320-360s each). Each must finish under 450s. Writes `Logs\editmode-results-full-<k>.xml`. If a test fails here but passes alone and in its shard, it is pollution - bisect per the "When to run what" notes, do not retry.
 * `build` — the old steps 3-6 (Windows standalone build, log assertions, frame-time gate, UI conformance).
-* `finish` — the merge verdict. Exits 0 only when every part above (including `full 1` and `full 2`) has a stamp matching the exact current
+* `finish` — the merge verdict. Exits 0 only when every part above (including `full 1`, `full 2` and `full 3`) has a stamp matching the exact current
   tree (HEAD sha + a hash of `git status --porcelain` and `git diff`, excluding `docs/press/` and
   `ProjectSettings/ProjectSettings.asset` - both are regenerated OUTPUTS of the `build` part itself
   (screenshot/report PNGs, and Unity's own timestamp-stamped `bundleVersion`), not source, and including

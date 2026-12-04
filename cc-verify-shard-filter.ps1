@@ -60,18 +60,20 @@ if ($patterns.Count -eq 0) {
     exit 1
 }
 if ($Half -ne 0) {
-    if ($Half -ne 1 -and $Half -ne 2) {
-        Write-Error "cc-verify-shard-filter: -Half must be 1 or 2, got $Half"
+    if ($Half -lt 1 -or $Half -gt 3) {
+        Write-Error "cc-verify-shard-filter: -Half must be 1, 2 or 3, got $Half"
         exit 1
     }
-    # Measured on the dev PC (MV-1468): shards 1-5 alone took 556s in one process, so a contiguous
-    # split is badly unbalanced (the slow fixtures are in shards 2, 3 and 4). Half 1 is this explicit
-    # list; half 2 is every other shard, so a shard added later lands in half 2 and is never dropped.
-    $half1 = @(2, 3, 5, 6)
+    # MV-1520: measured (MV-1517 run, 2026-12-04) per-shard times, new numbering: 1=36s 2=165s 3=196s
+    # 4=248s 5=241s 6=26s 7=40s 8=56s 9=0.7s 10=4s 11=16s 12=0.6s. Each part must stay well under 450s,
+    # so: part 1 = shards 2,3 (~362s), part 2 = shards 4,7,8,10 (~348s), part 3 = every other shard
+    # (1,5,6,9,11,12, ~320s). A shard added later lands in part 3 and is never dropped.
+    $groups = @{ 1 = @(2, 3); 2 = @(4, 7, 8, 10) }
+    $listed = @($groups[1]) + @($groups[2])
     $sel = @()
     for ($i = 1; $i -le $patterns.Count; $i++) {
-        $inHalf1 = $half1 -contains $i
-        if (($Half -eq 1) -eq $inHalf1) { $sel += $patterns[$i - 1] }
+        if ($Half -eq 3) { $take = -not ($listed -contains $i) } else { $take = $groups[$Half] -contains $i }
+        if ($take) { $sel += $patterns[$i - 1] }
     }
     Write-Output (($sel | ForEach-Object { "(?:$_)" }) -join "|")
     exit 0

@@ -13,8 +13,9 @@ REM   Usage:
 REM     cc-verify.bat                 - full run, exactly as before (humans, CI-adjacent callers)
 REM     cc-verify.bat compile         - step 1 only
 REM     cc-verify.bat editmode <n>    - EditMode shard n of N (see cc-verify-shards.txt)
-REM     cc-verify.bat full <1|2>      - half of the EditMode suite (shards 2,3,5,6, then the rest) in ONE
-REM                                     Unity process each, many-per-process as qa.yml runs it (MV-1441, MV-1468)
+REM     cc-verify.bat full <1|2|3>    - a third of the EditMode suite in ONE Unity process each, many-per-process
+REM                                     as qa.yml runs it (MV-1441, MV-1468, MV-1520): 1 = shards 2,3; 2 = shards
+REM                                     4,7,8,10; 3 = every other shard (1,5,6,9,11,12)
 REM     cc-verify.bat build           - steps 3-6
 REM     cc-verify.bat finish          - merge verdict: all parts fresh + green on this tree
 REM
@@ -54,7 +55,7 @@ if /i "%PART%"=="editmode" goto :PART_EDITMODE
 if /i "%PART%"=="full"     goto :PART_FULL
 if /i "%PART%"=="build"    goto :PART_BUILD
 if /i "%PART%"=="finish"   goto :PART_FINISH
-echo [cc-verify] unknown part '%PART%' - expected compile / editmode ^<n^> / full ^<1^|2^> / build / finish, or no argument.
+echo [cc-verify] unknown part '%PART%' - expected compile / editmode ^<n^> / full ^<1^|2^|3^> / build / finish, or no argument.
 exit /b 2
 
 REM ============================================================
@@ -246,20 +247,22 @@ exit /b 0
 REM   MV-1441: CI (qa.yml) runs every EditMode test in ONE Unity process; the shards each get a fresh
 REM   process, so state leaked by one test into a later one (static event handlers, cached refs to
 REM   destroyed objects) never surfaces locally. MV-1468: the whole suite in one process took 584-600s,
-REM   over the 450s part budget, so it runs as two halves - `full 1` = shards 2,3,5,6, `full 2` =
-REM   all the others (balanced by measured time) - each ONE process over the alternation of the explicit shard patterns. `finish`
-REM   requires both green on the exact tree and that together they cover every test exactly once.
+REM   over the 450s part budget, so it ran as two halves. MV-1520: shard 4 (MV11xx+) grew to 524s and full 2 to
+REM   ~582s, so the suite is now 12 shards in THREE parts (balanced by measured time, each ~320-360s): `full 1` =
+REM   shards 2,3; `full 2` = shards 4,7,8,10; `full 3` = every other shard. Each is ONE process over the alternation
+REM   of the explicit shard patterns. `finish` requires all three green on the exact tree and that together they
+REM   cover every test exactly once.
 call :CHECK_LOCK
 if errorlevel 1 exit /b 3
 set "HALF=%~2"
-if not "%HALF%"=="1" if not "%HALF%"=="2" (
-  echo [cc-verify] usage: cc-verify.bat full ^<1^|2^>
+if not "%HALF%"=="1" if not "%HALF%"=="2" if not "%HALF%"=="3" (
+  echo [cc-verify] usage: cc-verify.bat full ^<1^|2^|3^>
   exit /b 2
 )
 set "RESULTS=%PROJECT%\Logs\editmode-results-full-%HALF%.xml"
 if exist "%RESULTS%" del /f /q "%RESULTS%"
 del /f /q "%PROJECT%\Logs\cc-verify-part-full-%HALF%.stamp" 2>nul
-echo [full %HALF%/2] half of the EditMode suite, one process ...
+echo [full %HALF%/3] third of the EditMode suite, one process ...
 call :TIMER_START
 REM   Same ^ / ! quoting rule as :PART_EDITMODE - use the for /f metavariable directly, delayed expansion off.
 set "RC0=9"
@@ -411,7 +414,7 @@ for /l %%N in (1,1,%TOTALSHARDS%) do (
   if errorlevel 1 set "VERDICTFAIL=1"
 )
 
-for %%K in (1,2) do (
+for %%K in (1,2,3) do (
   call :CHECK_PART_STAMP full-%%K
   if errorlevel 1 set "VERDICTFAIL=1"
   call :CHECK_SHARD_RESULTS full-%%K
@@ -495,23 +498,25 @@ if not "%RC%"=="0" (
 exit /b 0
 
 :CHECK_FULL_UNION
-REM   MV-1468: every test full name in the editmode <n> results must appear in exactly one full <k> result.
+REM   MV-1468 / MV-1520: every test full name in the editmode <n> results must appear in exactly one full <k> result.
 REM   Skipped (already reported) when a full results file is missing.
 set "ONEFILES="
 for /l %%N in (1,1,%TOTALSHARDS%) do set "ONEFILES=!ONEFILES!%PROJECT%\Logs\editmode-results-%%N.xml;"
 set "F1=%PROJECT%\Logs\editmode-results-full-1.xml"
 set "F2=%PROJECT%\Logs\editmode-results-full-2.xml"
+set "F3=%PROJECT%\Logs\editmode-results-full-3.xml"
 if not exist "%F1%" exit /b 0
 if not exist "%F2%" exit /b 0
+if not exist "%F3%" exit /b 0
 powershell -NoProfile -Command ^
-  "$names = @{}; foreach ($f in '%F1%','%F2%') { $x = [xml](Get-Content -LiteralPath $f -Raw); foreach ($c in $x.SelectNodes('//test-case')) { $names[$c.fullname] += 1 } };" ^
+  "$names = @{}; foreach ($f in '%F1%','%F2%','%F3%') { $x = [xml](Get-Content -LiteralPath $f -Raw); foreach ($c in $x.SelectNodes('//test-case')) { $names[$c.fullname] += 1 } };" ^
   "$bad = $false; foreach ($f in '%ONEFILES%'.Trim(';').Split(';')) { if (-not (Test-Path -LiteralPath $f)) { continue }; $x = [xml](Get-Content -LiteralPath $f -Raw);" ^
-  "  foreach ($c in $x.SelectNodes('//test-case')) { if (-not $names[$c.fullname]) { Write-Output ('MISSING from full 1 and full 2: ' + $c.fullname); $bad = $true } } };" ^
-  "foreach ($k in $names.Keys) { if ($names[$k] -gt 1) { Write-Output ('IN BOTH full 1 and full 2 (or twice): ' + $k); $bad = $true } };" ^
+  "  foreach ($c in $x.SelectNodes('//test-case')) { if (-not $names[$c.fullname]) { Write-Output ('MISSING from full 1, 2 and 3: ' + $c.fullname); $bad = $true } } };" ^
+  "foreach ($k in $names.Keys) { if ($names[$k] -gt 1) { Write-Output ('IN MORE THAN ONE of full 1, 2, 3 (or twice): ' + $k); $bad = $true } };" ^
   "if ($bad) { exit 1 } else { exit 0 }" > "%PROJECT%\Logs\finish-full-union.txt" 2>&1
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" (
-  echo [finish] FAIL - full 1 + full 2 do not cover every editmode test exactly once:
+  echo [finish] FAIL - full 1 + 2 + 3 do not cover every editmode test exactly once:
   type "%PROJECT%\Logs\finish-full-union.txt"
   exit /b 1
 )
