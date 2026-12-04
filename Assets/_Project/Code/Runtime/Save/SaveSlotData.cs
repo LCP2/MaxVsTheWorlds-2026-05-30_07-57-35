@@ -251,6 +251,12 @@ namespace MaxWorlds.Save
         /// id, so a resume never lets Max re-use a bay he already used (one use per bay).</summary>
         public string[] CheckpointUsedRepairBayIds = Array.Empty<string>();
 
+        /// <summary>MV-1507: repair bays recharge, so a checkpoint stores each non-ready bay's id and its
+        /// remaining recharge seconds (parallel arrays). An old save carrying only
+        /// <see cref="CheckpointUsedRepairBayIds"/> loads those bays as Recharging from 0.</summary>
+        public string[] CheckpointRepairBayIds = Array.Empty<string>();
+        public float[] CheckpointRepairBayRemaining = Array.Empty<float>();
+
         /// <summary>Stable ids (<c>DestructibleCover.Id</c>) of every secret cache FOUND (its Supercell
         /// collected) by the time this checkpoint was captured (MV-1320) — restored by
         /// <c>SecretCensus.ApplyCheckpointFoundIds</c> BEFORE <see cref="CheckpointDestroyedCoverIds"/> is

@@ -324,7 +324,8 @@ namespace MaxWorlds.Save
             data.CheckpointDefeatedBossAreas = BossCensus.DefeatedAreaIndices();
             data.CheckpointWonChallengeIds = ChallengePad.WonIds();
             data.CheckpointFailedChallengeIds = ChallengePad.FailedIds();
-            data.CheckpointUsedRepairBayIds = RepairBay.UsedIds();
+            data.CheckpointUsedRepairBayIds = Array.Empty<string>();   // MV-1507: legacy list, no longer written
+            RepairBay.CaptureRecharging(out data.CheckpointRepairBayIds, out data.CheckpointRepairBayRemaining);
             data.CheckpointFoundSecretIds = SecretCensus.FoundIds();
             data.CheckpointCollectedRocketCrateIds = RocketCrateCensus.CollectedIds();   // MV-1448
             data.CheckpointOpenedVaultIds = Vault.OpenedIds();
@@ -422,7 +423,7 @@ namespace MaxWorlds.Save
             BossCensus.ApplyCheckpointDefeatedAreas(data.CheckpointDefeatedBossAreas);
             ChallengePad.ApplyCheckpointWonIds(data.CheckpointWonChallengeIds);
             ChallengePad.ApplyCheckpointFailedIds(data.CheckpointFailedChallengeIds);
-            RepairBay.ApplyCheckpointUsedIds(data.CheckpointUsedRepairBayIds);
+            RepairBay.ApplyCheckpointStates(data.CheckpointRepairBayIds, data.CheckpointRepairBayRemaining, data.CheckpointUsedRepairBayIds);
             Vault.ApplyCheckpointOpenedIds(data.CheckpointOpenedVaultIds);
             PartsCache.ApplyCheckpointStates(data.CheckpointOpenedPartsCacheIds, data.CheckpointUnsealedPartsCacheIds);   // MV-1478
             VaultKeyState.Restore(data.CheckpointHeldVaultKeyId);
@@ -568,6 +569,8 @@ namespace MaxWorlds.Save
             data.CheckpointWonChallengeIds = Array.Empty<string>();
             data.CheckpointFailedChallengeIds = Array.Empty<string>();
             data.CheckpointUsedRepairBayIds = Array.Empty<string>();
+            data.CheckpointRepairBayIds = Array.Empty<string>();
+            data.CheckpointRepairBayRemaining = Array.Empty<float>();
             data.CheckpointOpenedVaultIds = Array.Empty<string>();
             data.CheckpointOpenedPartsCacheIds = Array.Empty<string>();     // MV-1478
             data.CheckpointUnsealedPartsCacheIds = Array.Empty<string>();   // MV-1478

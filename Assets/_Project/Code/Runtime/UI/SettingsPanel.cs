@@ -291,6 +291,8 @@ namespace MaxWorlds.UI
             float bossDefault = BossTuning.MoveSpeed;
 
             // ---- FEEL tab: camera + Max's own handling + the spray's cosmetic knockback. ----
+            Add("Repair bay recharge (s)", "s", 10f, 300f, RepairBay.DefaultRechargeSeconds,   // MV-1507
+                () => RepairBay.RechargeSeconds, v => DevTuning.RepairBayRecharge = v, tab: TabArena);
             Add("Camera zoom", "m", FixedAngleCameraRig.MinDistance, FixedAngleCameraRig.MaxDistance,
                 camDefault,
                 () => DevTuning.Or(DevTuning.CameraDistance, camDefault),

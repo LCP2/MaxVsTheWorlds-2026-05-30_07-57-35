@@ -135,12 +135,12 @@ namespace MaxWorlds.Tests.EditMode
             float healthAfterSecondHit = health.Current;
             bay.Tick(1f / 60f);
             Assert.AreEqual(healthAfterSecondHit, health.Current, 0.01f, "MV-1319 AC1: a USED bay must not heal Max again");
-            Assert.AreEqual(RepairBay.RepairState.Used, bay.State);
+            Assert.AreEqual(RepairBay.RepairState.Recharging, bay.State, "MV-1507: a used bay recharges (no longer used for good)");
 
             // === After save/restore it is still USED — the real checkpoint capture/restore pair,
             // against a freshly-rebuilt map (MapRuntime.Build resets the registry itself, same as a
             // resume's fresh level load). ===
-            string[] usedIds = RepairBay.UsedIds();
+            RepairBay.CaptureRecharging(out string[] usedIds, out float[] remaining);
             Assert.AreEqual(1, usedIds.Length, "setup failure: exactly one bay must have recorded USED");
             Assert.AreEqual(bay.Id, usedIds[0]);
 
@@ -150,9 +150,9 @@ namespace MaxWorlds.Tests.EditMode
             Assert.AreEqual(RepairBay.RepairState.Ready, freshBay.State,
                 "setup failure: a freshly rebuilt bay must start READY before the checkpoint restore applies");
 
-            RepairBay.ApplyCheckpointUsedIds(usedIds);
-            Assert.AreEqual(RepairBay.RepairState.Used, freshBay.State,
-                "MV-1319 AC1: a checkpoint restore must re-apply USED onto the matching bay");
+            RepairBay.ApplyCheckpointStates(usedIds, remaining, null);
+            Assert.AreEqual(RepairBay.RepairState.Recharging, freshBay.State,
+                "MV-1319 AC1 (as changed by MV-1507): a checkpoint restore must re-apply the used bay as RECHARGING");
         }
     }
 }
