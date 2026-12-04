@@ -136,6 +136,7 @@ namespace MaxWorlds.Pickups
         private readonly Stack<Pickup> _helmKeyPool = new Stack<Pickup>(1);
         private readonly Stack<Pickup> _vaultKeyPool = new Stack<Pickup>(1);
         private readonly Stack<Pickup> _rocketCratePool = new Stack<Pickup>(2);   // MV-1448
+        private readonly Stack<Pickup> _boosterPool = new Stack<Pickup>(2);       // MV-1510
 
         /// <summary>MV-727: true once this run's ONE Rack Module has dropped — gates every Replicator
         /// after the first. Run-scoped like every other per-run flag in this codebase (RigState,
@@ -676,8 +677,20 @@ namespace MaxWorlds.Pickups
         private static bool IsDeviceShedOrdinal() =>
             (FactoryCensus.Destroyed + FactoryCensus.ReplicatorsDestroyed) % 2 == 1;
 
+        /// <summary>MV-1510: every robot-source machine (shed, replicator/relay, cradle, hatchery - all report
+        /// through <see cref="HudSignals.FactoryDestroyed"/>) drops ONE booster at its position, on top of
+        /// its existing drop. The kind comes from <see cref="BoosterState.NextDropKind"/>.</summary>
+        public Pickup PlaceBooster(Vector3 pos)
+        {
+            Pickup b = SpawnDrop(PickupKind.Booster, pos);
+            if (b != null) b.SetBooster(BoosterState.NextDropKind());
+            return b;
+        }
+
         private void OnFactoryDestroyed(Vector3 pos)
         {
+            PlaceBooster(pos + Vector3.back * ScatterRadius);   // MV-1510 (offset so it never sits on the cache's own pickups)
+
             bool anyLocked = false;
             foreach (var _ in RigState.LockedCategoryIds()) { anyLocked = true; break; }
 
@@ -746,6 +759,7 @@ namespace MaxWorlds.Pickups
                 PickupKind.HelmKey => _helmKeyPool,
                 PickupKind.VaultKey => _vaultKeyPool,
                 PickupKind.RocketCrate => _rocketCratePool,
+                PickupKind.Booster => _boosterPool,
                 _ => _cellPool,
             };
             // MV-1147: a pooled entry can have been destroyed out from under the director while sitting
@@ -1089,6 +1103,14 @@ namespace MaxWorlds.Pickups
                     HudSignals.EmitPickup(p.transform.position, "+10 ROCKETS",
                         MaxWorlds.VFX.WeaponPartArt.PowerCellSecondaryGlow);
                     break;
+                case PickupKind.Booster:
+                    // MV-1510: a timed booster - replaces any active one and restarts its 30 s. Never pulled
+                    // by Magneto (MagnetoShouldPull has no Booster case); walk-over only.
+                    BoosterState.Collect(p.Booster);
+                    BoosterDirector.PlayCollectFx(p.transform.position, p.Booster);
+                    HudSignals.EmitPickup(p.transform.position, p.Booster.ToString().ToUpperInvariant(),
+                        BoosterState.ColorOf(p.Booster));
+                    break;
                 case PickupKind.WeaponCore:
                     // MV-689/MV-698: World 1's finale drop. Same "banks, doesn't force-open THE RIG"
                     // shape as PickupKind.Device above — the morph itself plays on THE RIG's next open
@@ -1163,6 +1185,7 @@ namespace MaxWorlds.Pickups
                 PickupKind.HelmKey => _helmKeyPool,
                 PickupKind.VaultKey => _vaultKeyPool,
                 PickupKind.RocketCrate => _rocketCratePool,
+                PickupKind.Booster => _boosterPool,
                 _ => _cellPool,
             };
             pool.Push(p);

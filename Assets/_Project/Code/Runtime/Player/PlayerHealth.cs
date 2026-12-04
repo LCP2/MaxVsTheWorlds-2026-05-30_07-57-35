@@ -234,6 +234,14 @@ namespace MaxWorlds.Player
             if (DevMode.IsInvincible) return;                      // dev/filming only; off by default (YT-60)
             if (!DamageRules.Applies(info.Attacker, Team)) return; // no friendly fire
 
+            // MV-1510: OVERSHIELD - ZERO damage from every source (knockback is applied elsewhere and is untouched).
+            // Independent of Force Field. No red hit flash: the gold spark burst replaces it.
+            if (MaxWorlds.Pickups.BoosterState.IsActive(MaxWorlds.Pickups.BoosterKind.Overshield))
+            {
+                MaxWorlds.Pickups.BoosterState.ReportBlockedHit(info.Point);
+                return;
+            }
+
             // MV-691: CORRODED amplifies the INCOMING hit itself (20 -> 25 at the ticket's own 1.25x),
             // applied before Force Field ever sees it — the shield still absorbs off the amplified
             // total, not the pre-corrosion one.

@@ -719,6 +719,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1499CityCar());
             Add(BuildMv1506CarBay());
             Add(BuildMv1507RepairRecharge());
+            Add(BuildMv1510Overshield());
             Add(BuildMv1436A5TopDown());
             return d;
         }
@@ -3535,6 +3536,71 @@ namespace MaxWorlds.Dev
                 },
                 Prepare = Prepare,
                 Shots = new List<CaptureShot> { new CaptureShot("mv1507-repair-recharge", NoSetup) },
+            };
+        }
+
+        /// <summary>MV-1510 AC3: ONE capture with OVERSHIELD active - gold-plated Max, plated health bar (after a hit taken
+        /// first, so the bar is not full) and the booster icon. Writes <c>MV-1510-capture.png</c> into the images folder.
+        /// Run via <c>cc-mv1510-capture.bat</c>.</summary>
+        private static CapturePreset BuildMv1510Overshield()
+        {
+            string outDir = @"C:\Dev\MaxVsTheWorlds-Images";
+
+            IEnumerator Prepare(Camera cam)
+            {
+                for (int i = 0; i < 6; i++) yield return null;
+                if (!DevModeController.TryJumpToArea("a1"))
+                    throw new CaptureAbortException("DevModeController.TryJumpToArea(a1) found no map/player to jump");
+                float until = Time.time + 3f;
+                while (Time.time < until) yield return null;
+                var player = GameObject.FindGameObjectWithTag("Player");
+                var health = player != null ? player.GetComponent<PlayerHealth>() : null;
+                if (health == null) throw new CaptureAbortException("no PlayerHealth");
+                health.TakeDamage(new DamageInfo(health.Max * 0.35f, player.transform.position, Vector3.forward, Team.Enemy));
+                BoosterState.Collect(BoosterKind.Overshield);
+                BoosterState.Tick(8f);   // part-way through, so the plating has peeled back from the right
+                PickupDirector.EnsureInstalled().PlaceBooster(player.transform.position + new Vector3(3f, 0f, 0.5f));
+                var hud = FindFirstObjectByType<HudController>();
+                if (hud == null) throw new CaptureAbortException("no HudController in the scene");
+                hud.gameObject.SetActive(true);
+                int ui = LayerMask.NameToLayer("UI");
+                if (ui >= 0) cam.cullingMask |= (1 << ui);
+                var hudCanvas = hud.GetComponentInChildren<Canvas>(true);
+                if (hudCanvas != null)
+                {
+                    hudCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+                    hudCanvas.worldCamera = cam;
+                    hudCanvas.planeDistance = 1f;
+                }
+                until = Time.time + 0.4f;
+                while (Time.time < until) yield return null;
+                BoosterState.ReportBlockedHit(player.transform.position + Vector3.up);   // a gold spark burst in frame
+                until = Time.time + 0.12f;
+                while (Time.time < until) yield return null;
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1510overshield",
+                LogTag = "[MV1510Capture]",
+                Flag = "-mv1510shot",
+                ArmFile = "Temp/mv1510.arm",
+                HeadlessMarker = "Temp/mv1510.headless",
+                DoneFileName = "_mv1510_done.txt",
+                Width = 1600,
+                Height = 1000,
+                DisableBrain = false,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 200,
+                BeforeSceneLoad = () =>
+                {
+                    SaveSlotData data = SaveSystem.Load(0);
+                    data.WorldIndex = WorldCatalog.IndexOf(WorldIds.City);
+                    SaveSystem.Save(0, data);
+                    SaveSystem.ActiveSlot = 0;
+                },
+                Prepare = Prepare,
+                Shots = new List<CaptureShot> { new CaptureShot("MV-1510-capture", NoSetup) },
             };
         }
 

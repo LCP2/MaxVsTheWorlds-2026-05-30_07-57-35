@@ -1,0 +1,113 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace MaxWorlds.Pickups
+{
+    /// <summary>MV-1510: the four timed one-off power-ups a destroyed robot-source machine drops.</summary>
+    public enum BoosterKind
+    {
+        Overshield,
+        EmpPulse,
+        Overdrive,
+        Bottomless,
+    }
+
+    /// <summary>
+    /// MV-1510: the ONE active booster - pure static state (EditMode-testable, same idiom as
+    /// <c>AnimSequence</c>). One at a time: collecting a booster replaces the current one and restarts
+    /// the timer. <see cref="Duration"/> is one shared 30 s for every kind. Cleared on death, world
+    /// change and run end (<see cref="BoosterDirector"/> calls <see cref="Clear"/>).
+    /// Also owns the deterministic drop cycle Overshield -> EmpPulse -> Overdrive -> Bottomless, which
+    /// SKIPS any kind whose effect is not implemented yet (each kind registers itself via
+    /// <see cref="Register"/>), so no pickup ever does nothing.
+    /// </summary>
+    public static class BoosterState
+    {
+        /// <summary>The standard booster length, seconds (Lee, 2026-12-04).</summary>
+        public const float Duration = 30f;
+
+        /// <summary>The last seconds in which the HUD icon and Max's plating flash/flicker.</summary>
+        public const float WarningSeconds = 5f;
+
+        private static readonly HashSet<BoosterKind> Implemented = new HashSet<BoosterKind> { BoosterKind.Overshield };
+        private static int _cycleIndex;
+
+        public static BoosterKind? Active { get; private set; }
+        public static float Remaining { get; private set; }
+
+        public static bool IsActive(BoosterKind kind) => Active.HasValue && Active.Value == kind;
+
+        /// <summary>Raised when a booster is collected (kind) - effects/HUD may react.</summary>
+        public static event Action<BoosterKind> Collected;
+
+        /// <summary>Raised when OVERSHIELD swallows a hit (world point of the hit) - drives the gold spark burst.</summary>
+        public static event Action<Vector3> OvershieldBlocked;
+
+        public static void ReportBlockedHit(Vector3 point) => OvershieldBlocked?.Invoke(point);
+
+        /// <summary>Marks a kind's effect as implemented so the drop cycle may offer it.</summary>
+        public static void Register(BoosterKind kind) => Implemented.Add(kind);
+
+        public static void Collect(BoosterKind kind)
+        {
+            Active = kind;
+            Remaining = Duration;
+            Collected?.Invoke(kind);
+        }
+
+        public static void Tick(float dt)
+        {
+            if (!Active.HasValue) return;
+            Remaining -= dt;
+            if (Remaining <= 0f) Clear();
+        }
+
+        public static void Clear()
+        {
+            Active = null;
+            Remaining = 0f;
+        }
+
+        /// <summary>The kind the next machine drop carries - advances the cycle, skipping unimplemented kinds.</summary>
+        public static BoosterKind NextDropKind()
+        {
+            int count = Enum.GetValues(typeof(BoosterKind)).Length;
+            for (int i = 0; i < count; i++)
+            {
+                var kind = (BoosterKind)(_cycleIndex % count);
+                _cycleIndex++;
+                if (Implemented.Contains(kind)) return kind;
+            }
+            return BoosterKind.Overshield;
+        }
+
+        /// <summary>Restart the per-world drop cycle (world change / run end).</summary>
+        public static void ResetCycle() => _cycleIndex = 0;
+
+        /// <summary>Remaining/Duration, 0..1.</summary>
+        public static float Fraction => Mathf.Clamp01(Remaining / Duration);
+
+        public static Color ColorOf(BoosterKind kind)
+        {
+            switch (kind)
+            {
+                case BoosterKind.EmpPulse: return new Color(0.239f, 0.663f, 1f);     // #3DA9FF
+                case BoosterKind.Overdrive: return new Color(1f, 0.227f, 0.102f);    // #FF3A1A
+                case BoosterKind.Bottomless: return new Color(0.624f, 0.965f, 1f);   // #9FF6FF
+                default: return new Color(1f, 0.784f, 0.239f);                       // #FFC83D
+            }
+        }
+
+        public static string GlyphOf(BoosterKind kind)
+        {
+            switch (kind)
+            {
+                case BoosterKind.EmpPulse: return "E";
+                case BoosterKind.Overdrive: return "O";
+                case BoosterKind.Bottomless: return "∞";
+                default: return "S";
+            }
+        }
+    }
+}

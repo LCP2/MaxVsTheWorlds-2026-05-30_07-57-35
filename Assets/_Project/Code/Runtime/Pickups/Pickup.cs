@@ -168,6 +168,12 @@ namespace MaxWorlds.Pickups
                 return;
             }
 
+            if (Kind == PickupKind.Booster)
+            {
+                BuildBoosterVisual();
+                return;
+            }
+
             bool cell = Kind == PickupKind.PowerCell;
             var prim = GameObject.CreatePrimitive(cell ? PrimitiveType.Sphere : PrimitiveType.Cube);
             prim.name = "Visual";
@@ -221,6 +227,101 @@ namespace MaxWorlds.Pickups
             bmr.sharedMaterial = VfxMaterials.AlphaBlendTinted(VfxMaterials.Glow(), new Color(1f, 0.85f, 0.3f, 0.35f));
             bmr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             bmr.receiveShadows = false;
+        }
+
+        // ---------- MV-1510: booster capsule ----------
+        public const float BoosterHeight = 0.8f;
+        public const float BoosterPillarHeight = 3f;
+        private const float BoosterBobAmplitude = 0.1f;        // +-0.1 m
+        private const float BoosterBobOmega = Mathf.PI * 2f;   // 1 Hz
+        private const float BoosterSpinDegreesPerSecond = 90f;
+
+        /// <summary>For a <see cref="PickupKind.Booster"/>: which booster it grants. Set on every placement.</summary>
+        public BoosterKind Booster { get; private set; }
+
+        private float _bobOmega = 3f;
+        private MeshRenderer _boosterCapsule;
+        private MeshRenderer _boosterPillar;
+        private TMPro.TextMeshPro _boosterGlyph;
+
+        /// <summary>Which kind of booster this pickup is - re-skins the capsule, pillar and glyph.</summary>
+        public void SetBooster(BoosterKind kind)
+        {
+            Booster = kind;
+            if (_boosterCapsule == null) return;
+            Color c = BoosterState.ColorOf(kind);
+            _boosterCapsule.sharedMaterial = MaterialLibrary.Tinted(SurfaceKind.Metal, c);
+            _boosterPillar.sharedMaterial = VfxMaterials.AlphaBlendTinted(VfxMaterials.Glow(), new Color(c.r, c.g, c.b, 0.3f));
+            _boosterGlyph.text = BoosterState.GlyphOf(kind);
+        }
+
+        private static Mesh _hexPrism;
+
+        /// <summary>A flat-topped hexagonal prism, 0.8 m tall, 0.6 m across.</summary>
+        private static Mesh HexPrism()
+        {
+            if (_hexPrism != null) return _hexPrism;
+            const float r = 0.3f, h = BoosterHeight * 0.5f;
+            var v = new List<Vector3>();
+            var t = new List<int>();
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i * Mathf.PI / 3f;
+                v.Add(new Vector3(Mathf.Cos(a) * r, -h, Mathf.Sin(a) * r));
+                v.Add(new Vector3(Mathf.Cos(a) * r, h, Mathf.Sin(a) * r));
+            }
+            for (int i = 0; i < 6; i++)
+            {
+                int a0 = i * 2, a1 = i * 2 + 1, b0 = ((i + 1) % 6) * 2, b1 = ((i + 1) % 6) * 2 + 1;
+                t.AddRange(new[] { a0, a1, b1, a0, b1, b0 });
+            }
+            int bc = v.Count; v.Add(new Vector3(0, -h, 0));
+            int tc = v.Count; v.Add(new Vector3(0, h, 0));
+            for (int i = 0; i < 6; i++)
+            {
+                int n = (i + 1) % 6;
+                t.AddRange(new[] { bc, i * 2, n * 2 });
+                t.AddRange(new[] { tc, n * 2 + 1, i * 2 + 1 });
+            }
+            _hexPrism = new Mesh { name = "BoosterHex" };
+            _hexPrism.SetVertices(v);
+            _hexPrism.SetTriangles(t, 0);
+            _hexPrism.RecalculateNormals();
+            _hexPrism.RecalculateBounds();
+            return _hexPrism;
+        }
+
+        private void BuildBoosterVisual()
+        {
+            _bobAmplitude = BoosterBobAmplitude;
+            _bobOmega = BoosterBobOmega;
+            _spinSpeed = BoosterSpinDegreesPerSecond;
+
+            var cap = new GameObject("Visual");   // the spinning hex capsule (no collider: walk-over is a distance check)
+            cap.transform.SetParent(transform, false);
+            cap.AddComponent<MeshFilter>().sharedMesh = HexPrism();
+            _boosterCapsule = cap.AddComponent<MeshRenderer>();
+            _boosterCapsule.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _spin = cap.transform;
+
+            var pillar = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            pillar.name = "BoosterPillar";
+            var pc = pillar.GetComponent<Collider>();
+            if (Application.isPlaying) Destroy(pc); else DestroyImmediate(pc);
+            pillar.transform.SetParent(transform, false);
+            pillar.transform.localScale = new Vector3(0.45f, BoosterPillarHeight * 0.5f, 0.45f);   // a Cylinder is 2 m tall
+            pillar.transform.localPosition = new Vector3(0f, BoosterPillarHeight * 0.5f - FloatHeight, 0f);
+            _boosterPillar = pillar.GetComponent<MeshRenderer>();
+            _boosterPillar.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _boosterPillar.receiveShadows = false;
+
+            var glyph = new GameObject("BoosterGlyph");
+            glyph.transform.SetParent(transform, false);
+            glyph.transform.localPosition = new Vector3(0f, 0.55f, 0f);
+            glyph.transform.localRotation = Quaternion.Euler(72f, 0f, 0f);
+            _boosterGlyph = MaxWorlds.UI.CrispUi.WorldText(glyph, "S", 96, 0.12f, Color.black);
+
+            SetBooster(Booster);
         }
 
         /// <summary>MV-1448: the Rocket Crate - <see cref="WeaponPartArt.BuildRocketCrate"/> as the spinning
@@ -359,7 +460,7 @@ namespace MaxWorlds.Pickups
             // above rather than as a bit of dropped debris.
             if (_spin != null && _spinSpeed > 0f) _spin.Rotate(0f, _spinSpeed * Time.deltaTime, 0f, Space.Self);
             Vector3 pos = transform.position;
-            pos.y = _baseY + FlightLift + Mathf.Sin(Time.unscaledTime * 3f) * _bobAmplitude;
+            pos.y = _baseY + FlightLift + Mathf.Sin(Time.unscaledTime * _bobOmega) * _bobAmplitude;
             transform.position = pos;
             // MV-1448: the crate's floor ring is a child of this bobbing transform but must stay pinned to
             // the ground (a ring that bobs dips under the floor and vanishes) - re-pin it every frame, the

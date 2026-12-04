@@ -37,5 +37,7 @@ namespace MaxWorlds.Pickups
         VaultKey,
         /// <summary>MV-1448: a map-authored +10 rockets crate, lit only while all 10 fit the rack.</summary>
         RocketCrate,
+        /// <summary>MV-1510: a timed booster (<see cref="Pickup.Booster"/> says which) dropped by a destroyed machine.</summary>
+        Booster,
     }
 }
