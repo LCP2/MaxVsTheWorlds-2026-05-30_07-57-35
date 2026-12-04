@@ -108,6 +108,57 @@ namespace MaxWorlds.Pickups
             BoosterState.Tick(Time.deltaTime);
             DriveHud();
             DriveOverdriveEmbers();
+            DriveBottomlessRing();
+        }
+
+        private Transform _ring;
+        private Material _ringMat;
+
+        /// <summary>MV-1513: BOTTOMLESS cyan ring rotating slowly at Max's feet (flickers in the last 5 s).</summary>
+        private void DriveBottomlessRing()
+        {
+            bool want = BoosterState.IsActive(BoosterKind.Bottomless) && _health != null && !FlashDim(4f);
+            if (!want)
+            {
+                if (_ring != null) _ring.gameObject.SetActive(false);
+                return;
+            }
+            if (_ring == null)
+            {
+                var go = new GameObject("BottomlessRing");
+                go.transform.SetParent(transform, false);
+                var lr = go.AddComponent<LineRenderer>();
+                lr.useWorldSpace = false;
+                lr.loop = true;
+                lr.widthMultiplier = 0.09f;
+                lr.positionCount = 48;
+                for (int i = 0; i < 48; i++)
+                {
+                    float a = i / 48f * Mathf.PI * 2f;
+                    // a dashed look: radius wobble would be overkill - a plain ring plus a bright tick marks rotation
+                    lr.SetPosition(i, new Vector3(Mathf.Cos(a) * 0.9f, 0f, Mathf.Sin(a) * 0.9f));
+                }
+                _ringMat = VfxMaterials.Additive(VfxMaterials.Glow());
+                lr.sharedMaterial = _ringMat;
+                Color c = BoosterState.ColorOf(BoosterKind.Bottomless);
+                lr.startColor = lr.endColor = c;
+                lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                lr.receiveShadows = false;
+                var tick = new GameObject("Tick").AddComponent<LineRenderer>();
+                tick.transform.SetParent(go.transform, false);
+                tick.useWorldSpace = false;
+                tick.widthMultiplier = 0.2f;
+                tick.positionCount = 2;
+                tick.SetPosition(0, new Vector3(0.78f, 0f, 0f));
+                tick.SetPosition(1, new Vector3(1.05f, 0f, 0f));
+                tick.sharedMaterial = _ringMat;
+                tick.startColor = tick.endColor = Color.white;
+                tick.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                _ring = go.transform;
+            }
+            _ring.gameObject.SetActive(true);
+            _ring.position = _health.transform.position + Vector3.up * 0.06f;
+            _ring.rotation = Quaternion.Euler(0f, Time.unscaledTime * 60f, 0f);
         }
 
         private void LateUpdate() => DriveBody();
@@ -139,6 +190,7 @@ namespace MaxWorlds.Pickups
             if (_hud == null) _hud = FindFirstObjectByType<HudController>();
             if (_hud == null) return;
 
+            _hud.SetWeaponBottomless(BoosterState.IsActive(BoosterKind.Bottomless), FlashDim(4f));
             if (!BoosterState.Active.HasValue)
             {
                 if (_hudShown)

@@ -54,11 +54,12 @@ namespace MaxWorlds.Tests.EditMode
             health.TakeDamage(new DamageInfo(50f, _maxGo.transform.position, Vector3.forward, Team.Enemy));
             Assert.That(health.Current, Is.LessThan(before));
 
-            // MV-1512: Overshield, EmpPulse and Overdrive are implemented, so the cycle runs S -> E -> O
+            // MV-1513: all four boosters are implemented, so the cycle runs S -> E -> O -> inf
             BoosterState.ResetCycle();
             Assert.That(BoosterState.NextDropKind(), Is.EqualTo(BoosterKind.Overshield));
             Assert.That(BoosterState.NextDropKind(), Is.EqualTo(BoosterKind.EmpPulse));
             Assert.That(BoosterState.NextDropKind(), Is.EqualTo(BoosterKind.Overdrive));   // MV-1512
+            Assert.That(BoosterState.NextDropKind(), Is.EqualTo(BoosterKind.Bottomless));   // MV-1513
             Assert.That(BoosterState.NextDropKind(), Is.EqualTo(BoosterKind.Overshield));
         }
     }

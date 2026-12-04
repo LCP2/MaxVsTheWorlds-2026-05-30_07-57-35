@@ -722,6 +722,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1510Overshield());
             Add(BuildMv1511EmpPulse());
             Add(BuildMv1512Overdrive());
+            Add(BuildMv1513Bottomless());
             Add(BuildMv1436A5TopDown());
             return d;
         }
@@ -3728,6 +3729,64 @@ namespace MaxWorlds.Dev
                 },
                 Prepare = Prepare,
                 Shots = new List<CaptureShot> { new CaptureShot("MV-1512-capture", NoSetup) },
+            };
+        }
+
+        /// <summary>MV-1513 AC3: ONE capture with BOTTOMLESS active - cyan infinity booster icon + ring, the locked-full shimmering weapon gauge and the ring at Max's feet. Writes <c>MV-1513-capture.png</c> into the images folder. Run via <c>cc-mv1513-capture.bat</c>.</summary>
+        private static CapturePreset BuildMv1513Bottomless()
+        {
+            string outDir = @"C:\Dev\MaxVsTheWorlds-Images";
+
+            IEnumerator Prepare(Camera cam)
+            {
+                for (int i = 0; i < 6; i++) yield return null;
+                if (!DevModeController.TryJumpToArea("a1"))
+                    throw new CaptureAbortException("DevModeController.TryJumpToArea(a1) found no map/player to jump");
+                float until = Time.time + 3f;
+                while (Time.time < until) yield return null;
+                var hud = FindFirstObjectByType<HudController>();
+                if (hud != null)
+                {
+                    hud.gameObject.SetActive(true);
+                    int ui = LayerMask.NameToLayer("UI");
+                    if (ui >= 0) cam.cullingMask |= (1 << ui);
+                    var hudCanvas = hud.GetComponentInChildren<Canvas>(true);
+                    if (hudCanvas != null)
+                    {
+                        hudCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+                        hudCanvas.worldCamera = cam;
+                        hudCanvas.planeDistance = 1f;
+                    }
+                }
+                for (int i = 0; i < 3; i++) yield return null;
+                BoosterState.Collect(BoosterKind.Bottomless);
+                BoosterState.Tick(6f);   // part-way round the ring
+                until = Time.time + 0.6f;
+                while (Time.time < until) yield return null;
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1513bottomless",
+                LogTag = "[MV1513Capture]",
+                Flag = "-mv1513shot",
+                ArmFile = "Temp/mv1513.arm",
+                HeadlessMarker = "Temp/mv1513.headless",
+                DoneFileName = "_mv1513_done.txt",
+                Width = 1600,
+                Height = 1000,
+                DisableBrain = false,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 200,
+                BeforeSceneLoad = () =>
+                {
+                    SaveSlotData data = SaveSystem.Load(0);
+                    data.WorldIndex = WorldCatalog.IndexOf(WorldIds.City);
+                    SaveSystem.Save(0, data);
+                    SaveSystem.ActiveSlot = 0;
+                },
+                Prepare = Prepare,
+                Shots = new List<CaptureShot> { new CaptureShot("MV-1513-capture", NoSetup) },
             };
         }
 

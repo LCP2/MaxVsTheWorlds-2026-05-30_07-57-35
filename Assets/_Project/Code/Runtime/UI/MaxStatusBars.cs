@@ -40,6 +40,9 @@ namespace MaxWorlds.UI
         private RectTransform _healthRoot, _weaponRoot, _boosterRoot;
         private Image _healthFill, _healthChip, _healthPlating, _weaponFill;
         private Text _hpText, _weaponLabel, _lowLabel;
+        private Image _weaponShimmer;
+        private Text _weaponInf;
+        private bool _bottomless, _bottomlessDim;
         private Image _boosterRing, _boosterDisc;
         private Text _boosterGlyph;
         private Image _vignette;
@@ -96,6 +99,13 @@ namespace MaxWorlds.UI
             _weaponLabel = NewLabel(_weaponRoot, "WEAPON", TextAnchor.MiddleRight);
             _lowLabel = NewLabel(_weaponRoot, "LOW", TextAnchor.MiddleLeft);
             _lowLabel.gameObject.SetActive(false);
+            // MV-1513 BOTTOMLESS: shimmer band sweeping along the locked-full gauge + an infinity sign at its right end.
+            _weaponShimmer = NewImage(_weaponRoot, HudTextures.Solid(), new Color(1f, 1f, 1f, 0.7f), "Bottomless Shimmer");
+            _weaponShimmer.enabled = false;
+            _weaponInf = NewLabel(_weaponRoot, "\u221E", TextAnchor.MiddleRight);
+            _weaponInf.fontSize = 26;
+            _weaponInf.color = Color.black;
+            _weaponInf.gameObject.SetActive(false);
 
             // BOOSTER ICON — dark disc, glyph, clockwise-draining ring; hidden until a booster is active.
             _boosterRoot = NewRect("Booster Icon", safeRoot);
@@ -156,6 +166,18 @@ namespace MaxWorlds.UI
             _boosterRing.color = color;
             _boosterGlyph.color = color;
             _boosterGlyph.text = glyph ?? "";
+        }
+
+        /// <summary>MV-1513: BOTTOMLESS look on the weapon gauge - locked full, cyan-white, shimmer + infinity sign.
+        /// <paramref name="dim"/> is the flicker half in the last 5 s.</summary>
+        public void SetWeaponBottomless(bool active, bool dim)
+        {
+            _bottomless = active;
+            _bottomlessDim = dim;
+            if (_weaponShimmer != null) _weaponShimmer.enabled = active && !dim;
+            if (_weaponInf != null) _weaponInf.gameObject.SetActive(active);
+            if (active) _weaponLabel.text = "";
+            else _weaponLabel.text = "WEAPON";
         }
 
         /// <summary>Overlays a coloured plating on the health bar's fill, 0 = none.</summary>
@@ -219,11 +241,23 @@ namespace MaxWorlds.UI
 
             // Weapon gauge: colour from the equipped primary; <= 20% flashes toward white at 3 Hz + LOW.
             float g = Mathf.Clamp01(gauge);
+            if (_bottomless) g = 1f;
             bool low = g <= LowGaugeFraction;
             _weaponFill.fillAmount = g;
             _weaponFill.color = low
                 ? Color.Lerp(gaugeColor, Color.white, 0.5f + 0.5f * Mathf.Sin(time * 2f * Mathf.PI * 3f))
                 : gaugeColor;
+            if (_bottomless)
+            {
+                Color c = new Color(0.624f, 0.965f, 1f);   // #9FF6FF
+                _weaponFill.color = _bottomlessDim ? new Color(c.r, c.g, c.b, 0.5f) : c;
+                float x = Mathf.Repeat(time * 0.7f, 1f) * 1.2f - 0.1f;
+                var r = _weaponShimmer.rectTransform;
+                r.anchorMin = new Vector2(Mathf.Clamp01(x - 0.06f), 0f);
+                r.anchorMax = new Vector2(Mathf.Clamp01(x + 0.06f), 1f);
+                r.offsetMin = new Vector2(0f, 2f); r.offsetMax = new Vector2(0f, -2f);
+                low = false;
+            }
             if (_lowLabel.gameObject.activeSelf != low) _lowLabel.gameObject.SetActive(low);
         }
 

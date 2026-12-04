@@ -348,6 +348,7 @@ namespace MaxWorlds.Combat
             // Dev/filming only; both are false in a normal session (YT-60).
             if (DevMode.IsAutoFiring) IsFiring = true;
             if (DevMode.IsInfiniteEnergy) _tank.Refill();
+            _tank.Bottomless = MaxWorlds.Pickups.BoosterState.IsActive(MaxWorlds.Pickups.BoosterKind.Bottomless);   // MV-1513
 
             // Hysteresis (MV-299, reinstated): once the tank runs dry, lock fire out until it
             // recharges to RechargeFraction of max. Without this, an empty tank dribbles a single

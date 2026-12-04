@@ -30,7 +30,7 @@ namespace MaxWorlds.Pickups
         /// <summary>The last seconds in which the HUD icon and Max's plating flash/flicker.</summary>
         public const float WarningSeconds = 5f;
 
-        private static readonly HashSet<BoosterKind> Implemented = new HashSet<BoosterKind> { BoosterKind.Overshield, BoosterKind.EmpPulse, BoosterKind.Overdrive };
+        private static readonly HashSet<BoosterKind> Implemented = new HashSet<BoosterKind> { BoosterKind.Overshield, BoosterKind.EmpPulse, BoosterKind.Overdrive, BoosterKind.Bottomless };
         private static int _cycleIndex;
 
         public static BoosterKind? Active { get; private set; }

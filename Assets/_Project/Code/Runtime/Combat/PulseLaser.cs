@@ -196,6 +196,7 @@ namespace MaxWorlds.Combat
 
             if (DevMode.IsAutoFiring) IsFiring = true;
             if (DevMode.IsInfiniteEnergy) _tank.Refill();
+            _tank.Bottomless = MaxWorlds.Pickups.BoosterState.IsActive(MaxWorlds.Pickups.BoosterKind.Bottomless);   // MV-1513
 
             float cost = EnergyPerPulse;
             if (_depleted && _tank.Normalized >= BlasterTuning.RechargeFraction) _depleted = false;

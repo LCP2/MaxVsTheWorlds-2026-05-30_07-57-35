@@ -150,6 +150,7 @@ namespace MaxWorlds.Combat
 
             if (DevMode.IsAutoFiring) IsFiring = true;
             if (DevMode.IsInfiniteEnergy) _tank.Refill();
+            _tank.Bottomless = MaxWorlds.Pickups.BoosterState.IsActive(MaxWorlds.Pickups.BoosterKind.Bottomless);   // MV-1513
 
             // Rule 1: "a volley fires only if the tank can pay for the whole volley" — the cost check
             // below is for the FULL volley, not one ball at a time.

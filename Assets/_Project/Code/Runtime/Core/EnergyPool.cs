@@ -43,6 +43,20 @@ namespace MaxWorlds.Core
         /// primary every frame its trigger is held (LIGHT MISSILE), so the gauge visibly drains.</summary>
         public bool RegenSuspended { get; set; }
 
+        /// <summary>MV-1513 BOTTOMLESS: while true every spend succeeds and leaves <see cref="Current"/> untouched.
+        /// Per-instance (only the primaries' own pools are ever switched on). Turning it on tops the tank up.</summary>
+        public bool Bottomless
+        {
+            get => _bottomless;
+            set
+            {
+                if (_bottomless == value) return;
+                _bottomless = value;
+                if (value) Refill();
+            }
+        }
+
+        private bool _bottomless;
         private float _regenPerSec;
         private readonly float _regenDelay;
         private float _timeSinceDrain;
@@ -61,12 +75,12 @@ namespace MaxWorlds.Core
         }
 
         /// <summary>True if at least <paramref name="cost"/> energy is available.</summary>
-        public bool CanSpend(float cost) => Current >= cost;
+        public bool CanSpend(float cost) => _bottomless || Current >= cost;
 
         /// <summary>Spend energy if available. Returns false (no change) if insufficient.</summary>
         public bool TrySpend(float cost)
         {
-            if (cost <= 0f) return true;
+            if (cost <= 0f || _bottomless) return true;
             if (Current < cost) return false;
             Current -= cost;
             _timeSinceDrain = 0f;

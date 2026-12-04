@@ -1470,6 +1470,9 @@ namespace MaxWorlds.UI
         public void SetBoosterIcon(bool visible, float fraction, Color color, string glyph)
             => _maxStatus?.SetBoosterIcon(visible, fraction, color, glyph);
 
+        /// <summary>MV-1513: BOTTOMLESS dressing on the weapon gauge.</summary>
+        public void SetWeaponBottomless(bool active, bool dim) => _maxStatus?.SetWeaponBottomless(active, dim);
+
         /// <summary>Overlay on the health bar for the booster ticket; 0 = none.</summary>
         public void SetHealthPlating(float fraction, Color color) => _maxStatus?.SetHealthPlating(fraction, color);
 
