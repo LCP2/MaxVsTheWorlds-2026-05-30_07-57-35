@@ -3692,7 +3692,7 @@ namespace MaxWorlds.Arena
             return go;
         }
 
-        private static readonly Color WedgeChevronYellow = new Color(1f, 0.82f, 0.10f);
+        private static readonly Color WedgeChevronYellow = new Color32(255, 204, 0, 255);
 
         /// <summary>The wedge's three footprint vertices in body-local XZ: the solid right-angle
         /// corner, then the two ends of the slanted face (MV-1412). E = +X, N = +Z.</summary>
@@ -3762,42 +3762,91 @@ namespace MaxWorlds.Arena
             mc.sharedMesh = mesh;
             mc.convex = true;
 
-            // Chevron stripes: slanted parallelograms across the bank face, nudged 1 cm proud of it.
+            // MV-1515: hazard look. Art only - the mesh and the convex collider above are untouched.
+            var bodyRend = go.GetComponent<Renderer>();
+            if (bodyRend != null)
+            {
+                Material charcoal = FlatColorMaterial.Get(WedgeCharcoal);
+                if (charcoal != null) bodyRend.sharedMaterial = charcoal;
+            }
+            if (go.GetComponent<KeepsOwnMaterial>() == null) go.AddComponent<KeepsOwnMaterial>();
+
             Vector3 faceN = Vector3.Cross(V(b, 0f) - V(a, 0f), Vector3.up).normalized;
             if (Vector3.Dot(faceN, V((a + b) * 0.5f, 0f) - V(c, 0f)) < 0f) faceN = -faceN;
             Vector3 along = V(b, 0f) - V(a, 0f);
             float length = along.magnitude;
-            int stripes = Mathf.Max(3, Mathf.RoundToInt(length / 0.6f));
-            float pitch = 1f / stripes, width = pitch * 0.5f, skew = pitch * 0.3f;
-            var sv = new List<Vector3>();
-            var st = new List<int>();
-            var sn = new List<Vector3>();
-            for (int s = 0; s < stripes; s++)
+
+            // Bounce face: a yellow skin 1 cm proud, with black diagonal stripes 2 cm proud (about 7 per
+            // metre, half yellow / half black, skewed, clipped to the face so they cover all of it).
+            Vector3 faceBase = V(a, y0);
+            Vector3 FacePoint(float t, float v, float proud) => faceBase + along * t + Vector3.up * (h * v) + faceN * proud;
             {
-                float t0 = s * pitch + pitch * 0.1f, t1 = t0 + width;
-                float u0 = Mathf.Min(t0 + skew, 1f), u1 = Mathf.Min(t1 + skew, 1f);
-                Vector3 off = faceN * 0.01f;
-                Vector3 q0 = V(a, y0) + along * t0 + off, q1 = V(a, y0) + along * t1 + off;
-                Vector3 q2 = V(a, y1) + along * u1 + off, q3 = V(a, y1) + along * u0 + off;
-                int i = sv.Count;
-                sv.Add(q0); sv.Add(q1); sv.Add(q2); sv.Add(q3);
-                for (int k = 0; k < 4; k++) sn.Add(faceN);
-                bool ccw = Vector3.Dot(Vector3.Cross(q1 - q0, q2 - q0), faceN) > 0f;
-                if (ccw) { st.Add(i); st.Add(i + 1); st.Add(i + 2); st.Add(i); st.Add(i + 2); st.Add(i + 3); }
-                else { st.Add(i); st.Add(i + 2); st.Add(i + 1); st.Add(i); st.Add(i + 3); st.Add(i + 2); }
+                var fv = new List<Vector3>(); var ft = new List<int>(); var fn = new List<Vector3>();
+                HazardMesh.AddPoly(fv, ft, fn, new[] { FacePoint(0f, 0f, 0.01f), FacePoint(1f, 0f, 0.01f), FacePoint(1f, 1f, 0.01f), FacePoint(0f, 1f, 0.01f) }, faceN);
+                HazardMesh.MakeChild(go.transform, "Chevrons", "WedgeChevrons", fv, ft, fn, WedgeChevronYellow);
             }
-            var chev = new GameObject("Chevrons");
-            chev.transform.SetParent(go.transform, false);
-            var cm = new Mesh { name = "WedgeChevrons" };
-            cm.SetVertices(sv);
-            cm.SetNormals(sn);
-            cm.SetTriangles(st, 0);
-            cm.RecalculateBounds();
-            chev.AddComponent<MeshFilter>().sharedMesh = cm;
-            var cr = chev.AddComponent<MeshRenderer>();
-            cr.sharedMaterial = MaterialLibrary.Tinted(SurfaceKind.Metal, WedgeChevronYellow);
-            chev.AddComponent<KeepsOwnMaterial>();
+            {
+                int stripes = Mathf.Max(3, Mathf.RoundToInt(length * 7f));
+                float pitch = 1f / stripes, width = pitch * 0.5f, skew = pitch * 0.6f;
+                var sv = new List<Vector3>(); var st = new List<int>(); var sn = new List<Vector3>();
+                for (int s = -2; s < stripes; s++)
+                {
+                    float t0 = s * pitch + pitch * 0.25f, t1 = t0 + width;
+                    var poly = new List<Vector2> { new Vector2(t0, 0f), new Vector2(t1, 0f), new Vector2(t1 + skew, 1f), new Vector2(t0 + skew, 1f) };
+                    poly = HazardMesh.ClipX(poly, 0f, 1f);
+                    if (poly.Count < 3) continue;
+                    var pts = new Vector3[poly.Count];
+                    for (int k = 0; k < pts.Length; k++) pts[k] = FacePoint(poly[k].x, poly[k].y, 0.02f);
+                    HazardMesh.AddPoly(sv, st, sn, pts, faceN);
+                }
+                var chev = go.transform.Find("Chevrons");
+                HazardMesh.MakeChild(chev, "Chevron Stripes", "WedgeChevronStripes", sv, st, sn, WedgeBlack);
+            }
+
+            // Top plate: the triangle inset 0.07 m from every edge, 2 mm above the top face.
+            float la = (b - c).magnitude, lb = (c - a).magnitude, lc = (a - b).magnitude;
+            Vector2 incentre = (a * la + b * lb + c * lc) / (la + lb + lc);
+            float area2 = Mathf.Abs((a.x - c.x) * (b.y - c.y) - (b.x - c.x) * (a.y - c.y));
+            float inradius = area2 / (la + lb + lc);
+            float k0 = inradius > 0.0001f ? Mathf.Clamp01(1f - 0.07f / inradius) : 0f;
+            Vector2 Inset(Vector2 p) => incentre + (p - incentre) * k0;
+            float plateY = y1 + 0.002f;
+            {
+                var pv = new List<Vector3>(); var pt = new List<int>(); var pn = new List<Vector3>();
+                HazardMesh.AddPoly(pv, pt, pn, new[] { V(Inset(c), plateY), V(Inset(a), plateY), V(Inset(b), plateY) }, Vector3.up);
+                HazardMesh.MakeChild(go.transform, "Top Plate", "WedgeTopPlate", pv, pt, pn, WedgeChevronYellow);
+            }
+            {
+                // Arrow along the bounce face's outward normal, centred on the plate.
+                Vector3 d = faceN; d.y = 0f; d.Normalize();
+                Vector3 p = Vector3.Cross(Vector3.up, d);
+                Vector3 mid = V(incentre, y1 + 0.004f);
+                Vector3 P(float al, float pe) => mid + d * al + p * pe;
+                var av = new List<Vector3>(); var at = new List<int>(); var an = new List<Vector3>();
+                HazardMesh.AddPoly(av, at, an, new[] { P(-0.175f, -0.035f), P(0.05f, -0.035f), P(0.05f, 0.035f), P(-0.175f, 0.035f) }, Vector3.up);
+                HazardMesh.AddPoly(av, at, an, new[] { P(0.05f, -0.09f), P(0.175f, 0f), P(0.05f, 0.09f) }, Vector3.up);
+                HazardMesh.MakeChild(go.transform, "Bounce Arrow", "WedgeBounceArrow", av, at, an, WedgeBlack);
+            }
+
+            // Amber stud at the right-angle corner, on top.
+            {
+                Vector2 toward = (incentre - c).normalized;
+                Vector2 sp = c + toward * 0.13f;
+                var stud = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                stud.name = "Corner Stud";
+                Object.DestroyImmediate(stud.GetComponent<Collider>());
+                stud.transform.SetParent(go.transform, false);
+                stud.transform.localPosition = V(sp, y1 + 0.004f + 0.04f);
+                stud.transform.localScale = new Vector3(0.1f, 0.08f, 0.1f);
+                Material amber = FlatColorMaterial.Get(WedgeAmber);
+                if (amber != null) stud.GetComponent<Renderer>().sharedMaterial = amber;
+                stud.AddComponent<KeepsOwnMaterial>();
+            }
         }
+
+        private static readonly Color WedgeCharcoal = new Color32(48, 48, 56, 255);
+        private static readonly Color WedgeBlack = new Color32(24, 24, 26, 255);
+        private static readonly Color WedgeAmber = new Color32(255, 150, 30, 255);
 
         /// <summary>Swaps a freshly spawned primitive cube's flat mesh for a chamfered one (MV-778) —
         /// walls, cover blocks, deck slabs and ramp slabs, never the floor or a Prop entity, which keep

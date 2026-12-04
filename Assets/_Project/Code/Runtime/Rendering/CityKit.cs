@@ -1114,16 +1114,81 @@ namespace MaxWorlds.Rendering
             return root.gameObject;
         }
 
+        private static readonly Color BarrierRed = Rgb(206, 44, 40);
+        private static readonly Color BarrierWhite = Rgb(236, 236, 230);
+        private static readonly Color BarrierReflector = Rgb(250, 250, 250);
+        private static readonly Color HazardYellow = Rgb(255, 204, 0);
+        private static readonly Color HazardBlack = Rgb(24, 24, 26);
+        private static readonly Color LampAmber = Rgb(255, 150, 30);
+
+        /// <summary>A bevelled box wearing an exact flat colour (MV-1515), so red stays red and yellow stays yellow.</summary>
+        private static GameObject FlatBox(Transform parent, string name, Vector3 localPos, Vector3 size, Color tone)
+        {
+            GameObject go = StormdrainKit.Box(parent, name, localPos, size, tone);
+            Material m = FlatColorMaterial.Get(tone);
+            var rend = go.GetComponent<Renderer>();
+            if (m != null && rend != null) rend.sharedMaterial = m;
+            go.AddComponent<KeepsOwnMaterial>();
+            return go;
+        }
+
+        /// <summary>MV-1515: hazard look - alternating red/white blocks along the long axis, a white reflector
+        /// band, a yellow top cap with black diagonal hazard stripes, and amber lamp blocks. Art only: the
+        /// footprint and height are the same 96%/94% body <see cref="SolidBody"/> used to draw.</summary>
         public static GameObject BuildConcreteBarrier(Transform parent, Vector3 centre, Vector3 colliderSize)
         {
             Transform root = NewRoot(parent, "Concrete Barrier");
-            SolidBody(root, "Body", centre, colliderSize, Concrete, SurfaceKind.Stone);
-            for (int i = 0; i < 3; i++)
+            bool alongX = colliderSize.x >= colliderSize.z;
+            float len = alongX ? colliderSize.x : colliderSize.z;
+            float wid = alongX ? colliderSize.z : colliderSize.x;
+            float bodyLen = len * 0.96f, bodyWid = wid * 0.96f;
+            float bodyH = colliderSize.y * 0.94f;
+            const float capH = 0.14f;
+            float blockH = Mathf.Max(0.05f, bodyH - capH);
+            Vector3 Axes(float u, float v, float y) => centre + (alongX ? new Vector3(u, y, v) : new Vector3(v, y, u));
+            Vector3 Dims(float u, float v, float y) => alongX ? new Vector3(u, y, v) : new Vector3(v, y, u);
+
+            int n = Mathf.Max(2, Mathf.RoundToInt(len));
+            float blockLen = bodyLen / n;
+            for (int i = 0; i < n; i++)
             {
-                float t = (i + 0.5f) / 3f;
-                StormdrainKit.Box(root, $"Stripe{i}", centre + Vector3.up * (colliderSize.y * 0.94f * t),
-                    new Vector3(colliderSize.x * 0.92f, colliderSize.y * 0.08f, colliderSize.z * 0.98f), BarrierStripe);
+                float u = -bodyLen * 0.5f + blockLen * (i + 0.5f);
+                FlatBox(root, $"Block{i}", Axes(u, 0f, blockH * 0.5f), Dims(blockLen, bodyWid, blockH),
+                    i % 2 == 0 ? BarrierRed : BarrierWhite);
             }
+
+            FlatBox(root, "Reflector", Axes(0f, 0f, bodyH * 0.59f), Dims(bodyLen, bodyWid + 0.02f, bodyH * 0.08f), BarrierReflector);
+
+            FlatBox(root, "Top Cap", Axes(0f, 0f, bodyH - capH * 0.5f), Dims(len, wid, capH), HazardYellow);
+
+            // Diagonal hazard stripes on the cap, 1 cm proud: 0.2 m wide, 0.5 m pitch, ~30 degrees off the cross axis.
+            float stripeY = bodyH + 0.01f;
+            float lean = wid * Mathf.Tan(30f * Mathf.Deg2Rad);
+            var sv = new List<Vector3>(); var st = new List<int>(); var sn = new List<Vector3>();
+            for (float u0 = -len * 0.5f - lean; u0 < len * 0.5f; u0 += 0.5f)
+            {
+                var poly = new List<Vector2>
+                {
+                    new Vector2(u0, -wid * 0.5f), new Vector2(u0 + 0.2f, -wid * 0.5f),
+                    new Vector2(u0 + 0.2f + lean, wid * 0.5f), new Vector2(u0 + lean, wid * 0.5f),
+                };
+                poly = HazardMesh.ClipX(poly, -len * 0.5f, len * 0.5f);
+                if (poly.Count < 3) continue;
+                var pts = new Vector3[poly.Count];
+                for (int k = 0; k < pts.Length; k++) pts[k] = Axes(poly[k].x, poly[k].y, stripeY);
+                HazardMesh.AddPoly(sv, st, sn, pts, Vector3.up);
+            }
+            HazardMesh.MakeChild(root, "Hazard Stripes", "BarrierHazardStripes", sv, st, sn, HazardBlack);
+
+            float lampY = stripeY + 0.1f;
+            if (len < 1.2f)
+                FlatBox(root, "Lamp0", Axes(0f, 0f, lampY), new Vector3(0.2f, 0.2f, 0.2f), LampAmber);
+            else
+            {
+                FlatBox(root, "Lamp0", Axes(-len * 0.5f + 0.3f, 0f, lampY), new Vector3(0.2f, 0.2f, 0.2f), LampAmber);
+                FlatBox(root, "Lamp1", Axes(len * 0.5f - 0.3f, 0f, lampY), new Vector3(0.2f, 0.2f, 0.2f), LampAmber);
+            }
+
             StormdrainKit.Strip(root.gameObject);
             return root.gameObject;
         }
