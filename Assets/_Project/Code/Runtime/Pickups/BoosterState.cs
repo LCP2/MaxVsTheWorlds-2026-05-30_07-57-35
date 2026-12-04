@@ -30,7 +30,7 @@ namespace MaxWorlds.Pickups
         /// <summary>The last seconds in which the HUD icon and Max's plating flash/flicker.</summary>
         public const float WarningSeconds = 5f;
 
-        private static readonly HashSet<BoosterKind> Implemented = new HashSet<BoosterKind> { BoosterKind.Overshield, BoosterKind.EmpPulse };
+        private static readonly HashSet<BoosterKind> Implemented = new HashSet<BoosterKind> { BoosterKind.Overshield, BoosterKind.EmpPulse, BoosterKind.Overdrive };
         private static int _cycleIndex;
 
         public static BoosterKind? Active { get; private set; }
@@ -47,6 +47,17 @@ namespace MaxWorlds.Pickups
         public static void ReportBlockedHit(Vector3 point) => OvershieldBlocked?.Invoke(point);
 
         /// <summary>Marks a kind's effect as implemented so the drop cycle may offer it.</summary>
+        /// <summary>MV-1512: OVERDRIVE's primary-weapon damage factor - 2 while active, else 1.</summary>
+        public const float OverdriveDamageMultiplier = 2f;
+
+        /// <summary>MV-1512: OVERDRIVE's fire-rate factor (x1.5).</summary>
+        public const float OverdriveRateMultiplier = 1.5f;
+
+        public static float PrimaryDamageMultiplier => IsActive(BoosterKind.Overdrive) ? OverdriveDamageMultiplier : 1f;
+
+        /// <summary>1/1.5 while OVERDRIVE is active, else 1 - multiply a primary's fire interval by it.</summary>
+        public static float PrimaryFireIntervalMultiplier => IsActive(BoosterKind.Overdrive) ? 1f / OverdriveRateMultiplier : 1f;
+
         public static void Register(BoosterKind kind) => Implemented.Add(kind);
 
         public static void Collect(BoosterKind kind)

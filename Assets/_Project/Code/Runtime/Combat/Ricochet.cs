@@ -84,13 +84,13 @@ namespace MaxWorlds.Combat
 
         /// <summary>POWER (<c>p_dmg</c>): a disc's base damage right now, before the bank bonus.</summary>
         public float EffectiveDamagePerDisc => PowerDamageByLevel[
-            Mathf.Clamp(WeaponSystemState.TrackLevel(WeaponTrackKind.Damage), 1, PowerDamageByLevel.Length) - 1];
+            Mathf.Clamp(WeaponSystemState.TrackLevel(WeaponTrackKind.Damage), 1, PowerDamageByLevel.Length) - 1] * MaxWorlds.Pickups.BoosterState.PrimaryDamageMultiplier;
 
         /// <summary>RATE (<c>p_rof</c>): discs leaving per second right now.</summary>
         public float DiscsPerSecond => RateDiscsPerSecondByLevel[
             Mathf.Clamp(WeaponSystemState.RicochetTrackLevel(RicochetTrackKind.Rate), 1, RateDiscsPerSecondByLevel.Length) - 1];
 
-        public float FireInterval => DiscsPerSecond > 0f ? 1f / DiscsPerSecond : 0f;
+        public float FireInterval => DiscsPerSecond > 0f ? 1f / DiscsPerSecond * MaxWorlds.Pickups.BoosterState.PrimaryFireIntervalMultiplier : 0f;
 
         /// <summary>AIMING (<c>p_aim</c>): how fast a disc turns toward the nearest robot ahead right
         /// now — 0 (dead straight) while unowned.</summary>

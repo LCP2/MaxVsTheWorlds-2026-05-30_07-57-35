@@ -189,13 +189,13 @@ namespace MaxWorlds.Combat
         /// <summary>Damage one lance tick deals right now — the RCDA Damage track's own bonus layered on
         /// top, the same formula <see cref="WaterBlaster.EffectiveDamagePerTick"/> uses.</summary>
         public float EffectiveDamagePerTick => WeaponCatalog.EffectiveDamagePerTick(
-            damagePerTick, WeaponSystemState.TrackLevel(WeaponTrackKind.Damage), WeaponCatalog.DefaultRcdaDamagePerLevel);
+            damagePerTick, WeaponSystemState.TrackLevel(WeaponTrackKind.Damage), WeaponCatalog.DefaultRcdaDamagePerLevel) * MaxWorlds.Pickups.BoosterState.PrimaryDamageMultiplier;
 
-        public float FireInterval => fireInterval;
+        public float FireInterval => fireInterval * MaxWorlds.Pickups.BoosterState.PrimaryFireIntervalMultiplier;
 
         /// <summary>What the lance actually outputs per second, per pierced target — AC5's comparison
         /// point against the RCDA's own <see cref="WaterBlaster.DamagePerSecond"/>.</summary>
-        public float DamagePerSecond => fireInterval > 0f ? EffectiveDamagePerTick / fireInterval : 0f;
+        public float DamagePerSecond => FireInterval > 0f ? EffectiveDamagePerTick / FireInterval : 0f;
 
         /// <summary>Flat per-tick energy cost — the RCDA's own base drain rate, not track-scaled the way
         /// the RCDA's is (same "flat authored number" shape <see cref="PulseLaser.EnergyPerPulse"/> uses).</summary>
@@ -409,7 +409,7 @@ namespace MaxWorlds.Combat
             _tickTimer -= dt;
             if (_tickTimer <= 0f)
             {
-                _tickTimer = fireInterval;
+                _tickTimer = FireInterval;
                 if (_tank.TrySpend(cost))
                 {
                     // MV-1128 spec #6: beam 0 full damage, the existing line-pierce rule beam 0 only;

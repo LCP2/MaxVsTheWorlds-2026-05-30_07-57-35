@@ -197,12 +197,12 @@ namespace MaxWorlds.Combat
         public float EffectiveDamagePerTick => WeaponCatalog.EffectiveDamagePerTick(
             damagePerTick,
             WeaponSystemState.TrackLevel(WeaponTrackKind.Damage),
-            WeaponCatalog.DefaultRcdaDamagePerLevel);
+            WeaponCatalog.DefaultRcdaDamagePerLevel) * MaxWorlds.Pickups.BoosterState.PrimaryDamageMultiplier;
 
         /// <summary>Seconds between ticks.</summary>
-        public float FireInterval => fireInterval;
+        public float FireInterval => fireInterval * MaxWorlds.Pickups.BoosterState.PrimaryFireIntervalMultiplier;
         /// <summary>What the stream actually outputs per second — the number the player feels.</summary>
-        public float DamagePerSecond => fireInterval > 0f ? EffectiveDamagePerTick / fireInterval : 0f;
+        public float DamagePerSecond => FireInterval > 0f ? EffectiveDamagePerTick / FireInterval : 0f;
 
         private void OnEnable()
         {
@@ -375,7 +375,7 @@ namespace MaxWorlds.Combat
 
             _tickTimer -= dt;
             if (_tickTimer > 0f) return;
-            _tickTimer = fireInterval;
+            _tickTimer = FireInterval;
 
             if (!_tank.TrySpend(costPerTick)) return;
             FireTick();

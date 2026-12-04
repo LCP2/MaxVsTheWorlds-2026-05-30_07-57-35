@@ -721,6 +721,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1507RepairRecharge());
             Add(BuildMv1510Overshield());
             Add(BuildMv1511EmpPulse());
+            Add(BuildMv1512Overdrive());
             Add(BuildMv1436A5TopDown());
             return d;
         }
@@ -3668,6 +3669,65 @@ namespace MaxWorlds.Dev
                 Prepare = Prepare,
                 Shots = new List<CaptureShot> { new CaptureShot("MV-1511-capture", NoSetup) },
                 Cleanup = () => { foreach (var go in robots) if (go != null) Destroy(go); robots.Clear(); },
+            };
+        }
+
+        /// <summary>MV-1512 AC3: ONE capture with OVERDRIVE active - red booster icon + ring between the top bars and the
+        /// heat embers rising off Max. Writes <c>MV-1512-capture.png</c> into the images folder. Run via <c>cc-mv1512-capture.bat</c>.</summary>
+        private static CapturePreset BuildMv1512Overdrive()
+        {
+            string outDir = @"C:\Dev\MaxVsTheWorlds-Images";
+
+            IEnumerator Prepare(Camera cam)
+            {
+                for (int i = 0; i < 6; i++) yield return null;
+                if (!DevModeController.TryJumpToArea("a1"))
+                    throw new CaptureAbortException("DevModeController.TryJumpToArea(a1) found no map/player to jump");
+                float until = Time.time + 3f;
+                while (Time.time < until) yield return null;
+                var hud = FindFirstObjectByType<HudController>();
+                if (hud != null)
+                {
+                    hud.gameObject.SetActive(true);
+                    int ui = LayerMask.NameToLayer("UI");
+                    if (ui >= 0) cam.cullingMask |= (1 << ui);
+                    var hudCanvas = hud.GetComponentInChildren<Canvas>(true);
+                    if (hudCanvas != null)
+                    {
+                        hudCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+                        hudCanvas.worldCamera = cam;
+                        hudCanvas.planeDistance = 1f;
+                    }
+                }
+                for (int i = 0; i < 3; i++) yield return null;
+                BoosterState.Collect(BoosterKind.Overdrive);
+                BoosterState.Tick(6f);   // part-way round the ring
+                until = Time.time + 0.6f;
+                while (Time.time < until) yield return null;
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1512overdrive",
+                LogTag = "[MV1512Capture]",
+                Flag = "-mv1512shot",
+                ArmFile = "Temp/mv1512.arm",
+                HeadlessMarker = "Temp/mv1512.headless",
+                DoneFileName = "_mv1512_done.txt",
+                Width = 1600,
+                Height = 1000,
+                DisableBrain = false,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 200,
+                BeforeSceneLoad = () =>
+                {
+                    SaveSlotData data = SaveSystem.Load(0);
+                    data.WorldIndex = WorldCatalog.IndexOf(WorldIds.City);
+                    SaveSystem.Save(0, data);
+                    SaveSystem.ActiveSlot = 0;
+                },
+                Prepare = Prepare,
+                Shots = new List<CaptureShot> { new CaptureShot("MV-1512-capture", NoSetup) },
             };
         }
 

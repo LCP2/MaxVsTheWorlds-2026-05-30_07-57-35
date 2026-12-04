@@ -107,9 +107,27 @@ namespace MaxWorlds.Pickups
 
             BoosterState.Tick(Time.deltaTime);
             DriveHud();
+            DriveOverdriveEmbers();
         }
 
         private void LateUpdate() => DriveBody();
+
+        private float _emberCarry;
+
+        /// <summary>MV-1512: OVERDRIVE heat aura - small embers rising off Max's weapon arm side (flickers out in the last 5 s).</summary>
+        private void DriveOverdriveEmbers()
+        {
+            if (!BoosterState.IsActive(BoosterKind.Overdrive) || _health == null || FlashDim(4f)) { _emberCarry = 0f; return; }
+            EnsureBursts();
+            _emberCarry += Time.deltaTime * 30f;
+            int n = Mathf.FloorToInt(_emberCarry);
+            if (n <= 0) return;
+            _emberCarry -= n;
+            Transform t = _health.transform;
+            Vector3 p = t.position + t.right * 0.45f + Vector3.up * 1.0f;
+            Color c = BoosterState.ColorOf(BoosterKind.Overdrive);
+            s_sparks.Emit(p, n, Vector3.up, 25f, 0.8f, 1.6f, 0.08f, 0.08f, 0.5f, 0.7f, c, Color.white);
+        }
 
         /// <summary>true when the 4 Hz warning flash is in its dim half (last 5 s only).</summary>
         private static bool FlashDim(float rateHz) =>

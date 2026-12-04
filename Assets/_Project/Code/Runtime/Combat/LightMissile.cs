@@ -92,11 +92,11 @@ namespace MaxWorlds.Combat
 
         /// <summary>POWER (<c>p_dmg</c>): a ball's damage right now.</summary>
         public float EffectiveDamagePerBall => PowerDamageByLevel[
-            Mathf.Clamp(WeaponSystemState.TrackLevel(WeaponTrackKind.Damage), 1, PowerDamageByLevel.Length) - 1];
+            Mathf.Clamp(WeaponSystemState.TrackLevel(WeaponTrackKind.Damage), 1, PowerDamageByLevel.Length) - 1] * MaxWorlds.Pickups.BoosterState.PrimaryDamageMultiplier;
 
         /// <summary>RATE (<c>p_rof</c>): seconds between volleys right now.</summary>
         public float FireInterval => RateIntervalSecondsByLevel[
-            Mathf.Clamp(WeaponSystemState.LightMissileTrackLevel(LightMissileTrackKind.Rate), 1, RateIntervalSecondsByLevel.Length) - 1];
+            Mathf.Clamp(WeaponSystemState.LightMissileTrackLevel(LightMissileTrackKind.Rate), 1, RateIntervalSecondsByLevel.Length) - 1] * MaxWorlds.Pickups.BoosterState.PrimaryFireIntervalMultiplier;
 
         /// <summary>TRACKING (<c>p_trk</c>): a fresh ball's base turn rate right now, before the growth
         /// it picks up the longer it stays airborne (<see cref="LightMissileBall.CurrentTurnRateDegPerSec"/>).</summary>

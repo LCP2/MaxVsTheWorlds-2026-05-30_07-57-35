@@ -78,7 +78,7 @@ namespace MaxWorlds.Combat
 
         /// <summary>Damage one pulse deals right now — scaled by the same Damage track curve as the RCDA.</summary>
         public float EffectiveDamagePerPulse => WeaponCatalog.EffectiveDamagePerTick(
-            damagePerPulse, WeaponSystemState.TrackLevel(WeaponTrackKind.Damage), WeaponCatalog.DefaultRcdaDamagePerLevel);
+            damagePerPulse, WeaponSystemState.TrackLevel(WeaponTrackKind.Damage), WeaponCatalog.DefaultRcdaDamagePerLevel) * MaxWorlds.Pickups.BoosterState.PrimaryDamageMultiplier;
 
         /// <summary>MV-844: POWER's (<c>p_dmg</c>'s) own visual-strength fraction — 0 at L1 (today's
         /// bolt, unchanged) rising to 1 at World 2's own cap. Reads <see cref="RigBoard.MaxLevel"/> live
@@ -95,7 +95,7 @@ namespace MaxWorlds.Combat
         /// directly, same rule every other track here follows.</summary>
         public float PulseInterval => WeaponCatalog.EffectivePulseInterval(
             pulseInterval, WeaponSystemState.LppeTrackLevel(LppeTrackKind.Rate), DefaultRateFloorInterval,
-            WeaponCatalog.MaxLevel(LppeTrackKind.Rate));
+            WeaponCatalog.MaxLevel(LppeTrackKind.Rate)) * MaxWorlds.Pickups.BoosterState.PrimaryFireIntervalMultiplier;
 
         /// <summary>Energy one pulse costs — a flat authored number (spec), not track-scaled the way
         /// the RCDA's per-tick cost is.</summary>
