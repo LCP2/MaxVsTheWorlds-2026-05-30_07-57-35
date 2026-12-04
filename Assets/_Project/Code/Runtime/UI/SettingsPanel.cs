@@ -291,6 +291,14 @@ namespace MaxWorlds.UI
             float bossDefault = BossTuning.MoveSpeed;
 
             // ---- FEEL tab: camera + Max's own handling + the spray's cosmetic knockback. ----
+            // ---- Relays group (MV-1508): City relay output, live. ----
+            Add("Relay production rate (%)", "%", 25f, 150f, Replicator.DefaultCityRatePercent,
+                () => Replicator.CityRate * 100f, v => DevTuning.RelayRatePercent = v, tab: TabArena);
+            Add("Relay cycle (s)", "s", 0.5f, 10f, Replicator.CycleSeconds / (Replicator.DefaultCityRatePercent / 100f),
+                () => Replicator.CityCycleSeconds, v => DevTuning.RelayCycleSeconds = v, tab: TabArena);
+            Add("Twin no-relay (s)", "s", 0f, 20f, Replicator.DefaultCityTwinNoRelaySeconds,
+                () => DevTuning.Or(DevTuning.TwinNoRelaySeconds, Replicator.DefaultCityTwinNoRelaySeconds),
+                v => DevTuning.TwinNoRelaySeconds = v, tab: TabArena);
             Add("Repair bay recharge (s)", "s", 10f, 300f, RepairBay.DefaultRechargeSeconds,   // MV-1507
                 () => RepairBay.RechargeSeconds, v => DevTuning.RepairBayRecharge = v, tab: TabArena);
             Add("Camera zoom", "m", FixedAngleCameraRig.MinDistance, FixedAngleCameraRig.MaxDistance,

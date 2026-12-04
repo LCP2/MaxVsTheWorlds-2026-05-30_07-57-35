@@ -781,6 +781,27 @@ namespace MaxWorlds.Factories
         private const float TwinSpotColliderRadius = 0.55f;   // the largest robot collider (Bruiser)
         private float _twinHoldTimer;
 
+        /// <summary>MV-1508: seconds the hatch stays shut after an intake finishes (City relays only).</summary>
+        private float _intakeHold;
+
+        public const float DefaultCityRatePercent = 70f;
+        public const float DefaultCityTwinNoRelaySeconds = 8f;
+
+        /// <summary>MV-1508: true once <see cref="ApplyCityRelaySkin"/> has run - the City Teleport Relay.</summary>
+        public bool IsCityRelay => _cityRelayRoot != null;
+
+        /// <summary>MV-1508: City relay production rate as a fraction of World 2's output (Settings: Relays).</summary>
+        public static float CityRate => Mathf.Clamp(DevTuning.Or(DevTuning.RelayRatePercent, DefaultCityRatePercent), 25f, 150f) / 100f;
+
+        /// <summary>MV-1508: the City relay cycle - the Settings override if set, else 2.0 s / rate.</summary>
+        public static float CityCycleSeconds => Mathf.Clamp(DevTuning.Or(DevTuning.RelayCycleSeconds, CycleSeconds / CityRate), 0.2f, 30f);
+
+        public float EffectiveCycleSeconds => IsCityRelay ? CityCycleSeconds : CycleSeconds;
+        public float EffectiveStaggerSeconds => IsCityRelay ? EmitStaggerSeconds / CityRate : EmitStaggerSeconds;
+        public float EffectiveTwinNoRelaySeconds => IsCityRelay
+            ? Mathf.Clamp(DevTuning.Or(DevTuning.TwinNoRelaySeconds, DefaultCityTwinNoRelaySeconds), 0f, 20f)
+            : TwinNoReplicateSeconds;
+
         /// <summary>MV-1442: the nearest spot within <see cref="TwinSpotSearchRadius"/> of the OUT pad that is
         /// at least <see cref="EnemySeparation.DefaultMinDistance"/> from every live robot and clear of cover
         /// by a robot's collider radius + 0.1 m. False when there is none — the caller delays and retries,
@@ -1064,7 +1085,7 @@ namespace MaxWorlds.Factories
 
             // MV-807: only the robot at slot 0 — nearest the hatch — is ever eligible for Intake. The
             // rest of the queue is still walking toward its own slot further back.
-            if (_intakeRobot == null && _queue.Count > 0)
+            if (_intakeRobot == null && _intakeSeq == null && _intakeHold <= 0f && _queue.Count > 0)   // MV-1508: hold between intakes
             {
                 RobotEnemy head = _queue[0];
                 // MV-808: horizontal-only — QueueSlotPosition's own Y sits at the hatch's elevation
@@ -1107,6 +1128,12 @@ namespace MaxWorlds.Factories
                             HatchCloseSeconds, AnimEase.OutQuad),                              // 3: hatch close
                     });
 
+                    // MV-1508: a City relay at rate r stays shut for (1/r - 1) x one intake's duration, so a full
+                    // queue yields r x today's output (the intake cadence is what bounds a relay's throughput).
+                    _intakeHold = IsCityRelay
+                        ? Mathf.Max(0f, (1f / CityRate - 1f) * (walkSeconds + PassThroughSeconds + HatchCloseDelaySeconds + HatchCloseSeconds))
+                        : 0f;
+
                     head.BeginReplicatorIntake();
                     // MV-820 R2: the instant Intake takes the head, the next nearest eligible robot is
                     // assigned to the slot that just freed, same tick.
@@ -1120,6 +1147,8 @@ namespace MaxWorlds.Factories
             if (_intakeRobot != null || _intakeSeq != null) TickIntake(dt);
 
             if (_twinHoldTimer > 0f) _twinHoldTimer -= dt;
+            if (_intakeHold > 0f && _intakeSeq == null) _intakeHold -= dt;   // MV-1508
+            float cycleS = EffectiveCycleSeconds, staggerS = EffectiveStaggerSeconds, twinNoRelayS = EffectiveTwinNoRelaySeconds;
             for (int i = _pending.Count - 1; i >= 0; i--)
             {
                 PendingEmission p = _pending[i];
@@ -1129,8 +1158,8 @@ namespace MaxWorlds.Factories
                 // MV-1442: a twin is never placed on top of another robot — with no free spot near the OUT pad
                 // the emission waits TwinSpotRetrySeconds and tries again.
                 Vector3 twinSpot = default;
-                bool emissionDue = (!firstEmitted && timer >= CycleSeconds)
-                                   || (firstEmitted && timer >= CycleSeconds + EmitStaggerSeconds);
+                bool emissionDue = (!firstEmitted && timer >= cycleS)
+                                   || (firstEmitted && timer >= cycleS + staggerS);
                 if (emissionDue && (_twinHoldTimer > 0f || !TryFindTwinSpot(out twinSpot)))
                 {
                     if (_twinHoldTimer <= 0f) _twinHoldTimer = TwinSpotRetrySeconds;
@@ -1139,18 +1168,18 @@ namespace MaxWorlds.Factories
                 }
 
                 // MV-1430: the cycle holds (never drops) while the area is at the world's aliveCap.
-                if (timer >= CycleSeconds && !firstEmitted && !HasRoomUnderAliveCap())
+                if (timer >= cycleS && !firstEmitted && !HasRoomUnderAliveCap())
                 {
-                    _pending[i] = new PendingEmission(p.Kind, CycleSeconds, false, p.InputNoDrops);
+                    _pending[i] = new PendingEmission(p.Kind, cycleS, false, p.InputNoDrops);
                     continue;
                 }
-                if (firstEmitted && timer >= CycleSeconds + EmitStaggerSeconds && !HasRoomUnderAliveCap())
+                if (firstEmitted && timer >= cycleS + staggerS && !HasRoomUnderAliveCap())
                 {
-                    _pending[i] = new PendingEmission(p.Kind, CycleSeconds + EmitStaggerSeconds, true, p.InputNoDrops);
+                    _pending[i] = new PendingEmission(p.Kind, cycleS + staggerS, true, p.InputNoDrops);
                     continue;
                 }
 
-                if (!firstEmitted && timer >= CycleSeconds)
+                if (!firstEmitted && timer >= cycleS)
                 {
                     // MV-809: release the held reservation — bookkeeping only now (MV-820 Change 6
                     // means this spawn no longer needs the freed slot to look free to itself; it's
@@ -1160,7 +1189,7 @@ namespace MaxWorlds.Factories
                     // ignoreGlobalRoom true — consuming the robot that produced this twin already freed
                     // the field-wide budget by exactly one, so this call can never come back short.
                     EnemySpawner.ReleaseReplicatorReservation();
-                    List<RobotEnemy> firstSpawn = _spawner.SpawnExact(p.Kind, 1, TwinNoReplicateSeconds,
+                    List<RobotEnemy> firstSpawn = _spawner.SpawnExact(p.Kind, 1, twinNoRelayS,
                         ignorePerFactoryCap: true, ignoreGlobalRoom: true);
                     // MV-808: place the twin at the out-ramp foot itself — the spawner's own door/mouth
                     // placement is for the ordinary emergence walk, not this box's own theatre.
@@ -1169,7 +1198,7 @@ namespace MaxWorlds.Factories
                     firstEmitted = true;
                 }
 
-                if (firstEmitted && timer >= CycleSeconds + EmitStaggerSeconds)
+                if (firstEmitted && timer >= cycleS + staggerS)
                 {
                     if (!p.FirstEmitted && !TryFindTwinSpot(out twinSpot))   // MV-1442: the first twin took the spot above
                     {
@@ -1187,7 +1216,7 @@ namespace MaxWorlds.Factories
                     bool requeue = _playerInArea && !_capHeld && _queue.Count < MaxQueueSlots;
                     int emittedBefore = _spawner.Emitted;
                     List<RobotEnemy> spawned = _spawner.SpawnExact(p.Kind, 1,
-                        requeue ? 0f : TwinNoReplicateSeconds, ignorePerFactoryCap: true);
+                        requeue ? 0f : twinNoRelayS, ignorePerFactoryCap: true);
                     if (_spawner.Emitted > emittedBefore)
                     {
                         PlaceAtOutRamp(spawned, twinIndex: 1, twinSpot); // MV-808
