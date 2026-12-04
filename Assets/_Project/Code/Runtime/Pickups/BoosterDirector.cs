@@ -61,11 +61,29 @@ namespace MaxWorlds.Pickups
             s_sparks.Emit(pos, 12, Vector3.up, 90f, 4f, 5f, 0.25f, 0.25f, 0.3f, 0.3f, c, Color.white);
         }
 
-        private void OnEnable() => BoosterState.OvershieldBlocked += OnBlocked;
+        private void OnEnable()
+        {
+            BoosterState.OvershieldBlocked += OnBlocked;
+            BoosterState.Collected += OnCollected;
+        }
+
+        /// <summary>MV-1511: collecting EMP PULSE fires the shock ring from Max at once.</summary>
+        private void OnCollected(BoosterKind kind)
+        {
+            if (kind != BoosterKind.EmpPulse) return;
+            if (_health == null)
+            {
+                var g = GameObject.FindGameObjectWithTag("Player");
+                if (g != null) _health = g.GetComponent<PlayerHealth>();
+            }
+            Vector3 origin = _health != null ? _health.transform.position : Vector3.zero;
+            EmpPulse.Trigger(origin);
+        }
 
         private void OnDisable()
         {
             BoosterState.OvershieldBlocked -= OnBlocked;
+            BoosterState.Collected -= OnCollected;
             BoosterState.Clear();
         }
 

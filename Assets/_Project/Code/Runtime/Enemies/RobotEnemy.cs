@@ -2038,6 +2038,47 @@ namespace MaxWorlds.Enemies
             ShockZigzagVfx.Show(transform, _stunTimer);   // MV-702: the "yellow zigzag flash" the spec names
         }
 
+        /// <summary>MV-1511: true while this stun came from the EMP PULSE booster - lights dimmed to 20 %,
+        /// blue sparks, blue zigzag, flickering back on in the last <see cref="EmpFlickerSeconds"/>.</summary>
+        private bool _empLook;
+        private float _empSparkTimer;
+        private const float EmpDimFraction = 0.2f;
+        private const float EmpFlickerSeconds = 3f;
+
+        /// <summary>True while the current stun is an EMP stun (MV-1511).</summary>
+        public bool IsEmpStunned => _empLook && _stunTimer > 0f;
+
+        /// <summary>MV-1511: the EMP PULSE booster's stun - <see cref="Stun"/> plus the blue powered-down look.</summary>
+        public void StunEmp(float seconds)
+        {
+            if (Current == State.Dead) return;
+            Stun(seconds);
+            _empLook = true;
+            _empSparkTimer = UnityEngine.Random.Range(0.5f, 1f);
+            MaxWorlds.Pickups.EmpPulse.Spark(transform.position + Vector3.up * 0.8f);   // crackle the instant the ring lands
+            ShockZigzagVfx.Show(transform, _stunTimer, MaxWorlds.Pickups.BoosterState.ColorOf(MaxWorlds.Pickups.BoosterKind.EmpPulse));
+            TickEmpLook(0f);
+        }
+
+        private void TickEmpLook(float dt)
+        {
+            if (!_empLook) return;
+            if (_stunTimer <= 0f)
+            {
+                _empLook = false;
+                SetTell(idleTell);
+                return;
+            }
+            bool flickerOn = _stunTimer <= EmpFlickerSeconds && Mathf.FloorToInt(Time.time * 12f) % 2 == 0;
+            SetTell(flickerOn ? idleTell : idleTell * EmpDimFraction);
+            _empSparkTimer -= dt;
+            if (_empSparkTimer <= 0f)
+            {
+                _empSparkTimer = UnityEngine.Random.Range(0.5f, 1f);
+                MaxWorlds.Pickups.EmpPulse.Spark(transform.position + Vector3.up * 0.8f);
+            }
+        }
+
         private void Awake()
         {
             _all.Add(this);
@@ -2168,6 +2209,7 @@ namespace MaxWorlds.Enemies
             _haltTimer = 0f;
             _stunTimer = 0f;
             _stunDamageMultiplier = 1f;
+            _empLook = false;
             _corrodedTimer = 0f;
             // Full cooldown, not zero: a freshly spawned Blinker gets the same beat as everything
             // else before its first attack, rather than an instant blink the moment it's born.
@@ -2637,6 +2679,7 @@ namespace MaxWorlds.Enemies
             {
                 if (_haltTimer > 0f) _haltTimer -= dt;
                 if (_stunTimer > 0f) _stunTimer -= dt;
+                TickEmpLook(dt);
             }
             else if (!splicerChanneling)
             {

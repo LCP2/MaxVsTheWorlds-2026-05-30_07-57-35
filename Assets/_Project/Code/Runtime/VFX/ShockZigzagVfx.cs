@@ -24,18 +24,28 @@ namespace MaxWorlds.VFX
         /// One per owner: a fresh Shock hit within the combo window extends an existing zigzag rather
         /// than stacking a second one on top of itself, mirroring <c>RobotEnemy.Stun</c>'s own
         /// "never shortens, never stacks" convention.</summary>
-        public static void Show(Transform owner, float seconds)
+        public static void Show(Transform owner, float seconds) => Show(owner, seconds, ZigzagColor);
+
+        /// <summary>MV-1511: the same zigzag tinted <paramref name="tint"/> (EMP stuns are blue).</summary>
+        public static void Show(Transform owner, float seconds, Color tint)
         {
             if (owner == null || seconds <= 0f) return;
 
             var existing = owner.GetComponentInChildren<ShockZigzagVfx>();
-            if (existing != null) { existing._timer = seconds; return; }
+            if (existing != null)
+            {
+                existing._timer = seconds;
+                if (existing._line != null) { existing._line.startColor = tint; existing._line.endColor = tint; }
+                return;
+            }
 
             var go = new GameObject("ShockZigzag");
             var vfx = go.AddComponent<ShockZigzagVfx>();
             vfx._owner = owner;
             vfx._timer = seconds;
             vfx.Build();
+            vfx._line.startColor = tint;
+            vfx._line.endColor = tint;
         }
 
         private void Build()

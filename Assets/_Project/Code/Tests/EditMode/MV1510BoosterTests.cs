@@ -54,10 +54,10 @@ namespace MaxWorlds.Tests.EditMode
             health.TakeDamage(new DamageInfo(50f, _maxGo.transform.position, Vector3.forward, Team.Enemy));
             Assert.That(health.Current, Is.LessThan(before));
 
-            // with only Overshield implemented every drop is Overshield
+            // MV-1511: Overshield and EmpPulse are implemented, so the cycle alternates them
             BoosterState.ResetCycle();
             Assert.That(BoosterState.NextDropKind(), Is.EqualTo(BoosterKind.Overshield));
-            Assert.That(BoosterState.NextDropKind(), Is.EqualTo(BoosterKind.Overshield));
+            Assert.That(BoosterState.NextDropKind(), Is.EqualTo(BoosterKind.EmpPulse));
             Assert.That(BoosterState.NextDropKind(), Is.EqualTo(BoosterKind.Overshield));
         }
     }

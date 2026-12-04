@@ -720,6 +720,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1506CarBay());
             Add(BuildMv1507RepairRecharge());
             Add(BuildMv1510Overshield());
+            Add(BuildMv1511EmpPulse());
             Add(BuildMv1436A5TopDown());
             return d;
         }
@@ -3601,6 +3602,72 @@ namespace MaxWorlds.Dev
                 },
                 Prepare = Prepare,
                 Shots = new List<CaptureShot> { new CaptureShot("MV-1510-capture", NoSetup) },
+            };
+        }
+
+        /// <summary>MV-1511 AC3: ONE capture just after an EMP PULSE - the shock ring mid-expansion and the robots it has
+        /// reached sparking blue. Writes <c>MV-1511-capture.png</c> into the images folder. Run via <c>cc-mv1511-capture.bat</c>.</summary>
+        private static CapturePreset BuildMv1511EmpPulse()
+        {
+            string outDir = @"C:\Dev\MaxVsTheWorlds-Images";
+            var robots = new List<GameObject>();
+
+            IEnumerator Prepare(Camera cam)
+            {
+                for (int i = 0; i < 6; i++) yield return null;
+                if (!DevModeController.TryJumpToArea("a1"))
+                    throw new CaptureAbortException("DevModeController.TryJumpToArea(a1) found no map/player to jump");
+                float until = Time.time + 3f;
+                while (Time.time < until) yield return null;
+                var player = GameObject.FindGameObjectWithTag("Player");
+                if (player == null) throw new CaptureAbortException("no player");
+                Vector3 p = player.transform.position;
+                Vector3[] offsets = { new Vector3(3f, 0f, 2f), new Vector3(-4f, 0f, 3f), new Vector3(2f, 0f, -6f), new Vector3(-6f, 0f, -3f), new Vector3(9f, 0f, 3f) };
+                for (int i = 0; i < offsets.Length; i++)
+                    robots.Add(BuildClusterRobot(i % 2 == 0 ? EnemyKind.Rusher : EnemyKind.Bruiser, p + offsets[i]));
+                var hud = FindFirstObjectByType<HudController>();
+                if (hud != null)
+                {
+                    hud.gameObject.SetActive(true);
+                    int ui = LayerMask.NameToLayer("UI");
+                    if (ui >= 0) cam.cullingMask |= (1 << ui);
+                    var hudCanvas = hud.GetComponentInChildren<Canvas>(true);
+                    if (hudCanvas != null)
+                    {
+                        hudCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+                        hudCanvas.worldCamera = cam;
+                        hudCanvas.planeDistance = 1f;
+                    }
+                }
+                for (int i = 0; i < 3; i++) yield return null;
+                BoosterState.Collect(BoosterKind.EmpPulse);   // BoosterDirector fires the ring
+                until = Time.time + 0.32f;                    // ring ~10 m out, the near robots already stunned
+                while (Time.time < until) yield return null;
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1511emp",
+                LogTag = "[MV1511Capture]",
+                Flag = "-mv1511shot",
+                ArmFile = "Temp/mv1511.arm",
+                HeadlessMarker = "Temp/mv1511.headless",
+                DoneFileName = "_mv1511_done.txt",
+                Width = 1600,
+                Height = 1000,
+                DisableBrain = false,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 200,
+                BeforeSceneLoad = () =>
+                {
+                    SaveSlotData data = SaveSystem.Load(0);
+                    data.WorldIndex = WorldCatalog.IndexOf(WorldIds.City);
+                    SaveSystem.Save(0, data);
+                    SaveSystem.ActiveSlot = 0;
+                },
+                Prepare = Prepare,
+                Shots = new List<CaptureShot> { new CaptureShot("MV-1511-capture", NoSetup) },
+                Cleanup = () => { foreach (var go in robots) if (go != null) Destroy(go); robots.Clear(); },
             };
         }
 
