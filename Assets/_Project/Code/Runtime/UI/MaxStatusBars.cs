@@ -231,16 +231,20 @@ namespace MaxWorlds.UI
             SetFill(_healthChip, Mathf.Max(f, _chipFraction));
             SetFill(_healthPlating, _platingFraction);
 
-            // Pulse (Low and Critical): 1.00 -> 1.04 -> 1.00 at 2 Hz. Shake (Critical): +-3 px.
-            float scale = 1f;
-            float shake = 0f;
+            // MV-1518: no size pulse / shake. The fill gently blinks its brightness instead:
+            // Low 1.2 Hz between 100% and 55%; Critical 2.5 Hz between 100% and 40%.
             if (State != MaxStatusState.Normal)
-                scale = 1f + 0.04f * (0.5f - 0.5f * Mathf.Cos(time * 2f * Mathf.PI * 2f));
-            if (State == MaxStatusState.Critical)
-                shake = 3f * Mathf.Sin(time * 2f * Mathf.PI * 9f);
-            _healthRoot.localScale = new Vector3(scale, scale, 1f);
+            {
+                bool c2 = State == MaxStatusState.Critical;
+                float hz = c2 ? 2.5f : 1.2f;
+                float min = c2 ? 0.40f : 0.55f;
+                float k = Mathf.Lerp(min, 1f, 0.5f + 0.5f * Mathf.Sin(time * 2f * Mathf.PI * hz));
+                var hc = _healthFill.color;
+                _healthFill.color = new Color(hc.r * k, hc.g * k, hc.b * k, hc.a);
+            }
+            _healthRoot.localScale = Vector3.one;
             var p = _healthRoot.anchoredPosition;
-            p.x = _healthBaseX + shake;
+            p.x = _healthBaseX;
             _healthRoot.anchoredPosition = p;
 
             // Vignette: enabled only while Critical; alpha 0 -> 0.35 -> 0 sine at 1.5 Hz.

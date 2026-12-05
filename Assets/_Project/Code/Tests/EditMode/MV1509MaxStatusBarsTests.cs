@@ -83,6 +83,41 @@ namespace MaxWorlds.Tests.EditMode
             Assert.That(Img(bars.WeaponRect, "Weapon Fill").color.a, Is.EqualTo(0.75f).Within(0.01f), "fill alpha");
         }
 
+        // MV-1518: Low/Critical warn by blinking the fill's brightness only; the bar never changes size or position.
+        [TestCase(0.30f)]
+        [TestCase(0.10f)]
+        public void LowHealthBlinksFillColourWithoutMovingOrScalingBar(float fraction)
+        {
+            WeaponSystemState.Reset();
+            _maxGo = new GameObject("Max", typeof(CharacterController), typeof(PlayerController));
+            var health = _maxGo.AddComponent<PlayerHealth>();
+            health.Initialize();
+            health.TakeDamage(new DamageInfo(health.Max * (1f - fraction), _maxGo.transform.position,
+                                             Vector3.forward, Team.Enemy));
+
+            _hudGo = new GameObject("HUD");
+            var hud = _hudGo.AddComponent<HudController>();
+            typeof(HudController).GetMethod("Awake", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(hud, null);
+            var bars = hud.MaxStatusView;
+            bars.ApplyLayout(true);
+            bars.Tick(0.016f, 0f, health, 0.5f, Color.cyan);
+            Vector2 basePos = bars.HealthRect.anchoredPosition;
+            var fill = Img(bars.HealthRect, "Health Fill");
+
+            float minB = float.MaxValue, maxB = float.MinValue;
+            for (int i = 0; i <= 60; i++)
+            {
+                bars.Tick(1f / 60f, i / 60f, health, 0.5f, Color.cyan);
+                Assert.That(bars.HealthRect.localScale, Is.EqualTo(Vector3.one), "scale at tick " + i);
+                Assert.That(bars.HealthRect.anchoredPosition, Is.EqualTo(basePos), "position at tick " + i);
+                Color c = fill.color;
+                float b = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
+                minB = Mathf.Min(minB, b);
+                maxB = Mathf.Max(maxB, b);
+            }
+            Assert.That(maxB - minB, Is.GreaterThan(0.1f), "fill brightness varies over 1 s");
+        }
+
         private static UnityEngine.UI.Image Img(RectTransform bar, string child) =>
             bar.Find(child).GetComponent<UnityEngine.UI.Image>();
 
