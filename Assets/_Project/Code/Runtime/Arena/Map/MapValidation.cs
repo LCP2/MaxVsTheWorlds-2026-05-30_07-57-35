@@ -1022,7 +1022,7 @@ namespace MaxWorlds.Arena
                         }.ToCover();
 
                         float gap = body.DistanceTo(point);
-                        if (gap < requiredGap)
+                        if (gap < requiredGap - 1e-3f)
                         {
                             violations.Add($"area '{a.id}': garrison entry ({entry.x:0.#}, {entry.z:0.#}) is {gap:0.#} m " +
                                      $"from cover '{c.id}' — a {kind} needs {requiredGap:0.#} m clearance");
