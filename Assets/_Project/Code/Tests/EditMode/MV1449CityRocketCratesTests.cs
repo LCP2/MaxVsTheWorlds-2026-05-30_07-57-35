@@ -17,8 +17,8 @@ namespace MaxWorlds.Tests.EditMode
         // "area id x z" from the spec data file
         private static readonly string[] Crates =
         {
-            "a1 a1_rc55 8.5 10.5", "a2 a2_rocketcrate1 17.5 62.8", "a3 a3_rocketcrate1 64.2 48.6",
-            "a4 a4_rocketcrate1 50.5 73.5", "a5 a5_rocketcrate1 3.5 69.5",
+            "a1 a1_rc55 9.5 11.5", "a2 a2_rocketcrate1 19.5 70.8", "a3 a3_rocketcrate1 72.2 53.6",
+            "a4 a4_rocketcrate1 56.32 81.68", "a5 a5_rocketcrate1 3.5 77.5",
         };
 
         private GameObject _host;

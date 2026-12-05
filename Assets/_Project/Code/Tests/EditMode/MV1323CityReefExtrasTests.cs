@@ -296,12 +296,12 @@ namespace MaxWorlds.Tests.EditMode
             {
                 return new Dictionary<string, PreExistingCoverFields>
                 {
-                    ["a9_c17"] = new PreExistingCoverFields(85.57f, 136.2f, 1.9f, 1.4f, 0.5f, "box", "roadSign"),
-                    ["a13_c28"] = new PreExistingCoverFields(116.15f, // MV-1450: moved 1 m east, clear of the translated maze wall
-                         208.53f, 0.6f, 0.9f, 0.6f, "cylinder", "bin"),
-                    ["a17_c5"] = new PreExistingCoverFields(87.45f, 289.0f, 1.7f, 1.0f, 0.6f, "box", "barrier"),
-                    ["a23_c10"] = new PreExistingCoverFields(219f, 393.0f, 0.65f, 1.0f, 0.6f, "box", "aBoard"),
-                    ["a27_c16"] = new PreExistingCoverFields(200.0f, 470.5f, 2.0f, 1.0f, 0.6f, "box", "barrier"),
+                    ["a9_c17"] = new PreExistingCoverFields(95.57f, 152.2f, 1.9f, 1.4f, 0.5f, "box", "roadSign"),
+                    ["a13_c28"] = new PreExistingCoverFields(129.15f, // MV-1450 then MV-1521 (City V15)
+                         233.53f, 0.6f, 0.9f, 0.6f, "cylinder", "bin"),
+                    ["a17_c5"] = new PreExistingCoverFields(97.45f, 323.0f, 1.7f, 1.0f, 0.6f, "box", "barrier"),
+                    ["a23_c10"] = new PreExistingCoverFields(245f, 439.0f, 0.65f, 1.0f, 0.6f, "box", "aBoard"),
+                    ["a27_c16"] = new PreExistingCoverFields(224.0f, 526.5f, 2.0f, 1.0f, 0.6f, "box", "barrier"),
                 };
             }
 

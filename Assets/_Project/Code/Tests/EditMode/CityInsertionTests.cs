@@ -71,14 +71,14 @@ namespace MaxWorlds.Tests.EditMode
             Assert.IsNotNull(reefCfg, "the Reef's own ConfigKey must load");
 
             Vector2 stormdrainIntoCity = WorldTransitions.For(stormdrainIndex).ArrivalDoorMouth(cityCfg);
-            Assert.That(stormdrainIntoCity.x, Is.EqualTo(0f).Within(0.01f));
-            Assert.That(stormdrainIntoCity.y, Is.EqualTo(3.5f).Within(0.01f));
+            Assert.That(stormdrainIntoCity.x, Is.EqualTo(1f).Within(0.01f));
+            Assert.That(stormdrainIntoCity.y, Is.EqualTo(3.937f).Within(0.01f));
 
             // MV-1200: the City grew to 30 areas and the exit moved from a1 (Market Street) to a30
             // (Station Forecourt) -- these numbers are a30's own E-wall mouth now, not a1's.
             Vector2 cityExit = WorldTransitions.For(cityIndex).ExitDoorMouth(cityCfg);
-            Assert.That(cityExit.x, Is.EqualTo(277f).Within(0.01f));
-            Assert.That(cityExit.y, Is.EqualTo(538f).Within(0.01f));
+            Assert.That(cityExit.x, Is.EqualTo(310f).Within(0.01f));
+            Assert.That(cityExit.y, Is.EqualTo(601.5f).Within(0.01f));
 
             Vector2 cityIntoReef = WorldTransitions.For(cityIndex).ArrivalDoorMouth(reefCfg);
             Assert.That(cityIntoReef.x, Is.EqualTo(-6f).Within(0.01f));
@@ -92,8 +92,8 @@ namespace MaxWorlds.Tests.EditMode
             // parses that literal prefix) — a1's built zone id is "area1", not the authored "a1".
             MapZone a1Zone = cityMap.Zone("area1");
             Assert.IsNotNull(a1Zone, "the built map must have a zone 'area1' (Market Street)");
-            Assert.That(a1Zone.width, Is.EqualTo(44f).Within(0.01f));
-            Assert.That(a1Zone.depth, Is.EqualTo(24f).Within(0.01f));
+            Assert.That(a1Zone.width, Is.EqualTo(49f).Within(0.01f));
+            Assert.That(a1Zone.depth, Is.EqualTo(27f).Within(0.01f));
 
             WorldArea a1 = cityCfg.Area("a1");
             var counts = new Dictionary<EnemyKind, int>();

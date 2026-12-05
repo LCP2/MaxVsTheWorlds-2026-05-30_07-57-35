@@ -20,8 +20,8 @@ namespace MaxWorlds.Tests.EditMode
             Assert.AreEqual("S", rep.facing, "a8_rep1 facing");
 
             Assert.IsTrue(map.entities.Any(e => e != null && e.id.StartsWith("a4_") && e.kind == "cover"
-                && e.dressing == "railing" && System.Math.Abs(e.width - 21f) < 0.001f),
-                "a4 needs a cover entity with dressing railing and width 21");
+                && e.dressing == "railing" && System.Math.Abs(e.width - 23f) < 0.001f),
+                "a4 needs a cover entity with dressing railing and width 23");
 
             Assert.AreEqual(1, map.entities.Count(e => e != null && e.id.StartsWith("a10_") && e.kind == "partscache"),
                 "a10 parts cache count");

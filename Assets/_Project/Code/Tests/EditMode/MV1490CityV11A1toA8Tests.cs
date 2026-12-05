@@ -67,17 +67,17 @@ namespace MaxWorlds.Tests.EditMode
             Rect a2 = city.Area("a2").Footprint;
             var a2Breakable = built.Cover.Where(p => p.Body != null && p.Body.GetComponent<DestructibleCover>() != null
                 && a2.Contains(new Vector2(p.Body.transform.position.x, p.Body.transform.position.z))).ToList();
-            foreach (float z in new[] { 55.0f, 61.0f })
+            foreach (float z in new[] { 62.0f, 69.0f })
                 Assert.IsTrue(a2Breakable.Any(p =>
                 {
                     Collider c = p.Body.GetComponent<Collider>();
-                    return c != null && Near(c.bounds.center, 25.5f, z);
-                }), "no a2 breakable cover collider centred on (25.5, " + z + ")");
+                    return c != null && Near(c.bounds.center, 28.5f, z);
+                }), "no a2 breakable cover collider centred on (28.5, " + z + ")");
 
-            Assert.IsTrue(built.Replicators.Any(r => r.name.Contains("a4_rep1") && Near(r.transform.position, 48f, 79f)),
-                "a4 relay not built at (48, 79)");
-            Assert.IsTrue(built.RepairBays.Any(b => Near(b.transform.position, 25.5f, 88.5f)), "no repair bay at (25.5, 88.5)");
-            Assert.IsTrue(built.RepairBays.Any(b => Near(b.transform.position, 49.5f, 158.5f)), "no repair bay at (49.5, 158.5)");
+            Assert.IsTrue(built.Replicators.Any(r => r.name.Contains("a4_rep1") && Near(r.transform.position, 54f, 88f)),
+                "a4 relay not built at (54, 88)");
+            Assert.IsTrue(built.RepairBays.Any(b => Near(b.transform.position, 28.5f, 98.5f)), "no repair bay at (28.5, 98.5)");
+            Assert.IsTrue(built.RepairBays.Any(b => Near(b.transform.position, 55.5f, 177.5f)), "no repair bay at (55.5, 177.5)");
 
             Rect a3 = city.Area("a3").Footprint;
             Assert.AreEqual(13, built.Canisters.Count(c =>
@@ -104,8 +104,8 @@ namespace MaxWorlds.Tests.EditMode
 
             int strikers = Object.FindObjectsByType<RobotEnemy>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .Count(r => r.AreaIndex == 8 && r.Kind == EnemyKind.ArcStriker
-                    && r.transform.position.x < 45f && r.transform.position.z > 152f);
-            Assert.AreEqual(8, strikers, "a8 ArcStriker robots in x<45, z>152");
+                    && r.transform.position.x < 50f && r.transform.position.z > 170f);
+            Assert.AreEqual(8, strikers, "a8 ArcStriker robots in x<50, z>170");
         }
     }
 }

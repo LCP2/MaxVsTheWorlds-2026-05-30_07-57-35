@@ -11,7 +11,7 @@ namespace MaxWorlds.Tests.EditMode
     /// MV-1498: City destructible cover is authored in 2 m sections so shooting a row opens a gap of one
     /// section, not the whole row. Builds the City and asserts from the built objects: no non-secret
     /// destructible collider is longer than 2.05 m along its long axis, and breaking the a2 section at
-    /// (25.5, 55.0) leaves the sections at (25.5, 53.0) and (25.5, 57.0) standing.
+    /// (28.5, 62.0) leaves the sections at (28.5, 59.0) and (28.5, 64.0) standing.
     /// </summary>
     public sealed class MV1498DestructibleSectionsTests
     {
@@ -41,9 +41,9 @@ namespace MaxWorlds.Tests.EditMode
                 {
                     c.Build();
                     Vector3 p = c.transform.position;
-                    if (Near(p, 25.5f, 55.0f)) mid = c;
-                    else if (Near(p, 25.5f, 53.0f)) south = c;
-                    else if (Near(p, 25.5f, 57.0f)) north = c;
+                    if (Near(p, 28.5f, 62.0f)) mid = c;
+                    else if (Near(p, 28.5f, 59.0f)) south = c;
+                    else if (Near(p, 28.5f, 64.0f)) north = c;
 
                     if (secretIds.Contains(c.Id)) continue;
                     Collider col = c.GetComponent<Collider>();
@@ -61,15 +61,15 @@ namespace MaxWorlds.Tests.EditMode
                 Assert.IsEmpty(tooLong, $"{tooLong.Count} destructible colliders longer than {MaxSection} m: " +
                     string.Join(", ", tooLong.GetRange(0, Mathf.Min(8, tooLong.Count))));
 
-                Assert.IsNotNull(mid, "no destructible section at (25.5, 55.0)");
-                Assert.IsNotNull(south, "no destructible section at (25.5, 53.0)");
-                Assert.IsNotNull(north, "no destructible section at (25.5, 57.0)");
+                Assert.IsNotNull(mid, "no destructible section at (28.5, 62.0)");
+                Assert.IsNotNull(south, "no destructible section at (28.5, 59.0)");
+                Assert.IsNotNull(north, "no destructible section at (28.5, 64.0)");
 
                 mid.TakeDamage(new DamageInfo(100000f, mid.transform.position + Vector3.up * 3f, Vector3.down, Team.Player));
 
                 Assert.IsTrue(mid.IsBroken, "the hit section must break");
-                Assert.IsFalse(south.IsBroken, "the neighbouring section at (25.5, 53.0) must still stand");
-                Assert.IsFalse(north.IsBroken, "the neighbouring section at (25.5, 57.0) must still stand");
+                Assert.IsFalse(south.IsBroken, "the neighbouring section at (28.5, 59.0) must still stand");
+                Assert.IsFalse(north.IsBroken, "the neighbouring section at (28.5, 64.0) must still stand");
             }
             finally
             {

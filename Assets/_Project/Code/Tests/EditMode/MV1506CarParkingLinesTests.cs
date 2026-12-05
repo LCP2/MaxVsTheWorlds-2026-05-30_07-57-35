@@ -29,7 +29,7 @@ namespace MaxWorlds.Tests.EditMode
 
                 Transform bays = host.GetComponentsInChildren<Transform>(true).First(t => t.name == "Car Bays");
                 var cars = build.Cover.Select(p => p.Cover).Where(c => c.Dressing == CoverDressing.Car).ToList();
-                Assert.AreEqual(42, cars.Count, "the City has 42 cars");
+                Assert.AreEqual(53, cars.Count, "the City has 53 cars");
 
                 foreach (ArenaCover car in cars)
                 {

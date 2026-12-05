@@ -18,16 +18,16 @@ namespace MaxWorlds.Tests.EditMode
         // MV-1477: the garrison column for a6+ holds the post-cut counts (City 918 -> ~640); a2/a3/a5 are untouched.
         private static readonly object[][] Expected =
         {
-            new object[] { "a2", 22, 5, 1, 1, 8, 4 },
-            new object[] { "a3", 29, 4, 1, 1, 16, 13 },
-            new object[] { "a5", 31, 4, 2, 2, 15, 18 },
-            new object[] { "a6", 43, 0, 1, 1, 16, 13 }, // MV-1426: +1 arcstriker at the back wall; MV-1430: -1 cut kind (a welder/jammer/projector)
-            new object[] { "a7", 13, 5, 2, 1, 18, 7 },
-            new object[] { "a8", 71, 0, 3, 4, 40, 15 },
-            new object[] { "a9", 21, 0, 2, 0, 16, 3 },
-            new object[] { "a10", 32, 1, 1, 3, 20, 3 },
-            new object[] { "a11", 120, 12, 2, 2, 24, 3 },
-            new object[] { "a13", 14, 18, 2, 4, 39, 4 },
+            new object[] { "a2", 42, 5, 1, 1, 8, 4 },
+            new object[] { "a3", 40, 4, 1, 1, 16, 13 },
+            new object[] { "a5", 35, 4, 2, 2, 15, 18 },
+            new object[] { "a6", 52, 0, 1, 1, 16, 13 }, // MV-1426: +1 arcstriker at the back wall; MV-1430: -1 cut kind (a welder/jammer/projector)
+            new object[] { "a7", 19, 5, 2, 1, 18, 7 },
+            new object[] { "a8", 108, 0, 3, 4, 40, 15 },
+            new object[] { "a9", 34, 0, 2, 0, 16, 3 },
+            new object[] { "a10", 43, 1, 1, 3, 20, 3 },
+            new object[] { "a11", 127, 12, 2, 2, 24, 3 },
+            new object[] { "a13", 22, 18, 2, 4, 39, 4 },
         };
 
         [Test]
@@ -55,7 +55,7 @@ namespace MaxWorlds.Tests.EditMode
             AssertInside(city, "a9_rep2_pylon1", "a10");
             AssertInside(city, "a7_rep2_pylon1", "a8");
 
-            Vector2 centre = new Vector2(101f, 206f);
+            Vector2 centre = new Vector2(115f, 230f);
             foreach (string id in new[] { "a13_rep1_pylon1", "a13_rep2_pylon2" })
             {
                 WorldPylon p = city.areas.SelectMany(a => a.pylons).First(x => x.id == id);
