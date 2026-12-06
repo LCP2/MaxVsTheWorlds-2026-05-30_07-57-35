@@ -723,6 +723,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1511EmpPulse());
             Add(BuildMv1512Overdrive());
             Add(BuildMv1513Bottomless());
+            Add(BuildMv1524EdgeIcons());
             Add(BuildMv1436A5TopDown());
             return d;
         }
@@ -3787,6 +3788,63 @@ namespace MaxWorlds.Dev
                 },
                 Prepare = Prepare,
                 Shots = new List<CaptureShot> { new CaptureShot("MV-1513-capture", NoSetup) },
+            };
+        }
+
+        /// <summary>MV-1524 AC3: ONE capture of the HUD v2 edge icons - HOME/HELP/MAP left column, the larger RIG hex with its halo and red count badge, and the Parts/Cells readouts under it. Writes <c>MV-1524-capture.png</c> into the images folder. Run via <c>cc-mv1524-capture.bat</c>.</summary>
+        private static CapturePreset BuildMv1524EdgeIcons()
+        {
+            string outDir = @"C:\Dev\MaxVsTheWorlds-Images";
+
+            IEnumerator Prepare(Camera cam)
+            {
+                for (int i = 0; i < 6; i++) yield return null;
+                if (!DevModeController.TryJumpToArea("a1"))
+                    throw new CaptureAbortException("DevModeController.TryJumpToArea(a1) found no map/player to jump");
+                float until = Time.time + 3f;
+                while (Time.time < until) yield return null;
+                var hud = FindFirstObjectByType<HudController>();
+                if (hud != null)
+                {
+                    hud.gameObject.SetActive(true);
+                    int ui = LayerMask.NameToLayer("UI");
+                    if (ui >= 0) cam.cullingMask |= (1 << ui);
+                    var hudCanvas = hud.GetComponentInChildren<Canvas>(true);
+                    if (hudCanvas != null)
+                    {
+                        hudCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+                        hudCanvas.worldCamera = cam;
+                        hudCanvas.planeDistance = 1f;
+                    }
+                }
+                MaxWorlds.Pickups.PickupWallet.SetPowerCells(MaxWorlds.Pickups.PickupWallet.Capacity); // makes upgrades affordable: halo + count badge
+                for (int i = 0; i < 3; i++) yield return null;
+                until = Time.time + 0.8f;
+                while (Time.time < until) yield return null;
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1524edgeicons",
+                LogTag = "[MV1524Capture]",
+                Flag = "-mv1524shot",
+                ArmFile = "Temp/mv1524.arm",
+                HeadlessMarker = "Temp/mv1524.headless",
+                DoneFileName = "_mv1524_done.txt",
+                Width = 1600,
+                Height = 900,
+                DisableBrain = false,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 200,
+                BeforeSceneLoad = () =>
+                {
+                    SaveSlotData data = SaveSystem.Load(0);
+                    data.WorldIndex = WorldCatalog.IndexOf(WorldIds.City);
+                    SaveSystem.Save(0, data);
+                    SaveSystem.ActiveSlot = 0;
+                },
+                Prepare = Prepare,
+                Shots = new List<CaptureShot> { new CaptureShot("MV-1524-capture", NoSetup) },
             };
         }
 

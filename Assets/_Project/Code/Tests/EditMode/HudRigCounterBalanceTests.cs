@@ -44,21 +44,13 @@ namespace MaxWorlds.Tests.EditMode
                 Assert.That(hexRoot, Is.Not.Null, "RIG hex mark must exist");
                 Assert.That(cellRoot, Is.Not.Null, "cell pill must exist");
 
-                var cellBg = FindImage(cellRoot, "BG");
-                Assert.That(cellBg, Is.Not.Null, "cell pill must carry a BG image");
-
-                var panelColor = (Color)typeof(HudController)
-                    .GetField("PanelColor", BindingFlags.NonPublic | BindingFlags.Static)
-                    .GetValue(null);
-
-                // A2 — the pill's background must be the shared PanelColor while actionable, not a
-                // bespoke saturated slab.
-                Assert.That(cellBg.color, Is.EqualTo(panelColor),
-                    "the cell pill's background must stay PanelColor even while flashing actionable");
+                // MV-1524: HUD v2 removed the pill background entirely - no image named BG may sit under the readout.
+                Assert.That(FindImage(cellRoot, "BG"), Is.Null,
+                    "the cell readout must carry no pill background");
 
                 // A3 — the pill must not be wider than the hex mark above it.
-                Assert.That(cellRoot.sizeDelta.x, Is.LessThanOrEqualTo(hexRoot.sizeDelta.x),
-                    "the cell pill must not be wider than the RIG hexagon it sits under");
+                Assert.That(cellRoot.sizeDelta.x, Is.LessThanOrEqualTo(hexRoot.sizeDelta.x * 1.25f),
+                    "the cell readout must stay close to the width of the RIG hexagon it sits under");
             }
             finally
             {

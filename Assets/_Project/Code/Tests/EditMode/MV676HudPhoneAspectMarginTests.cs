@@ -194,6 +194,34 @@ namespace MaxWorlds.Tests.EditMode
                     Assert.That(health.Overlaps(r), Is.False, $"{aspect}: health bar {health} overlaps {id} {r}");
                     Assert.That(weapon.Overlaps(r), Is.False, $"{aspect}: weapon bar {weapon} overlaps {id} {r}");
                 }
+                // MV-1524 (HUD v2 edge icons), resolved rects at this aspect.
+                Rect help = ScreenRect(FindRect(hudGo, "Utility Icons"), cam);
+                Rect map = ScreenRect(FindRect(hudGo, "Map Button"), cam);
+                Rect hex = ScreenRect(FindRect(hudGo, "Weapons Button"), cam);
+                Rect parts = ScreenRect(FindRect(hudGo, "Parts"), cam);
+                Rect cells = ScreenRect(FindRect(hudGo, "Power Cells"), cam);
+                float safeW = w * (safe.anchorMax.x - safe.anchorMin.x), safeH = h * (safe.anchorMax.y - safe.anchorMin.y);
+                var safeRect = new Rect(safe.anchorMin.x * w, safe.anchorMin.y * h, safeW, safeH);
+                var column = new (string id, Rect r)[] { ("HOME", home), ("HELP", help), ("MAP", map) };
+                for (int i = 0; i < column.Length; i++)
+                {
+                    Assert.That(column[i].r.center.x - safeRect.xMin, Is.LessThanOrEqualTo(80f), $"{aspect}: {column[i].id} centre x {column[i].r.center.x:F1} must be <= 80 inside the safe area {safeRect}");
+                    for (int k = i + 1; k < column.Length; k++)
+                        Assert.That(column[i].r.Overlaps(column[k].r), Is.False, $"{aspect}: {column[i].id} {column[i].r} overlaps {column[k].id} {column[k].r}");
+                }
+                Assert.That(hex.width, Is.EqualTo(110f).Within(0.5f), $"{aspect}: RIG hexagon width");
+                Assert.That(hex.height, Is.EqualTo(110f).Within(0.5f), $"{aspect}: RIG hexagon height");
+                var rigGroup = new (string id, Rect r)[] { ("RIG tap target", rig), ("RIG hex", hex), ("Parts", parts), ("Power Cells", cells) };
+                foreach (var (rid, rr) in rigGroup)
+                {
+                    Assert.That(rr.xMin, Is.GreaterThanOrEqualTo(safeRect.xMin - 0.5f), $"{aspect}: {rid} {rr} left of safe area {safeRect}");
+                    Assert.That(rr.xMax, Is.LessThanOrEqualTo(safeRect.xMax + 0.5f), $"{aspect}: {rid} {rr} right of safe area {safeRect}");
+                    Assert.That(rr.yMax, Is.LessThanOrEqualTo(safeRect.yMax + 0.5f), $"{aspect}: {rid} {rr} above safe area {safeRect}");
+                    Assert.That(rr.yMin, Is.GreaterThanOrEqualTo(safeRect.yMin - 0.5f), $"{aspect}: {rid} {rr} below safe area {safeRect}");
+                    foreach (var other in new[] { health, weapon, booster, home, help, map })
+                        Assert.That(rr.Overlaps(other), Is.False, $"{aspect}: {rid} {rr} overlaps {other}");
+                }
+                Assert.That(parts.Overlaps(cells), Is.False, $"{aspect}: Parts and Power Cells readouts overlap");
                 Assert.That(health.Overlaps(weapon), Is.False, $"{aspect}: the two bars overlap");
                 Assert.That(weapon.xMin - health.xMax, Is.GreaterThanOrEqualTo(40f), $"{aspect}: gap between bars");
                 Assert.That(Mathf.Abs(health.width - weapon.width), Is.LessThan(0.5f), $"{aspect}: bars shrink equally");

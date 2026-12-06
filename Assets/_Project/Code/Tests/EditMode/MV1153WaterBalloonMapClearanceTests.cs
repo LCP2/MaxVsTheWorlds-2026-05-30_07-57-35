@@ -104,12 +104,12 @@ namespace MaxWorlds.Tests.EditMode
                         Object.DestroyImmediate(rt);
                     }
 
-                    // MAP sits above the balloon ring (vertical-mid vs bottom anchored) — the ticket's
-                    // own defect.
-                    float gapToMap = mapRect.yMin - ringRect.yMax;
+                    // MV-1524: MAP moved to the top-left edge column; on a phone canvas its rect now reaches
+                    // down beside the balloon ring's top, so the two must clear each other in X (or Y).
+                    float gapToMap = Mathf.Max(ringRect.xMin - mapRect.xMax, mapRect.yMin - ringRect.yMax);
                     Assert.That(gapToMap, Is.GreaterThanOrEqualTo(MinGap),
-                        $"[{name}] balloon ring top {ringRect.yMax:F1} must clear MAP's bottom {mapRect.yMin:F1} " +
-                        $"by at least {MinGap} units (gap {gapToMap:F1})");
+                        $"[{name}] balloon ring {ringRect} must clear MAP {mapRect} " +
+                        $"by at least {MinGap} units on one axis (gap {gapToMap:F1})");
 
                     // FIELD/CAPTURE sits below the balloon ring.
                     float gapToField = ringRect.yMin - fieldRect.yMax;

@@ -20,5 +20,15 @@ namespace MaxWorlds.Weapons
                 if (CellSpend.IsCellActionAffordable(id, cellsBanked)) return true;
             return false;
         }
+
+        /// <summary>MV-1524: how many RIG nodes <paramref name="cellsBanked"/> CELLS would unlock or
+        /// upgrade right now - the number on the HUD's red RIG badge.</summary>
+        public static int AffordableCellActionCount(int cellsBanked)
+        {
+            int n = 0;
+            foreach (string id in RigBoard.AllIds)
+                if (CellSpend.IsCellActionAffordable(id, cellsBanked)) n++;
+            return n;
+        }
     }
 }

@@ -1,5 +1,6 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.OnScreen;
 using UnityEngine.InputSystem.UI;
@@ -115,7 +116,7 @@ namespace MaxWorlds.UI
         /// Widening Y back toward Teleport's gap floor is paid for by shrinking <see cref="CellReadoutGap"/>
         /// 14 -&gt; 8 (purely cosmetic breathing room, not a touch-clearance gap) to keep that 12px
         /// minimum gap to Teleport intact — see that constant's own comment.</summary>
-        private const float RigCornerInset = 14f;
+        private const float RigCornerInset = 18f; // MV-1524: HUD v2 spec
 
         /// <summary>Force Field button (<see cref="BuildForceFieldButton"/>): bottom of the left
         /// play-area column (MV-645) — MAP, the Settings/Controls gear, Water Balloon and Force Field
@@ -331,7 +332,10 @@ namespace MaxWorlds.UI
         private Image _cellIcon;
         private float _cellPop;              // one-shot scale pop when a cell is banked
         private RectTransform _cellCounterRoot;
-        private Image _cellCounterGlow, _cellCounterBg;
+        // MV-1524: affordable-upgrade cue - a cyan halo behind the RIG hex pulsing at 0.5 Hz, plus a red count badge.
+        private Image _rigHalo, _rigCountBadgeBg;
+        private Text _rigCountText;
+        private RectTransform _rigCountBadgeRoot;
 
         // MV-672: Power Cells (the new secondary currency) — a second, smaller pill stacked directly
         // beneath the Parts counter above, styled amber/angular against its cyan/rounded battery so the
@@ -339,7 +343,6 @@ namespace MaxWorlds.UI
         private Text _cellSecondaryCount;
         private Image _cellSecondaryIcon;
         private RectTransform _cellSecondaryCounterRoot;
-        private Image _cellSecondaryCounterBg;
 
         // The always-available WEAPONS access button (YT-178), redrawn as THE RIG's own hexagonal
         // mark (MV-425, retiring both the old ABILITIES pill and the single-chip corner badge YT-131/
@@ -353,7 +356,7 @@ namespace MaxWorlds.UI
         private RectTransform _weaponsTapRoot;
         private RectTransform _weaponsButtonRoot;
         private Image _weaponsButtonRing;
-        private Image _weaponsButtonMark;
+        private Text _weaponsButtonLabel;
         private RectTransform _weaponsModuleHaloRoot;
         private Image _weaponsModuleHaloOuter, _weaponsModuleHaloInner;
 
@@ -957,11 +960,11 @@ namespace MaxWorlds.UI
             if (_weaponsButtonRoot == null) return;
             var alert = CurrentWeaponsButtonAlert();
 
-            if (_weaponsButtonMark != null)
+            if (_weaponsButtonLabel != null)
             {
                 var mc = BoneWhite;
-                mc.a = alert == WeaponsButtonAlert.Idle ? 0.6f : 1f;
-                _weaponsButtonMark.color = mc;
+                mc.a = 1f; // MV-1524: the RIG label is bold and prominent in every state
+                _weaponsButtonLabel.color = mc;
             }
 
             if (_weaponsButtonRing != null)
@@ -969,7 +972,7 @@ namespace MaxWorlds.UI
                 var rc = WeaponsButtonRingColor(alert);
                 if (alert == WeaponsButtonAlert.Idle)
                 {
-                    rc.a = 0.7f; // thin, steady — deliberately recessive
+                    rc = BoneWhite; // MV-1524: HUD v2 - a steady 4 px white outline
                 }
                 else
                 {
@@ -1000,35 +1003,24 @@ namespace MaxWorlds.UI
         /// says cells actually buy something right now.</summary>
         private void UpdateRigCounters()
         {
-            if (_cellCounterRoot != null)
+            int affordable = RigActions.AffordableCellActionCount(MaxWorlds.Pickups.PickupWallet.PowerCells);
+            if (_rigHalo != null)
             {
-                // Text itself is kept current by OnPowerCells/OnCellCapacity — this only drives the
-                // MV-471 flash the moved readout inherited from the bare chip it replaced.
-                bool actionable = RigActions.AnyCellActionAffordable(MaxWorlds.Pickups.PickupWallet.PowerCells);
-                SetRigCounterFlash(_cellCounterRoot, _cellCounterBg, _cellCounterGlow, CellColor, actionable, swapBackground: false);
+                var hc = CellColor;
+                hc.a = affordable > 0 ? RigHaloAlpha(Time.unscaledTime) : 0f;
+                _rigHalo.color = hc;
+            }
+            if (_rigCountBadgeRoot != null)
+            {
+                bool show = affordable > 0;
+                if (_rigCountBadgeRoot.gameObject.activeSelf != show) _rigCountBadgeRoot.gameObject.SetActive(show);
+                if (show && _rigCountText != null) _rigCountText.text = affordable.ToString();
             }
         }
 
-        /// <summary>Idle: a flat neutral chip (the live count still shows). Actionable: the same
-        /// dim-&gt;full pulse <see cref="AnimateBadge"/> already uses for the module badge, in the
-        /// given currency's own colour — so "the RIG mark is worth a look" reads the same language
-        /// everywhere on this button.</summary>
-        /// <summary>MV-510 review round 1 (AC A2): <paramref name="swapBackground"/> defaults true for
-        /// the parts chip (unchanged behaviour). The cell pill passes false — its background must stay
-        /// PanelColor in every state (idle AND actionable); the cyan "worth a look" cue lives in the
-        /// glow ring and the icon's own baked colour instead, so a saturated slab cannot come back.</summary>
-        private static void SetRigCounterFlash(RectTransform root, Image bg, Image glow, Color hue, bool actionable, bool swapBackground = true)
-        {
-            if (actionable)
-            {
-                AnimateBadge(root, bg, glow, hue, PartAlertFlash(Time.unscaledTime), swapBackground);
-                return;
-            }
-
-            if (swapBackground && bg != null) bg.color = PanelColor;
-            if (glow != null) glow.color = Color.clear;
-            root.localScale = Vector3.one;
-        }
+        /// <summary>MV-1524: the RIG halo's alpha, a soft 0.5 Hz swell between 0.22 and 0.55.</summary>
+        public static float RigHaloAlpha(float unscaledTime) =>
+            0.385f + 0.165f * Mathf.Sin(unscaledTime * Mathf.PI); // 0.5 Hz = pi rad/s
 
         /// <summary>One corner badge's beat: chip colour swings dim-&gt;full, a scale pop on the beat,
         /// and an outer glow ring swelling/brightening in step — same shape MV-300 built for the single
@@ -1320,9 +1312,9 @@ namespace MaxWorlds.UI
 
         private void UpdateArena(float dt)
         {
-            _arenaProminence = Mathf.MoveTowards(_arenaProminence, 0.28f, dt * 1.4f); // settle to faint idle
+            _arenaProminence = Mathf.MoveTowards(_arenaProminence, ArenaIdleAlpha, dt * 1.4f); // settle to faint idle
             var a = _arenaLabel.color; a.a = _arenaProminence; _arenaLabel.color = a;
-            float scale = Mathf.Lerp(1f, 1.18f, Mathf.InverseLerp(0.28f, 1f, _arenaProminence));
+            float scale = Mathf.Lerp(1f, 1.18f, Mathf.InverseLerp(ArenaIdleAlpha, 1f, _arenaProminence));
             _arenaLabel.rectTransform.localScale = Vector3.one * scale;
         }
 
@@ -1401,36 +1393,80 @@ namespace MaxWorlds.UI
             img.raycastTarget = false;
         }
 
-        private void BuildUtilityIcons()
-        {
-            // MV-645: "P" (Pack/Journal) and "S" (Settings) were dead placeholders with no click
-            // handler; only "?" (the MV-503 diagnostic overlay toggle) ever did anything.
-            string[] glyphs = { "?" };
-            var col = NewRect("Utility Icons", Root);
-            Anchor(col, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f));
-            col.anchoredPosition = new Vector2(24f, -24f);
-            col.sizeDelta = new Vector2(56f, 56f);
-            for (int i = 0; i < glyphs.Length; i++)
-            {
-                var slot = AddImage(col, HudTextures.RoundedBox(64, 0.28f), PanelColor, $"Icon {glyphs[i]}");
-                Anchor(slot.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f));
-                slot.rectTransform.sizeDelta = new Vector2(56f, 56f);
-                slot.rectTransform.anchoredPosition = new Vector2(0f, -i * 64f);
-                slot.type = Image.Type.Sliced;
-                var t = AddText(slot.rectTransform, 26f, BoneWhite, TextAnchor.MiddleCenter);
-                Stretch(t.rectTransform);
-                t.text = glyphs[i];
+        // ---------- MV-1524: HUD v2 left column (HOME / HELP / MAP) ----------
 
-                // MV-505: "?" (Help) has no other behaviour yet, and already sits next to the
-                // FPS/build readout in the top-left — the existing touch affordance the ticket asks
-                // the MV-503 overlay to hook into, rather than a new input path.
-                if (glyphs[i] == "?")
+        /// <summary>Glyph size, hit-box width, first top and pitch of the HUD v2 left column, in
+        /// reference px. Centre x = 44 (<see cref="EdgeIconCentreX"/>).</summary>
+        private const float EdgeIconGlyph = 56f, EdgeIconHit = 64f, EdgeIconCaption = 14f;
+        private const float EdgeIconCentreX = 45f, EdgeIconFirstTop = 24f, EdgeIconPitch = 96f;
+        private const float EdgeIconRootHeight = 76f;
+
+        /// <summary>One left-column slot: a transparent 64-wide hit box (the Button), a white outline
+        /// glyph with a thicker dark outline underneath for contrast, and a 14 px caption. No filled box.</summary>
+        private RectTransform BuildEdgeIcon(string name, int index, string caption, string svgTemplate,
+            string glyphText, UnityAction onClick)
+        {
+            var root = NewRect(name, Root);
+            Anchor(root, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f));
+            root.sizeDelta = new Vector2(EdgeIconHit, EdgeIconRootHeight);
+            // The glyph sits 4 px inside the hit box's top, so the glyph itself starts at EdgeIconFirstTop.
+            root.anchoredPosition = new Vector2(EdgeIconCentreX - EdgeIconHit * 0.5f,
+                -(EdgeIconFirstTop - 4f + index * EdgeIconPitch));
+
+            var hit = AddImage(root, null, Color.clear, "Hit");
+            Stretch(hit.rectTransform);
+            hit.raycastTarget = true;
+            var button = hit.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            if (onClick != null) button.onClick.AddListener(onClick);
+
+            var glyphColor = new Color(BoneWhite.r, BoneWhite.g, BoneWhite.b, 0.92f);
+            if (svgTemplate != null)
+            {
+                var dark = AddImage(root, HudTextures.VectorIcon(svgTemplate.Replace("#W#", "5.6"), 64), new Color(0f, 0f, 0f, 0.7f), "Glyph Outline");
+                var white = AddImage(root, HudTextures.VectorIcon(svgTemplate.Replace("#W#", "3"), 64), glyphColor, "Glyph");
+                foreach (var g in new[] { dark, white })
                 {
-                    var button = slot.gameObject.AddComponent<Button>();
-                    button.transition = Selectable.Transition.None;
-                    button.onClick.AddListener(Mv503DiagnosticOverlay.ToggleVisible);
+                    Anchor(g.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f));
+                    g.rectTransform.sizeDelta = new Vector2(EdgeIconGlyph, EdgeIconGlyph);
+                    g.rectTransform.anchoredPosition = new Vector2(0f, -4f);
+                    g.raycastTarget = false;
                 }
             }
+            else
+            {
+                var t = AddText(root, 48f, glyphColor, TextAnchor.MiddleCenter);
+                Anchor(t.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f));
+                t.rectTransform.sizeDelta = new Vector2(EdgeIconGlyph, EdgeIconGlyph);
+                t.rectTransform.anchoredPosition = new Vector2(0f, -4f);
+                t.text = glyphText;
+                t.fontStyle = FontStyle.Bold;
+                AddDarkOutline(t.gameObject, 0.8f);
+            }
+
+            var cap = AddText(root, EdgeIconCaption, glyphColor, TextAnchor.UpperCenter);
+            Anchor(cap.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f));
+            cap.rectTransform.sizeDelta = new Vector2(EdgeIconHit, EdgeIconCaption + 4f);
+            cap.rectTransform.anchoredPosition = new Vector2(0f, -(4f + EdgeIconGlyph + 2f));
+            cap.text = caption;
+            cap.fontStyle = FontStyle.Bold;
+            AddDarkOutline(cap.gameObject, 0.8f);
+            return root;
+        }
+
+        private void BuildUtilityIcons()
+        {
+            // MV-645: only "?" (the MV-503 diagnostic overlay toggle) does anything. MV-1524: it is now the
+            // middle slot of the left column, captioned HELP. The container keeps its name; its single
+            // child "Icon ?" is the glyph slot.
+            var col = BuildEdgeIcon("Utility Icons", 1, "HELP", null, "?", null);
+            var hitImage = col.Find("Hit");
+            var icon = hitImage != null ? hitImage : col;
+            icon.name = "Icon ?";
+            var siblings = new System.Collections.Generic.List<Transform>();
+            foreach (Transform child in col) if (child != icon) siblings.Add(child);
+            foreach (var child in siblings) child.SetParent(icon, false);
+            icon.GetComponent<Button>().onClick.AddListener(Mv503DiagnosticOverlay.ToggleVisible);
         }
 
         /// <summary>The HOME button (YT-191): one tap from a live run back to the Home/save-slot
@@ -1474,27 +1510,11 @@ namespace MaxWorlds.UI
 
         private void BuildHomeButton()
         {
-            var root = NewRect("Home Button", Root);
-            Anchor(root, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f));
-            root.sizeDelta = new Vector2(64f, 64f);
-            root.anchoredPosition = new Vector2(90f, -24f);
-
-            var bg = AddImage(root, HudTextures.RoundedBox(64, 0.28f), PanelColor, "Home BG");
-            Stretch(bg.rectTransform); bg.type = Image.Type.Sliced;
-            bg.raycastTarget = true;
-
-            var button = bg.gameObject.AddComponent<Button>();
-            button.transition = Selectable.Transition.None;
-            button.onClick.AddListener(OnHomeButtonTapped);
-
-            var label = AddText(root, 15f, BoneWhite, TextAnchor.MiddleCenter);
-            Stretch(label.rectTransform, -6f);
-            label.text = "HOME";
-            label.fontStyle = FontStyle.Bold;
-            label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 9;
-            label.resizeTextMaxSize = 16;
-            label.raycastTarget = false;
+            BuildEdgeIcon("Home Button", 0, "HOME",
+                "<path d=\"M-16,-1 L0,-15 L16,-1\" fill=\"none\" stroke=\"#ICON#\" stroke-width=\"#W#\" stroke-linecap=\"round\"/>" +
+                "<path d=\"M-11,-3 L-11,15 L11,15 L11,-3\" fill=\"none\" stroke=\"#ICON#\" stroke-width=\"#W#\" stroke-linecap=\"round\"/>" +
+                "<path d=\"M-3,15 L-3,6 L3,6 L3,15\" fill=\"none\" stroke=\"#ICON#\" stroke-width=\"#W#\" stroke-linecap=\"round\"/>",
+                null, OnHomeButtonTapped);
         }
 
         /// <summary>Tapping HOME (YT-191): abandon the live run and return to the Home/save-slot
@@ -1937,7 +1957,10 @@ namespace MaxWorlds.UI
         // MV-645: this X now shares the left play-area column with MAP/the Settings gear/Force
         // Field (all at X=150) — RebuildWaterBalloonJoystick re-anchors its root to the left edge to
         // apply it, same as RebuildTeleportJoystick already does on the right.
-        private const float AbilityControlColumnX = 150f;
+        // MV-1524: 150 -> 200. MAP moved into the top-left edge column (centre x 45, right edge ~77), and on
+        // the phone canvas (~978 tall) its bottom edge (~686) sits below this ring's top (752); sliding the
+        // ring right by 50 leaves its 20-unit touch pad clear of MAP's right edge in X instead.
+        private const float AbilityControlColumnX = 200f;
         // MV-676: was 530 (a 30px gap above Force Field's own top edge) — raised to a 42px gap, part
         // of the same column-wide crowding fix as ForceFieldRise above.
         // MV-1104: raised 554 -> 678 — both FIELD below (now Rise 450, ring half 71.5, top edge 521.5)
@@ -2281,13 +2304,17 @@ namespace MaxWorlds.UI
             es.AddComponent<InputSystemUIInputModule>();
         }
 
+        private const float ArenaIdleAlpha = 0.55f;
+        private const float ArenaBottomInset = 12f;
+
         private void BuildArenaIndicator()
         {
-            _arenaLabel = AddText(Root, 34f, new Color(BoneWhite.r, BoneWhite.g, BoneWhite.b, 0.28f),
+            // MV-1524: HUD v2 - 24 px at 0.55 alpha, bottom edge 12 px off the bottom of the screen.
+            _arenaLabel = AddText(Root, 24f, new Color(BoneWhite.r, BoneWhite.g, BoneWhite.b, ArenaIdleAlpha),
                 TextAnchor.MiddleCenter);
             Anchor(_arenaLabel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f));
-            _arenaLabel.rectTransform.sizeDelta = new Vector2(720f, 60f);
-            _arenaLabel.rectTransform.anchoredPosition = new Vector2(0f, 40f);
+            _arenaLabel.rectTransform.sizeDelta = new Vector2(720f, 32f);
+            _arenaLabel.rectTransform.anchoredPosition = new Vector2(0f, ArenaBottomInset);
             _arenaLabel.fontStyle = FontStyle.Bold;
             RefreshArenaText(prominent: false);
             _model.Arena.Changed += OnArenaChanged;
@@ -2637,9 +2664,11 @@ namespace MaxWorlds.UI
         /// sits under, and must not exceed the mark's own width (<see cref="WeaponsButtonSize"/>).
         /// MV-510 round 2 shrank the mark 216 -&gt; 173 (x0.8); this keeps the same x0.8 ratio and
         /// margin (200 -&gt; 160, still a proportional margin under the mark, AC A3).</summary>
-        private const float CellCounterWidth = 160f;
-        private const float CellCounterHeight = 60f;
-        private const float CellCounterIconSize = 44f;
+        private const float CellCounterWidth = 130f; // MV-1524: no pill - icon + number, right-aligned under the RIG
+        private const float CellCounterHeight = 34f;
+        private const float CellCounterStackGap = 4f;
+        private const float CellCounterTextSize = 26f;
+        private const float CellCounterIconSize = 22f;
 
         /// <summary>MV-510 round 2 - the cell icon's pop-scale amplitude (<see cref="UpdateDrops"/>
         /// scales it up to <c>1 + CellIconPopScaleDelta</c> on a bank). Named so the text inset below
@@ -2652,7 +2681,7 @@ namespace MaxWorlds.UI
         /// <summary>Gap from the pill's left edge to the icon, and from the icon to the count text.
         /// Also used to derive <see cref="CellIconCenterX"/> and <see cref="CellCounterTextLeftInset"/>
         /// below.</summary>
-        private const float CellIconLeftMargin = 8f;
+        private const float CellIconLeftMargin = 2f;
         private const float CellIconTextGap = 8f;
 
         /// <summary>The icon's anchored-position X once its pivot is centred (MV-510 round 2 fix -
@@ -2673,8 +2702,8 @@ namespace MaxWorlds.UI
         /// <summary>MV-510 review round 1: the cell readout's numerals were the loudest thing on the
         /// HUD at 40pt. Capped down to a calmer size (AC A1) — MV-519 later removed the parts chip this
         /// used to sit as a peer with; the cap itself is unchanged.</summary>
-        private const float CellCounterTextMinSize = 20f;
-        private const float CellCounterTextMaxSize = 32f;
+        private const float CellCounterTextMinSize = 18f;
+        private const float CellCounterTextMaxSize = 26f;
 
         /// <summary>The banked power-cell counter (MV-352, moved under THE WEAPONS button's mark by
         /// MV-510): a pill with a cyan cell icon and a running total. Cells are a resource the player
@@ -2688,46 +2717,44 @@ namespace MaxWorlds.UI
         private void BuildPowerCellCounter()
         {
             var root = NewRect("Parts", _weaponsButtonRoot);
-            Anchor(root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 1f));
+            Anchor(root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f));
             root.sizeDelta = new Vector2(CellCounterWidth, CellCounterHeight);
-            root.anchoredPosition = new Vector2(0f, -CellReadoutGap); // directly below the hex mark
+            root.anchoredPosition = new Vector2(0f, -CellReadoutGap); // directly below the hex mark, right-aligned
             _cellCounterRoot = root;
 
-            _cellCounterGlow = AddImage(root, HudTextures.RoundedBox(64, 0.5f), Color.clear, "Glow Ring");
-            Stretch(_cellCounterGlow.rectTransform, 6f); // expands beyond the pill as a halo
-            _cellCounterGlow.type = Image.Type.Sliced;
-            _cellCounterGlow.raycastTarget = false;
-
-            // MV-510 review round 1 (AC A2): the background never leaves PanelColor — it is the same
-            // recessive fill every other HUD panel uses. The idle<->actionable flash used to swap this
-            // to a saturated CellColor mass; now (see SetRigCounterFlash's swapBackground) it only
-            // animates the glow ring above, so cyan stays an accent (also on the icon), never mass.
-            _cellCounterBg = AddImage(root, HudTextures.RoundedBox(44, 0.5f), PanelColor, "BG");
-            Stretch(_cellCounterBg.rectTransform); _cellCounterBg.type = Image.Type.Sliced; _cellCounterBg.raycastTarget = false;
-
-            // A purpose-built battery cell (YT-134) — a disc read as "a thing", not "a power cell".
-            // The sprite bakes its own cyan/dark, so tint white to render it as authored.
-            _cellIcon = AddImage(root, WeaponHudIcons.PowerCell(64), Color.white, "Part Icon");
-            // MV-510 round 2 fix: pivot is now centred (was left-edge while the position math assumed
-            // centre), so anchoredPosition.x = CellIconCenterX correctly places the icon's CENTRE, not
-            // its left edge, at that x - this is the pivot bug the overlap defect traced to.
+            // MV-1524: no pill background and no glow ring - the RIG's own halo carries the
+            // "worth a look" cue now. Just a ring icon in the currency's colour plus the number.
+            _cellIcon = AddImage(root, HudTextures.Ring(64, 9f), CellColor, "Part Icon");
+            // MV-510 round 2 fix: centred pivot so anchoredPosition.x = CellIconCenterX places the icon's CENTRE.
             Anchor(_cellIcon.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f));
             _cellIcon.rectTransform.sizeDelta = new Vector2(CellCounterIconSize, CellCounterIconSize);
             _cellIcon.rectTransform.anchoredPosition = new Vector2(CellIconCenterX, 0f);
             _cellIcon.raycastTarget = false;
 
-            _cellCount = AddText(root, CellCounterTextMaxSize, BoneWhite, TextAnchor.MiddleLeft);
-            Anchor(_cellCount.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, 0.5f));
-            // MV-510 round 2: reserved width now derived from the icon's own max pop-scale geometry
-            // (CellCounterTextLeftInset) instead of a fixed 8+size+8 that assumed a centred pivot the
-            // icon didn't have and, even once fixed, left under 1px of clearance at full pop.
-            _cellCount.rectTransform.offsetMin = new Vector2(CellCounterTextLeftInset, 0f);
-            _cellCount.rectTransform.offsetMax = new Vector2(-12f, 0f);
-            _cellCount.fontStyle = FontStyle.Bold;
-            _cellCount.resizeTextForBestFit = true;
-            _cellCount.resizeTextMinSize = (int)CellCounterTextMinSize;
-            _cellCount.resizeTextMaxSize = (int)CellCounterTextMaxSize;
+            _cellCount = AddText(root, CellCounterTextSize, BoneWhite, TextAnchor.MiddleRight);
+            StyleCounterText(_cellCount);
             _cellCount.text = $"{MaxWorlds.Pickups.PickupWallet.PowerCells}/{MaxWorlds.Pickups.PickupWallet.Capacity}";
+        }
+
+        /// <summary>Shared look of the two HUD v2 currency numbers: 26 px bold, right-aligned, dark
+        /// outline for contrast, reserved left inset derived from the icon's own pop geometry.</summary>
+        private static void StyleCounterText(Text t)
+        {
+            Anchor(t.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, 0.5f));
+            t.rectTransform.offsetMin = new Vector2(CellCounterTextLeftInset, -CellCounterHeight * 0.5f);
+            t.rectTransform.offsetMax = new Vector2(0f, CellCounterHeight * 0.5f);
+            t.fontStyle = FontStyle.Bold;
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = (int)CellCounterTextMinSize;
+            t.resizeTextMaxSize = (int)CellCounterTextMaxSize;
+            AddDarkOutline(t.gameObject, 0.85f);
+        }
+
+        private static void AddDarkOutline(GameObject go, float alpha)
+        {
+            var o = go.AddComponent<Outline>();
+            o.effectColor = new Color(0f, 0f, 0f, alpha);
+            o.effectDistance = new Vector2(1.5f, -1.5f);
         }
 
         /// <summary>The Power Cells (secondary currency, MV-672) counter — a second, smaller pill
@@ -2739,37 +2766,26 @@ namespace MaxWorlds.UI
         private void BuildPowerCellSecondaryCounter()
         {
             var root = NewRect("Power Cells", _weaponsButtonRoot);
-            Anchor(root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 1f));
+            Anchor(root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f));
             root.sizeDelta = new Vector2(CellCounterWidth, CellCounterHeight);
-            root.anchoredPosition = new Vector2(0f, -(CellReadoutGap + CellCounterHeight + CellReadoutGap));
+            root.anchoredPosition = new Vector2(0f, -(CellReadoutGap + CellCounterHeight + CellCounterStackGap));
             _cellSecondaryCounterRoot = root;
 
-            _cellSecondaryCounterBg = AddImage(root, HudTextures.RoundedBox(44, 0.5f), PanelColor, "BG");
-            Stretch(_cellSecondaryCounterBg.rectTransform);
-            _cellSecondaryCounterBg.type = Image.Type.Sliced;
-            _cellSecondaryCounterBg.raycastTarget = false;
-
-            _cellSecondaryIcon = AddImage(root, MaxWorlds.VFX.WeaponHudIcons.PowerCellSecondary(64), Color.white, "Power Cell Icon");
+            _cellSecondaryIcon = AddImage(root, HudTextures.Ring(64, 9f), PowerCellSecondaryColor, "Power Cell Icon");
             Anchor(_cellSecondaryIcon.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f));
             _cellSecondaryIcon.rectTransform.sizeDelta = new Vector2(CellCounterIconSize, CellCounterIconSize);
             _cellSecondaryIcon.rectTransform.anchoredPosition = new Vector2(CellIconCenterX, 0f);
             _cellSecondaryIcon.raycastTarget = false;
 
-            _cellSecondaryCount = AddText(root, CellCounterTextMaxSize, PowerCellSecondaryColor, TextAnchor.MiddleLeft);
-            Anchor(_cellSecondaryCount.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, 0.5f));
-            _cellSecondaryCount.rectTransform.offsetMin = new Vector2(CellCounterTextLeftInset, 0f);
-            _cellSecondaryCount.rectTransform.offsetMax = new Vector2(-12f, 0f);
-            _cellSecondaryCount.fontStyle = FontStyle.Bold;
-            _cellSecondaryCount.resizeTextForBestFit = true;
-            _cellSecondaryCount.resizeTextMinSize = (int)CellCounterTextMinSize;
-            _cellSecondaryCount.resizeTextMaxSize = (int)CellCounterTextMaxSize;
+            _cellSecondaryCount = AddText(root, CellCounterTextSize, PowerCellSecondaryColor, TextAnchor.MiddleRight);
+            StyleCounterText(_cellSecondaryCount);
             RefreshPowerCellSecondaryDisplay(MaxWorlds.Pickups.PickupWallet.PowerCellsSecondary);
         }
 
         /// <summary>Hexagon bounding-box texture size THE WEAPONS button's background/ring/halo sprites
         /// bake at (MV-425, doubled MV-510) — independent of the RectTransform's own
         /// <see cref="WeaponsButtonSize"/>, which is what actually sets the tap target.</summary>
-        private const int WeaponsButtonHexTex = 173;
+        private const int WeaponsButtonHexTex = 220;
 
         /// <summary>MV-425 AC1 (the live bug that ticket fixed): 96px read 42.2pt on the 932x430pt
         /// 6-inch target (<c>SettingsPanel.Scale6Inch</c>, 0.44) — under Apple's 44pt HIG minimum.
@@ -2779,7 +2795,7 @@ namespace MaxWorlds.UI
         /// AC1, it just goes further. MV-510 round 2 (Lee, 2026-08-21) sized it back down: "Reduce size of
         /// symbol by 20%." 216 x 0.8 = 172.8, rounded to 173 - still roughly 76pt at Scale6Inch, well
         /// clear of the 44pt floor, so this doesn't re-litigate AC1 either.</summary>
-        private const float WeaponsButtonSize = 173f;
+        private const float WeaponsButtonSize = 110f; // MV-1524: HUD v2 spec (was 173)
 
         /// <summary>MV-510 round 2: a hair of buffer past <see cref="RigCornerInset"/> so the
         /// module-captured halo's own antialiasing doesn't touch the exact safe-area edge (AC3).</summary>
@@ -2808,8 +2824,8 @@ namespace MaxWorlds.UI
             // corner the retired B/U ability slots vacated, with the cell readout filling the rest of
             // the wrapper's height below it.
             Anchor(_weaponsTapRoot, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f));
-            float tapHeight = WeaponsButtonSize + CellReadoutGap + CellCounterHeight;
-            _weaponsTapRoot.sizeDelta = new Vector2(WeaponsButtonSize, tapHeight);
+            float tapHeight = WeaponsButtonSize + CellReadoutGap + CellCounterHeight + CellCounterStackGap + CellCounterHeight;
+            _weaponsTapRoot.sizeDelta = new Vector2(Mathf.Max(WeaponsButtonSize, CellCounterWidth), tapHeight);
             _weaponsTapRoot.anchoredPosition = new Vector2(-RigCornerInset, -RigCornerInset);
 
             var tapTarget = AddImage(_weaponsTapRoot, null, Color.clear, "Tap Target");
@@ -2820,7 +2836,7 @@ namespace MaxWorlds.UI
             tapButton.onClick.AddListener(OnWeaponsButtonTapped);
 
             _weaponsButtonRoot = NewRect("Weapons Button", _weaponsTapRoot);
-            Anchor(_weaponsButtonRoot, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f));
+            Anchor(_weaponsButtonRoot, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f)); // MV-1524: right-aligned in the wrapper
             _weaponsButtonRoot.sizeDelta = new Vector2(WeaponsButtonSize, WeaponsButtonSize);
             _weaponsButtonRoot.anchoredPosition = Vector2.zero; // pinned to the wrapper's top edge — same absolute spot the mark always occupied
 
@@ -2845,27 +2861,28 @@ namespace MaxWorlds.UI
             _weaponsModuleHaloInner.raycastTarget = false;
             _weaponsModuleHaloRoot.gameObject.SetActive(false);
 
-            var bg = AddImage(_weaponsButtonRoot, HudTextures.Polygon(6, -90f, WeaponsButtonHexTex, WeaponsButtonHexTex), PanelColor, "Weapons BG");
+            // MV-1524: soft cyan halo behind the hex while an upgrade is affordable (pulsed in UpdateRigCounters).
+            _rigHalo = AddImage(_weaponsButtonRoot, HudTextures.Glow(128), Color.clear, "Rig Halo");
+            StretchCapRight(_rigHalo.rectTransform, 16f, Mathf.Max(0f, RigCornerInset - HaloRightSafetyMargin));
+            _rigHalo.raycastTarget = false;
+
+            var bg = AddImage(_weaponsButtonRoot, HudTextures.Polygon(6, -90f, WeaponsButtonHexTex, WeaponsButtonHexTex), new Color(PanelColor.r, PanelColor.g, PanelColor.b, 0.86f), "Weapons BG");
             Stretch(bg.rectTransform);
             bg.raycastTarget = false; // MV-581: _weaponsTapRoot's own Tap Target image is the sole raycastable/Button now
 
-            _weaponsButtonRing = AddImage(_weaponsButtonRoot, HudTextures.PolygonOutline(6, -90f, WeaponsButtonHexTex, WeaponsButtonHexTex, 4f), WeaponsButtonIdleRingColor, "Ring");
+            _weaponsButtonRing = AddImage(_weaponsButtonRoot, HudTextures.PolygonOutline(6, -90f, WeaponsButtonHexTex, WeaponsButtonHexTex, 8f), BoneWhite, "Ring");
             Stretch(_weaponsButtonRing.rectTransform);
             _weaponsButtonRing.raycastTarget = false;
 
-            // The mark: three linked nodes, a spine forking into two — deliberately geometric, echoing
-            // THE RIG board's own ability nodes at a glance, in a 44x44 vector-icon box (HudTextures
-            // convention). White/alpha so Update can dim it for the recessive Idle state without a
-            // second sprite.
-            _weaponsButtonMark = AddImage(_weaponsButtonRoot, HudTextures.VectorIcon(
-                "<path d=\"M0,-13 L-11,11\" fill=\"none\" stroke=\"#ICON#\" stroke-width=\"3.4\" stroke-linecap=\"round\"/>" +
-                "<path d=\"M0,-13 L11,11\" fill=\"none\" stroke=\"#ICON#\" stroke-width=\"3.4\" stroke-linecap=\"round\"/>" +
-                "<circle cx=\"0\" cy=\"-13\" r=\"5.5\" fill=\"#ICON#\" stroke=\"none\"/>" +
-                "<circle cx=\"-11\" cy=\"11\" r=\"5.5\" fill=\"#ICON#\" stroke=\"none\"/>" +
-                "<circle cx=\"11\" cy=\"11\" r=\"5.5\" fill=\"#ICON#\" stroke=\"none\"/>", 64),
-                BoneWhite, "Mark");
-            Center(_weaponsButtonMark.rectTransform, WeaponsButtonSize * 0.6f);
-            _weaponsButtonMark.raycastTarget = false;
+            // MV-1524: the mark is now a bold "RIG" label (HUD v2); the old three-node glyph is retired.
+            // Kept as an Image-less Text so UpdateWeaponsButton can still dim it for the Idle state.
+            _weaponsButtonLabel = AddText(_weaponsButtonRoot, 34f, BoneWhite, TextAnchor.MiddleCenter);
+            Center(_weaponsButtonLabel.rectTransform, WeaponsButtonSize * 0.8f);
+            _weaponsButtonLabel.text = "RIG";
+            _weaponsButtonLabel.fontStyle = FontStyle.Bold;
+            _weaponsButtonLabel.resizeTextForBestFit = true;
+            _weaponsButtonLabel.resizeTextMinSize = 18;
+            _weaponsButtonLabel.resizeTextMaxSize = 34;
         }
 
         private const float MapButtonSize = 120f;
@@ -2885,32 +2902,12 @@ namespace MaxWorlds.UI
         /// <see cref="MapScreen"/> full-screen; the game pauses exactly as it does for THE RIG.</summary>
         private void BuildMapButton()
         {
-            var root = NewRect("Map Button", Root);
+            var root = BuildEdgeIcon("Map Button", 2, "MAP",
+                "<path d=\"M-16,-12 L-6,-8 L6,-12 L16,-8 L16,13 L6,9 L-6,13 L-16,9 Z\" fill=\"none\" stroke=\"#ICON#\" stroke-width=\"#W#\" stroke-linecap=\"round\"/>" +
+                "<path d=\"M-6,-8 L-6,13\" fill=\"none\" stroke=\"#ICON#\" stroke-width=\"#W#\" stroke-linecap=\"round\"/>" +
+                "<path d=\"M6,-12 L6,9\" fill=\"none\" stroke=\"#ICON#\" stroke-width=\"#W#\" stroke-linecap=\"round\"/>",
+                null, OnMapButtonTapped);
             _mapButtonRoot = root; // MV-1153: see this field's own doc comment
-            Anchor(root, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f));
-            root.sizeDelta = new Vector2(MapButtonSize, MapButtonSize);
-            root.anchoredPosition = new Vector2(MapButtonLeftInset, MapButtonRise); // topmost of the left play-area column (MV-645)
-
-            var bg = AddImage(root, HudTextures.RoundedBox(64, 0.28f), PanelColor, "Map BG");
-            Stretch(bg.rectTransform); bg.type = Image.Type.Sliced;
-            bg.raycastTarget = true;
-
-            var button = bg.gameObject.AddComponent<Button>();
-            button.transition = Selectable.Transition.None;
-            button.onClick.AddListener(OnMapButtonTapped);
-
-            var ring = AddImage(root, HudTextures.RoundedBoxOutline(64, 0.28f, 3f), WeaponsButtonIdleRingColor, "Ring");
-            Stretch(ring.rectTransform);
-            ring.raycastTarget = false;
-
-            var label = AddText(root, 20f, BoneWhite, TextAnchor.MiddleCenter);
-            Stretch(label.rectTransform, -10f);
-            label.text = "MAP";
-            label.fontStyle = FontStyle.Bold;
-            label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 12;
-            label.resizeTextMaxSize = 22;
-            label.raycastTarget = false;
         }
 
         /// <summary>The button's two corner badges (MV-425), replacing the single 56px chip YT-131/
@@ -2921,13 +2918,28 @@ namespace MaxWorlds.UI
         /// used (MV-300), just split and shrunk to fit two.</summary>
         private void BuildWeaponsButtonBadges()
         {
-            _moduleBadgeRoot = BuildCornerBadge("Module Badge", new Vector2(1f, 1f), new Vector2(10f, 12f),
+            // MV-1524: the module badge moves to the hex's top-LEFT corner - top-right now carries the red
+            // affordable-count badge.
+            _moduleBadgeRoot = BuildCornerBadge("Module Badge", new Vector2(0f, 1f), new Vector2(-10f, 12f),
                 out _moduleBadgeGlow, out _moduleBadgeBg);
             _moduleBadgeMark = AddText(_moduleBadgeRoot, 22f, Color.black, TextAnchor.MiddleCenter);
             Stretch(_moduleBadgeMark.rectTransform);
             _moduleBadgeMark.text = "!";
             _moduleBadgeMark.fontStyle = FontStyle.Bold;
             _moduleBadgeMark.raycastTarget = false;
+
+            // MV-1524: red circle + white count, top-right of the hex, shown while an upgrade is affordable.
+            _rigCountBadgeRoot = NewRect("Rig Count Badge", _weaponsButtonRoot);
+            Anchor(_rigCountBadgeRoot, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f));
+            _rigCountBadgeRoot.sizeDelta = new Vector2(32f, 32f);
+            _rigCountBadgeRoot.anchoredPosition = Vector2.zero;
+            _rigCountBadgeBg = AddImage(_rigCountBadgeRoot, HudTextures.Disc(64), new Color(0.90f, 0.15f, 0.17f, 1f), "Chip");
+            Stretch(_rigCountBadgeBg.rectTransform);
+            _rigCountBadgeBg.raycastTarget = false;
+            _rigCountText = AddText(_rigCountBadgeRoot, 22f, Color.white, TextAnchor.MiddleCenter);
+            Stretch(_rigCountText.rectTransform);
+            _rigCountText.fontStyle = FontStyle.Bold;
+            _rigCountBadgeRoot.gameObject.SetActive(false);
 
             RefreshWeaponsButtonAlert();
         }

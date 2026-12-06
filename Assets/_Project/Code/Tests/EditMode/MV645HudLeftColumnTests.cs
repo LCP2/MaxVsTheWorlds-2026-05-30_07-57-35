@@ -120,8 +120,10 @@ namespace MaxWorlds.Tests.EditMode
                 // MAP on a phone canvas where MAP's own vertical-mid anchor drops it — see
                 // HudController.WaterBalloonJoystickRise's doc comment.
                 AssertCentre(ffRect, 150f, 450f, "Force Field");
-                AssertCentre(balloonRect, 150f, 652f, "Water Balloon");
-                AssertCentre(mapRect, 150f, 894f, "MAP");
+                AssertCentre(balloonRect, 200f, 652f, "Water Balloon"); // MV-1524: column X 150 -> 200 to clear the MAP icon
+                // MV-1524: MAP moved into the HUD v2 top-left edge column (HOME / HELP / MAP, centre x = 44).
+                Assert.That(mapRect.center.x, Is.LessThanOrEqualTo(80f), "MAP must sit in the top-left edge column");
+                Assert.That(mapRect.center.y, Is.GreaterThan(CanvasHeight * 0.5f), "MAP must sit in the top half of the screen");
 
                 // ---------------------------------------------------------------- AC2: no overlap, stack fits.
                 var column = new (string id, Rect rect)[]

@@ -82,20 +82,21 @@ namespace MaxWorlds.Tests.EditMode
                 var cellCorners = new Vector3[4]; cellRoot.GetWorldCorners(cellCorners);
                 var badgeCorners = new Vector3[4]; badgeRoot.GetWorldCorners(badgeCorners);
                 // GetWorldCorners order: 0 bottom-left, 1 top-left, 2 top-right, 3 bottom-right.
-                Vector3 hexTopRight = hexCorners[2];
-                Vector3 hexBottomCentre = (hexCorners[0] + hexCorners[3]) * 0.5f;
-                Vector3 cellTopCentre = (cellCorners[1] + cellCorners[2]) * 0.5f;
-                Assert.That(cellTopCentre.x, Is.EqualTo(hexBottomCentre.x).Within(0.01f),
-                    "the cell readout must stay horizontally centred under the hex");
-                Assert.That(hexBottomCentre.y - cellTopCentre.y, Is.EqualTo(cellReadoutGap).Within(0.01f),
+                Vector3 hexTopLeft = hexCorners[1];
+                Vector3 hexBottomRight = hexCorners[3];
+                Vector3 cellTopRight = cellCorners[2];
+                // MV-1524: the readouts are right-aligned under the hex (no pill), same fixed gap.
+                Assert.That(cellTopRight.x, Is.EqualTo(hexBottomRight.x).Within(0.01f),
+                    "the cell readout must stay right-aligned under the hex");
+                Assert.That(hexBottomRight.y - cellTopRight.y, Is.EqualTo(cellReadoutGap).Within(0.01f),
                     "the cell readout must keep its fixed gap below the hex (CellReadoutGap)");
                 Vector3 badgeCentre = (badgeCorners[0] + badgeCorners[2]) * 0.5f;
-                // BuildWeaponsButtonBadges anchors the module badge to the hex's top-right corner at offset
-                // (10, 12) with a 40x40 box (BuildCornerBadge) — its centre sits (10 - 20, 12 - 20) from that
-                // corner, i.e. (-10, -8).
-                Assert.That(hexTopRight.x - badgeCentre.x, Is.EqualTo(10f).Within(0.01f),
+                // MV-1524: the module badge moved to the hex's top-LEFT corner (the top-right carries the red
+                // count badge); BuildCornerBadge's 40x40 box (top-left pivot) at offset (-10, 12) puts its
+                // centre (+10, -8) from that corner.
+                Assert.That(hexTopLeft.x - badgeCentre.x, Is.EqualTo(-10f).Within(0.01f),
                     "the module badge must keep its fixed X offset from the hex's own corner");
-                Assert.That(hexTopRight.y - badgeCentre.y, Is.EqualTo(8f).Within(0.01f),
+                Assert.That(hexTopLeft.y - badgeCentre.y, Is.EqualTo(8f).Within(0.01f),
                     "the module badge must keep its fixed Y offset from the hex's own corner");
 
                 // ---------------------------------------------------------------- AC6 (MV-581 regression): the
