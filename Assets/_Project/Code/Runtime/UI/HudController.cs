@@ -206,6 +206,8 @@ namespace MaxWorlds.UI
         // round-button/radial-cooldown shape as the Hydro burst button above.
         private RectTransform _forceFieldButtonRoot;
         private Image _forceFieldGlow, _forceFieldRadial, _forceFieldStrike;
+        private Image _forceFieldRing, _trapRing, _sentinelRing, _hydroRing, _teleportRing, _waterBalloonRing;
+        private RectTransform _teleportButtonRoot, _waterBalloonButtonRoot;
         private Text _forceFieldLabel;
         private bool _forceFieldWasReady;
         private bool _forceFieldWasActive;
@@ -261,6 +263,7 @@ namespace MaxWorlds.UI
         private Text _waterBalloonAutoFireToggleLabel;
 
         private RectTransform _teleportRoot;
+        private GameObject _teleportPad, _waterBalloonPad;
         private AbilityControlArt.JoystickVisual _teleportVisual;
         private Image _teleportRadial;
         private int _teleportBuiltLevel = -1;
@@ -412,6 +415,7 @@ namespace MaxWorlds.UI
             BuildFloatingLayer();
             BuildSupercellFx(); // must follow BuildPowerCellCounter — travels toward _cellCounterRoot
             if (!SkipTouchControlsForTests) BuildTouchControls();
+            LayoutAbilityArc();
 
             _model.Boss.ActiveChanged += OnBossActiveChanged;
         }
@@ -494,6 +498,7 @@ namespace MaxWorlds.UI
         private void OnUpgradesChanged()
         {
             if (_hydroButtonRoot != null) _hydroButtonRoot.gameObject.SetActive(UpgradeState.HydroAssembled);
+            LayoutAbilityArc();
         }
 
         /// <summary>Water Balloon and Teleport each appear the moment their own ability is acquired
@@ -517,6 +522,7 @@ namespace MaxWorlds.UI
             // MV-694: SecondaryKind flipping (MV-689's morph) changes whether an empty bank reads EMPTY
             // on this chip, independent of the cell count itself changing.
             RefreshPowerCellSecondaryDisplay(MaxWorlds.Pickups.PickupWallet.PowerCellsSecondary);
+            LayoutAbilityArc();
         }
 
         private void OnPowerCells(int total)
@@ -808,6 +814,7 @@ namespace MaxWorlds.UI
             UpdateSentinelButton(dt);
             UpdateTrapButton(dt);
             UpdateAbilityControls();
+            LayoutAbilityArc();
             UpdateJoysticks();
             UpdateArena(dt);
             UpdateInvasionDial(dt);
@@ -1076,12 +1083,14 @@ namespace MaxWorlds.UI
                 float pulse = 0.7f + 0.3f * Mathf.Abs(Mathf.Sin(Time.time * 8f));
                 _hydroGlow.color = new Color(HydroColor.r, HydroColor.g, HydroColor.b, pulse);
                 _hydroRadial.fillAmount = 0f;
+                SyncArcRing(_hydroRing, _hydroRadial);
                 _hydroLabel.text = Mathf.CeilToInt(HydroBurst.RemainingSeconds) + "s";
             }
             else
             {
                 _hydroLabel.text = "HYDRO";
                 _hydroRadial.fillAmount = HydroBurst.CooldownNormalized;
+                SyncArcRing(_hydroRing, _hydroRadial);
 
                 float readyPulse = ready ? 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.time * 4f)) : 0f;
                 Color glow = Color.Lerp(ReadyGlow, HydroColor, 0.5f);
@@ -1124,14 +1133,16 @@ namespace MaxWorlds.UI
                 float pulse = 0.7f + 0.3f * Mathf.Abs(Mathf.Sin(Time.time * 8f));
                 _forceFieldGlow.color = new Color(ForceFieldColor.r, ForceFieldColor.g, ForceFieldColor.b, pulse);
                 _forceFieldRadial.fillAmount = 0f;
-                _forceFieldLabel.text = "ON";   // MV-1523: the % lives in the top-centre shield badge
+                // MV-1525: no % label on the button (it lives in the top-centre shield badge); the ring
+                // drains with the absorb budget instead.
+                if (_forceFieldRing != null) _forceFieldRing.fillAmount = Mathf.Clamp01(_abilities.ForceFieldAbsorbFraction);
             }
             else
             {
-                _forceFieldLabel.text = "FIELD";
                 _forceFieldRadial.fillAmount = _abilities.ForceFieldCooldownRemaining > 0f
                     ? Mathf.Clamp01(_abilities.ForceFieldCooldownRemaining / WeaponSystemState.EffectiveCooldownSeconds(AbilityKind.ForceField))
                     : 0f;
+                SyncArcRing(_forceFieldRing, _forceFieldRadial);
 
                 float readyPulse = ready ? 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.time * 4f)) : 0f;
                 Color glow = Color.Lerp(ReadyGlow, ForceFieldColor, 0.5f);
@@ -1161,15 +1172,17 @@ namespace MaxWorlds.UI
             {
                 _trapLabel.text = $"{trap.HeldCount}/{trap.Capacity}";
                 _trapRadial.fillAmount = 0f;
+                SyncArcRing(_trapRing, _trapRadial);
                 float pulse = trap.IsConverting ? 0.7f + 0.3f * Mathf.Abs(Mathf.Sin(Time.time * 8f)) : 0.6f;
                 _trapGlow.color = new Color(TrapColor.r, TrapColor.g, TrapColor.b, pulse);
             }
             else
             {
-                _trapLabel.text = "CAPTURE"; // MV-1089: player-facing name; code identifiers stay TRAP
+                _trapLabel.text = "C"; // MV-1525: glyph; the player-facing name is CAPTURE (MV-1089)
                 _trapRadial.fillAmount = _abilities.TrapCooldownRemaining > 0f
                     ? Mathf.Clamp01(_abilities.TrapCooldownRemaining / RobotTrap.ConversionCooldownSeconds)
                     : 0f;
+                SyncArcRing(_trapRing, _trapRadial);
 
                 bool ready = _abilities.TrapReady;
                 float readyPulse = ready ? 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.time * 4f)) : 0f;
@@ -1206,18 +1219,24 @@ namespace MaxWorlds.UI
             if (_sentinelNoRoomFlash > 0f)
             {
                 _sentinelLabel.text = "NO ROOM";
-                float shake = Mathf.Sin(Time.unscaledTime * 40f) * 6f * _sentinelNoRoomFlash;
-                _sentinelButtonRoot.anchoredPosition = new Vector2(SentinelButtonX + shake, SentinelButtonRise);
+                _sentinelShakeX = Mathf.Sin(Time.unscaledTime * 40f) * 6f * _sentinelNoRoomFlash;
             }
             else
             {
-                _sentinelButtonRoot.anchoredPosition = new Vector2(SentinelButtonX, SentinelButtonRise);
+                _sentinelShakeX = 0f;
 
                 if (cooldown > 0f) _sentinelLabel.text = Mathf.CeilToInt(cooldown) + "s";
                 else if (!slotAvailable) _sentinelLabel.text = "MAX";
                 else if (cantAfford) _sentinelLabel.text = "";
-                else _sentinelLabel.text = "SENTINEL";
+                else _sentinelLabel.text = "S";
             }
+
+            // MV-1525: MAX / can't-afford read as a RED ring with a RED glyph (the stop sign + count stay
+            // for the can't-afford state); everything else wears the ability's own green.
+            bool red = !slotAvailable || cantAfford;
+            Color tone = red ? SentinelStopSignRed : SentinelArcColor;
+            _sentinelLabel.color = tone;
+            if (_sentinelRing != null) _sentinelRing.color = tone;
 
             _sentinelStopSignRoot.gameObject.SetActive(cantAfford);
             _sentinelCountLabel.text = cantAfford
@@ -1230,6 +1249,7 @@ namespace MaxWorlds.UI
             _sentinelRadial.fillAmount = cooldown > 0f
                 ? Mathf.Clamp01(cooldown / PlayerAbilities.SentinelCooldownSeconds)
                 : (canDeployNow ? 0f : 1f);
+            if (_sentinelRing != null) _sentinelRing.fillAmount = red ? 1f : 1f - _sentinelRadial.fillAmount;
 
             float readyPulse = canDeployNow ? 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.time * 4f)) : 0f;
             Color glow = Color.Lerp(ReadyGlow, SentinelColor, 0.5f);
@@ -1248,7 +1268,7 @@ namespace MaxWorlds.UI
             // full dark cover, same as an empty cell bank/live cooldown already gets.
             bool jammed = _abilities != null && AbilityJam.IsJammedAt(_abilities.transform.position);
 
-            if (_waterBalloonRadial != null && _waterBalloonRoot != null && _waterBalloonRoot.gameObject.activeSelf)
+            if (_waterBalloonRadial != null && _waterBalloonButtonRoot != null && _waterBalloonButtonRoot.gameObject.activeSelf)
             {
                 if (jammed || MaxWorlds.Pickups.PickupWallet.PowerCellsSecondary <= 0)
                 {
@@ -1260,9 +1280,10 @@ namespace MaxWorlds.UI
                     float remaining = _abilities != null ? _abilities.WaterBalloonCooldownRemaining : 0f;
                     _waterBalloonRadial.fillAmount = cd > 0f ? Mathf.Clamp01(remaining / cd) : 0f;
                 }
+                SyncArcRing(_waterBalloonRing, _waterBalloonRadial);
             }
 
-            if (_teleportRadial != null && _teleportRoot != null && _teleportRoot.gameObject.activeSelf)
+            if (_teleportRadial != null && _teleportButtonRoot != null && _teleportButtonRoot.gameObject.activeSelf)
             {
                 if (jammed)
                 {
@@ -1274,6 +1295,7 @@ namespace MaxWorlds.UI
                     float remaining = _abilities != null ? _abilities.TeleportCooldownRemaining : 0f;
                     _teleportRadial.fillAmount = cd > 0f ? Mathf.Clamp01(remaining / cd) : 0f;
                 }
+                SyncArcRing(_teleportRing, _teleportRadial);
             }
         }
 
@@ -1530,45 +1552,137 @@ namespace MaxWorlds.UI
         /// </summary>
         private void BuildHydroButton()
         {
-            var root = NewRect("Hydro Burst Button", Root);
-            Anchor(root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f));
-            root.anchoredPosition = new Vector2(-HydroButtonInset, HydroButtonRise);
-            root.sizeDelta = new Vector2(HydroButtonSize, HydroButtonSize);
-            _hydroButtonRoot = root;
-
-            var glow = AddImage(root, HudTextures.TechRings(160, 3), Color.clear, "Glow");
-            Stretch(glow.rectTransform, 4f);
-            glow.raycastTarget = false;
-            _hydroGlow = glow;
-
-            var ring = AddImage(root, HudTextures.TechRings(160, 3), HydroColor, "Ring");
-            Stretch(ring.rectTransform);
-            ring.raycastTarget = true;   // the tappable surface — the ring itself is the button
-            var button = ring.gameObject.AddComponent<Button>();
+            var shell = BuildArcShell("Hydro Burst Button", HydroColor, "HYDRO");
+            _hydroButtonRoot = shell.Root;
+            _hydroGlow = shell.Glow; _hydroRadial = shell.Radial; _hydroRing = shell.Ring; _hydroLabel = shell.Label;
+            var button = shell.Disc.gameObject.AddComponent<Button>();
             button.transition = Selectable.Transition.None;
             button.onClick.AddListener(OnHydroButtonTapped);
+            shell.Root.gameObject.SetActive(UpgradeState.HydroAssembled);   // hidden until assembled
+        }
 
-            _hydroLabel = AddText(root, 20f * AbilityControlArt.ControlSizeScale, HydroColor, TextAnchor.MiddleCenter);
-            Stretch(_hydroLabel.rectTransform);
-            _hydroLabel.text = "HYDRO";
-            _hydroLabel.fontStyle = FontStyle.Bold;
-            _hydroLabel.raycastTarget = false;
-            _hydroLabel.resizeTextForBestFit = true;
-            _hydroLabel.resizeTextMinSize = Mathf.RoundToInt(10f * AbilityControlArt.ControlSizeScale);
-            _hydroLabel.resizeTextMaxSize = Mathf.RoundToInt(22f * AbilityControlArt.ControlSizeScale);
+        /// <summary>MV-1525: the parts of one HUD v2 ability button — an 80 ref px round control: a dark
+        /// disc (0.65 alpha), a thin grey outline, a short glyph in the ability's colour, and a 6 px
+        /// coloured ring around the edge that fills clockwise with charge/cooldown progress. Positioned
+        /// by <see cref="LayoutAbilityArc"/>, never by the builder.</summary>
+        private struct ArcShell
+        {
+            public RectTransform Root;
+            public Image Glow, Disc, Ring, Radial, Strike;
+            public Text Label;
+        }
 
-            var radial = AddImage(root, HudTextures.Disc(160), new Color(0f, 0f, 0f, 0.5f), "Radial");
-            Stretch(radial.rectTransform, -6f);
+        private static readonly Color ArcDiscColor = new Color(0.04f, 0.05f, 0.07f, 0.65f);
+        private static readonly Color ArcOutlineColor = new Color(0.55f, 0.58f, 0.62f, 0.9f);
+
+        private ArcShell BuildArcShell(string name, Color color, string glyph, float size = AbilityArcLayout.ButtonSize)
+        {
+            var root = NewRect(name, Root);
+            Anchor(root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f));
+            root.sizeDelta = new Vector2(size, size);
+
+            var glow = AddImage(root, HudTextures.Disc(160), Color.clear, "Glow");
+            Stretch(glow.rectTransform, 6f);
+            glow.raycastTarget = false;
+
+            var disc = AddImage(root, HudTextures.Disc(160), ArcDiscColor, "Disc");
+            Stretch(disc.rectTransform);
+            disc.raycastTarget = true;   // the tappable surface
+
+            var outline = AddImage(root, HudTextures.Ring(160, 3f), ArcOutlineColor, "Outline");
+            Stretch(outline.rectTransform);
+            outline.raycastTarget = false;
+
+            // The charge ring: a faint full track plus the filled arc, both inset so the 6 px stroke
+            // sits just inside the 80 px edge.
+            var track = AddImage(root, HudTextures.Ring(160, 13f), new Color(color.r, color.g, color.b, 0.22f), "Ring Track");
+            Stretch(track.rectTransform, -AbilityArcLayout.RingWidth * 0.5f);
+            track.raycastTarget = false;
+
+            var ring = AddImage(root, HudTextures.Ring(160, 13f), color, "Ring");
+            Stretch(ring.rectTransform, -AbilityArcLayout.RingWidth * 0.5f);
+            ring.type = Image.Type.Filled;
+            ring.fillMethod = Image.FillMethod.Radial360;
+            ring.fillOrigin = (int)Image.Origin360.Top;
+            ring.fillClockwise = true;
+            ring.fillAmount = 1f;
+            ring.raycastTarget = false;
+
+            // Dim cover over the face while the control can't act (cooldown / empty): driven by the
+            // existing per-ability radial logic.
+            var radial = AddImage(root, HudTextures.Disc(160), new Color(0f, 0f, 0f, 0.4f), "Radial");
+            Stretch(radial.rectTransform, -AbilityArcLayout.RingWidth - 1f);
             radial.type = Image.Type.Filled;
             radial.fillMethod = Image.FillMethod.Radial360;
             radial.fillOrigin = (int)Image.Origin360.Top;
             radial.fillClockwise = true;
             radial.fillAmount = 0f;
             radial.raycastTarget = false;
-            _hydroRadial = radial;
 
-            root.gameObject.SetActive(UpgradeState.HydroAssembled);   // hidden until assembled
+            var label = AddText(root, 28f * size / AbilityArcLayout.ButtonSize, color, TextAnchor.MiddleCenter);
+            Stretch(label.rectTransform, -10f);
+            label.text = glyph;
+            label.fontStyle = FontStyle.Bold;
+            label.raycastTarget = false;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 10;
+            label.resizeTextMaxSize = Mathf.RoundToInt(30f * size / AbilityArcLayout.ButtonSize);
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+
+            var strike = AddImage(root, HudTextures.VectorIcon(JammedStrikeSvg, 160), JammedStrikeColor, "Jammed Strike");
+            Stretch(strike.rectTransform);
+            strike.raycastTarget = false;
+            strike.gameObject.SetActive(false);
+
+            return new ArcShell { Root = root, Glow = glow, Disc = disc, Ring = ring, Radial = radial, Strike = strike, Label = label };
         }
+
+        /// <summary>The coloured ring shows CHARGE: the full ring when ready, draining as the cover
+        /// (<paramref name="radial"/>, 0 = ready, 1 = fully unavailable) comes down.</summary>
+        private static void SyncArcRing(Image ring, Image radial)
+        {
+            if (ring != null && radial != null) ring.fillAmount = 1f - radial.fillAmount;
+        }
+
+        private static readonly Color SentinelArcColor = new Color(0.30f, 0.85f, 0.45f);   // green
+        private static readonly Color CaptureArcColor = new Color(0.72f, 0.92f, 0.22f);    // lime
+
+        private float _sentinelShakeX;
+
+        /// <summary>MV-1525: packs every currently-visible ability control onto the arc around the fire
+        /// stick, slot 0 first, no gaps — Force Field, Teleport, Sentinel, Capture, the secondary (Hydro),
+        /// the Water Balloon stick, then the 64 px toggles (Focus, balloon auto-fire).</summary>
+        private void LayoutAbilityArc()
+        {
+            var stick = new Vector2(-JoystickCornerOffset, JoystickCornerOffset);
+            int slot = 0;
+            PlaceArcButton(_forceFieldButtonRoot, AbilityArcLayout.ButtonSize, stick, ref slot, 0f);
+            PlaceArcButton(_teleportButtonRoot, AbilityArcLayout.ButtonSize, stick, ref slot, 0f);
+            PlaceArcButton(_sentinelButtonRoot, AbilityArcLayout.ButtonSize, stick, ref slot, _sentinelShakeX);
+            PlaceArcButton(_trapButtonRoot, AbilityArcLayout.ButtonSize, stick, ref slot, 0f);
+            PlaceArcButton(_hydroButtonRoot, AbilityArcLayout.ButtonSize, stick, ref slot, 0f);
+            PlaceArcButton(_waterBalloonButtonRoot, AbilityArcLayout.ButtonSize, stick, ref slot, 0f);
+            PlaceArcButton(_focusToggleRoot, AbilityArcLayout.SmallButtonSize, stick, ref slot, 0f);
+            PlaceArcButton(_waterBalloonAutoFireToggleRoot, AbilityArcLayout.SmallButtonSize, stick, ref slot, 0f);
+        }
+
+        private static void PlaceArcButton(RectTransform r, float size, Vector2 stick, ref int slot, float extraX)
+        {
+            if (r == null || !r.gameObject.activeSelf) return;
+            r.anchorMin = r.anchorMax = new Vector2(1f, 0f);
+            r.pivot = new Vector2(0.5f, 0.5f);
+            r.sizeDelta = new Vector2(size, size);
+            r.anchoredPosition = stick + AbilityArcLayout.SlotOffset(slot) + new Vector2(extraX, 0f);
+            slot++;
+        }
+
+        /// <summary>MV-1525 test hook: the resolved arc slot centre offsets are what
+        /// <see cref="AbilityArcLayout.SlotOffset"/> says — read the live fire-stick centre.</summary>
+        public Vector2 FireStickCentreForTest => new Vector2(-JoystickCornerOffset, JoystickCornerOffset);
+
+        /// <summary>MV-1525 test hook: true while the Teleport aim stick is expanded (pressed).</summary>
+        public bool TeleportJoystickExpandedForTest => _teleportRoot != null && _teleportRoot.gameObject.activeSelf;
 
         /// <summary>Tapping HYDRO (YT-215): start the burst. <see cref="HydroBurst.Trigger"/> is
         /// itself a no-op when not ready, so there is nothing to gate here beyond the button
@@ -1590,67 +1704,14 @@ namespace MaxWorlds.UI
         /// </summary>
         private void BuildForceFieldButton()
         {
-            var root = NewRect("Force Field Button", Root);
-            Anchor(root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f));
-            root.anchoredPosition = new Vector2(ForceFieldX, ForceFieldRise);
-            root.sizeDelta = new Vector2(HydroButtonSize, HydroButtonSize);
-            _forceFieldButtonRoot = root;
-
-            var glow = AddImage(root, HudTextures.TechRings(160, 3), Color.clear, "Glow");
-            Stretch(glow.rectTransform, 4f);
-            glow.raycastTarget = false;
-            _forceFieldGlow = glow;
-
-            var ring = AddImage(root, HudTextures.TechRings(160, 3), ForceFieldColor, "Ring");
-            Stretch(ring.rectTransform);
-            ring.raycastTarget = true;
-            var button = ring.gameObject.AddComponent<Button>();
+            var shell = BuildArcShell("Force Field Button", ForceFieldColor, "FF");
+            _forceFieldButtonRoot = shell.Root;
+            _forceFieldGlow = shell.Glow; _forceFieldRadial = shell.Radial; _forceFieldRing = shell.Ring;
+            _forceFieldStrike = shell.Strike; _forceFieldLabel = shell.Label;
+            var button = shell.Disc.gameObject.AddComponent<Button>();
             button.transition = Selectable.Transition.None;
             button.onClick.AddListener(OnForceFieldButtonTapped);
-
-            // MV-543: ForceFieldColor's own luminance sits mid-range, so a light "bone" fill on the
-            // label can't clear 4.5:1 against it (peaks near 2:1 even at pure white) — only a dark ink
-            // does the maths. The BoneWhite outline supplies the "near-white" treatment instead, framing
-            // the digits rather than filling them.
-            // MV-585: AddText's base fontSize (its own field, distinct from resizeTextMaxSize) is itself
-            // an upper bound on what best-fit will ever resolve to — the exact MV-489 trap
-            // (WeaponsScreen's base fontSize silently outranking resizeTextMaxSize). Base size must track
-            // the raised cap below or it re-imposes the old 20pt ceiling on its own.
-            _forceFieldLabel = AddText(root, 32f * AbilityControlArt.ControlSizeScale, ForceFieldLabelInk, TextAnchor.MiddleCenter);
-            Anchor(_forceFieldLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            // Was 84x40 with resizeTextMaxSize 22 — the max was the binding constraint (best-fit
-            // never draws past it regardless of box size), so it read unreadably small on an iPhone. Both
-            // move together: the box widened enough to let the raised cap actually resolve, sized to clear
-            // 1%/100%/FIELD (the widest case) against the ring's inner radius (see MV585ForceFieldLabelFontSizeTests).
-            _forceFieldLabel.rectTransform.sizeDelta = new Vector2(96f, 52f) * AbilityControlArt.ControlSizeScale;
-            _forceFieldLabel.rectTransform.anchoredPosition = Vector2.zero;
-            _forceFieldLabel.text = "FIELD";
-            _forceFieldLabel.fontStyle = FontStyle.Bold;
-            _forceFieldLabel.raycastTarget = false;
-            _forceFieldLabel.resizeTextForBestFit = true;
-            _forceFieldLabel.resizeTextMinSize = Mathf.RoundToInt(10f * AbilityControlArt.ControlSizeScale);
-            var forceFieldLabelOutline = _forceFieldLabel.gameObject.AddComponent<Outline>();
-            forceFieldLabelOutline.effectColor = BoneWhite;
-            forceFieldLabelOutline.effectDistance = new Vector2(1.2f, -1.2f);
-            _forceFieldLabel.resizeTextMaxSize = Mathf.RoundToInt(32f * AbilityControlArt.ControlSizeScale);
-
-            var radial = AddImage(root, HudTextures.Disc(160), new Color(0f, 0f, 0f, 0.5f), "Radial");
-            Stretch(radial.rectTransform, -6f);
-            radial.type = Image.Type.Filled;
-            radial.fillMethod = Image.FillMethod.Radial360;
-            radial.fillOrigin = (int)Image.Origin360.Top;
-            radial.fillClockwise = true;
-            radial.fillAmount = 0f;
-            radial.raycastTarget = false;
-            _forceFieldRadial = radial;
-
-            var strike = AddImage(root, HudTextures.VectorIcon(JammedStrikeSvg, 160), JammedStrikeColor, "Jammed Strike");
-            Stretch(strike.rectTransform);
-            strike.raycastTarget = false;
-            strike.gameObject.SetActive(false);
-            _forceFieldStrike = strike;
-
-            root.gameObject.SetActive(WeaponSystemState.IsAcquired(AbilityKind.ForceField));
+            shell.Root.gameObject.SetActive(WeaponSystemState.IsAcquired(AbilityKind.ForceField));
         }
 
         /// <summary>Tapping FIELD (MV-361): raise the bubble. <see cref="PlayerAbilities.TryActivateForceField"/>
@@ -1666,55 +1727,14 @@ namespace MaxWorlds.UI
         /// </summary>
         private void BuildTrapButton()
         {
-            var root = NewRect("Trap Button", Root);
-            Anchor(root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f));
-            root.anchoredPosition = new Vector2(TrapButtonX, TrapButtonRise);
-            root.sizeDelta = new Vector2(HydroButtonSize, HydroButtonSize);
-            _trapButtonRoot = root;
-
-            var glow = AddImage(root, HudTextures.TechRings(160, 3), Color.clear, "Glow");
-            Stretch(glow.rectTransform, 4f);
-            glow.raycastTarget = false;
-            _trapGlow = glow;
-
-            var ring = AddImage(root, HudTextures.TechRings(160, 3), TrapColor, "Ring");
-            Stretch(ring.rectTransform);
-            ring.raycastTarget = true;
-            var button = ring.gameObject.AddComponent<Button>();
+            var shell = BuildArcShell("Trap Button", CaptureArcColor, "C");
+            _trapButtonRoot = shell.Root;
+            _trapGlow = shell.Glow; _trapRadial = shell.Radial; _trapRing = shell.Ring;
+            _trapStrike = shell.Strike; _trapLabel = shell.Label;
+            var button = shell.Disc.gameObject.AddComponent<Button>();
             button.transition = Selectable.Transition.None;
             button.onClick.AddListener(OnTrapButtonTapped);
-
-            _trapLabel = AddText(root, 32f * AbilityControlArt.ControlSizeScale, ForceFieldLabelInk, TextAnchor.MiddleCenter);
-            Anchor(_trapLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            _trapLabel.rectTransform.sizeDelta = new Vector2(96f, 52f) * AbilityControlArt.ControlSizeScale;
-            _trapLabel.rectTransform.anchoredPosition = Vector2.zero;
-            _trapLabel.text = "CAPTURE"; // MV-1089: player-facing name; code identifiers stay TRAP
-            _trapLabel.fontStyle = FontStyle.Bold;
-            _trapLabel.raycastTarget = false;
-            _trapLabel.resizeTextForBestFit = true;
-            _trapLabel.resizeTextMinSize = Mathf.RoundToInt(10f * AbilityControlArt.ControlSizeScale);
-            var trapLabelOutline = _trapLabel.gameObject.AddComponent<Outline>();
-            trapLabelOutline.effectColor = BoneWhite;
-            trapLabelOutline.effectDistance = new Vector2(1.2f, -1.2f);
-            _trapLabel.resizeTextMaxSize = Mathf.RoundToInt(32f * AbilityControlArt.ControlSizeScale);
-
-            var radial = AddImage(root, HudTextures.Disc(160), new Color(0f, 0f, 0f, 0.5f), "Radial");
-            Stretch(radial.rectTransform, -6f);
-            radial.type = Image.Type.Filled;
-            radial.fillMethod = Image.FillMethod.Radial360;
-            radial.fillOrigin = (int)Image.Origin360.Top;
-            radial.fillClockwise = true;
-            radial.fillAmount = 0f;
-            radial.raycastTarget = false;
-            _trapRadial = radial;
-
-            var strike = AddImage(root, HudTextures.VectorIcon(JammedStrikeSvg, 160), JammedStrikeColor, "Jammed Strike");
-            Stretch(strike.rectTransform);
-            strike.raycastTarget = false;
-            strike.gameObject.SetActive(false);
-            _trapStrike = strike;
-
-            root.gameObject.SetActive(RigState.IsOwned("p_trp"));
+            shell.Root.gameObject.SetActive(RigState.IsOwned("p_trp"));
         }
 
         /// <summary>Tapping TRAP (MV-1035): drop it at Max's own feet. <see cref="PlayerAbilities.TryDropTrap"/>
@@ -1735,16 +1755,16 @@ namespace MaxWorlds.UI
         // MV-1158: the can't-afford state's stop sign + have/cost count — sized in the SAME already-
         // scaled coordinate space as HydroButtonSize (143) itself, not multiplied by ControlSizeScale
         // again (the 44/3 the ticket names are already the final on-screen units).
-        private const float SentinelStopSignSize = 44f;
-        private const float SentinelStopSignRimWidth = 3f;
-        private const float SentinelStopSignOffsetY = 26f;
+        private const float SentinelStopSignSize = 26f;
+        private const float SentinelStopSignRimWidth = 2f;
+        private const float SentinelStopSignOffsetY = 12f;
         private static readonly Color SentinelStopSignRed = new Color32(0xD7, 0x26, 0x3D, 0xFF);
 
-        private const float SentinelCountLabelOffsetY = -24f;
-        private const float SentinelCountLabelWidth = 96f;
-        private const float SentinelCountLabelHeight = 54f;
-        private const int SentinelCountLabelMinSize = 20;
-        private const int SentinelCountLabelMaxSize = 48;
+        private const float SentinelCountLabelOffsetY = -16f;
+        private const float SentinelCountLabelWidth = 56f;
+        private const float SentinelCountLabelHeight = 24f;
+        private const int SentinelCountLabelMinSize = 10;
+        private const int SentinelCountLabelMaxSize = 20;
 
         // A regular octagon, circumradius 22 (HudTextures' 44x44 vector-icon box convention —
         // VectorIcon scales this to whatever size/rect it's actually drawn at), vertex 0 at 22.5°
@@ -1770,49 +1790,18 @@ namespace MaxWorlds.UI
         /// </summary>
         private void BuildSentinelButton()
         {
-            var root = NewRect("Sentinel Button", Root);
-            Anchor(root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f));
-            root.anchoredPosition = new Vector2(SentinelButtonX, SentinelButtonRise);
-            root.sizeDelta = new Vector2(HydroButtonSize, HydroButtonSize);
+            var shell = BuildArcShell("Sentinel Button", SentinelArcColor, "S");
+            var root = shell.Root;
             _sentinelButtonRoot = root;
-
-            var glow = AddImage(root, HudTextures.TechRings(160, 3), Color.clear, "Glow");
-            Stretch(glow.rectTransform, 4f);
-            glow.raycastTarget = false;
-            _sentinelGlow = glow;
-
-            var ring = AddImage(root, HudTextures.TechRings(160, 3), SentinelColor, "Ring");
-            Stretch(ring.rectTransform);
-            ring.raycastTarget = true;
-            var button = ring.gameObject.AddComponent<Button>();
+            _sentinelGlow = shell.Glow; _sentinelRadial = shell.Radial; _sentinelRing = shell.Ring;
+            _sentinelStrike = shell.Strike; _sentinelLabel = shell.Label;
+            var button = shell.Disc.gameObject.AddComponent<Button>();
             button.transition = Selectable.Transition.None;
             button.onClick.AddListener(OnSentinelButtonTapped);
 
-            _sentinelLabel = AddText(root, 32f * AbilityControlArt.ControlSizeScale, ForceFieldLabelInk, TextAnchor.MiddleCenter);
-            Anchor(_sentinelLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            _sentinelLabel.rectTransform.sizeDelta = new Vector2(96f, 52f) * AbilityControlArt.ControlSizeScale;
-            _sentinelLabel.rectTransform.anchoredPosition = Vector2.zero;
-            _sentinelLabel.text = "SENTINEL";
-            _sentinelLabel.fontStyle = FontStyle.Bold;
-            _sentinelLabel.raycastTarget = false;
-            _sentinelLabel.resizeTextForBestFit = true;
-            _sentinelLabel.resizeTextMinSize = Mathf.RoundToInt(10f * AbilityControlArt.ControlSizeScale);
-            // MV-1158: AddText defaults to Overflow on both axes, which lets resizeTextForBestFit's own
-            // search ignore the rect's WIDTH entirely (it only shrinks to fit height) — the exact reason
-            // "NO PARTS" used to draw wider than the button at the resolved 41.6pt max size. Wrap/Clip
-            // makes the search (and the real render) respect the rect on both axes, same as every other
-            // state this label ever shows.
-            _sentinelLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _sentinelLabel.verticalOverflow = VerticalWrapMode.Truncate;
-            var sentinelLabelOutline = _sentinelLabel.gameObject.AddComponent<Outline>();
-            sentinelLabelOutline.effectColor = BoneWhite;
-            sentinelLabelOutline.effectDistance = new Vector2(1.2f, -1.2f);
-            _sentinelLabel.resizeTextMaxSize = Mathf.RoundToInt(32f * AbilityControlArt.ControlSizeScale);
-
-            // MV-1158: the can't-afford state — a red stop sign over the upper half, a live have/cost
-            // Parts count over the lower half, both strictly inside the 143-unit button so nothing can
-            // ever spill onto the Balloon joystick beside it (Lee, 10 Oct, on "NO PARTS" doing exactly
-            // that). Hidden by default; UpdateSentinelButton toggles it on only for that one state.
+            // MV-1158: the can't-afford state — a red stop sign over the upper half and a live have/cost
+            // Parts count under it, both strictly inside the button. Hidden by default;
+            // UpdateSentinelButton toggles them on only for that one state.
             var stopSignRoot = NewRect("Stop Sign", root);
             Anchor(stopSignRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
             stopSignRoot.anchoredPosition = new Vector2(0f, SentinelStopSignOffsetY);
@@ -1829,9 +1818,7 @@ namespace MaxWorlds.UI
 
             stopSignRoot.gameObject.SetActive(false);
 
-            // MV-1158: "Bold, the same ink and white outline as today's label" — the exact ink/outline
-            // pair _sentinelLabel already carries above, not a new treatment.
-            _sentinelCountLabel = AddText(root, 32f * AbilityControlArt.ControlSizeScale, ForceFieldLabelInk, TextAnchor.MiddleCenter);
+            _sentinelCountLabel = AddText(root, 20f, SentinelStopSignRed, TextAnchor.MiddleCenter);
             Anchor(_sentinelCountLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
             _sentinelCountLabel.rectTransform.sizeDelta = new Vector2(SentinelCountLabelWidth, SentinelCountLabelHeight);
             _sentinelCountLabel.rectTransform.anchoredPosition = new Vector2(0f, SentinelCountLabelOffsetY);
@@ -1842,26 +1829,7 @@ namespace MaxWorlds.UI
             _sentinelCountLabel.resizeTextMaxSize = SentinelCountLabelMaxSize;
             _sentinelCountLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
             _sentinelCountLabel.verticalOverflow = VerticalWrapMode.Truncate;
-            var countOutline = _sentinelCountLabel.gameObject.AddComponent<Outline>();
-            countOutline.effectColor = BoneWhite;
-            countOutline.effectDistance = new Vector2(1.2f, -1.2f);
             _sentinelCountLabel.text = "";
-
-            var radial = AddImage(root, HudTextures.Disc(160), new Color(0f, 0f, 0f, 0.5f), "Radial");
-            Stretch(radial.rectTransform, -6f);
-            radial.type = Image.Type.Filled;
-            radial.fillMethod = Image.FillMethod.Radial360;
-            radial.fillOrigin = (int)Image.Origin360.Top;
-            radial.fillClockwise = true;
-            radial.fillAmount = 0f;
-            radial.raycastTarget = false;
-            _sentinelRadial = radial;
-
-            var strike = AddImage(root, HudTextures.VectorIcon(JammedStrikeSvg, 160), JammedStrikeColor, "Jammed Strike");
-            Stretch(strike.rectTransform);
-            strike.raycastTarget = false;
-            strike.gameObject.SetActive(false);
-            _sentinelStrike = strike;
 
             root.gameObject.SetActive(WeaponSystemState.IsAcquired(AbilityKind.Sentinels));
         }
@@ -1903,10 +1871,9 @@ namespace MaxWorlds.UI
         private void BuildFocusToggle()
         {
             var root = NewRect("Sentinel Focus Toggle", Root);
-            Anchor(root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f));
-            root.sizeDelta = new Vector2(140f, 44f);
-            root.anchoredPosition = new Vector2(SentinelButtonX, SentinelButtonRise - FocusToggleDropBelowSentinel);
-            _focusToggleRoot = root;
+            Anchor(root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f));
+            root.sizeDelta = new Vector2(AbilityArcLayout.SmallButtonSize, AbilityArcLayout.SmallButtonSize);
+            _focusToggleRoot = root;   // MV-1525: a 64 px round control packed onto the ability arc
 
             var bg = AddImage(root, HudTextures.RoundedBox(32, 0.5f), SentinelColor, "BG");
             Stretch(bg.rectTransform); bg.type = Image.Type.Sliced;
@@ -1917,10 +1884,15 @@ namespace MaxWorlds.UI
             button.transition = Selectable.Transition.None;
             button.onClick.AddListener(OnFocusToggleTapped);
 
-            _focusToggleLabel = AddText(root, 18f, BoneWhite, TextAnchor.MiddleCenter);
-            Stretch(_focusToggleLabel.rectTransform);
+            _focusToggleLabel = AddText(root, 16f, BoneWhite, TextAnchor.MiddleCenter);
+            Stretch(_focusToggleLabel.rectTransform, -6f);
             _focusToggleLabel.fontStyle = FontStyle.Bold;
             _focusToggleLabel.raycastTarget = false;
+            _focusToggleLabel.resizeTextForBestFit = true;
+            _focusToggleLabel.resizeTextMinSize = 9;
+            _focusToggleLabel.resizeTextMaxSize = 16;
+            _focusToggleLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _focusToggleLabel.verticalOverflow = VerticalWrapMode.Truncate;
 
             root.gameObject.SetActive(false);   // RefreshFocusToggle turns it on once u_mov >= 1
             RefreshFocusToggle();
@@ -2015,68 +1987,46 @@ namespace MaxWorlds.UI
 
         private void RebuildWaterBalloonJoystick()
         {
+            if (_waterBalloonButtonRoot == null)
+            {
+                var shell = BuildArcShell("Water Balloon Button", WaterBalloonColor, "WB");
+                _waterBalloonButtonRoot = shell.Root;
+                _waterBalloonRadial = shell.Radial;
+                _waterBalloonRing = shell.Ring;
+                shell.Disc.raycastTarget = false;   // the touch pad below owns the press
+            }
             if (_waterBalloonRoot != null) Destroy(_waterBalloonRoot.gameObject);
+            if (_waterBalloonPad != null) Destroy(_waterBalloonPad);
 
             int level = WaterBalloonJoystickLevel();
             int maxLevel = WeaponCatalog.MaxLevel(WaterBalloonTrackKind.Range);
             // MV-1153: the balloon-only shrink — see WaterBalloonJoystickMaxHalfSize's doc comment.
             _waterBalloonVisual = AbilityControlArt.BuildJoystick(
-                Root, "Water Balloon Joystick", Vector2.zero, WaterBalloonColor, "Balloon", level, maxLevel,
+                _waterBalloonButtonRoot, "Water Balloon Joystick", Vector2.zero, WaterBalloonColor, "Balloon", level, maxLevel,
                 WaterBalloonJoystickMaxHalfSize * 2f);
             _waterBalloonRoot = _waterBalloonVisual.Root;
-            // MV-645: re-anchored to the left edge, same idiom MV-606 already used to move Teleport's
-            // BuildJoystick (always bottom-CENTRE by default) onto the right edge above the aim
-            // stick. A bottom-CENTRE anchor's fixed offset drifts by half the gap between the actual
-            // and reference canvas width, which the old (450) column X had enough margin to survive
-            // at every tested aspect (MV606HudReshuffleTests) but the new, closer-to-the-edge column
-            // X=150 does not — re-anchoring to the left edge (like Force Field/MAP/the Move stick
-            // already do) makes the shared column X robust at any aspect instead of just 16:9.
-            Anchor(_waterBalloonRoot, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f));
-            _waterBalloonRoot.anchoredPosition = new Vector2(AbilityControlColumnX, WaterBalloonJoystickRise);
+            // MV-1525: the aim stick rests as the 80 px arc button and expands, centred on it at its
+            // current size, only while pressed.
+            Anchor(_waterBalloonRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            _waterBalloonRoot.anchoredPosition = Vector2.zero;
+            _waterBalloonRoot.gameObject.SetActive(false);
 
-            // Cooldown wipe, identical treatment to the other controls so the three read as one
-            // language (spec §6a: "every control shows a cooldown sweep").
-            var radial = AddImage(_waterBalloonRoot, HudTextures.Disc(160), new Color(0f, 0f, 0f, 0.5f), "Radial");
-            Stretch(radial.rectTransform, -6f);
-            radial.type = Image.Type.Filled;
-            radial.fillMethod = Image.FillMethod.Radial360;
-            radial.fillOrigin = (int)Image.Origin360.Top;
-            radial.fillClockwise = true;
-            radial.fillAmount = 0f;
-            radial.raycastTarget = false;
-            _waterBalloonRadial = radial;
-
-            // Transparent raycastable pad over the joystick, the same fat-finger margin as
-            // AddOnScreenStick's own pads — the finger's touch surface; the rings/knob stay the
-            // visible control.
-            var pad = new GameObject("Water Balloon Touch", typeof(RectTransform), typeof(Image));
-            var padRect = (RectTransform)pad.transform;
-            padRect.SetParent(_waterBalloonRoot, false);
+            _waterBalloonPad = new GameObject("Water Balloon Touch", typeof(RectTransform), typeof(Image));
+            var padRect = (RectTransform)_waterBalloonPad.transform;
+            padRect.SetParent(_waterBalloonButtonRoot, false);
             padRect.anchorMin = Vector2.zero; padRect.anchorMax = Vector2.one;
-            // MV-1153: was 30*ControlSizeScale (39) — shrunk to a literal 20, balloon only, so the pad
-            // (which is what actually swallows a tap) clears MAP on the phone canvas too, not just the
-            // visible ring. See WaterBalloonJoystickRise's doc comment for the resulting numbers.
-            const float padMargin = 20f;
-            padRect.offsetMin = new Vector2(-padMargin, -padMargin); padRect.offsetMax = new Vector2(padMargin, padMargin);
-            var padImg = pad.GetComponent<Image>();
+            padRect.offsetMin = Vector2.zero; padRect.offsetMax = Vector2.zero;
+            var padImg = _waterBalloonPad.GetComponent<Image>();
             padImg.color = new Color(0f, 0f, 0f, 0f);
             padImg.raycastTarget = true;
 
-            var control = pad.AddComponent<WaterBalloonJoystickControl>();
+            var control = _waterBalloonPad.AddComponent<WaterBalloonJoystickControl>();
             control.Init(_waterBalloonVisual.Knob, _player != null ? _player.transform : null, _abilities,
                 _waterBalloonVisual.Rings);
+            control.ExpandOnPress = _waterBalloonRoot.gameObject;
 
             _waterBalloonBuiltLevel = level;
-            _waterBalloonRoot.gameObject.SetActive(WeaponSystemState.IsAcquired(AbilityKind.WaterBalloon));
-
-            // MV-1153 AC4: MAP must always win a tap where the two are close. BuildMapButton runs once
-            // in Awake, after this joystick's own first build, so MAP starts out the later (topmost)
-            // sibling already — but OnAbilitiesChanged rebuilds this joystick on every level change,
-            // which re-parents a brand-new root as Root's newest LAST child, putting it ABOVE the
-            // already-built MAP button and letting its touch pad steal MAP's taps. Re-insert this
-            // joystick just before MAP's own sibling index every rebuild so MAP stays on top no matter
-            // how many times the balloon is rebuilt.
-            if (_mapButtonRoot != null) _waterBalloonRoot.SetSiblingIndex(_mapButtonRoot.GetSiblingIndex());
+            _waterBalloonButtonRoot.gameObject.SetActive(WeaponSystemState.IsAcquired(AbilityKind.WaterBalloon));
         }
 
         private void RebuildWaterBalloonJoystickIfNeeded()
@@ -2084,8 +2034,8 @@ namespace MaxWorlds.UI
             int level = WaterBalloonJoystickLevel();
             if (level == _waterBalloonBuiltLevel)
             {
-                if (_waterBalloonRoot != null)
-                    _waterBalloonRoot.gameObject.SetActive(WeaponSystemState.IsAcquired(AbilityKind.WaterBalloon));
+                if (_waterBalloonButtonRoot != null)
+                    _waterBalloonButtonRoot.gameObject.SetActive(WeaponSystemState.IsAcquired(AbilityKind.WaterBalloon));
                 return;
             }
             RebuildWaterBalloonJoystick();
@@ -2099,14 +2049,9 @@ namespace MaxWorlds.UI
         private void BuildWaterBalloonAutoFireToggle()
         {
             var root = NewRect("Water Balloon Auto-fire Toggle", Root);
-            Anchor(root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f));
-            root.sizeDelta = WaterBalloonAutoFireToggleSize;
-            // Sits just above the joystick's own rings — nothing stacked above it on this column since
-            // MV-606 moved Teleport to the right-edge column above the aim stick.
-            root.anchoredPosition = new Vector2(
-                AbilityControlColumnX - RefW * 0.5f,
-                WaterBalloonJoystickRise + WaterBalloonJoystickMaxHalfSize + 20f);
-            _waterBalloonAutoFireToggleRoot = root;
+            Anchor(root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f));
+            root.sizeDelta = new Vector2(AbilityArcLayout.SmallButtonSize, AbilityArcLayout.SmallButtonSize);
+            _waterBalloonAutoFireToggleRoot = root;   // MV-1525: 64 px round control on the ability arc
 
             var bg = AddImage(root, HudTextures.RoundedBox(32, 0.5f), WaterBalloonColor, "BG");
             Stretch(bg.rectTransform); bg.type = Image.Type.Sliced;
@@ -2117,10 +2062,15 @@ namespace MaxWorlds.UI
             button.transition = Selectable.Transition.None;
             button.onClick.AddListener(OnWaterBalloonAutoFireToggleTapped);
 
-            _waterBalloonAutoFireToggleLabel = AddText(root, WaterBalloonAutoFireToggleFontSize, BoneWhite, TextAnchor.MiddleCenter);
-            Stretch(_waterBalloonAutoFireToggleLabel.rectTransform);
+            _waterBalloonAutoFireToggleLabel = AddText(root, 16f, BoneWhite, TextAnchor.MiddleCenter);
+            Stretch(_waterBalloonAutoFireToggleLabel.rectTransform, -6f);
             _waterBalloonAutoFireToggleLabel.fontStyle = FontStyle.Bold;
             _waterBalloonAutoFireToggleLabel.raycastTarget = false;
+            _waterBalloonAutoFireToggleLabel.resizeTextForBestFit = true;
+            _waterBalloonAutoFireToggleLabel.resizeTextMinSize = 9;
+            _waterBalloonAutoFireToggleLabel.resizeTextMaxSize = 16;
+            _waterBalloonAutoFireToggleLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _waterBalloonAutoFireToggleLabel.verticalOverflow = VerticalWrapMode.Truncate;
 
             root.gameObject.SetActive(false);   // RefreshWaterBalloonAutoFireToggle turns it on once acquired
         }
@@ -2156,46 +2106,44 @@ namespace MaxWorlds.UI
 
         private void RebuildTeleportJoystick()
         {
+            if (_teleportButtonRoot == null)
+            {
+                var shell = BuildArcShell("Teleport Button", TeleportColor, "TP");
+                _teleportButtonRoot = shell.Root;
+                _teleportRadial = shell.Radial;
+                _teleportRing = shell.Ring;
+                shell.Disc.raycastTarget = false;   // the touch pad below owns the press
+            }
             if (_teleportRoot != null) Destroy(_teleportRoot.gameObject);
+            if (_teleportPad != null) Destroy(_teleportPad);
 
             int level = Mathf.Max(1, WeaponSystemState.AbilityLevel(AbilityKind.Teleport));
             int maxLevel = WeaponCatalog.MaxLevel(AbilityKind.Teleport);
             _teleportVisual = AbilityControlArt.BuildJoystick(
-                Root, "Teleport Joystick", Vector2.zero, TeleportColor, "Teleport", level, maxLevel);
+                _teleportButtonRoot, "Teleport Joystick", Vector2.zero, TeleportColor, "Teleport", level, maxLevel);
             _teleportRoot = _teleportVisual.Root;
-            Anchor(_teleportRoot, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f));
-            _teleportRoot.anchoredPosition = new Vector2(TeleportX, TeleportRise);
+            // MV-1525: press-to-expand — the aim stick is centred on its 80 px button at its normal size
+            // and only visible while pressed.
+            Anchor(_teleportRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            _teleportRoot.anchoredPosition = Vector2.zero;
+            _teleportRoot.gameObject.SetActive(false);
 
-            // Cooldown wipe, identical treatment to Water Balloon's own (spec §6a: "every control shows
-            // a cooldown sweep").
-            var radial = AddImage(_teleportRoot, HudTextures.Disc(160), new Color(0f, 0f, 0f, 0.5f), "Radial");
-            Stretch(radial.rectTransform, -6f);
-            radial.type = Image.Type.Filled;
-            radial.fillMethod = Image.FillMethod.Radial360;
-            radial.fillOrigin = (int)Image.Origin360.Top;
-            radial.fillClockwise = true;
-            radial.fillAmount = 0f;
-            radial.raycastTarget = false;
-            _teleportRadial = radial;
-
-            // Transparent raycastable pad over the joystick, the same fat-finger margin Water Balloon's
-            // own touch pad uses — the finger's touch surface; the rings/knob stay the visible control.
-            var pad = new GameObject("Teleport Touch", typeof(RectTransform), typeof(Image));
-            var padRect = (RectTransform)pad.transform;
-            padRect.SetParent(_teleportRoot, false);
+            _teleportPad = new GameObject("Teleport Touch", typeof(RectTransform), typeof(Image));
+            var padRect = (RectTransform)_teleportPad.transform;
+            padRect.SetParent(_teleportButtonRoot, false);
             padRect.anchorMin = Vector2.zero; padRect.anchorMax = Vector2.one;
-            float padMargin = 30f * AbilityControlArt.ControlSizeScale;
-            padRect.offsetMin = new Vector2(-padMargin, -padMargin); padRect.offsetMax = new Vector2(padMargin, padMargin);
-            var padImg = pad.GetComponent<Image>();
+            padRect.offsetMin = Vector2.zero; padRect.offsetMax = Vector2.zero;
+            var padImg = _teleportPad.GetComponent<Image>();
             padImg.color = new Color(0f, 0f, 0f, 0f);
             padImg.raycastTarget = true;
 
-            var control = pad.AddComponent<TeleportJoystickControl>();
+            var control = _teleportPad.AddComponent<TeleportJoystickControl>();
             control.Init(_teleportVisual.Knob, _player != null ? _player.transform : null, _abilities,
                 _teleportVisual.Rings);
+            control.ExpandOnPress = _teleportRoot.gameObject;
 
             _teleportBuiltLevel = level;
-            _teleportRoot.gameObject.SetActive(WeaponSystemState.IsAcquired(AbilityKind.Teleport));
+            _teleportButtonRoot.gameObject.SetActive(WeaponSystemState.IsAcquired(AbilityKind.Teleport));
         }
 
         private void RebuildTeleportJoystickIfNeeded()
@@ -2203,8 +2151,8 @@ namespace MaxWorlds.UI
             int level = Mathf.Max(1, WeaponSystemState.AbilityLevel(AbilityKind.Teleport));
             if (level == _teleportBuiltLevel)
             {
-                if (_teleportRoot != null)
-                    _teleportRoot.gameObject.SetActive(WeaponSystemState.IsAcquired(AbilityKind.Teleport));
+                if (_teleportButtonRoot != null)
+                    _teleportButtonRoot.gameObject.SetActive(WeaponSystemState.IsAcquired(AbilityKind.Teleport));
                 return;
             }
             RebuildTeleportJoystick();

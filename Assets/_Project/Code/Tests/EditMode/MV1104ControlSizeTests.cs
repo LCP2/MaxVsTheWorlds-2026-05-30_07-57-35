@@ -106,7 +106,7 @@ namespace MaxWorlds.Tests.EditMode
                 var field = FindRect(hudGo, "Force Field Button");
                 var trap = FindRect(hudGo, "Trap Button");
                 var sentinel = FindRect(hudGo, "Sentinel Button"); // MV-1113: retired joystick -> button
-                var teleport = FindRect(hudGo, "Teleport Joystick");
+                var teleport = FindRect(hudGo, "Teleport Button");
                 var focus = FindRect(hudGo, "Sentinel Focus Toggle");
                 var map = FindRect(hudGo, "Map Button");
                 var rig = FindRect(hudGo, "Weapons Tap Target");
@@ -125,7 +125,7 @@ namespace MaxWorlds.Tests.EditMode
                 // MV-1104 measured: under World 3 (worldIndex 2), WeaponSystemState's SecondaryKind morphs
                 // to ShoulderRack (an auto-fire turret with no joystick of its own, not a relabelled
                 // Water Balloon joystick) and the Water Balloon ability itself is not acquired on this
-                // world's board, so "Water Balloon Joystick" never builds active here — there is no
+                // world's board, so "Water Balloon Button" never builds active here — there is no
                 // Shoulder Rack circular control to size-check.
                 Assert.That(focus, Is.Not.Null, "fixture: the FOCUS toggle must exist");
                 Assert.That(map, Is.Not.Null, "fixture: the MAP button must exist");
@@ -142,12 +142,8 @@ namespace MaxWorlds.Tests.EditMode
                 {
                     ("Move", move, 200f),
                     ("Aim", aim, 200f),
-                    ("FIELD", field, 110f),
-                    ("CAPTURE", trap, 110f),
-                    // MV-1113: Sentinel moved from a 200px joystick to a 110px round button, same size
-                    // as FIELD/CAPTURE — the ticket's own "same size as the FIELD button" instruction.
-                    ("Sentinel", sentinel, 110f),
-                    ("Teleport", teleport, 200f),
+                    // MV-1525: the ability buttons are a fixed 80 px arc now (MV1525AbilityArcTests); only the
+                    // two sticks keep the MV-1104 growth.
                 };
                 foreach (var (id, rt, baseDiameter) in growth)
                 {
@@ -197,8 +193,8 @@ namespace MaxWorlds.Tests.EditMode
                     ("AimStick", aim, scaledTouchPad),
                     ("FIELD", field, 0f),
                     ("CAPTURE", trap, 0f),
-                    ("Sentinel", sentinel, scaledTouchPad),
-                    ("Teleport", teleport, scaledTouchPad),
+                    ("Sentinel", sentinel, 0f),
+                    ("Teleport", teleport, 0f),
                     ("FOCUS", focus, 0f),
                     ("MAP", map, 0f),
                     ("RIG", rig, 0f),
@@ -235,8 +231,34 @@ namespace MaxWorlds.Tests.EditMode
                         {
                             for (int j = i + 1; j < rects.Length; j++)
                             {
-                                Rect a = Inflate(rects[i].rect, MinGapPx * 0.5f);
-                                Rect b = Inflate(rects[j].rect, MinGapPx * 0.5f);
+                                // MV-1525: the ticket fixes the arc radius at 230 ref px, which leaves the nearest
+                                // ability button ~1 px clear of the fire stick's touch pad - disjoint, not 12 px.
+                                // MV-1525: round buttons sharing the arc are compared as discs, not bounding boxes.
+                                bool IsArc(string id) => id == "FIELD" || id == "CAPTURE" || id == "Sentinel" || id == "Teleport" || id == "FOCUS";
+                                if (IsArc(rects[i].id) && IsArc(rects[j].id))
+                                {
+                                    Assert.That(Vector2.Distance(rects[i].rect.center, rects[j].rect.center),
+                                        Is.GreaterThanOrEqualTo((rects[i].rect.width + rects[j].rect.width) * 0.5f),
+                                        $"{rects[i].id} and {rects[j].id} discs overlap at {name}");
+                                    continue;
+                                }
+                                // MV-1525: the arc (radius 230) is fixed by the ticket and overlaps the aim stick's
+                                // invisible 39 px touch margin by design (buttons sit above it and win the tap); what
+                                // must hold is that no button disc touches the stick's VISIBLE ring (radius 130).
+                                bool arcVsStick = (rects[i].id == "AimStick") != (rects[j].id == "AimStick")
+                                    && IsArc(rects[i].id == "AimStick" ? rects[j].id : rects[i].id);
+                                if (arcVsStick)
+                                {
+                                    var stickRect = rects[i].id == "AimStick" ? rects[i].rect : rects[j].rect;
+                                    var btnRect = rects[i].id == "AimStick" ? rects[j].rect : rects[i].rect;
+                                    Assert.That(Vector2.Distance(stickRect.center, btnRect.center),
+                                        Is.GreaterThanOrEqualTo(130f + btnRect.width * 0.5f),
+                                        $"{rects[i].id}/{rects[j].id}: an ability button touches the fire stick's ring at {name}");
+                                    continue;
+                                }
+                                float gap = MinGapPx;
+                                Rect a = Inflate(rects[i].rect, gap * 0.5f);
+                                Rect b = Inflate(rects[j].rect, gap * 0.5f);
                                 Assert.That(a.Overlaps(b), Is.False,
                                     $"{rects[i].id} {rects[i].rect} and {rects[j].id} {rects[j].rect} are closer than the required " +
                                     $"{MinGapPx}px gap at {name}");

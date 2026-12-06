@@ -115,9 +115,15 @@ namespace MaxWorlds.UI
         /// <see cref="IsArmed"/> is true.</summary>
         protected abstract void Fire(Vector3 direction);
 
+        /// <summary>MV-1525 (HUD v2): the joystick visual that is hidden while the control rests as its
+        /// 80 px arc button. Shown (centred on the button) for the length of a press, hidden on release.
+        /// Null = the control is always visible, as before.</summary>
+        public GameObject ExpandOnPress;
+
         public void OnPointerDown(PointerEventData eventData)
         {
             if (!IsOwned) return;
+            if (ExpandOnPress != null) ExpandOnPress.SetActive(true);
 
             _dragging = true;
             _pressScreenPos = eventData.position;
@@ -152,6 +158,7 @@ namespace MaxWorlds.UI
 
             _dragging = false;
             if (_knob != null) _knob.anchoredPosition = Vector2.zero;
+            if (ExpandOnPress != null) ExpandOnPress.SetActive(false);
             HideAimVisuals();
 
             // MV-372: released while disarmed (thumb back at/near centre) — abort. No fire, no
@@ -165,6 +172,7 @@ namespace MaxWorlds.UI
         protected virtual void OnDisable()
         {
             _dragging = false;
+            if (ExpandOnPress != null) ExpandOnPress.SetActive(false);
             HideAimVisuals();
             SetArmed(false);
         }

@@ -101,7 +101,7 @@ namespace MaxWorlds.Tests.EditMode
                 var sentinel = FindRect(hudGo, "Sentinel Button"); // MV-1113: retired joystick -> button
                 var focus = FindRect(hudGo, "Sentinel Focus Toggle");
                 var map = FindRect(hudGo, "Map Button");
-                var teleport = FindRect(hudGo, "Teleport Joystick");
+                var teleport = FindRect(hudGo, "Teleport Button");
                 var rig = FindRect(hudGo, "Weapons Tap Target");
                 var boss = FindRect(hudGo, "Boss Bar");
 
@@ -160,8 +160,16 @@ namespace MaxWorlds.Tests.EditMode
                         foreach (var (id, otherRt, pad) in others)
                         {
                             Rect otherRect = ScreenRect(otherRt, cam, pad);
-                            Assert.That(trapRect.Overlaps(otherRect), Is.False,
-                                $"TRAP {trapRect} overlaps '{id}' {otherRect} at {aspect.Name}");
+                            // MV-1525: the ability buttons are ROUND and sit diagonally on an arc, so two
+                            // neighbours' bounding boxes may touch while the discs do not - compare discs.
+                            bool arcNeighbour = id == "FIELD" || id == "Sentinel" || id == "Teleport" || id == "FOCUS";
+                            if (arcNeighbour)
+                                Assert.That(Vector2.Distance(trapRect.center, otherRect.center),
+                                    Is.GreaterThanOrEqualTo(trapRect.width * 0.5f + otherRect.width * 0.5f),
+                                    $"TRAP {trapRect} disc overlaps '{id}' {otherRect} at {aspect.Name}");
+                            else
+                                Assert.That(trapRect.Overlaps(otherRect), Is.False,
+                                    $"TRAP {trapRect} overlaps '{id}' {otherRect} at {aspect.Name}");
                         }
                     }
                     finally

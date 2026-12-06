@@ -179,8 +179,8 @@ namespace MaxWorlds.Tests.EditMode
                 Assert.IsNotNull(trapButton, "fixture: the capture button must exist in the HUD tree");
                 Text trapLabel = trapButton.GetComponentInChildren<Text>(true);
                 Assert.IsNotNull(trapLabel, "fixture: the capture button must carry a text label");
-                Assert.AreEqual("CAPTURE", trapLabel.text,
-                    "AC(e): the HUD button's resolved text must read CAPTURE, not TRAP");
+                Assert.AreEqual("C", trapLabel.text,
+                    "AC(e): the HUD button's resolved glyph must be C (MV-1525 HUD v2), never TRAP");
 
                 // === World 3 loadout for the weapon-targeting checks below (Undertow primary, Shoulder
                 // Rack secondary, World 3's own RIG board) — ApplyWorldLoadout is the one real entry

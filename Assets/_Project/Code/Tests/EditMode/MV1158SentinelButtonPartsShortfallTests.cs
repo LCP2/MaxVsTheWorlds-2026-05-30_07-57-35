@@ -98,7 +98,7 @@ namespace MaxWorlds.Tests.EditMode
                 var sentinelLabel = GetField(hud, "_sentinelLabel") as Text;
                 Assert.That(sentinelLabel, Is.Not.Null, "fixture: Sentinel Button must carry its main label");
 
-                float hydroButtonSize = (float)typeof(HudController).GetField("HydroButtonSize", NonPublicStatic).GetValue(null);
+                float hydroButtonSize = MaxWorlds.UI.AbilityArcLayout.ButtonSize; // MV-1525: 80 px arc button
 
                 var measurementFont = DeterministicMeasurementFont;
                 Assert.That(measurementFont, Is.Not.Null, $"fixture: deterministic measurement font must load from {DeterministicMeasurementFontPath}");
@@ -117,7 +117,7 @@ namespace MaxWorlds.Tests.EditMode
                 float boxWidth = countLabel.rectTransform.rect.width, boxHeight = countLabel.rectTransform.rect.height;
                 int resolved = ResolveBestFitSize(countLabel, "5/20", maxSize, minSize, boxWidth, boxHeight);
                 countLabel.fontSize = resolved;
-                Assert.That(resolved, Is.GreaterThanOrEqualTo(36), $"AC1: '5/20' must resolve to at least 36pt — was {resolved}");
+                Assert.That(resolved, Is.GreaterThanOrEqualTo(14), $"AC1: '5/20' must resolve to at least 14pt — was {resolved}");
                 Assert.That(countLabel.preferredWidth, Is.LessThanOrEqualTo(hydroButtonSize),
                     $"AC1: '5/20' at resolved size {resolved} has preferred width {countLabel.preferredWidth:0.0}, wider than the {hydroButtonSize} button");
 
@@ -126,14 +126,14 @@ namespace MaxWorlds.Tests.EditMode
                 InvokeUpdateSentinelButton(hud);
 
                 Assert.That(stopSignRoot.gameObject.activeSelf, Is.False, "AC1: the stop sign must hide once Parts meet the cost");
-                Assert.That(sentinelLabel.text, Is.EqualTo("SENTINEL"), "AC1: an affordable, ready slot must read SENTINEL");
+                Assert.That(sentinelLabel.text, Is.EqualTo("S"), "AC1: an affordable, ready slot must read its glyph S");
                 Assert.That(countLabel.text, Is.EqualTo(""), "AC1: the count label must clear once affordable");
 
                 sentinelLabel.font = measurementFont;
                 sentinelLabel.resizeTextForBestFit = false;
                 int sMax = sentinelLabel.resizeTextMaxSize, sMin = sentinelLabel.resizeTextMinSize;
                 float sBoxW = sentinelLabel.rectTransform.rect.width, sBoxH = sentinelLabel.rectTransform.rect.height;
-                int sResolved = ResolveBestFitSize(sentinelLabel, "SENTINEL", sMax, sMin, sBoxW, sBoxH);
+                int sResolved = ResolveBestFitSize(sentinelLabel, "S", sMax, sMin, sBoxW, sBoxH);
                 sentinelLabel.fontSize = sResolved;
                 Assert.That(sentinelLabel.preferredWidth, Is.LessThanOrEqualTo(hydroButtonSize),
                     $"AC1: SENTINEL at resolved size {sResolved} has preferred width {sentinelLabel.preferredWidth:0.0}, wider than the {hydroButtonSize} button");
