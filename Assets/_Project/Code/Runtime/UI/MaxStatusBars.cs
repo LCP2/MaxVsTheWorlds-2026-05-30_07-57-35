@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using MaxWorlds.Pickups;
 using MaxWorlds.Player;
 
 namespace MaxWorlds.UI
@@ -8,68 +9,67 @@ namespace MaxWorlds.UI
     public enum MaxStatusState { Normal, Low, Critical }
 
     /// <summary>
-    /// MV-1509: Max's own status, as two long fixed bars side by side across the top of the HUD —
-    /// HEALTH left, WEAPON right (mirrored), with a booster icon in the gap between them — replacing the
-    /// floating <c>WorldHealthBar</c> over his head (robots, gates and bosses keep theirs). Owned and
-    /// ticked by <see cref="HudController"/>; plain class, no MonoBehaviour, so it adds no per-frame
-    /// component of its own.
-    ///
-    /// Layout is computed from the safe-area root's real width (<see cref="ApplyLayout"/>): HEALTH starts
-    /// right of HOME, WEAPON ends left of the RIG hex, the two are equal width (max 760 ref px) and
-    /// centred on the span between those limits with a 74 px gap that the booster icon sits in. On a
-    /// 1920 canvas the RIG hex (x 1733-1906) leaves room for 736 px bars rather than 760; narrower
-    /// aspects shrink both equally and the gap never falls under 40 px.
+    /// MV-1523 (HUD v2): Max's own status as a compact top-centre cluster - a framed HEALTH pill (left),
+    /// a framed WEAPON pill (right), a Force Field SHIELD badge between them and, under the badge, the
+    /// active-booster capsule. No text on either bar. Replaces the long MV-1509 bars; robots, gates and
+    /// bosses keep their own floating bars. Owned and ticked by <see cref="HudController"/>; plain class.
+    /// All sizes are 1920x1080 reference px; the cluster is anchored top-centre of the safe-area root.
     /// </summary>
     public sealed class MaxStatusBars
     {
+        public const float BarWidth = 260f;
         public const float BarHeight = 24f;
-        public const float CornerRadius = 6f;       // MV-1517: slight lozenge ends
+        public const float CornerRadius = BarHeight * 0.5f;   // fully rounded ends
+        public const float FrameStroke = 3f;
         public const float TrackAlpha = 0.45f;
-        public const float FillAlpha = 0.75f;
-        public const float BarMaxWidth = 760f;
-        public const float TopEdge = 30f;
-        public const float LeftLimit = 170f;       // HOME ends at 154, +16
-        public const float RightReserve = 203f;    // RIG hex: 14 inset + 173 wide, +16
-        public const float CentreGap = 74f;
-        public const float BoosterSize = 60f;
+        public const float FillAlpha = 0.85f;
+        public const float GlossAlpha = 0.27f;
+        public const float TopEdge = 22f;
+        public const float BarCentreOffset = 60f;             // bar inner edges sit at centre -/+ 60
+        public const float BadgeWidth = 80f, BadgeHeight = 84f;
+        public const float CapsuleWidth = 100f, CapsuleHeight = 26f, CapsuleGap = 8f;
         public const float DamageChipSeconds = 0.4f;
         public const float LowGaugeFraction = 0.20f;
+        public const float BadgeBlinkBelow = 0.25f;
 
+        private static readonly Color Silver = new Color(0.843f, 0.855f, 0.882f);          // #D7DAE1
+        private static readonly Color Rim = new Color(0.235f, 0.243f, 0.275f, 0.86f);      // #3C3E46
+        private static readonly Color HealthRed = new Color(0.863f, 0.196f, 0.176f);       // #DC322D
+        private static readonly Color ShieldCyan = new Color(0.314f, 0.863f, 1f);          // #50DCFF
         private static readonly Color PanelColor = new Color(0.05f, 0.06f, 0.09f, TrackAlpha);
-        private static readonly Color BoneWhite = new Color(0.96f, 0.94f, 0.86f);
         private static readonly Color VignetteRed = new Color(0.85f, 0.08f, 0.06f, 1f);
 
         private readonly RectTransform _root;
-        private RectTransform _healthRoot, _weaponRoot, _boosterRoot;
+        private RectTransform _healthRoot, _weaponRoot, _badgeRoot, _capsuleRoot;
         private Image _healthTrack, _weaponTrack;
         private Image _healthFill, _healthChip, _healthPlating, _weaponFill;
-        private Text _hpText, _weaponLabel, _lowLabel;
         private Image _weaponShimmer;
-        private Text _weaponInf;
         private bool _bottomless, _bottomlessDim;
-        private Image _boosterRing, _boosterDisc;
-        private Text _boosterGlyph;
+        private Image _badgeRim, _badgeFill, _badgeFrame;
+        private Text _badgeNumber, _capsuleLabel;
+        private Image _capsuleFill, _capsuleOutline;
         private Image _vignette;
 
-        private float _layoutWidth = -1f;
-        private float _barWidth = 600f;
+        private bool _ffActive;
+        private float _ffFraction;
         private float _platingFraction;
-        private float _healthBaseX;
         private float _chipFraction = 1f, _chipStart = 1f, _chipTarget = 1f, _chipT = DamageChipSeconds;
         private float _lastFraction = 1f;
 
-        /// <summary>The state the view is drawing from — what the pulse/shake/vignette key off.</summary>
+        /// <summary>The state the view is drawing from - what the blink/vignette key off.</summary>
         public MaxStatusState State { get; private set; } = MaxStatusState.Normal;
         public bool VignetteEnabled => _vignette != null && _vignette.enabled;
-        public bool LowGaugeShown => _lowLabel != null && _lowLabel.gameObject.activeSelf;
         public RectTransform HealthRect => _healthRoot;
         public Image HealthTrack => _healthTrack;
         public Image WeaponTrack => _weaponTrack;
         public Image HealthFill => _healthFill;
         public Image WeaponFill => _weaponFill;
         public RectTransform WeaponRect => _weaponRoot;
-        public RectTransform BoosterRect => _boosterRoot;
-        public bool BoosterVisible => _boosterRoot != null && _boosterRoot.gameObject.activeSelf;
+        public RectTransform BadgeRect => _badgeRoot;
+        public Image BadgeFill => _badgeFill;
+        public Text BadgeNumber => _badgeNumber;
+        public RectTransform BoosterRect => _capsuleRoot;
+        public bool BoosterVisible => _capsuleRoot != null && _capsuleRoot.gameObject.activeSelf;
         public float DamageChipFraction => _chipFraction;
 
         /// <summary>Pure: Normal above <see cref="HealthBarColor.Hurt"/>, Low from there down, Critical
@@ -81,11 +81,13 @@ namespace MaxWorlds.UI
             return MaxStatusState.Normal;
         }
 
-        public MaxStatusBars(RectTransform safeRoot, RectTransform fullRoot, Sprite box, Sprite disc, Sprite ring)
+        public MaxStatusBars(RectTransform safeRoot, RectTransform fullRoot)
         {
             _root = safeRoot;
+            Sprite pill = HudTextures.RoundedBox(24, 0.5f);
+            Sprite pillFrame = HudTextures.RoundedBoxOutline(24, 0.5f, FrameStroke);
 
-            // Screen-edge vignette — on the full-screen root, never a raycast target.
+            // Screen-edge vignette - on the full-screen root, never a raycast target.
             var vg = NewRect("Critical Vignette", fullRoot);
             Stretch(vg);
             _vignette = vg.gameObject.AddComponent<Image>();
@@ -94,125 +96,108 @@ namespace MaxWorlds.UI
             _vignette.raycastTarget = false;
             _vignette.enabled = false;
 
-            // HEALTH — pivot centre so the 1.00 -> 1.04 pulse grows evenly.
-            _healthRoot = NewBar("Health Bar", safeRoot, box, out _healthTrack);
-            _healthChip = NewFill(_healthRoot, box, Color.white, "Damage Chip", Image.OriginHorizontal.Left);
-            _healthFill = NewFill(_healthRoot, box, Color.gray, "Health Fill", Image.OriginHorizontal.Left);
-            _healthPlating = NewFill(_healthRoot, box, Color.clear, "Health Plating", Image.OriginHorizontal.Left);
+            // HEALTH - rim, track, chip, fill (+gloss), plating, silver frame on top.
+            _healthRoot = NewBar("Health Bar", safeRoot, pill, -(BarCentreOffset + BarWidth * 0.5f), out _healthTrack);
+            _healthChip = NewFill(_healthRoot, pill, Color.white, "Damage Chip");
+            _healthFill = NewFill(_healthRoot, pill, HealthRed, "Health Fill");
+            _healthPlating = NewFill(_healthRoot, pill, Color.clear, "Health Plating");
             _healthPlating.enabled = false;
-            NewLabel(_healthRoot, "HEALTH", TextAnchor.MiddleLeft);
-            _hpText = NewLabel(_healthRoot, "", TextAnchor.MiddleRight);
+            NewFrame(_healthRoot, pillFrame);
 
-            // WEAPON — MV-1517: fills from the LEFT like health; the fill's right edge moves left as it drains.
-            _weaponRoot = NewBar("Weapon Bar", safeRoot, box, out _weaponTrack);
-            _weaponFill = NewFill(_weaponRoot, box, Color.cyan, "Weapon Fill", Image.OriginHorizontal.Left);
-            _weaponLabel = NewLabel(_weaponRoot, "WEAPON", TextAnchor.MiddleRight);
-            _lowLabel = NewLabel(_weaponRoot, "LOW", TextAnchor.MiddleLeft);
-            _lowLabel.gameObject.SetActive(false);
-            // MV-1513 BOTTOMLESS: shimmer band sweeping along the locked-full gauge + an infinity sign at its right end.
-            _weaponShimmer = NewImage(_weaponRoot, box, new Color(1f, 1f, 1f, 0.7f), "Bottomless Shimmer");
+            // WEAPON - fills from the LEFT like health; the fill's right edge moves left as it drains.
+            _weaponRoot = NewBar("Weapon Bar", safeRoot, pill, BarCentreOffset + BarWidth * 0.5f, out _weaponTrack);
+            _weaponFill = NewFill(_weaponRoot, pill, Color.cyan, "Weapon Fill");
+            // MV-1513 BOTTOMLESS: shimmer band sweeping along the locked-full gauge.
+            _weaponShimmer = NewImage(_weaponRoot, pill, new Color(1f, 1f, 1f, 0.7f), "Bottomless Shimmer");
             _weaponShimmer.type = Image.Type.Sliced;
             _weaponShimmer.enabled = false;
-            _weaponInf = NewLabel(_weaponRoot, "\u221E", TextAnchor.MiddleRight);
-            _weaponInf.fontSize = 26;
-            _weaponInf.color = Color.black;
-            _weaponInf.gameObject.SetActive(false);
+            NewFrame(_weaponRoot, pillFrame);
 
-            // BOOSTER ICON — dark disc, glyph, clockwise-draining ring; hidden until a booster is active.
-            _boosterRoot = NewRect("Booster Icon", safeRoot);
-            Anchor(_boosterRoot, new Vector2(0.5f, 0.5f));
-            _boosterRoot.sizeDelta = new Vector2(BoosterSize, BoosterSize);
-            _boosterDisc = NewImage(_boosterRoot, disc, new Color(0.04f, 0.05f, 0.08f, FillAlpha), "Disc");
-            Stretch(_boosterDisc.rectTransform);
-            _boosterRing = NewImage(_boosterRoot, ring, BoneWhite, "Ring");
-            Stretch(_boosterRing.rectTransform);
-            _boosterRing.type = Image.Type.Filled;
-            _boosterRing.fillMethod = Image.FillMethod.Radial360;
-            _boosterRing.fillOrigin = (int)Image.Origin360.Top;
-            _boosterRing.fillClockwise = true;
-            _boosterGlyph = NewLabel(_boosterRoot, "", TextAnchor.MiddleCenter);
-            Stretch(_boosterGlyph.rectTransform);
-            _boosterGlyph.fontSize = 30;
-            _boosterGlyph.fontStyle = FontStyle.Bold;
-            _boosterRoot.gameObject.SetActive(false);
+            // SHIELD BADGE - Force Field remaining, between the bars.
+            _badgeRoot = NewRect("Shield Badge", safeRoot);
+            TopCentre(_badgeRoot, 0f, -(TopEdge + BadgeHeight * 0.5f), BadgeWidth, BadgeHeight);
+            _badgeRim = NewImage(_badgeRoot, ShieldSprite(false), Rim, "Rim");
+            Stretch(_badgeRim.rectTransform);
+            _badgeFill = NewImage(_badgeRoot, ShieldSprite(false), ShieldCyan, "Shield Fill");
+            Stretch(_badgeFill.rectTransform);
+            _badgeFill.type = Image.Type.Filled;
+            _badgeFill.fillMethod = Image.FillMethod.Vertical;
+            _badgeFill.fillOrigin = (int)Image.OriginVertical.Bottom;
+            _badgeFill.fillAmount = 0f;
+            _badgeFrame = NewImage(_badgeRoot, ShieldSprite(true), Silver, "Frame");
+            Stretch(_badgeFrame.rectTransform);
+            _badgeNumber = NewLabel(_badgeRoot, "", TextAnchor.MiddleCenter, 34);
+            Stretch(_badgeNumber.rectTransform);
+
+            // ACTIVE-BOOSTER CAPSULE - 8 px under the badge; kind name + m:ss hang below the pill.
+            _capsuleRoot = NewRect("Booster Capsule", safeRoot);
+            TopCentre(_capsuleRoot, 0f, -(TopEdge + BadgeHeight + CapsuleGap + CapsuleHeight * 0.5f), CapsuleWidth, CapsuleHeight);
+            var capTrack = NewImage(_capsuleRoot, pill, PanelColor, "Track");
+            Stretch(capTrack.rectTransform);
+            capTrack.type = Image.Type.Sliced;
+            _capsuleFill = NewFill(_capsuleRoot, pill, Color.white, "Capsule Fill");
+            _capsuleOutline = NewImage(_capsuleRoot, pillFrame, Color.white, "Capsule Outline");
+            Stretch(_capsuleOutline.rectTransform);
+            _capsuleOutline.type = Image.Type.Sliced;
+            _capsuleLabel = NewLabel(_capsuleRoot, "", TextAnchor.UpperCenter, 16);
+            var lr = _capsuleLabel.rectTransform;
+            lr.anchorMin = new Vector2(0.5f, 0f); lr.anchorMax = new Vector2(0.5f, 0f);
+            lr.pivot = new Vector2(0.5f, 1f);
+            lr.sizeDelta = new Vector2(220f, 22f);
+            lr.anchoredPosition = new Vector2(0f, -2f);
+            _capsuleRoot.gameObject.SetActive(false);
 
             ApplyLayout();
         }
 
         // ---------- layout ----------
 
-        /// <summary>Re-solves both bars and the booster icon against the safe-area root's current width.
-        /// Cheap no-op when the width has not changed; pass <paramref name="force"/> after resizing a
-        /// canvas outside the normal frame loop (tests).</summary>
-        public void ApplyLayout(bool force = false)
-        {
-            float w = _root.rect.width;
-            if (!force && Mathf.Approximately(w, _layoutWidth)) return;
-            _layoutWidth = w;
+        /// <summary>The cluster is a fixed ref-px size anchored top-centre, so nothing depends on the
+        /// canvas width any more; kept as the hook tests call after resizing a canvas.</summary>
+        public void ApplyLayout(bool force = false) { }
 
-            float right = w - RightReserve;
-            float barWidth = Mathf.Clamp((right - LeftLimit - CentreGap) * 0.5f, 120f, BarMaxWidth);
-            float centre = (LeftLimit + right) * 0.5f;
-            float healthLeft = centre - CentreGap * 0.5f - barWidth;
-            float weaponLeft = centre + CentreGap * 0.5f;
-            float cy = -(TopEdge + BarHeight * 0.5f);
-            _barWidth = barWidth;
+        // ---------- booster / plating / badge API ----------
 
-            _healthBaseX = healthLeft + barWidth * 0.5f;
-            _healthRoot.sizeDelta = new Vector2(barWidth, BarHeight);
-            _healthRoot.anchoredPosition = new Vector2(_healthBaseX, cy);
-
-            _weaponRoot.sizeDelta = new Vector2(barWidth, BarHeight);
-            _weaponRoot.anchoredPosition = new Vector2(weaponLeft + barWidth * 0.5f, cy);
-
-            _boosterRoot.anchoredPosition = new Vector2(centre, cy);
-        }
-
-        // ---------- booster / plating API (used by the booster ticket) ----------
-
-        public void SetBoosterIcon(bool visible, float fraction, Color color, string glyph)
-        {
-            _boosterRoot.gameObject.SetActive(visible);
-            if (!visible) return;
-            _boosterRing.fillAmount = Mathf.Clamp01(fraction);
-            _boosterRing.color = color;
-            _boosterGlyph.color = color;
-            _boosterGlyph.text = glyph ?? "";
-        }
-
-        /// <summary>MV-1513: BOTTOMLESS look on the weapon gauge - locked full, cyan-white, shimmer + infinity sign.
+        /// <summary>MV-1513: BOTTOMLESS look on the weapon gauge - locked full, cyan-white, shimmer.
         /// <paramref name="dim"/> is the flicker half in the last 5 s.</summary>
         public void SetWeaponBottomless(bool active, bool dim)
         {
             _bottomless = active;
             _bottomlessDim = dim;
             if (_weaponShimmer != null) _weaponShimmer.enabled = active && !dim;
-            if (_weaponInf != null) _weaponInf.gameObject.SetActive(active);
-            if (active) _weaponLabel.text = "";
-            else _weaponLabel.text = "WEAPON";
         }
 
         /// <summary>Overlays a coloured plating on the health bar's fill, 0 = none.</summary>
         public void SetHealthPlating(float fraction, Color color)
         {
             _platingFraction = Mathf.Clamp01(fraction);
-            SetFill(_healthPlating, _platingFraction);
+            SetFill(_healthPlating, _platingFraction, BarWidth);
             _healthPlating.color = WithAlpha(color, FillAlpha);
+        }
+
+        /// <summary>Force Field state for the badge: drawn on the next <see cref="Tick"/>.</summary>
+        public void SetForceFieldBadge(bool active, float fraction)
+        {
+            _ffActive = active;
+            _ffFraction = Mathf.Clamp01(fraction);
         }
 
         // ---------- per-frame ----------
 
+        /// <summary>Brightness multiplier of a blink: 1 at the peak, <paramref name="min"/> at the trough.</summary>
+        private static float Blink(float time, float hz, float min) =>
+            Mathf.Lerp(min, 1f, 0.5f + 0.5f * Mathf.Sin(time * 2f * Mathf.PI * hz));
+
+        private static Color Scale(Color c, float k) => new Color(c.r * k, c.g * k, c.b * k, c.a);
+
         public void Tick(float dt, float time, PlayerHealth health, float gauge, Color gaugeColor)
         {
-            ApplyLayout();
-
             float f = health != null ? Mathf.Clamp01(health.Normalized) : 1f;
             State = StateFor(f);
 
-            // Health fill + colour (HealthBarColor thresholds/flash unchanged).
-            SetFill(_healthFill, f);
-            _healthFill.color = WithAlpha(HealthBarColor.At(f, time, desaturateWhenHealthy: true), FillAlpha);
-            _hpText.text = health != null ? Mathf.CeilToInt(health.Current).ToString() : "";
+            // Health fill: red; HealthBarColor thresholds only drive the state / blink below.
+            SetFill(_healthFill, f, BarWidth);
+            _healthFill.color = WithAlpha(HealthRed, FillAlpha);
 
             // Damage chip: white segment of the lost portion, draining to the new value over 0.4 s.
             if (f < _lastFraction - 0.0001f)
@@ -228,24 +213,16 @@ namespace MaxWorlds.UI
                 _chipT = Mathf.Min(DamageChipSeconds, _chipT + dt);
                 _chipFraction = Mathf.Lerp(_chipStart, _chipTarget, _chipT / DamageChipSeconds);
             }
-            SetFill(_healthChip, Mathf.Max(f, _chipFraction));
-            SetFill(_healthPlating, _platingFraction);
+            SetFill(_healthChip, Mathf.Max(f, _chipFraction), BarWidth);
+            SetFill(_healthPlating, _platingFraction, BarWidth);
 
-            // MV-1518: no size pulse / shake. The fill gently blinks its brightness instead:
+            // MV-1518: no size pulse / shake. The fill blinks its brightness:
             // Low 1.2 Hz between 100% and 55%; Critical 2.5 Hz between 100% and 40%.
             if (State != MaxStatusState.Normal)
             {
                 bool c2 = State == MaxStatusState.Critical;
-                float hz = c2 ? 2.5f : 1.2f;
-                float min = c2 ? 0.40f : 0.55f;
-                float k = Mathf.Lerp(min, 1f, 0.5f + 0.5f * Mathf.Sin(time * 2f * Mathf.PI * hz));
-                var hc = _healthFill.color;
-                _healthFill.color = new Color(hc.r * k, hc.g * k, hc.b * k, hc.a);
+                _healthFill.color = Scale(_healthFill.color, Blink(time, c2 ? 2.5f : 1.2f, c2 ? 0.40f : 0.55f));
             }
-            _healthRoot.localScale = Vector3.one;
-            var p = _healthRoot.anchoredPosition;
-            p.x = _healthBaseX;
-            _healthRoot.anchoredPosition = p;
 
             // Vignette: enabled only while Critical; alpha 0 -> 0.35 -> 0 sine at 1.5 Hz.
             bool crit = State == MaxStatusState.Critical;
@@ -256,14 +233,13 @@ namespace MaxWorlds.UI
                 _vignette.color = new Color(VignetteRed.r, VignetteRed.g, VignetteRed.b, a);
             }
 
-            // Weapon gauge: colour from the equipped primary; <= 20% flashes toward white at 3 Hz + LOW.
+            // Weapon gauge: colour from the equipped primary; <= 20% blinks the fill like health Low.
             float g = Mathf.Clamp01(gauge);
             if (_bottomless) g = 1f;
-            bool low = g <= LowGaugeFraction;
-            SetFill(_weaponFill, g);
-            _weaponFill.color = WithAlpha(low
-                ? Color.Lerp(gaugeColor, Color.white, 0.5f + 0.5f * Mathf.Sin(time * 2f * Mathf.PI * 3f))
-                : gaugeColor, FillAlpha);
+            bool low = g <= LowGaugeFraction && !_bottomless;
+            SetFill(_weaponFill, g, BarWidth);
+            _weaponFill.color = WithAlpha(gaugeColor, FillAlpha);
+            if (low) _weaponFill.color = Scale(_weaponFill.color, Blink(time, 1.2f, 0.55f));
             if (_bottomless)
             {
                 Color c = new Color(0.624f, 0.965f, 1f);   // #9FF6FF
@@ -273,15 +249,54 @@ namespace MaxWorlds.UI
                 r.anchorMin = new Vector2(Mathf.Clamp01(x - 0.06f), 0f);
                 r.anchorMax = new Vector2(Mathf.Clamp01(x + 0.06f), 1f);
                 r.offsetMin = new Vector2(0f, 2f); r.offsetMax = new Vector2(0f, -2f);
-                low = false;
             }
-            if (_lowLabel.gameObject.activeSelf != low) _lowLabel.gameObject.SetActive(low);
-            if (low)
+
+            TickBadge(time);
+            TickCapsule(time);
+        }
+
+        private void TickBadge(float time)
+        {
+            float ra = _ffActive ? Rim.a : 0.35f * Rim.a;
+            _badgeRim.color = WithAlpha(Rim, ra);
+            _badgeFrame.color = WithAlpha(Silver, _ffActive ? 1f : 0.35f);
+            _badgeFill.enabled = _ffActive;
+            if (!_ffActive) { _badgeFill.fillAmount = 0f; _badgeNumber.text = ""; return; }
+            _badgeFill.fillAmount = _ffFraction;
+            float k = _ffFraction < BadgeBlinkBelow ? Blink(time, 2.5f, 0.45f) : 1f;
+            _badgeFill.color = Scale(ShieldCyan, k);
+            _badgeNumber.text = Mathf.CeilToInt(_ffFraction * 100f - 0.001f).ToString();
+        }
+
+        private static string NameOf(BoosterKind kind)
+        {
+            switch (kind)
             {
-                // LOW sits just right of the fill's end, or at the left end when the bar is empty.
-                float fw = g > 0f ? Mathf.Max(2f * CornerRadius, g * _barWidth) : 0f;
-                _lowLabel.rectTransform.offsetMin = new Vector2(fw > 0f ? fw + 8f : 10f, 0f);
+                case BoosterKind.EmpPulse: return "EMP PULSE";
+                case BoosterKind.Overdrive: return "OVERDRIVE";
+                case BoosterKind.Bottomless: return "BOTTOMLESS";
+                default: return "OVERSHIELD";
             }
+        }
+
+        /// <summary>Capsule is driven straight from <see cref="BoosterState"/>: shown only while a booster
+        /// is active, fill drains right-to-left, flashes at 4 Hz in the last 5 s.</summary>
+        private void TickCapsule(float time)
+        {
+            bool on = BoosterState.Active.HasValue;
+            if (_capsuleRoot.gameObject.activeSelf != on) _capsuleRoot.gameObject.SetActive(on);
+            if (!on) return;
+            BoosterKind kind = BoosterState.Active.Value;
+            Color c = BoosterState.ColorOf(kind);
+            bool dim = BoosterState.Remaining <= BoosterState.WarningSeconds
+                       && Mathf.FloorToInt(time * 8f) % 2 == 1;
+            float a = dim ? 0.25f : 1f;
+            SetFill(_capsuleFill, BoosterState.Fraction, CapsuleWidth);
+            _capsuleFill.color = WithAlpha(c, a * FillAlpha);
+            _capsuleOutline.color = WithAlpha(c, a);
+            _capsuleLabel.color = WithAlpha(c, a);
+            int secs = Mathf.CeilToInt(Mathf.Max(0f, BoosterState.Remaining));
+            _capsuleLabel.text = NameOf(kind) + " " + (secs / 60) + ":" + (secs % 60).ToString("00");
         }
 
         // ---------- helpers ----------
@@ -294,10 +309,12 @@ namespace MaxWorlds.UI
             return r;
         }
 
-        private static void Anchor(RectTransform r, Vector2 pivot)
+        private static void TopCentre(RectTransform r, float x, float y, float w, float h)
         {
-            r.anchorMin = r.anchorMax = new Vector2(0f, 1f);
-            r.pivot = pivot;
+            r.anchorMin = r.anchorMax = new Vector2(0.5f, 1f);
+            r.pivot = new Vector2(0.5f, 0.5f);
+            r.sizeDelta = new Vector2(w, h);
+            r.anchoredPosition = new Vector2(x, y);
         }
 
         private static void Stretch(RectTransform r)
@@ -315,65 +332,135 @@ namespace MaxWorlds.UI
             return img;
         }
 
-        private static RectTransform NewBar(string name, Transform parent, Sprite box, out Image bg)
+        private static RectTransform NewBar(string name, Transform parent, Sprite pill, float x, out Image track)
         {
             var r = NewRect(name, parent);
-            Anchor(r, new Vector2(0.5f, 0.5f));
-            bg = NewImage(r, box, PanelColor, "BG");
-            Stretch(bg.rectTransform);
-            bg.type = Image.Type.Sliced;
+            TopCentre(r, x, -(TopEdge + BarHeight * 0.5f), BarWidth, BarHeight);
+            var rim = NewImage(r, pill, Rim, "Rim");
+            Stretch(rim.rectTransform);
+            rim.type = Image.Type.Sliced;
+            track = NewImage(r, pill, PanelColor, "BG");
+            Stretch(track.rectTransform);
+            track.type = Image.Type.Sliced;
             return r;
+        }
+
+        private static void NewFrame(RectTransform parent, Sprite frame)
+        {
+            var img = NewImage(parent, frame, Silver, "Frame");
+            Stretch(img.rectTransform);
+            img.type = Image.Type.Sliced;
         }
 
         private static Color WithAlpha(Color c, float a) { c.a = a; return c; }
 
         /// <summary>MV-1517: fill = a left-anchored sliced rounded rect, width = fraction x track width
-        /// (min 2 x radius so the ends stay round), hidden at 0. Never a square-cut Image.Type.Filled.</summary>
-        private void SetFill(Image img, float fraction)
+        /// (min 2 x radius so the ends stay round), hidden at 0. The gloss child follows it.</summary>
+        private static void SetFill(Image img, float fraction, float trackWidth)
         {
             fraction = Mathf.Clamp01(fraction);
             bool show = fraction > 0.0001f;
             if (img.enabled != show) img.enabled = show;
+            var gloss = img.transform.Find("Gloss");
+            if (gloss != null && gloss.gameObject.activeSelf != show) gloss.gameObject.SetActive(show);
             if (!show) return;
-            float w = Mathf.Max(2f * CornerRadius, fraction * _barWidth);
+            float w = Mathf.Max(2f * CornerRadius, fraction * trackWidth);
             img.rectTransform.sizeDelta = new Vector2(w, 0f);
         }
 
-        private static Image NewFill(RectTransform parent, Sprite box, Color color, string name, Image.OriginHorizontal origin)
+        private static Image NewFill(RectTransform parent, Sprite pill, Color color, string name)
         {
-            var img = NewImage(parent, box, color, name);
+            var img = NewImage(parent, pill, color, name);
             var r = img.rectTransform;
             r.anchorMin = new Vector2(0f, 0f); r.anchorMax = new Vector2(0f, 1f);
             r.pivot = new Vector2(0f, 0.5f);
             r.anchoredPosition = Vector2.zero;
             r.sizeDelta = new Vector2(2f * CornerRadius, 0f);
             img.type = Image.Type.Sliced;
+            if (name == "Health Fill" || name == "Weapon Fill")
+            {
+                // Glossy highlight over the upper half of the fill.
+                var gloss = NewImage(r, pill, new Color(1f, 1f, 1f, GlossAlpha), "Gloss");
+                var gr = gloss.rectTransform;
+                gr.anchorMin = new Vector2(0f, 0.5f); gr.anchorMax = Vector2.one;
+                gr.offsetMin = new Vector2(CornerRadius * 0.5f, 0f);
+                gr.offsetMax = new Vector2(-CornerRadius * 0.5f, -2f);
+                gloss.type = Image.Type.Sliced;
+            }
             return img;
         }
 
-        private static Text NewLabel(Transform parent, string text, TextAnchor align)
+        private static Text NewLabel(Transform parent, string text, TextAnchor align, int size)
         {
             var go = new GameObject("Label", typeof(RectTransform));
             go.transform.SetParent(parent, false);
             var t = go.AddComponent<Text>();
             t.font = HudFont.Get();
-            t.fontSize = 20;
+            t.fontSize = size;
             t.fontStyle = FontStyle.Bold;
-            t.color = BoneWhite;
+            t.color = Color.white;
             t.alignment = align;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.raycastTarget = false;
             t.text = text;
-            var r = t.rectTransform;
-            Stretch(r);
-            r.offsetMin = new Vector2(10f, 0f);
-            r.offsetMax = new Vector2(-10f, 0f);
-            // Dark outline keeps the label readable over any fill colour.
+            Stretch(t.rectTransform);
+            // Dark outline keeps the text readable over any fill colour.
             var o = go.AddComponent<Outline>();
-            o.effectColor = new Color(0f, 0f, 0f, 0.8f);
+            o.effectColor = new Color(0f, 0f, 0f, 0.9f);
             o.effectDistance = new Vector2(1.5f, -1.5f);
             return t;
+        }
+
+        // ---------- shield badge sprites ----------
+
+        private static Sprite s_shield, s_shieldFrame;
+
+        private static bool InsideShield(float x, float y, int w, int h)
+        {
+            if (y < 0f || y >= h) return false;
+            float t = (h - 1 - y) / h;                       // 0 at the top, 1 at the point
+            float tx = Mathf.Abs(x - (w - 1) * 0.5f) / (w * 0.5f);
+            float limit = 1f;
+            if (t < 0.08f) limit = 0.82f + 0.18f * (t / 0.08f);   // softened top corners
+            else if (t > 0.5f) limit = 1f - Mathf.Pow((t - 0.5f) / 0.5f, 1.7f);
+            return tx <= limit;
+        }
+
+        /// <summary>80 x 84 ref-px shield (drawn at 2x): a solid mask, or just its 3 px frame.</summary>
+        private static Sprite ShieldSprite(bool frameOnly)
+        {
+            var cached = frameOnly ? s_shieldFrame : s_shield;
+            if (cached != null) return cached;
+            const int w = 160, h = 168, stroke = 6;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                hideFlags = HideFlags.HideAndDontSave
+            };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                bool inside = InsideShield(x, y, w, h);
+                bool keep = inside;
+                if (inside && frameOnly)
+                {
+                    keep = false;
+                    for (int i = 0; i < 16 && !keep; i++)
+                    {
+                        float ang = i * Mathf.PI / 8f;
+                        if (!InsideShield(x + Mathf.Cos(ang) * stroke, y + Mathf.Sin(ang) * stroke, w, h)) keep = true;
+                    }
+                }
+                px[y * w + x] = new Color32(255, 255, 255, (byte)(keep ? 255 : 0));
+            }
+            tex.SetPixels32(px); tex.Apply();
+            var sp = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 200f);
+            sp.hideFlags = HideFlags.HideAndDontSave;
+            if (frameOnly) s_shieldFrame = sp; else s_shield = sp;
+            return sp;
         }
 
         private static Sprite s_vignette;

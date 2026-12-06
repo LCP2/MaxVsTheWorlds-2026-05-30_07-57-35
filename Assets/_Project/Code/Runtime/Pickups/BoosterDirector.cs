@@ -195,7 +195,6 @@ namespace MaxWorlds.Pickups
             {
                 if (_hudShown)
                 {
-                    _hud.SetBoosterIcon(false, 0f, Color.white, "");
                     _hud.SetHealthPlating(0f, Color.white);
                     _hudShown = false;
                 }
@@ -205,8 +204,6 @@ namespace MaxWorlds.Pickups
             _hudShown = true;
             BoosterKind kind = BoosterState.Active.Value;
             Color c = BoosterState.ColorOf(kind);
-            Color iconColor = FlashDim(4f) ? new Color(c.r, c.g, c.b, 0.25f) : c;
-            _hud.SetBoosterIcon(true, BoosterState.Fraction, iconColor, BoosterState.GlyphOf(kind));
 
             if (kind == BoosterKind.Overshield)
             {

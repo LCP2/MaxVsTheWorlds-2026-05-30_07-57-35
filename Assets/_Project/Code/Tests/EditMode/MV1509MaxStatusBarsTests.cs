@@ -2,6 +2,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using MaxWorlds.Core;
+using MaxWorlds.Pickups;
 using MaxWorlds.Player;
 using MaxWorlds.UI;
 using MaxWorlds.Weapons;
@@ -55,7 +56,7 @@ namespace MaxWorlds.Tests.EditMode
         }
 
         // MV-1517: resolved view values - 24 px bars, both fills left-anchored at fraction x track width,
-        // track alpha 0.45 / fill alpha 0.75.
+        // track alpha 0.45 / fill alpha 0.85 (MV-1523).
         [Test]
         public void BarsAreThinLeftAnchoredAndTranslucent()
         {
@@ -79,8 +80,8 @@ namespace MaxWorlds.Tests.EditMode
             AssertFill(bars.WeaponRect, Img(bars.WeaponRect, "Weapon Fill"), 0.5f);
             Assert.That(Img(bars.HealthRect, "BG").color.a, Is.EqualTo(0.45f).Within(0.01f), "track alpha");
             Assert.That(Img(bars.WeaponRect, "BG").color.a, Is.EqualTo(0.45f).Within(0.01f), "track alpha");
-            Assert.That(Img(bars.HealthRect, "Health Fill").color.a, Is.EqualTo(0.75f).Within(0.01f), "fill alpha");
-            Assert.That(Img(bars.WeaponRect, "Weapon Fill").color.a, Is.EqualTo(0.75f).Within(0.01f), "fill alpha");
+            Assert.That(Img(bars.HealthRect, "Health Fill").color.a, Is.EqualTo(0.85f).Within(0.01f), "fill alpha");
+            Assert.That(Img(bars.WeaponRect, "Weapon Fill").color.a, Is.EqualTo(0.85f).Within(0.01f), "fill alpha");
         }
 
         // MV-1518: Low/Critical warn by blinking the fill's brightness only; the bar never changes size or position.
@@ -116,6 +117,59 @@ namespace MaxWorlds.Tests.EditMode
                 maxB = Mathf.Max(maxB, b);
             }
             Assert.That(maxB - minB, Is.GreaterThan(0.1f), "fill brightness varies over 1 s");
+        }
+
+        // MV-1523: the HUD v2 top cluster - 260x24 pills mirrored about the centre, shield badge between,
+        // booster capsule only while a booster is active, and no HEALTH/WEAPON text.
+        [Test]
+        public void TopClusterIsTwoMirroredPillsWithShieldBadgeAndCapsule()
+        {
+            WeaponSystemState.Reset();
+            BoosterState.Clear();
+            _maxGo = new GameObject("Max", typeof(CharacterController), typeof(PlayerController));
+            var health = _maxGo.AddComponent<PlayerHealth>();
+            health.Initialize();
+
+            _hudGo = new GameObject("HUD");
+            var hud = _hudGo.AddComponent<HudController>();
+            typeof(HudController).GetMethod("Awake", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(hud, null);
+            var bars = hud.MaxStatusView;
+            bars.Tick(0.016f, 1f, health, 0.5f, Color.cyan);
+            UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(bars.HealthRect);
+
+            Assert.That(bars.HealthRect.rect.size.x, Is.EqualTo(260f).Within(0.01f), "health width");
+            Assert.That(bars.HealthRect.rect.size.y, Is.EqualTo(24f).Within(0.01f), "health height");
+            Assert.That(bars.WeaponRect.rect.size.x, Is.EqualTo(260f).Within(0.01f), "weapon width");
+            Assert.That(bars.WeaponRect.rect.size.y, Is.EqualTo(24f).Within(0.01f), "weapon height");
+            Assert.That(bars.HealthRect.anchoredPosition.x, Is.EqualTo(-bars.WeaponRect.anchoredPosition.x).Within(0.01f), "mirror x");
+            Assert.That(bars.HealthRect.anchoredPosition.y, Is.EqualTo(bars.WeaponRect.anchoredPosition.y).Within(0.01f), "same y");
+            Assert.That(bars.HealthRect.anchoredPosition.x + 130f, Is.EqualTo(-60f).Within(0.01f), "health right edge at centre-60");
+            Assert.That(bars.BadgeRect.anchoredPosition.x, Is.EqualTo(0f).Within(0.01f), "badge centred");
+            Assert.That(bars.BadgeRect.rect.size.x, Is.EqualTo(80f).Within(0.01f), "badge width");
+            Assert.That(bars.BadgeRect.rect.size.y, Is.EqualTo(84f).Within(0.01f), "badge height");
+
+            bars.SetForceFieldBadge(true, 0.62f);
+            bars.Tick(0.016f, 1f, health, 0.5f, Color.cyan);
+            Assert.That(bars.BadgeFill.fillAmount, Is.EqualTo(0.62f).Within(0.001f), "badge fill");
+            Assert.That(bars.BadgeNumber.text, Is.EqualTo("62"));
+            bars.SetForceFieldBadge(false, 0f);
+            bars.Tick(0.016f, 1f, health, 0.5f, Color.cyan);
+            Assert.That(bars.BadgeNumber.text, Is.Empty, "no number while the shield is down");
+
+            Assert.That(bars.BoosterVisible, Is.False, "capsule hidden with no booster");
+            BoosterState.Collect(BoosterKind.Overdrive);
+            try
+            {
+                bars.Tick(0.016f, 1f, health, 0.5f, Color.cyan);
+                Assert.That(bars.BoosterVisible, Is.True, "capsule shown while a booster is active");
+            }
+            finally { BoosterState.Clear(); }
+            bars.Tick(0.016f, 1f, health, 0.5f, Color.cyan);
+            Assert.That(bars.BoosterVisible, Is.False, "capsule hidden again");
+
+            foreach (var root in new[] { bars.HealthRect, bars.WeaponRect })
+                foreach (var t in root.GetComponentsInChildren<UnityEngine.UI.Text>(true))
+                    Assert.That(t.text, Does.Not.Contain("HEALTH").And.Not.Contain("WEAPON"), "no label text on the bars");
         }
 
         private static UnityEngine.UI.Image Img(RectTransform bar, string child) =>

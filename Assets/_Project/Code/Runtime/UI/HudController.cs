@@ -1132,7 +1132,7 @@ namespace MaxWorlds.UI
                 float pulse = 0.7f + 0.3f * Mathf.Abs(Mathf.Sin(Time.time * 8f));
                 _forceFieldGlow.color = new Color(ForceFieldColor.r, ForceFieldColor.g, ForceFieldColor.b, pulse);
                 _forceFieldRadial.fillAmount = 0f;
-                _forceFieldLabel.text = Mathf.CeilToInt(_abilities.ForceFieldAbsorbFraction * 100f) + "%";
+                _forceFieldLabel.text = "ON";   // MV-1523: the % lives in the top-centre shield badge
             }
             else
             {
@@ -1442,8 +1442,7 @@ namespace MaxWorlds.UI
 
         private void BuildMaxStatusBars()
         {
-            _maxStatus = new MaxStatusBars(Root, FullRoot, HudTextures.RoundedBox(24, 0.25f),
-                                           HudTextures.Disc(64), HudTextures.Ring(64, 6f));
+            _maxStatus = new MaxStatusBars(Root, FullRoot);
         }
 
         private void UpdateMaxStatus(float dt)
@@ -1462,13 +1461,10 @@ namespace MaxWorlds.UI
         {
             if (_maxStatus == null) return;
             float gauge = _health != null ? _health.PrimaryEnergyNormalized() : 1f;
+            _maxStatus.SetForceFieldBadge(_abilities != null && _abilities.ForceFieldActive,
+                                          _abilities != null ? _abilities.ForceFieldAbsorbFraction : 0f);
             _maxStatus.Tick(dt, time, _health, gauge, PlayerHealth.ResolvedPrimaryGaugeColor());
         }
-
-        /// <summary>Booster icon between the two bars (MV-1510 drives it): hidden when
-        /// <paramref name="visible"/> is false; ring drains clockwise with <paramref name="fraction"/>.</summary>
-        public void SetBoosterIcon(bool visible, float fraction, Color color, string glyph)
-            => _maxStatus?.SetBoosterIcon(visible, fraction, color, glyph);
 
         /// <summary>MV-1513: BOTTOMLESS dressing on the weapon gauge.</summary>
         public void SetWeaponBottomless(bool active, bool dim) => _maxStatus?.SetWeaponBottomless(active, dim);
