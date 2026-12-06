@@ -466,6 +466,7 @@ namespace MaxWorlds.UI
 
         private void OnDisable()
         {
+            _boosterTray?.Dispose();
             HudSignals.DamageDealt -= OnDamage;
             HudSignals.Pickup -= OnPickup;
             HudSignals.SupercellCollected -= OnSupercellCollected;
@@ -1501,10 +1502,15 @@ namespace MaxWorlds.UI
         private void BuildMaxStatusBars()
         {
             _maxStatus = new MaxStatusBars(Root, FullRoot);
+            _boosterTray = new BoosterTray(Root, _canvas);   // MV-1526
         }
+
+        private BoosterTray _boosterTray;
+        public BoosterTray BoosterTrayView => _boosterTray;
 
         private void UpdateMaxStatus(float dt)
         {
+            _boosterTray?.Tick(dt);
             TickMaxStatus(dt, Time.unscaledTime);
         }
 

@@ -724,6 +724,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1512Overdrive());
             Add(BuildMv1513Bottomless());
             Add(BuildMv1524EdgeIcons());
+            Add(BuildMv1526BoosterTray());
             Add(BuildMv1436A5TopDown());
             return d;
         }
@@ -3561,7 +3562,7 @@ namespace MaxWorlds.Dev
                 var health = player != null ? player.GetComponent<PlayerHealth>() : null;
                 if (health == null) throw new CaptureAbortException("no PlayerHealth");
                 health.TakeDamage(new DamageInfo(health.Max * 0.35f, player.transform.position, Vector3.forward, Team.Enemy));
-                BoosterState.Collect(BoosterKind.Overshield);
+                BoosterState.Collect(BoosterKind.Overshield); BoosterState.Use(BoosterKind.Overshield);
                 BoosterState.Tick(8f);   // part-way through, so the plating has peeled back from the right
                 PickupDirector.EnsureInstalled().PlaceBooster(player.transform.position + new Vector3(3f, 0f, 0.5f));
                 var hud = FindFirstObjectByType<HudController>();
@@ -3643,7 +3644,7 @@ namespace MaxWorlds.Dev
                     }
                 }
                 for (int i = 0; i < 3; i++) yield return null;
-                BoosterState.Collect(BoosterKind.EmpPulse);   // BoosterDirector fires the ring
+                BoosterState.Collect(BoosterKind.EmpPulse); BoosterState.Use(BoosterKind.EmpPulse);   // BoosterDirector fires the ring
                 until = Time.time + 0.32f;                    // ring ~10 m out, the near robots already stunned
                 while (Time.time < until) yield return null;
             }
@@ -3702,7 +3703,7 @@ namespace MaxWorlds.Dev
                     }
                 }
                 for (int i = 0; i < 3; i++) yield return null;
-                BoosterState.Collect(BoosterKind.Overdrive);
+                BoosterState.Collect(BoosterKind.Overdrive); BoosterState.Use(BoosterKind.Overdrive);
                 BoosterState.Tick(6f);   // part-way round the ring
                 until = Time.time + 0.6f;
                 while (Time.time < until) yield return null;
@@ -3760,7 +3761,7 @@ namespace MaxWorlds.Dev
                     }
                 }
                 for (int i = 0; i < 3; i++) yield return null;
-                BoosterState.Collect(BoosterKind.Bottomless);
+                BoosterState.Collect(BoosterKind.Bottomless); BoosterState.Use(BoosterKind.Bottomless);
                 BoosterState.Tick(6f);   // part-way round the ring
                 until = Time.time + 0.6f;
                 while (Time.time < until) yield return null;
@@ -3845,6 +3846,66 @@ namespace MaxWorlds.Dev
                 },
                 Prepare = Prepare,
                 Shots = new List<CaptureShot> { new CaptureShot("MV-1524-capture", NoSetup) },
+            };
+        }
+
+        /// <summary>MV-1526 AC3: ONE capture of the bottom-centre booster tray holding boosters (S x2, E x1, O none, inf x3). Writes <c>MV-1526-capture.png</c> into the images folder. Run via <c>cc-mv1526-capture.bat</c>.</summary>
+        private static CapturePreset BuildMv1526BoosterTray()
+        {
+            string outDir = @"C:\Dev\MaxVsTheWorlds-Images";
+
+            IEnumerator Prepare(Camera cam)
+            {
+                for (int i = 0; i < 6; i++) yield return null;
+                if (!DevModeController.TryJumpToArea("a1"))
+                    throw new CaptureAbortException("DevModeController.TryJumpToArea(a1) found no map/player to jump");
+                float until = Time.time + 3f;
+                while (Time.time < until) yield return null;
+                var hud = FindFirstObjectByType<HudController>();
+                if (hud != null)
+                {
+                    hud.gameObject.SetActive(true);
+                    int ui = LayerMask.NameToLayer("UI");
+                    if (ui >= 0) cam.cullingMask |= (1 << ui);
+                    var hudCanvas = hud.GetComponentInChildren<Canvas>(true);
+                    if (hudCanvas != null)
+                    {
+                        hudCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+                        hudCanvas.worldCamera = cam;
+                        hudCanvas.planeDistance = 1f;
+                    }
+                }
+                BoosterState.Collect(BoosterKind.Overshield);
+                BoosterState.Collect(BoosterKind.Overshield);
+                BoosterState.Collect(BoosterKind.EmpPulse);
+                for (int i = 0; i < 3; i++) BoosterState.Collect(BoosterKind.Bottomless);
+                for (int i = 0; i < 3; i++) yield return null;
+                until = Time.time + 0.8f;
+                while (Time.time < until) yield return null;
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1526boostertray",
+                LogTag = "[MV1526Capture]",
+                Flag = "-mv1526shot",
+                ArmFile = "Temp/mv1526.arm",
+                HeadlessMarker = "Temp/mv1526.headless",
+                DoneFileName = "_mv1526_done.txt",
+                Width = 1600,
+                Height = 900,
+                DisableBrain = false,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 200,
+                BeforeSceneLoad = () =>
+                {
+                    SaveSlotData data = SaveSystem.Load(0);
+                    data.WorldIndex = WorldCatalog.IndexOf(WorldIds.City);
+                    SaveSystem.Save(0, data);
+                    SaveSystem.ActiveSlot = 0;
+                },
+                Prepare = Prepare,
+                Shots = new List<CaptureShot> { new CaptureShot("MV-1526-capture", NoSetup) },
             };
         }
 

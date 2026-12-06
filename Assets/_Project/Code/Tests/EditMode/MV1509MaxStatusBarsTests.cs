@@ -157,7 +157,7 @@ namespace MaxWorlds.Tests.EditMode
             Assert.That(bars.BadgeNumber.text, Is.Empty, "no number while the shield is down");
 
             Assert.That(bars.BoosterVisible, Is.False, "capsule hidden with no booster");
-            BoosterState.Collect(BoosterKind.Overdrive);
+            BoosterState.Collect(BoosterKind.Overdrive); BoosterState.Use(BoosterKind.Overdrive);
             try
             {
                 bars.Tick(0.016f, 1f, health, 0.5f, Color.cyan);

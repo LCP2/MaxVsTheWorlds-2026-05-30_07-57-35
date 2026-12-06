@@ -138,7 +138,7 @@ namespace MaxWorlds.Tests.EditMode
                 // MV-1509 AC3: Max's two top bars must clear HOME, RIG, the booster icon and each other,
                 // and the finale objective strip must sit in the bottom half, at 19.5:9 (this phone
                 // aspect) and at 16:9.
-                MaxWorlds.Pickups.BoosterState.Collect(MaxWorlds.Pickups.BoosterKind.Overshield);
+                MaxWorlds.Pickups.BoosterState.Collect(MaxWorlds.Pickups.BoosterKind.Overshield); MaxWorlds.Pickups.BoosterState.Use(MaxWorlds.Pickups.BoosterKind.Overshield);
                 hud.TickMaxStatus(0.016f, 1f);
                 HudSignals.EmitObjective("TAKE THE CORE", Color.white);
                 AssertTopBarsAndObjective(hudGo, hud, effectiveWidth, effectiveHeight, "19.5:9");

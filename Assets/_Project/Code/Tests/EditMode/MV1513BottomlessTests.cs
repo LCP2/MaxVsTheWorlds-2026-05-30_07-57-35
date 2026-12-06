@@ -22,7 +22,7 @@ namespace MaxWorlds.Tests.EditMode
             primaryTank.TrySpend(60f);   // part-drained when the booster is collected
             var otherPool = new EnergyPool(100f, 0f, 0f);
 
-            BoosterState.Collect(BoosterKind.Bottomless);
+            BoosterState.Collect(BoosterKind.Bottomless); BoosterState.Use(BoosterKind.Bottomless);
             primaryTank.Bottomless = BoosterState.IsActive(BoosterKind.Bottomless);
             Assert.AreEqual(primaryTank.Max, primaryTank.Current, "activation refills the primary tank");
 

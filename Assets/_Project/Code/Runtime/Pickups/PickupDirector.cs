@@ -1106,7 +1106,14 @@ namespace MaxWorlds.Pickups
                 case PickupKind.Booster:
                     // MV-1510: a timed booster - replaces any active one and restarts its 30 s. Never pulled
                     // by Magneto (MagnetoShouldPull has no Booster case); walk-over only.
-                    BoosterState.Collect(p.Booster);
+                    // MV-1526: it is HELD (max 3 per kind), not run - at the cap it stays on the ground.
+                    if (!BoosterState.Collect(p.Booster))
+                    {
+                        if (_reserveFullTold.Add(p))
+                            HudSignals.EmitPickup(p.transform.position, "BOOSTER FULL", new Color(0.9f, 0.35f, 0.25f));
+                        return;
+                    }
+                    BoosterState.ReportPickedUp(p.Booster, p.transform.position);
                     BoosterDirector.PlayCollectFx(p.transform.position, p.Booster);
                     HudSignals.EmitPickup(p.transform.position, p.Booster.ToString().ToUpperInvariant(),
                         BoosterState.ColorOf(p.Booster));

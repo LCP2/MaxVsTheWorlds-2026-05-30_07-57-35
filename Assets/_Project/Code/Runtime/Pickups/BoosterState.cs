@@ -44,6 +44,11 @@ namespace MaxWorlds.Pickups
         /// <summary>Raised when OVERSHIELD swallows a hit (world point of the hit) - drives the gold spark burst.</summary>
         public static event Action<Vector3> OvershieldBlocked;
 
+        /// <summary>MV-1526: raised with the pickup's world point when one is banked - the tray flies a ghost glyph from it.</summary>
+        public static event Action<BoosterKind, Vector3> PickedUp;
+
+        public static void ReportPickedUp(BoosterKind kind, Vector3 point) => PickedUp?.Invoke(kind, point);
+
         public static void ReportBlockedHit(Vector3 point) => OvershieldBlocked?.Invoke(point);
 
         /// <summary>Marks a kind's effect as implemented so the drop cycle may offer it.</summary>
@@ -60,24 +65,57 @@ namespace MaxWorlds.Pickups
 
         public static void Register(BoosterKind kind) => Implemented.Add(kind);
 
-        public static void Collect(BoosterKind kind)
+        /// <summary>MV-1526: the most of one kind Max can hold; extras stay on the ground.</summary>
+        public const int MaxHeld = 3;
+
+        private static readonly int[] HeldCounts = new int[Enum.GetValues(typeof(BoosterKind)).Length];
+
+        /// <summary>MV-1526: how many of <paramref name="kind"/> Max is holding (0..<see cref="MaxHeld"/>).</summary>
+        public static int Held(BoosterKind kind) => HeldCounts[(int)kind];
+
+        /// <summary>MV-1526: raised when a booster STARTS running (kind) - effects react to this, not to pickup.</summary>
+        public static event Action<BoosterKind> Activated;
+
+        /// <summary>MV-1526: adds one to the held count. False at <see cref="MaxHeld"/> - the pickup is not consumed.</summary>
+        public static bool Collect(BoosterKind kind)
         {
+            if (HeldCounts[(int)kind] >= MaxHeld) return false;
+            HeldCounts[(int)kind]++;
+            Collected?.Invoke(kind);
+            return true;
+        }
+
+        /// <summary>MV-1526: true only if one is held AND nothing is running; spends it and runs it for <see cref="Duration"/>.</summary>
+        public static bool Use(BoosterKind kind)
+        {
+            if (Active.HasValue || HeldCounts[(int)kind] <= 0) return false;
+            HeldCounts[(int)kind]--;
             Active = kind;
             Remaining = Duration;
-            Collected?.Invoke(kind);
+            Activated?.Invoke(kind);
+            return true;
         }
 
         public static void Tick(float dt)
         {
             if (!Active.HasValue) return;
             Remaining -= dt;
-            if (Remaining <= 0f) Clear();
+            if (Remaining <= 0f) { Active = null; Remaining = 0f; }   // expiry keeps what Max still holds
         }
 
+        /// <summary>Stops the running booster only; what Max holds survives (scene/world loads - MV-1526).</summary>
+        public static void ClearActive()
+        {
+            Active = null;
+            Remaining = 0f;
+        }
+
+        /// <summary>Death / world change / run end: stops the running booster AND empties every held count (MV-1526).</summary>
         public static void Clear()
         {
             Active = null;
             Remaining = 0f;
+            Array.Clear(HeldCounts, 0, HeldCounts.Length);
         }
 
         /// <summary>The kind the next machine drop carries - advances the cycle, skipping unimplemented kinds.</summary>

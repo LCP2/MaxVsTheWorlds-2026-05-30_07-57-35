@@ -32,7 +32,7 @@ namespace MaxWorlds.Tests.EditMode
             float[] dmg0 = { wb.EffectiveDamagePerTick, pl.EffectiveDamagePerPulse, ri.EffectiveDamagePerDisc, ut.EffectiveDamagePerTick, lm.EffectiveDamagePerBall };
             float[] iv0 = { wb.FireInterval, pl.PulseInterval, ri.FireInterval, ut.FireInterval, lm.FireInterval };
 
-            BoosterState.Collect(BoosterKind.Overdrive);
+            BoosterState.Collect(BoosterKind.Overdrive); BoosterState.Use(BoosterKind.Overdrive);
             float[] dmg1 = { wb.EffectiveDamagePerTick, pl.EffectiveDamagePerPulse, ri.EffectiveDamagePerDisc, ut.EffectiveDamagePerTick, lm.EffectiveDamagePerBall };
             float[] iv1 = { wb.FireInterval, pl.PulseInterval, ri.FireInterval, ut.FireInterval, lm.FireInterval };
 

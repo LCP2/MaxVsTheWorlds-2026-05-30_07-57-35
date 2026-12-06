@@ -28,7 +28,7 @@ namespace MaxWorlds.Tests.EditMode
             BoosterState.Clear();
             BoosterState.ResetCycle();
 
-            BoosterState.Collect(BoosterKind.Overshield);
+            BoosterState.Collect(BoosterKind.Overshield); BoosterState.Use(BoosterKind.Overshield);
             Assert.That(BoosterState.Active, Is.EqualTo(BoosterKind.Overshield));
             Assert.That(BoosterState.Remaining, Is.EqualTo(30f).Within(0.001f));
 
@@ -40,11 +40,12 @@ namespace MaxWorlds.Tests.EditMode
             health.TakeDamage(new DamageInfo(50f, _maxGo.transform.position, Vector3.forward, Team.Enemy));
             Assert.That(health.Current, Is.EqualTo(before).Within(0.0001f), "OVERSHIELD must block all damage");
 
-            // a second booster mid-run restarts the timer at 30
+            // MV-1526: a second booster mid-run cannot be used - the timer is untouched
             BoosterState.Tick(12f);
             Assert.That(BoosterState.Remaining, Is.EqualTo(18f).Within(0.001f));
             BoosterState.Collect(BoosterKind.Overshield);
-            Assert.That(BoosterState.Remaining, Is.EqualTo(30f).Within(0.001f));
+            Assert.That(BoosterState.Use(BoosterKind.Overshield), Is.False);
+            Assert.That(BoosterState.Remaining, Is.EqualTo(18f).Within(0.001f));
 
             // it expires
             BoosterState.Tick(31f);

@@ -38,7 +38,7 @@ namespace MaxWorlds.Pickups
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
         {
-            BoosterState.Clear();
+            BoosterState.ClearActive();   // MV-1526: held boosters persist across areas and worlds
             BoosterState.ResetCycle();
             if (FindFirstObjectByType<BoosterDirector>() == null)
                 new GameObject("BoosterDirector").AddComponent<BoosterDirector>();
@@ -64,10 +64,10 @@ namespace MaxWorlds.Pickups
         private void OnEnable()
         {
             BoosterState.OvershieldBlocked += OnBlocked;
-            BoosterState.Collected += OnCollected;
+            BoosterState.Activated += OnCollected;
         }
 
-        /// <summary>MV-1511: collecting EMP PULSE fires the shock ring from Max at once.</summary>
+        /// <summary>MV-1511/MV-1526: USING EMP PULSE fires the shock ring from Max (not picking it up).</summary>
         private void OnCollected(BoosterKind kind)
         {
             if (kind != BoosterKind.EmpPulse) return;
@@ -83,8 +83,8 @@ namespace MaxWorlds.Pickups
         private void OnDisable()
         {
             BoosterState.OvershieldBlocked -= OnBlocked;
-            BoosterState.Collected -= OnCollected;
-            BoosterState.Clear();
+            BoosterState.Activated -= OnCollected;
+            BoosterState.ClearActive();
         }
 
         private static void OnBlocked(Vector3 point)
