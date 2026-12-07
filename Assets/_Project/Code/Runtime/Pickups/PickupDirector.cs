@@ -741,11 +741,10 @@ namespace MaxWorlds.Pickups
         {
             if (kind == PickupKind.PowerCell)
             {
-                // MV-626, change 1: a cell dropped once the reserve is already full can never be
-                // collected — AddPowerCell refuses it in Collect below, and nothing ever removed a
-                // refused pickup from _live, so every subsequent cell sat on the lawn forever. Not
-                // spawning it costs the player nothing they could have had anyway.
-                if (PickupWallet.PowerCells >= PickupWallet.Capacity) return null;
+                // MV-1553: a Part now ALWAYS spawns, even into a full wallet (supersedes MV-626 change 1's
+                // refusal). It waits on the ground: Collect and the Magneto paths both skip it while the
+                // wallet is full (nothing consumed, nothing lost), and RecycleOldestCellIfAtCap below still
+                // bounds the pile, so MV-626's "stuck forever" bug stays fixed.
                 RecycleOldestCellIfAtCap();
             }
 
@@ -972,7 +971,7 @@ namespace MaxWorlds.Pickups
                     // this frame simply never advances past wherever it already validly sat -- there is no
                     // separate "snap back" state to write.
                     if (sameLevel && (MagnetoShouldPull(p.Kind, magnetoRadius, d2) || CellMagnetoShouldPull(p.Kind, cellMagnetoRadius, d2)
-                                      || _burstPulled.Contains(p))
+                                      || (_burstPulled.Contains(p) && !(p.Kind == PickupKind.PowerCell && PickupWallet.PowerCells >= PickupWallet.Capacity))) // MV-1553: a banked-out Part waits where it lies
                         && MagnetoPathClear(map, pPos, m))
                     {
                         _pullingThisTick.Add(p);   // MV-1101 item 5: pauses this pickup's ground lifetime below

@@ -337,7 +337,7 @@
       "y": 420,
       "icon": "cel",
       "label": "PART CAPACITY",
-      "effect": "Cell storage",
+      "effect": "Part storage",
       "maxLevel": 4,
       "kind": "cap",
       "parent": null,

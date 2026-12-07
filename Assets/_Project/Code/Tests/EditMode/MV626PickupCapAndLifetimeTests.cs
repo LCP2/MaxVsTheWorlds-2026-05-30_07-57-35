@@ -108,30 +108,8 @@ namespace MaxWorlds.Tests.EditMode
 
         // ---------------------------------------------------------------------------- AC1
 
-        [Test]
-        public void SpawnDrop_RefusesAPowerCell_WhileTheReserveIsAlreadyFull()
-        {
-            FillReserve();
-
-            SpawnCellAt(_director, Vector3.zero);
-
-            Assert.That(LiveList(_director).Count, Is.EqualTo(0),
-                "a cell dropped into an already-full reserve must never even be spawned — MV-626 change 1");
-        }
-
-        [Test]
-        public void SpawnDrop_SpawnsACellAgain_AsSoonAsCapacityFreesUp()
-        {
-            FillReserve();
-            SpawnCellAt(_director, Vector3.zero);
-            Assert.That(LiveList(_director).Count, Is.EqualTo(0), "sanity: refused while full");
-
-            PickupWallet.TrySpendPowerCell();   // reserve drops below the ceiling
-            SpawnCellAt(_director, Vector3.zero);
-
-            Assert.That(LiveList(_director).Count, Is.EqualTo(1),
-                "a cell must spawn normally again the moment there's room in the reserve");
-        }
+        // MV-1553: AC1's old tests (a full wallet refuses the spawn) were removed - Parts now always spawn
+        // and wait on the ground; MV1553PartsDropIntoFullWalletTests covers the new rule.
 
         // ---------------------------------------------------------------------------- AC2
 
