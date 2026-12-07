@@ -49,7 +49,6 @@ namespace MaxWorlds.Tests.EditMode
             Sentinel.ResetRegistry();
             RobotEnemy.ResetRegistry();
             WeaponSystemState.Reset();
-            Sentinel.FocusEnabled = false;
         }
 
         [TearDown]
@@ -63,7 +62,6 @@ namespace MaxWorlds.Tests.EditMode
             Sentinel.ResetRegistry();
             RobotEnemy.ResetRegistry();
             WeaponSystemState.Reset();
-            Sentinel.FocusEnabled = false;
         }
 
         private static RobotEnemy InvokeNearestRobotInRange(Sentinel sentinel) =>
@@ -116,8 +114,6 @@ namespace MaxWorlds.Tests.EditMode
             Assert.AreSame(farRobot, laser.CurrentTarget,
                 "test precondition: PulseLaser.CurrentTarget must resolve to the far robot, the only one inside Max's own lock cone");
             LastEmittingField.SetValue(laser, true); // FireTick is invoked directly above; Update never runs outside Play mode
-
-            Sentinel.FocusEnabled = true;
 
             RobotEnemy resolvedWhileEmitting = InvokeNearestRobotInRange(sentinel);
             Assert.AreSame(farRobot, resolvedWhileEmitting,

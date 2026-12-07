@@ -69,19 +69,13 @@ namespace MaxWorlds.Tests.EditMode
 
             try
             {
-                var focusToggle = FindRect(hudGo, "Sentinel Focus Toggle");
                 var forceField = FindRect(hudGo, "Force Field Button");
-                var balloon = FindRect(hudGo, "Water Balloon Joystick");
                 var map = FindRect(hudGo, "Map Button");
                 var safeRoot = FindRect(hudGo, "Safe Area");
 
-                Assert.That(focusToggle, Is.Not.Null, "fixture: the focus toggle must exist");
-                Assert.That(focusToggle.gameObject.activeInHierarchy, Is.True,
-                    "fixture: the focus toggle must be visible once u_mov is unlocked");
                 Assert.That(forceField, Is.Not.Null, "fixture: the force field button must exist");
                 Assert.That(forceField.gameObject.activeInHierarchy, Is.True,
                     "fixture: Force Field must be visible once acquired");
-                Assert.That(balloon, Is.Not.Null, "fixture: the water balloon joystick must exist");
                 Assert.That(map, Is.Not.Null, "fixture: the map button must exist");
                 Assert.That(safeRoot, Is.Not.Null, "fixture: the Safe Area root must exist");
 
@@ -110,14 +104,12 @@ namespace MaxWorlds.Tests.EditMode
                 float safeRight = anchorMax.x * effectiveWidth;
                 float safeTop = anchorMax.y * effectiveHeight;
 
-                Rect toggleRect, ffRect, balloonRect, mapRect;
+                Rect ffRect, mapRect;
                 var hudCam = ConfigureCanvasForCapture(hudGo.GetComponentInChildren<Canvas>(),
                     hudGo.GetComponentInChildren<CanvasScaler>(), effectiveWidth, effectiveHeight, out RenderTexture hudRt);
                 try
                 {
-                    toggleRect = ScreenRect(focusToggle, hudCam);
                     ffRect = ScreenRect(forceField, hudCam);
-                    balloonRect = ScreenRect(balloon, hudCam);
                     mapRect = ScreenRect(map, hudCam);
                 }
                 finally
@@ -129,9 +121,7 @@ namespace MaxWorlds.Tests.EditMode
 
                 var elements = new (string id, Rect rect)[]
                 {
-                    ("Focus Toggle", toggleRect),
                     ("Force Field", ffRect),
-                    ("Water Balloon", balloonRect),
                     ("MAP", mapRect),
                 };
 

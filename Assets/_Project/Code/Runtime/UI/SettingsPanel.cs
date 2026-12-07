@@ -1243,7 +1243,7 @@ namespace MaxWorlds.UI
             return btn;
         }
 
-        // MV-1009: pill dimensions/colours match HudController.BuildWaterBalloonAutoFireToggle's idiom
+        // MV-1009: pill dimensions/colours match the (removed, MV-1529) HUD toggle pills' idiom
         // (ticket-specified colours verbatim), sized up for the Settings panel's own legibility floor:
         // >= 88 ref units tall (tap floor) and >= 28pt label, both bigger than that HUD instance's 52/20.
         private const float ToggleH = 96f;

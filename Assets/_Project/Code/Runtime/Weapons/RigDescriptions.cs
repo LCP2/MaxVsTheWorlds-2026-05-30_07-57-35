@@ -56,7 +56,6 @@ namespace MaxWorlds.Weapons
             { "WaterBalloon.s_bal", new Entry("Throws a water balloon that splashes robots.") },
             { "WaterBalloon.s_spl", new Entry("How big the balloon splash is.") },
             { "WaterBalloon.s_lob", new Entry("How far you can throw it.") },
-            { "WaterBalloon.s_aut", new Entry("Balloons throw themselves at robots.") },
             { "WaterBalloon.s_rte", new Entry("How soon you can throw again.") },
             // Shoulder rack.
             { "ShoulderRack.s_rkt", new Entry("How hard each rocket hits.") },

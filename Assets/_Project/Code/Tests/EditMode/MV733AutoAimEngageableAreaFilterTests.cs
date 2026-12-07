@@ -16,7 +16,7 @@ namespace MaxWorlds.Tests.EditMode
     /// those throws lands on nothing and still spends a cell, and auto-fire just re-arms and repeats
     /// until the bank is dry.
     ///
-    /// <see cref="WaterBalloonJoystickControl.BuildAutoAimTargets"/> (private static — invoked here by
+    /// <c>WaterBalloonAutoFire.BuildTargets</c> (private static — invoked here by
     /// reflection, same idiom <c>MV611DormantAreaGateTests</c> uses for a private instance method) is
     /// the pulled-out, pure candidate scan: engageable AND same-area, both conditions. Fails to compile
     /// on the pre-fix commit — <c>RobotEnemy.IsEngageable</c> and <c>BuildAutoAimTargets</c> did not
@@ -95,9 +95,9 @@ namespace MaxWorlds.Tests.EditMode
 
         private static List<Vector3> InvokeBuildAutoAimTargets(Vector3 playerPosition, IReadOnlyList<RobotEnemy> robots)
         {
-            MethodInfo method = typeof(WaterBalloonJoystickControl).GetMethod("BuildAutoAimTargets",
+            MethodInfo method = typeof(WaterBalloonAutoFire).GetMethod("BuildTargets",
                 BindingFlags.NonPublic | BindingFlags.Static);
-            Assert.IsNotNull(method, "WaterBalloonJoystickControl.BuildAutoAimTargets went missing (MV-733)");
+            Assert.IsNotNull(method, "WaterBalloonAutoFire.BuildTargets went missing (MV-733)");
 
             var targets = new List<Vector3>();
             method.Invoke(null, new object[] { playerPosition, robots, targets });

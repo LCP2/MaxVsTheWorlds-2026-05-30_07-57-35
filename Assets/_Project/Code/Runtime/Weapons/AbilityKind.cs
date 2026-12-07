@@ -29,12 +29,6 @@ namespace MaxWorlds.Weapons
         /// <see cref="WaterBalloonTrackKind"/>'s three tracks, unaffected by this gate.</summary>
         WaterBalloon,
 
-        /// <summary>Unlocks auto-aimed Water Balloon throws (MV-373's targeting logic). A prerequisite
-        /// chain: never offered by a shed until <see cref="WaterBalloon"/> is already owned (MV-380).
-        /// Also a boolean unlock, cap 1 — once owned, <see cref="WeaponSystemState.WaterBalloonAutoFireEnabled"/>
-        /// is the player-facing on/off toggle on top of it.</summary>
-        WaterBalloonAutoFire,
-
         /// <summary>A personal, damage-absorbing bubble centred on Max (MV-361) — Dash's old
         /// "escape danger" role, but survive-in-place rather than flee. Levels 1-3: level raises the
         /// absorb cap; level 3 additionally makes the pop deal damage and knock back everything

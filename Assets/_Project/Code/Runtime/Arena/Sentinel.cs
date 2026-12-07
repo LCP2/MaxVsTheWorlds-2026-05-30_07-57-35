@@ -68,17 +68,10 @@ namespace MaxWorlds.Arena
             _splicedLock = null; // MV-716: test isolation — see the field's own doc comment.
         }
 
-        /// <summary>Player-facing toggle for FOCUS (MV-636 HUD button, renamed from Attack Mode by
-        /// MV-862, gated on Move/u_mov &gt;= 1 — same visibility gate
-        /// <see cref="AbilityTuning.SentinelCanMove"/> already answers for the Move ability itself). A
-        /// single flag shared by every deployed sentinel, not per-instance, so a multi-sentinel loadout
-        /// acts in unison — same "one player choice, felt everywhere" shape
-        /// <see cref="MaxWorlds.Weapons.WeaponSystemState.WaterBalloonAutoFireEnabled"/> uses for its own
-        /// toggle. Read by <see cref="NearestRobotInRange"/> (fire targeting only, MV-862 — sentinel
-        /// MOVEMENT no longer branches on this flag at all, see <see cref="TickMovement"/>). Defaults
-        /// off — the existing standoff-follow/sticky-nearest behaviour is unchanged until the player
-        /// actively opts in.</summary>
-        public static bool FocusEnabled { get; set; }
+        /// <summary>MV-1529: FOCUS is permanently on - every deployed sentinel locks onto Max's current
+        /// target while he is emitting (there is no HUD toggle any more). Read by
+        /// <see cref="NearestRobotInRange"/> (fire targeting only, MV-862).</summary>
+        public static bool FocusEnabled => true;
 
         /// <summary>Destroys every deployed sentinel and empties the registry. Sentinels aren't
         /// pooled (unlike robots), so a full reset has to tear the GameObjects down too, not just

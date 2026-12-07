@@ -276,29 +276,16 @@
       "startLevel": 0
     },
     {
-      "id": "s_aut",
+      "id": "s_rte",
       "category": "SECONDARY",
       "x": 490,
       "y": 580,
-      "icon": "af",
-      "label": "AUTO-FIRE",
-      "effect": "Auto-fire balloons",
-      "maxLevel": 1,
-      "kind": "cap",
-      "parent": "s_bal",
-      "startLevel": 0
-    },
-    {
-      "id": "s_rte",
-      "category": "SECONDARY",
-      "x": 730,
-      "y": 740,
       "icon": "rte",
       "label": "FIRE RATE",
       "effect": "Balloon cooldown",
       "maxLevel": 3,
       "kind": "cap",
-      "parent": "s_aut",
+      "parent": "s_bal",
       "startLevel": 0
     },
     {

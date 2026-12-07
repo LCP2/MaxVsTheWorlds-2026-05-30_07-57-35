@@ -92,7 +92,7 @@ namespace MaxWorlds.Tests.EditMode
                 // ones -- pre-fix, RigBoardLayout stayed on World 1 so this was exactly backwards. The
                 // full SET named in the ticket's own AC2, not a sample: every World-1-only id absent,
                 // every World 2 real id present.
-                foreach (string world1OnlyId in new[] { "p_flw", "p_spr", "s_bal", "s_lob", "s_aut", "s_rte" })
+                foreach (string world1OnlyId in new[] { "p_flw", "p_spr", "s_bal", "s_lob", "s_rte" })
                     Assert.IsNull(screen.NodeButton(world1OnlyId),
                         $"{world1OnlyId} is a World-1-only id -- it must never be drawn against World 2's model");
                 foreach (string world2Id in new[] { "p_rof", "p_frk", "s_rkt" })

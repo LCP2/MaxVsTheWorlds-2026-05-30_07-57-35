@@ -107,7 +107,6 @@ namespace MaxWorlds.Tests.EditMode
                 var trap = FindRect(hudGo, "Trap Button");
                 var sentinel = FindRect(hudGo, "Sentinel Button"); // MV-1113: retired joystick -> button
                 var teleport = FindRect(hudGo, "Teleport Button");
-                var focus = FindRect(hudGo, "Sentinel Focus Toggle");
                 var map = FindRect(hudGo, "Map Button");
                 var rig = FindRect(hudGo, "Weapons Tap Target");
                 var boss = FindRect(hudGo, "Boss Bar");
@@ -127,7 +126,6 @@ namespace MaxWorlds.Tests.EditMode
                 // Water Balloon joystick) and the Water Balloon ability itself is not acquired on this
                 // world's board, so "Water Balloon Button" never builds active here — there is no
                 // Shoulder Rack circular control to size-check.
-                Assert.That(focus, Is.Not.Null, "fixture: the FOCUS toggle must exist");
                 Assert.That(map, Is.Not.Null, "fixture: the MAP button must exist");
                 Assert.That(rig, Is.Not.Null, "fixture: the RIG tap target must exist");
                 Assert.That(boss, Is.Not.Null, "fixture: the boss bar must exist");
@@ -195,7 +193,6 @@ namespace MaxWorlds.Tests.EditMode
                     ("CAPTURE", trap, 0f),
                     ("Sentinel", sentinel, 0f),
                     ("Teleport", teleport, 0f),
-                    ("FOCUS", focus, 0f),
                     ("MAP", map, 0f),
                     ("RIG", rig, 0f),
                     ("BossBar", boss, 0f),
@@ -234,7 +231,7 @@ namespace MaxWorlds.Tests.EditMode
                                 // MV-1525: the ticket fixes the arc radius at 230 ref px, which leaves the nearest
                                 // ability button ~1 px clear of the fire stick's touch pad - disjoint, not 12 px.
                                 // MV-1525: round buttons sharing the arc are compared as discs, not bounding boxes.
-                                bool IsArc(string id) => id == "FIELD" || id == "CAPTURE" || id == "Sentinel" || id == "Teleport" || id == "FOCUS";
+                                bool IsArc(string id) => id == "FIELD" || id == "CAPTURE" || id == "Sentinel" || id == "Teleport";
                                 if (IsArc(rects[i].id) && IsArc(rects[j].id))
                                 {
                                     Assert.That(Vector2.Distance(rects[i].rect.center, rects[j].rect.center),

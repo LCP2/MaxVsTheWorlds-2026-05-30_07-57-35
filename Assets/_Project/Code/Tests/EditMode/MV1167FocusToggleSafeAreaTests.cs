@@ -63,7 +63,7 @@ namespace MaxWorlds.Tests.EditMode
 
         private static readonly string[] ControlNames =
         {
-            "Sentinel Button", "Sentinel Focus Toggle", "Water Balloon Button",
+            "Sentinel Button",
             "Teleport Button", "Force Field Button", "Map Button",
             "Weapons Button", "Parts", "Power Cells",
         };

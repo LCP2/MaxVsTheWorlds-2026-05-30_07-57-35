@@ -40,7 +40,6 @@ namespace MaxWorlds.Tests.EditMode
         [TearDown]
         public void Clear()
         {
-            Sentinel.FocusEnabled = false;
             Sentinel.ResetRegistry();
             RobotEnemy.ResetRegistry();
         }

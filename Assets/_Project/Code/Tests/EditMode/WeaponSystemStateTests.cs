@@ -76,12 +76,7 @@ namespace MaxWorlds.Tests.EditMode
                 Assert.That(WeaponSystemState.IsAcquired(kind), Is.False, $"{kind} must not be owned at run start");
                 Assert.That(WeaponSystemState.AbilityLevel(kind), Is.EqualTo(0));
             }
-
-            // MV-380/MV-422: WaterBalloonAutoFire is a prerequisite chain — Unacquired never offers it
-            // until WaterBalloon itself is owned, so at a fresh run it's excluded from the pool even
-            // though nothing is acquired yet.
             var expectedUnacquired = new System.Collections.Generic.List<AbilityKind>(WeaponCatalog.AllAbilityKinds);
-            expectedUnacquired.Remove(AbilityKind.WaterBalloonAutoFire);
             CollectionAssert.AreEquivalent(expectedUnacquired, WeaponSystemState.Unacquired);
             Assert.That(WeaponSystemState.Acquired, Is.Empty);
         }
@@ -202,17 +197,13 @@ namespace MaxWorlds.Tests.EditMode
         }
 
         [Test]
-        public void RepeatFireTrackIsNotReachedUntilAutoFireIsOwned()
+        public void RepeatFireTrackIsReachedOnceTheBalloonIsOwned_MV1529()
         {
+            Assert.That(RigState.IsReached("s_rte"), Is.False, "needs the balloon");
             WeaponSystemState.Acquire(AbilityKind.WaterBalloon);
-            Assert.That(WeaponSystemState.LevelUpWaterBalloonTrack(WaterBalloonTrackKind.RepeatFire), Is.False,
-                "s_rte's parent is s_aut (Auto-Fire), not s_bal — Balloon alone isn't enough");
-
-            WeaponSystemState.Acquire(AbilityKind.WaterBalloonAutoFire);
-            Assert.That(RigState.IsReached("s_rte"), Is.True, "reached now that s_aut is owned");
+            Assert.That(RigState.IsReached("s_rte"), Is.True, "s_rte's parent is s_bal now that s_aut is gone (MV-1529)");
             Assert.That(WeaponSystemState.LevelUpWaterBalloonTrack(WaterBalloonTrackKind.RepeatFire), Is.False,
                 "s_rte itself still needs its own Morphing Module draft before a part can touch it (MV-436)");
-
             Assert.That(RigState.AcquireCap("s_rte"), Is.True);
             Assert.That(WeaponSystemState.LevelUpWaterBalloonTrack(WaterBalloonTrackKind.RepeatFire), Is.True);
         }
@@ -236,7 +227,6 @@ namespace MaxWorlds.Tests.EditMode
             // "not shortened yet") — level 2 is the first level that actually moves the cooldown.
             // Schema 3 (MV-436): s_rte's own 0->1 unlock only happens via a Morphing Module draft now.
             WeaponSystemState.Acquire(AbilityKind.WaterBalloon);
-            WeaponSystemState.Acquire(AbilityKind.WaterBalloonAutoFire);
             RigState.AcquireCap("s_rte"); // to L1
             float baseCooldown = WeaponSystemState.WaterBalloonEffectiveCooldownSeconds();
 
@@ -292,55 +282,9 @@ namespace MaxWorlds.Tests.EditMode
             WeaponSystemState.Acquire(AbilityKind.Speed);
 
             CollectionAssert.AreEquivalent(new[] { AbilityKind.Speed }, WeaponSystemState.Acquired);
-            // WaterBalloonAutoFire stays out of Unacquired too — its prerequisite (WaterBalloon) isn't
-            // owned yet.
             CollectionAssert.AreEquivalent(
                 new[] { AbilityKind.Teleport, AbilityKind.WaterBalloon, AbilityKind.ForceField, AbilityKind.Sentinels },
                 WeaponSystemState.Unacquired);
-        }
-
-        [Test]
-        public void WaterBalloonAutoFireIsNotOfferedUntilWaterBalloonIsAcquired_MV380()
-        {
-            CollectionAssert.DoesNotContain(
-                new System.Collections.Generic.List<AbilityKind>(WeaponSystemState.Unacquired), AbilityKind.WaterBalloonAutoFire);
-
-            WeaponSystemState.Acquire(AbilityKind.WaterBalloon);
-
-            CollectionAssert.Contains(
-                new System.Collections.Generic.List<AbilityKind>(WeaponSystemState.Unacquired), AbilityKind.WaterBalloonAutoFire);
-        }
-
-        [Test]
-        public void WaterBalloonAutoFireEnabledDefaultsTrueAndTogglesWithAnEvent()
-        {
-            Assert.That(WeaponSystemState.WaterBalloonAutoFireEnabled, Is.True, "MV-373's payoff is on by default once unlocked");
-
-            int fired = 0;
-            System.Action handler = () => fired++;
-            WeaponSystemState.Changed += handler;
-            try
-            {
-                WeaponSystemState.WaterBalloonAutoFireEnabled = false;
-                Assert.That(WeaponSystemState.WaterBalloonAutoFireEnabled, Is.False);
-                Assert.That(fired, Is.EqualTo(1), "a real change must fire Changed so the HUD toggle updates");
-
-                WeaponSystemState.WaterBalloonAutoFireEnabled = false;
-                Assert.That(fired, Is.EqualTo(1), "setting the same value again must not re-fire Changed");
-            }
-            finally
-            {
-                WeaponSystemState.Changed -= handler;
-            }
-        }
-
-        [Test]
-        public void ResetRestoresWaterBalloonAutoFireEnabledToItsDefault()
-        {
-            WeaponSystemState.WaterBalloonAutoFireEnabled = false;
-            WeaponSystemState.Reset();
-
-            Assert.That(WeaponSystemState.WaterBalloonAutoFireEnabled, Is.True);
         }
 
         [Test]
@@ -494,7 +438,6 @@ namespace MaxWorlds.Tests.EditMode
         public void WaterBalloonEffectiveCooldownIsTheBaseAtRepeatFireLevel0()
         {
             WeaponSystemState.Acquire(AbilityKind.WaterBalloon);
-            WeaponSystemState.Acquire(AbilityKind.WaterBalloonAutoFire);
 
             Assert.That(WeaponSystemState.WaterBalloonEffectiveCooldownSeconds(),
                 Is.EqualTo(WeaponCatalog.WaterBalloonBaseCooldownSeconds()).Within(1e-4f),
@@ -542,8 +485,8 @@ namespace MaxWorlds.Tests.EditMode
         [Test]
         public void CatalogListsAllSixAbilitiesFourTracksAndThreeWaterBalloonTracks()
         {
-            Assert.That(WeaponCatalog.AllAbilityKinds.Length, Is.EqualTo(6),
-                "MV-422 retired WeaponCooldown — no RIG node for a global cooldown-reduction ability");
+            Assert.That(WeaponCatalog.AllAbilityKinds.Length, Is.EqualTo(5),
+                "MV-1529 removed WaterBalloonAutoFire (6 -> 5); MV-422 retired WeaponCooldown — no RIG node for a global cooldown-reduction ability");
             Assert.That(WeaponCatalog.AllTrackKinds.Length, Is.EqualTo(4), "MV-299 reinstated Depletion Rate as the fourth track");
             Assert.That(WeaponCatalog.AllWaterBalloonTrackKinds.Length, Is.EqualTo(3), "MV-370: Range, Splash Area, Repeat Fire — unchanged by MV-380");
         }
@@ -557,11 +500,10 @@ namespace MaxWorlds.Tests.EditMode
         }
 
         [Test]
-        public void WaterBalloonAndAutoFireAreBooleanUnlocksCappedAtOne_MV380()
+        public void WaterBalloonIsABooleanUnlockCappedAtOne_MV380()
         {
             Assert.That(WeaponCatalog.MaxLevel(AbilityKind.WaterBalloon), Is.EqualTo(1),
                 "the throw's own magnitudes live on WaterBalloonTrackKind, not a leveled ability");
-            Assert.That(WeaponCatalog.MaxLevel(AbilityKind.WaterBalloonAutoFire), Is.EqualTo(1));
         }
 
         [Test]

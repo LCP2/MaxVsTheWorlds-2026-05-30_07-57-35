@@ -206,8 +206,8 @@ namespace MaxWorlds.UI
         // round-button/radial-cooldown shape as the Hydro burst button above.
         private RectTransform _forceFieldButtonRoot;
         private Image _forceFieldGlow, _forceFieldRadial, _forceFieldStrike;
-        private Image _forceFieldRing, _trapRing, _sentinelRing, _hydroRing, _teleportRing, _waterBalloonRing;
-        private RectTransform _teleportButtonRoot, _waterBalloonButtonRoot;
+        private Image _forceFieldRing, _trapRing, _sentinelRing, _hydroRing, _teleportRing;
+        private RectTransform _teleportButtonRoot;
         private Text _forceFieldLabel;
         private bool _forceFieldWasReady;
         private bool _forceFieldWasActive;
@@ -232,9 +232,6 @@ namespace MaxWorlds.UI
         private Text _sentinelCountLabel;
         private float _sentinelNoRoomFlash;
 
-        private RectTransform _focusToggleRoot;
-        private Image _focusToggleBg;
-        private Text _focusToggleLabel;
         private float _forceFieldSnapFlash;
 
         // Joysticks
@@ -250,20 +247,9 @@ namespace MaxWorlds.UI
         // Teleport joystick (MV-338). AbilityControlArt (WV-241) bakes size/brightness into
         // construction, so a level change rebuilds the control rather than tweening a property.
         private PlayerAbilities _abilities;
-        private RectTransform _waterBalloonRoot;
-        private AbilityControlArt.JoystickVisual _waterBalloonVisual;
-        private Image _waterBalloonRadial;
-        private int _waterBalloonBuiltLevel = -1;
-
-        // The Auto-fire on/off toggle (MV-380 AC3): a small pill above the Water Balloon joystick,
-        // shown only once AbilityKind.WaterBalloonAutoFire is acquired — the same "only alert when
-        // actionable" idiom the rest of the HUD's conditional chrome follows.
-        private RectTransform _waterBalloonAutoFireToggleRoot;
-        private Image _waterBalloonAutoFireToggleBg;
-        private Text _waterBalloonAutoFireToggleLabel;
 
         private RectTransform _teleportRoot;
-        private GameObject _teleportPad, _waterBalloonPad;
+        private GameObject _teleportPad;
         private AbilityControlArt.JoystickVisual _teleportVisual;
         private Image _teleportRadial;
         private int _teleportBuiltLevel = -1;
@@ -281,7 +267,7 @@ namespace MaxWorlds.UI
 
         // The MAP button (MV-563), replacing the always-on minimap this ticket removes outright — see
         // BuildMapButton.
-        /// <summary>MV-1153: kept so <see cref="RebuildWaterBalloonJoystick"/> can re-insert itself just
+        /// <summary>MV-1153: kept so MV-1529 removed the Water Balloon stick that used to re-insert itself just
         /// before MAP's sibling index on every rebuild, keeping MAP the topmost (tap-winning) of the
         /// two.</summary>
         private RectTransform _mapButtonRoot;
@@ -377,9 +363,7 @@ namespace MaxWorlds.UI
             BuildForceFieldButton();
             BuildSentinelButton();
             BuildTrapButton();
-            BuildFocusToggle();
-            BuildWaterBalloonJoystick();
-            BuildWaterBalloonAutoFireToggle();
+            BuildWaterBalloonAutoFire();
             BuildTeleportJoystick();
             BuildJoysticks();
             BuildArenaIndicator();
@@ -482,12 +466,9 @@ namespace MaxWorlds.UI
         /// which appears/disappears on the same acquisition signal.</summary>
         private void OnAbilitiesChanged()
         {
-            RebuildWaterBalloonJoystickIfNeeded();
             RebuildTeleportJoystickIfNeeded();
             if (_sentinelButtonRoot != null)
                 _sentinelButtonRoot.gameObject.SetActive(WeaponSystemState.IsAcquired(AbilityKind.Sentinels));
-            RefreshWaterBalloonAutoFireToggle();
-            RefreshFocusToggle();
             if (_forceFieldButtonRoot != null)
                 _forceFieldButtonRoot.gameObject.SetActive(WeaponSystemState.IsAcquired(AbilityKind.ForceField));
             // MV-1035: p_trp is a PRIMARY RIG node, not an AbilityKind — WeaponSystemState.Changed still
@@ -1223,21 +1204,6 @@ namespace MaxWorlds.UI
             // full dark cover, same as an empty cell bank/live cooldown already gets.
             bool jammed = _abilities != null && AbilityJam.IsJammedAt(_abilities.transform.position);
 
-            if (_waterBalloonRadial != null && _waterBalloonButtonRoot != null && _waterBalloonButtonRoot.gameObject.activeSelf)
-            {
-                if (jammed || MaxWorlds.Pickups.PickupWallet.PowerCellsSecondary <= 0)
-                {
-                    _waterBalloonRadial.fillAmount = 1f;
-                }
-                else
-                {
-                    float cd = WeaponSystemState.WaterBalloonEffectiveCooldownSeconds();
-                    float remaining = _abilities != null ? _abilities.WaterBalloonCooldownRemaining : 0f;
-                    _waterBalloonRadial.fillAmount = cd > 0f ? Mathf.Clamp01(remaining / cd) : 0f;
-                }
-                SyncArcRing(_waterBalloonRing, _waterBalloonRadial);
-            }
-
             if (_teleportRadial != null && _teleportButtonRoot != null && _teleportButtonRoot.gameObject.activeSelf)
             {
                 if (jammed)
@@ -1619,7 +1585,7 @@ namespace MaxWorlds.UI
 
         /// <summary>MV-1525: packs every currently-visible ability control onto the arc around the fire
         /// stick, slot 0 first, no gaps — Force Field, Teleport, Sentinel, Capture, the secondary (Hydro),
-        /// the Water Balloon stick, then the 64 px toggles (Focus, balloon auto-fire).</summary>
+        /// and the Water Balloon no longer has a control at all (MV-1529).</summary>
         private void LayoutAbilityArc()
         {
             var stick = new Vector2(-JoystickCornerOffset, JoystickCornerOffset);
@@ -1629,9 +1595,6 @@ namespace MaxWorlds.UI
             PlaceArcButton(_sentinelButtonRoot, AbilityArcLayout.ButtonSize, stick, ref slot, _sentinelShakeX);
             PlaceArcButton(_trapButtonRoot, AbilityArcLayout.ButtonSize, stick, ref slot, 0f);
             PlaceArcButton(_hydroButtonRoot, AbilityArcLayout.ButtonSize, stick, ref slot, 0f);
-            PlaceArcButton(_waterBalloonButtonRoot, AbilityArcLayout.ButtonSize, stick, ref slot, 0f);
-            PlaceArcButton(_focusToggleRoot, AbilityArcLayout.SmallButtonSize, stick, ref slot, 0f);
-            PlaceArcButton(_waterBalloonAutoFireToggleRoot, AbilityArcLayout.SmallButtonSize, stick, ref slot, 0f);
         }
 
         private static void PlaceArcButton(RectTransform r, float size, Vector2 stick, ref int slot, float extraX)
@@ -1812,255 +1775,7 @@ namespace MaxWorlds.UI
                 _sentinelNoRoomFlash = 1f;
         }
 
-        /// <summary>MV-636: a small pill sitting under the Sentinel button, reading "FOCUS ON"/
-        /// "FOCUS OFF" (MV-862 renamed the toggle and its own two states from the old "Attack Mode"
-        /// wording) — the player's own switch for whether deployed sentinels share Max's own current
-        /// target (see
-        /// <see cref="Sentinel.FocusEnabled"/>/<c>Sentinel.ResolveMaxCurrentTarget</c>) or keep the
-        /// existing standoff-follow/sticky-nearest behaviour. Same shape as
-        /// <see cref="BuildWaterBalloonAutoFireToggle"/>'s own pill, gated on Move/u_mov &gt;= 1 (per
-        /// the ticket) rather than an <see cref="AbilityKind"/> acquisition. Built once and left
-        /// inactive; <see cref="RefreshFocusToggle"/> (driven off <see cref="WeaponSystemState.Changed"/>,
-        /// which already fires on a RIG level-up — see <see cref="OnAbilitiesChanged"/>) shows/hides and
-        /// relabels it live.</summary>
-        // MV-1167: was ABOVE the Sentinel button (SentinelButtonRise + 210 = centre 930), which ran off
-        // the top of the screen on an iPhone Pro Max once the real SafeArea inset (not just the
-        // phone-aspect-blended canvas MV676HudPhoneAspectMarginTests checked) is applied — Lee, 11 Oct.
-        // Moved BELOW it instead. The ticket's own math (SENTINEL's bottom edge at 648.5, a 16-unit
-        // gap) measured only the VISIBLE button; MV1104ControlSizeTests' own 12px-gap collision check
-        // pads Sentinel with the same scaledTouchPad (39 units) every joystick-style control there
-        // carries, which alone exceeds that 16-unit gap. Cleared against that padded box instead:
-        // 720 - HydroButtonSize/2 (71.5) - scaledTouchPad (39) - MinGapPx/2 (6) - this pill's own
-        // half-height (22) - MinGapPx/2 (6) = 575.5, so this pill's centre must sit at or below that —
-        // 150 (centre 570) clears it with ~5 units to spare.
-        private const float FocusToggleDropBelowSentinel = 150f;
-
-        private void BuildFocusToggle()
-        {
-            var root = NewRect("Sentinel Focus Toggle", Root);
-            Anchor(root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f));
-            root.sizeDelta = new Vector2(AbilityArcLayout.SmallButtonSize, AbilityArcLayout.SmallButtonSize);
-            _focusToggleRoot = root;   // MV-1525: a 64 px round control packed onto the ability arc
-
-            var bg = AddImage(root, HudTextures.RoundedBox(32, 0.5f), SentinelColor, "BG");
-            Stretch(bg.rectTransform); bg.type = Image.Type.Sliced;
-            bg.raycastTarget = true;
-            _focusToggleBg = bg;
-
-            var button = bg.gameObject.AddComponent<Button>();
-            button.transition = Selectable.Transition.None;
-            button.onClick.AddListener(OnFocusToggleTapped);
-
-            _focusToggleLabel = AddText(root, 16f, BoneWhite, TextAnchor.MiddleCenter);
-            Stretch(_focusToggleLabel.rectTransform, -6f);
-            _focusToggleLabel.fontStyle = FontStyle.Bold;
-            _focusToggleLabel.raycastTarget = false;
-            _focusToggleLabel.resizeTextForBestFit = true;
-            _focusToggleLabel.resizeTextMinSize = 9;
-            _focusToggleLabel.resizeTextMaxSize = 16;
-            _focusToggleLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _focusToggleLabel.verticalOverflow = VerticalWrapMode.Truncate;
-
-            root.gameObject.SetActive(false);   // RefreshFocusToggle turns it on once u_mov >= 1
-            RefreshFocusToggle();
-        }
-
-        private void OnFocusToggleTapped()
-        {
-            Sentinel.FocusEnabled = !Sentinel.FocusEnabled;
-            RefreshFocusToggle();
-        }
-
-        private void RefreshFocusToggle()
-        {
-            if (_focusToggleRoot == null) return;
-
-            bool unlocked = AbilityTuning.SentinelCanMove(RigState.Level("u_mov"));
-            _focusToggleRoot.gameObject.SetActive(unlocked);
-            if (!unlocked) return;
-
-            bool on = Sentinel.FocusEnabled;
-            if (_focusToggleLabel != null) _focusToggleLabel.text = on ? "FOCUS ON" : "FOCUS OFF";
-            if (_focusToggleBg != null)
-            {
-                var c = SentinelColor;
-                c.a = on ? 1f : 0.4f;
-                _focusToggleBg.color = c;
-            }
-        }
-
-        // Water Balloon's joystick sits above the Move stick (WV-240, spec §6a), so aiming a throw
-        // never costs the player their movement thumb. MV-606 moved Teleport off this column onto its
-        // own right-edge spot above the aim stick (see TeleportX/TeleportRise) — Lee's brief put
-        // teleport with the hand that aims, not the hand that moves.
-        // MV-645: this X now shares the left play-area column with MAP/the Settings gear/Force
-        // Field (all at X=150) — RebuildWaterBalloonJoystick re-anchors its root to the left edge to
-        // apply it, same as RebuildTeleportJoystick already does on the right.
-        // MV-1524: 150 -> 200. MAP moved into the top-left edge column (centre x 45, right edge ~77), and on
-        // the phone canvas (~978 tall) its bottom edge (~686) sits below this ring's top (752); sliding the
-        // ring right by 50 leaves its 20-unit touch pad clear of MAP's right edge in X instead.
-        private const float AbilityControlColumnX = 200f;
-        // MV-676: was 530 (a 30px gap above Force Field's own top edge) — raised to a 42px gap, part
-        // of the same column-wide crowding fix as ForceFieldRise above.
-        // MV-1104: raised 554 -> 678 — both FIELD below (now Rise 450, ring half 71.5, top edge 521.5)
-        // and this joystick's own ring half (then 130, up from 100) grew, so 554 no longer cleared
-        // FIELD's new top edge. 678 kept a >12px ring-to-ring gap on both sides against the 1920x1080
-        // reference canvas — but MAP is vertical-MID anchored (unlike this bottom-anchored joystick and
-        // FIELD), so its absolute position drops on any canvas shorter than the reference, and nobody
-        // had checked the gap on anything but 1920x1080.
-        // MV-1153 (Lee, iPhone, World 1): on the iPhone's CanvasScaler-blended effective canvas (~978
-        // reference units tall, not 1080), MAP's bottom edge drops to ~783 and the old ring top (808)
-        // overlapped it by ~25 units. Lowered 678 -> 652 and shrunk the ring itself (see
-        // WaterBalloonJoystickMaxHalfSize below) rather than moving MAP (which must stay put for every
-        // other aspect/ticket). On the phone canvas this now reads: ring top 652+100=752 (31 clear of
-        // MAP's 783), ring bottom 652-100=552 (30.5 clear of FIELD's still-521.5 top edge). Any gap
-        // check against this joystick (or MAP) must therefore use the phone-effective canvas height,
-        // not 1920x1080 — see MV1153WaterBalloonMapClearanceTests.
-        private const float WaterBalloonJoystickRise = 652f;
-        // MV-1153: was 100*ControlSizeScale (130, i.e. a 260-wide ring) — shrunk to a literal 100 (a
-        // 200-wide ring) at this joystick's top level, so its ring clears MAP on a phone canvas (see
-        // WaterBalloonJoystickRise above). Deliberately NOT scaled by ControlSizeScale like the shared
-        // AbilityControlArt.BuildJoystick default — this is the one joystick MV-1153 shrinks back down;
-        // Teleport, the only other BuildJoystick caller (MV-1113 retired Sentinel's own joystick for a
-        // button), still calls BuildJoystick's five-arg overload and keeps its full 100*ControlSizeScale
-        // half-size.
-        private const float WaterBalloonJoystickMaxHalfSize = 100f;
-
-        private static readonly Color WaterBalloonColor = new Color(0.35f, 0.65f, 0.98f); // balloon blue
         private static readonly Color TeleportColor = new Color(0.75f, 0.45f, 0.95f);     // blink violet
-
-        // MV-681: the auto-fire toggle used to differ ON vs OFF only by alpha on WaterBalloonColor,
-        // reading as a shade of the joystick beneath it rather than its own switch. Distinct opaque
-        // colors instead.
-        private static readonly Vector2 WaterBalloonAutoFireToggleSize = new Vector2(168f, 52f);
-        private const float WaterBalloonAutoFireToggleFontSize = 20f;
-        private static readonly Color WaterBalloonAutoFireOnColor = new Color(0.30f, 0.85f, 0.35f);
-        private static readonly Color WaterBalloonAutoFireOffColor = new Color(0.55f, 0.20f, 0.20f);
-
-        /// <summary>The Water Balloon joystick (WV-240, spec §6a; MV-370: a primary add-on now, visible
-        /// from run start rather than gated on acquisition), grows more prominent with level
-        /// (<see cref="AbilityControlArt"/>), and its own <see cref="WaterBalloonJoystickControl"/>
-        /// drives the press/drag/release aim + throw.</summary>
-        private void BuildWaterBalloonJoystick() => RebuildWaterBalloonJoystick();
-
-        /// <summary>The joystick's visual "prominence" level (MV-370): the best-invested of the three
-        /// Water Balloon tracks, out of their shared cap — since there's no longer one single ability
-        /// level to read, this is the closest read of "how upgraded is this add-on overall".</summary>
-        private static int WaterBalloonJoystickLevel() => Mathf.Max(
-            WeaponSystemState.WaterBalloonTrackLevel(WaterBalloonTrackKind.Range),
-            Mathf.Max(
-                WeaponSystemState.WaterBalloonTrackLevel(WaterBalloonTrackKind.SplashArea),
-                WeaponSystemState.WaterBalloonTrackLevel(WaterBalloonTrackKind.RepeatFire)));
-
-        private void RebuildWaterBalloonJoystick()
-        {
-            if (_waterBalloonButtonRoot == null)
-            {
-                var shell = BuildArcShell("Water Balloon Button", WaterBalloonColor, "WB");
-                _waterBalloonButtonRoot = shell.Root;
-                _waterBalloonRadial = shell.Radial;
-                _waterBalloonRing = shell.Ring;
-                shell.Disc.raycastTarget = false;   // the touch pad below owns the press
-            }
-            if (_waterBalloonRoot != null) Destroy(_waterBalloonRoot.gameObject);
-            if (_waterBalloonPad != null) Destroy(_waterBalloonPad);
-
-            int level = WaterBalloonJoystickLevel();
-            int maxLevel = WeaponCatalog.MaxLevel(WaterBalloonTrackKind.Range);
-            // MV-1153: the balloon-only shrink — see WaterBalloonJoystickMaxHalfSize's doc comment.
-            _waterBalloonVisual = AbilityControlArt.BuildJoystick(
-                _waterBalloonButtonRoot, "Water Balloon Joystick", Vector2.zero, WaterBalloonColor, "Balloon", level, maxLevel,
-                WaterBalloonJoystickMaxHalfSize * 2f);
-            _waterBalloonRoot = _waterBalloonVisual.Root;
-            // MV-1525: the aim stick rests as the 80 px arc button and expands, centred on it at its
-            // current size, only while pressed.
-            Anchor(_waterBalloonRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            _waterBalloonRoot.anchoredPosition = Vector2.zero;
-            _waterBalloonRoot.gameObject.SetActive(false);
-
-            _waterBalloonPad = new GameObject("Water Balloon Touch", typeof(RectTransform), typeof(Image));
-            var padRect = (RectTransform)_waterBalloonPad.transform;
-            padRect.SetParent(_waterBalloonButtonRoot, false);
-            padRect.anchorMin = Vector2.zero; padRect.anchorMax = Vector2.one;
-            padRect.offsetMin = Vector2.zero; padRect.offsetMax = Vector2.zero;
-            var padImg = _waterBalloonPad.GetComponent<Image>();
-            padImg.color = new Color(0f, 0f, 0f, 0f);
-            padImg.raycastTarget = true;
-
-            var control = _waterBalloonPad.AddComponent<WaterBalloonJoystickControl>();
-            control.Init(_waterBalloonVisual.Knob, _player != null ? _player.transform : null, _abilities,
-                _waterBalloonVisual.Rings);
-            control.ExpandOnPress = _waterBalloonRoot.gameObject;
-
-            _waterBalloonBuiltLevel = level;
-            _waterBalloonButtonRoot.gameObject.SetActive(WeaponSystemState.IsAcquired(AbilityKind.WaterBalloon));
-        }
-
-        private void RebuildWaterBalloonJoystickIfNeeded()
-        {
-            int level = WaterBalloonJoystickLevel();
-            if (level == _waterBalloonBuiltLevel)
-            {
-                if (_waterBalloonButtonRoot != null)
-                    _waterBalloonButtonRoot.gameObject.SetActive(WeaponSystemState.IsAcquired(AbilityKind.WaterBalloon));
-                return;
-            }
-            RebuildWaterBalloonJoystick();
-        }
-
-        /// <summary>MV-380 AC3: a small pill sitting just above the Water Balloon joystick, reading
-        /// "AUTO ON"/"AUTO OFF" — the player's own switch for auto-fire once it's unlocked, so someone
-        /// who'd rather aim by hand some of the time isn't stuck with it. Built once and left inactive;
-        /// <see cref="RefreshWaterBalloonAutoFireToggle"/> (driven off <see cref="WeaponSystemState.Changed"/>)
-        /// shows/hides and relabels it live.</summary>
-        private void BuildWaterBalloonAutoFireToggle()
-        {
-            var root = NewRect("Water Balloon Auto-fire Toggle", Root);
-            Anchor(root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f));
-            root.sizeDelta = new Vector2(AbilityArcLayout.SmallButtonSize, AbilityArcLayout.SmallButtonSize);
-            _waterBalloonAutoFireToggleRoot = root;   // MV-1525: 64 px round control on the ability arc
-
-            var bg = AddImage(root, HudTextures.RoundedBox(32, 0.5f), WaterBalloonColor, "BG");
-            Stretch(bg.rectTransform); bg.type = Image.Type.Sliced;
-            bg.raycastTarget = true;
-            _waterBalloonAutoFireToggleBg = bg;
-
-            var button = bg.gameObject.AddComponent<Button>();
-            button.transition = Selectable.Transition.None;
-            button.onClick.AddListener(OnWaterBalloonAutoFireToggleTapped);
-
-            _waterBalloonAutoFireToggleLabel = AddText(root, 16f, BoneWhite, TextAnchor.MiddleCenter);
-            Stretch(_waterBalloonAutoFireToggleLabel.rectTransform, -6f);
-            _waterBalloonAutoFireToggleLabel.fontStyle = FontStyle.Bold;
-            _waterBalloonAutoFireToggleLabel.raycastTarget = false;
-            _waterBalloonAutoFireToggleLabel.resizeTextForBestFit = true;
-            _waterBalloonAutoFireToggleLabel.resizeTextMinSize = 9;
-            _waterBalloonAutoFireToggleLabel.resizeTextMaxSize = 16;
-            _waterBalloonAutoFireToggleLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _waterBalloonAutoFireToggleLabel.verticalOverflow = VerticalWrapMode.Truncate;
-
-            root.gameObject.SetActive(false);   // RefreshWaterBalloonAutoFireToggle turns it on once acquired
-        }
-
-        private void OnWaterBalloonAutoFireToggleTapped()
-        {
-            WeaponSystemState.WaterBalloonAutoFireEnabled = !WeaponSystemState.WaterBalloonAutoFireEnabled;
-            RefreshWaterBalloonAutoFireToggle();
-        }
-
-        private void RefreshWaterBalloonAutoFireToggle()
-        {
-            if (_waterBalloonAutoFireToggleRoot == null) return;
-
-            bool unlocked = WeaponSystemState.IsAcquired(AbilityKind.WaterBalloonAutoFire);
-            _waterBalloonAutoFireToggleRoot.gameObject.SetActive(unlocked);
-            if (!unlocked) return;
-
-            bool on = WeaponSystemState.WaterBalloonAutoFireEnabled;
-            if (_waterBalloonAutoFireToggleLabel != null) _waterBalloonAutoFireToggleLabel.text = on ? "AUTO ON" : "AUTO OFF";
-            if (_waterBalloonAutoFireToggleBg != null)
-                _waterBalloonAutoFireToggleBg.color = on ? WaterBalloonAutoFireOnColor : WaterBalloonAutoFireOffColor;
-        }
 
         /// <summary>The Teleport joystick (MV-338: "needs to work the same way as Water Balloon — a
         /// direction and distance joystick"), appearing once acquired and growing a detail pip at its
@@ -2069,6 +1784,15 @@ namespace MaxWorlds.UI
         /// MV-606: lives above the aim stick now (<see cref="TeleportX"/>/<see cref="TeleportRise"/>),
         /// re-anchored to the right edge after <see cref="AbilityControlArt.BuildJoystick"/> builds it
         /// (that helper always anchors bottom-centre).</summary>
+        /// <summary>MV-1529: the Water Balloon has no HUD control any more - it throws itself, always, from
+        /// the moment it is owned. This builds the one invisible driver (no rect, no Graphic).</summary>
+        private void BuildWaterBalloonAutoFire()
+        {
+            var go = new GameObject("Water Balloon Auto-fire");
+            go.transform.SetParent(transform, false);
+            go.AddComponent<WaterBalloonAutoFire>().Init(_abilities);
+        }
+
         private void BuildTeleportJoystick() => RebuildTeleportJoystick();
 
         private void RebuildTeleportJoystick()

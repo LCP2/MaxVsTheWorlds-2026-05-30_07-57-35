@@ -26,7 +26,7 @@ namespace MaxWorlds.Tests.EditMode
         {
             RigBoard.ResetForTests(); // World 1 (index 0)
 
-            Assert.That(SecondaryIds(), Is.EquivalentTo(new[] { "s_bal", "s_spl", "s_lob", "s_aut", "s_rte" }),
+            Assert.That(SecondaryIds(), Is.EquivalentTo(new[] { "s_bal", "s_spl", "s_lob", "s_rte" }),
                 "World 1's SECONDARY family must be exactly the Water Balloon tree — no s_rkt/s_sal/s_rld");
 
             RigBoard.UseWorld(WorldCatalog.IndexOf(WorldIds.Stormdrain)); // World 2

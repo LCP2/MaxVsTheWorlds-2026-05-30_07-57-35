@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -33,21 +33,6 @@ namespace MaxWorlds.UI
 
         private GameObject _arcGo;
         private GameObject _circleGo;
-
-        /// <summary>How long the auto-aimed knob holds at its chosen point before firing (MV-373) —
-        /// quick and readable per Lee's design note, not a slow glide that misrepresents when the shot
-        /// actually goes out.</summary>
-        private const float AutoAimRevealSeconds = 0.18f;
-
-        /// <summary>How often auto-fire re-checks for a target after a check that found none — throttles
-        /// the O(n^2) scan (<see cref="WaterBalloonAutoAim"/>) to a few times a second rather than every
-        /// frame while ready-but-nothing's-in-range (MV-373: "must not be an expensive search every
-        /// frame").</summary>
-        private const float AutoRetryIntervalSeconds = 0.25f;
-
-        private bool _autoAiming;
-        private float _autoRetryCooldown;
-        private static readonly List<Vector3> s_autoAimTargets = new List<Vector3>(32);
 
         /// <summary>Wired by <c>HudController</c> right after construction — the same self-attach
         /// hand-off shape <see cref="PlayerAbilities"/> itself uses.</summary>
@@ -94,105 +79,6 @@ namespace MaxWorlds.UI
         protected override void OnDisable()
         {
             base.OnDisable();
-            _autoAiming = false;
-        }
-
-        /// <summary>MV-373: the balloon aims and fires itself whenever it's ready and something's in
-        /// range — the payoff for investing in Repeat Fire. Never fights a manual drag (<see cref="AbilityJoystickControlBase.IsAiming"/>)
-        /// or a reveal already in flight, and the O(n^2) target scan only ever runs once the ability is
-        /// actually off cooldown with a cell to spend — not every frame regardless of state. MV-380:
-        /// gated on its OWN acquisition (a prerequisite chain on top of the base Water Balloon ability
-        /// — see <see cref="WeaponSystemState.Unacquired"/>) plus the player's own on/off toggle
-        /// (<see cref="WeaponSystemState.WaterBalloonAutoFireEnabled"/>), so auto-fire never runs
-        /// before it's unlocked or while the player has switched it off.</summary>
-        private void Update()
-        {
-            if (_autoAiming || IsAiming) return;
-            if (!AbilityReady || _origin == null) return;
-            if (!WeaponSystemState.IsAcquired(AbilityKind.WaterBalloonAutoFire) || !WeaponSystemState.WaterBalloonAutoFireEnabled) return;
-
-            if (_autoRetryCooldown > 0f)
-            {
-                _autoRetryCooldown -= Time.deltaTime;
-                return;
-            }
-
-            BuildAutoAimTargets(_origin.position, RobotEnemy.Active, s_autoAimTargets);
-
-            if (!WaterBalloonAutoAim.TryFindBestLanding(
-                    _origin.position, PlayerAbilities.ThrowDistance, PlayerAbilities.SplashRadius,
-                    s_autoAimTargets, out Vector3 direction, out float distance))
-            {
-                _autoRetryCooldown = AutoRetryIntervalSeconds;
-                return;
-            }
-
-            StartCoroutine(AutoAimAndFire(direction, distance));
-        }
-
-        /// <summary>MV-733: the auto-fire target scan, pulled out as its own testable static method —
-        /// same "pure function a test can drive directly, no live Update" idiom
-        /// <see cref="WaterBalloonAutoAim"/> already uses. A robot only survives into
-        /// <paramref name="targets"/> when it is <see cref="RobotEnemy.IsEngageable"/> AND standing in
-        /// the SAME area as <paramref name="playerPosition"/> — both conditions, not either. Reuses the
-        /// exact <see cref="AreaAccumulationDirector.AreaIndexOf"/> comparison
-        /// <see cref="RobotEnemy.IsWellBehindPlayer"/> already performs for the same "which area is
-        /// this point in" question. A robot whose area can't be resolved (no map, an unrecognised zone)
-        /// is excluded rather than guessed into range — the whole point of this filter is to never
-        /// throw at something that can't be confirmed reachable.</summary>
-        private static void BuildAutoAimTargets(Vector3 playerPosition, IReadOnlyList<RobotEnemy> robots, List<Vector3> targets)
-        {
-            targets.Clear();
-
-            MapData map = EnemyNavigation.Map;
-            MapZone playerZone = map != null ? map.ZoneAt(playerPosition.x, playerPosition.y, playerPosition.z) : null;
-            int playerArea = playerZone != null ? AreaAccumulationDirector.AreaIndexOf(playerZone.id) : 0;
-            if (playerArea <= 0) return;
-
-            for (int i = 0; i < robots.Count; i++)
-            {
-                var robot = robots[i];
-                if (robot == null || !robot.IsEngageable) continue;
-
-                Vector3 pos = robot.transform.position;
-                MapZone robotZone = map.ZoneAt(pos.x, pos.y, pos.z);
-                int robotArea = robotZone != null ? AreaAccumulationDirector.AreaIndexOf(robotZone.id) : 0;
-                if (robotArea != playerArea) continue;
-
-                targets.Add(pos);
-            }
-        }
-
-        /// <summary>Snaps the knob to the auto-chosen point, holds it there long enough to read, then
-        /// throws — "the joystick will automatically move" (Lee's design direction). Bails without
-        /// firing or touching the visuals if a manual drag claimed the control mid-reveal, so the
-        /// player's own touch always wins.
-        ///
-        /// MV-992: the reveal shows the REAL landing — <paramref name="distance"/> is whatever
-        /// <see cref="WaterBalloonAutoAim.TryFindBestLanding"/> actually picked, not the full LOB
-        /// distance <see cref="Fire"/>'s manual-drag path always throws at — so this calls
-        /// <see cref="PlayerAbilities.TryThrowWaterBalloon"/> directly with that distance rather than
-        /// going through the base <see cref="Fire"/> override, which only ever throws full-LOB.</summary>
-        private IEnumerator AutoAimAndFire(Vector3 direction, float distance)
-        {
-            _autoAiming = true;
-            SetArmed(true);
-            ShowAimVisuals();
-            SetAimDirection(direction, distance / PlayerAbilities.ThrowDistance);
-            RebuildAimVisual();
-
-            yield return new WaitForSeconds(AutoAimRevealSeconds);
-
-            if (IsAiming)
-            {
-                _autoAiming = false;
-                yield break;
-            }
-
-            _abilities?.TryThrowWaterBalloon(direction, distance);
-            HideAimVisuals();
-            SetArmed(false);
-            _autoAiming = false;
         }
 
         protected override void ShowAimVisuals()

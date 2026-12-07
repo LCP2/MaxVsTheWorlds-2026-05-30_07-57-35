@@ -34,7 +34,6 @@ namespace MaxWorlds.Tests.EditMode
             foreach (string id in RigBoard.AllCategoryIds) RigState.UnlockCategory(id);
             DevTuning.Reset();
             Sentinel.DestroyAllActive();
-            Sentinel.FocusEnabled = false;
         }
 
         // ---------------------------------------------------------------- RigState gating

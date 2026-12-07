@@ -107,7 +107,6 @@ namespace MaxWorlds.Weapons
             AbilityKind.Speed,
             AbilityKind.Teleport,
             AbilityKind.WaterBalloon,
-            AbilityKind.WaterBalloonAutoFire,
             AbilityKind.ForceField,
             AbilityKind.Sentinels,
         };
@@ -410,7 +409,6 @@ namespace MaxWorlds.Weapons
                 case AbilityKind.Speed: return "SPEED";
                 case AbilityKind.Teleport: return "TELEPORT";
                 case AbilityKind.WaterBalloon: return "WATER BALLOON";
-                case AbilityKind.WaterBalloonAutoFire: return "AUTO-FIRE";
                 case AbilityKind.ForceField: return "FORCE FIELD";
                 case AbilityKind.Sentinels: return "SENTINELS";
                 default: return kind.ToString();
@@ -419,8 +417,7 @@ namespace MaxWorlds.Weapons
 
         /// <summary>Display name for a Water Balloon track's row on the Primary Add-ons section
         /// (MV-370). RepeatFire reads "AUTO FIRE RATE" (MV-394) — the track itself is unchanged, only
-        /// its label, to match the separate Auto-Fire ability (<see cref="AbilityKind.WaterBalloonAutoFire"/>)
-        /// it's now gated behind (see <see cref="WeaponsScreen.Refresh"/>).</summary>
+        /// its label, (the Auto-Fire ability itself was removed by MV-1529; the balloon always auto-fires).</summary>
         public static string DisplayName(WaterBalloonTrackKind kind)
         {
             switch (kind)
@@ -454,7 +451,6 @@ namespace MaxWorlds.Weapons
                 case AbilityKind.Speed: return "SPD";
                 case AbilityKind.Teleport: return "TP";
                 case AbilityKind.WaterBalloon: return "WB";
-                case AbilityKind.WaterBalloonAutoFire: return "AF";
                 case AbilityKind.ForceField: return "FF";
                 case AbilityKind.Sentinels: return "SEN";
                 default: return "?";
@@ -471,7 +467,6 @@ namespace MaxWorlds.Weapons
                 case AbilityKind.Speed: return "Passive move-speed boost.";
                 case AbilityKind.Teleport: return "Blink to a nearby spot, dodging in an instant.";
                 case AbilityKind.WaterBalloon: return "Unlocks the Water Balloon throw — splash damage that halts robots.";
-                case AbilityKind.WaterBalloonAutoFire: return "Water Balloon aims and fires itself at the best cluster in range.";
                 case AbilityKind.ForceField: return "A bubble that absorbs incoming damage and blocks robots — Max can still move and fire out of it.";
                 case AbilityKind.Sentinels: return "Deploy a sentinel turret — robots attack it instead of you.";
                 default: return string.Empty;

@@ -48,7 +48,6 @@ namespace MaxWorlds.Tests.EditMode
             Sentinel.ResetRegistry();
             RobotEnemy.ResetRegistry();
             WeaponSystemState.Reset();
-            Sentinel.FocusEnabled = false;
         }
 
         [TearDown]
@@ -62,7 +61,6 @@ namespace MaxWorlds.Tests.EditMode
             Sentinel.ResetRegistry();
             RobotEnemy.ResetRegistry();
             WeaponSystemState.Reset();
-            Sentinel.FocusEnabled = false;
         }
 
         private static RobotEnemy InvokeNearestRobotInRange(Sentinel sentinel) =>
@@ -94,7 +92,7 @@ namespace MaxWorlds.Tests.EditMode
         }
 
         [Test]
-        public void FocusOnFollowsMaxsCurrentTarget_FocusOffKeepsTheStickyPick()
+        public void FocusIsAlwaysOn_FollowsMaxsCurrentTarget_MV1529()
         {
             var maxGo = new GameObject("MV862-Max");
             _spawned.Add(maxGo);
@@ -115,12 +113,9 @@ namespace MaxWorlds.Tests.EditMode
             // Two identical sentinels at the same spot, sticky target established on each while FOCUS
             // is off -- so the two branches below diverge only on FocusEnabled, never on setup order.
             Sentinel sentinelForFocusOn = NewSentinelAt(Vector3.zero, maxGo.transform);
-            Sentinel sentinelForFocusOff = NewSentinelAt(Vector3.zero, maxGo.transform);
 
             RobotEnemy stickyOn = InvokeNearestRobotInRange(sentinelForFocusOn);
-            RobotEnemy stickyOff = InvokeNearestRobotInRange(sentinelForFocusOff);
             Assert.AreSame(robotA, stickyOn, "test precondition: the sentinel's own sticky pick must start on A (nearest)");
-            Assert.AreSame(robotA, stickyOff, "test precondition: the sentinel's own sticky pick must start on A (nearest)");
 
             InvokeFireTick(laser);
             Assert.AreSame(robotB, laser.CurrentTarget,
@@ -132,17 +127,10 @@ namespace MaxWorlds.Tests.EditMode
             LastEmittingField.SetValue(laser, true);
 
             // FOCUS ON: Max's own current target (B) overrides the sticky pick (A).
-            Sentinel.FocusEnabled = true;
             RobotEnemy focused = InvokeNearestRobotInRange(sentinelForFocusOn);
             Assert.AreSame(robotB, focused,
                 "FOCUS ON must make the sentinel's next resolved target Max's own current target (B), " +
                 "overriding its own sticky pick (A)");
-
-            // FOCUS OFF: exactly today's behaviour -- the sticky pick (A) is untouched by Max's target.
-            Sentinel.FocusEnabled = false;
-            RobotEnemy unfocused = InvokeNearestRobotInRange(sentinelForFocusOff);
-            Assert.AreSame(robotA, unfocused,
-                "FOCUS OFF must leave the sentinel's own sticky target (A) alone, ignoring Max's own target entirely");
         }
     }
 }

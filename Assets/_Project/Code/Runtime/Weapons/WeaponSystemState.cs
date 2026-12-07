@@ -147,7 +147,6 @@ namespace MaxWorlds.Weapons
             AbilityKind.Speed => "m_spd",
             AbilityKind.Teleport => "m_tp",
             AbilityKind.WaterBalloon => "s_bal",
-            AbilityKind.WaterBalloonAutoFire => "s_aut",
             AbilityKind.ForceField => "e_ff",
             AbilityKind.Sentinels => "u_sen",
             _ => null,
@@ -211,24 +210,6 @@ namespace MaxWorlds.Weapons
             }
         }
 
-        private static bool s_waterBalloonAutoFireEnabled = true;
-
-        /// <summary>Player-facing on/off toggle for Water Balloon's auto-fire (MV-380 AC3) — separate
-        /// from <see cref="AbilityKind.WaterBalloonAutoFire"/> being OWNED at all: acquiring the
-        /// upgrade turns auto-fire on by default (the MV-373 payoff for investing in it), but the
-        /// player can switch it off without losing the unlock. Has no effect while the ability itself
-        /// isn't acquired — <see cref="MaxWorlds.UI.WaterBalloonJoystickControl"/> checks both.</summary>
-        public static bool WaterBalloonAutoFireEnabled
-        {
-            get => s_waterBalloonAutoFireEnabled;
-            set
-            {
-                if (s_waterBalloonAutoFireEnabled == value) return;
-                s_waterBalloonAutoFireEnabled = value;
-                Changed?.Invoke();
-            }
-        }
-
         /// <summary>Grant an ability at Level 1 — a shed's device (WV-229; a Morphing Module draft in
         /// RIG terms). Idempotent: granting an already-owned ability, or one whose RIG node isn't
         /// reached, is a no-op (returns false); a shed should draw from <see cref="Unacquired"/> so
@@ -283,7 +264,6 @@ namespace MaxWorlds.Weapons
             "m_spd" => AbilityKind.Speed,
             "m_tp" => AbilityKind.Teleport,
             "s_bal" => AbilityKind.WaterBalloon,
-            "s_aut" => AbilityKind.WaterBalloonAutoFire,
             "e_ff" => AbilityKind.ForceField,
             "u_sen" => AbilityKind.Sentinels,
             _ => null,
@@ -629,7 +609,6 @@ namespace MaxWorlds.Weapons
             ApplyWorldLoadout(0);
             RigState.Reset();
             s_acquisitionOrder.Clear();
-            s_waterBalloonAutoFireEnabled = true;
         }
     }
 }

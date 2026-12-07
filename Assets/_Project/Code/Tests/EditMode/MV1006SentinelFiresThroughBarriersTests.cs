@@ -47,7 +47,6 @@ namespace MaxWorlds.Tests.EditMode
         public void SetUp()
         {
             _spawned = new System.Collections.Generic.List<GameObject>();
-            Sentinel.FocusEnabled = false;
             EnemyNavigation.Reset();
             Sentinel.ResetRegistry();
             RobotEnemy.ResetRegistry();
@@ -59,8 +58,6 @@ namespace MaxWorlds.Tests.EditMode
             foreach (GameObject go in _spawned)
                 if (go != null) Object.DestroyImmediate(go);
             _spawned.Clear();
-
-            Sentinel.FocusEnabled = false;
             EnemyNavigation.Reset();
             Sentinel.ResetRegistry();
             RobotEnemy.ResetRegistry();

@@ -43,23 +43,18 @@ namespace MaxWorlds.Tests.EditMode
                 "a balloon hit must remove exactly 37.5% of the bruiser's own (different) max health");
 
             // ---------------------------------------------------------------- AC3 + AC4: column swap
-            RigAbilityLayout splash = null, lob = null, autoFire = null, fireRate = null;
+            RigAbilityLayout splash = null, lob = null, fireRate = null;
             foreach (var ab in RigBoardLayout.Abilities)
             {
                 if (ab.Id == "s_spl") splash = ab;
                 else if (ab.Id == "s_lob") lob = ab;
-                else if (ab.Id == "s_aut") autoFire = ab;
                 else if (ab.Id == "s_rte") fireRate = ab;
             }
             Assert.That(splash, Is.Not.Null, "fixture: s_spl must exist in the resolved layout");
             Assert.That(lob, Is.Not.Null, "fixture: s_lob must exist in the resolved layout");
-            Assert.That(autoFire, Is.Not.Null, "fixture: s_aut must exist in the resolved layout");
             Assert.That(fireRate, Is.Not.Null, "fixture: s_rte must exist in the resolved layout");
 
             Assert.Greater(splash.X, lob.X, "AC3: SPLASH must resolve to the RIGHT of LOB after the swap");
-            Assert.Less(autoFire.X, lob.X, "AC3: AUTO-FIRE must resolve to the LEFT of LOB after the swap");
-            Assert.That(fireRate.X, Is.EqualTo(autoFire.X).Within(0.01f),
-                "AC4: FIRE RATE must still resolve directly beneath AUTO-FIRE after the swap");
         }
     }
 }

@@ -80,25 +80,6 @@ namespace MaxWorlds.Tests.PlayMode
         // ---------------------------------------------------------------- appear-on-acquire
 
         [UnityTest]
-        public IEnumerator BothWaterBalloonAndTeleportAreHiddenUntilAcquired_MV380()
-        {
-            // MV-380: restored Water Balloon's acquisition gate after MV-370 briefly dropped it — both
-            // controls now behave the same way, hidden until their own AbilityKind is owned.
-            Assert.That(Find("Water Balloon Joystick").gameObject.activeSelf, Is.False);
-            Assert.That(Find("Teleport Joystick").gameObject.activeSelf, Is.False);
-            yield return null;
-        }
-
-        [UnityTest]
-        public IEnumerator WaterBalloonControlAppearsTheMomentItsAbilityIsAcquired_MV380()
-        {
-            WeaponSystemState.Acquire(AbilityKind.WaterBalloon);
-            yield return null;
-
-            Assert.That(Find("Water Balloon Joystick").gameObject.activeSelf, Is.True);
-        }
-
-        [UnityTest]
         public IEnumerator TeleportControlAppearsTheMomentItsAbilityIsAcquired()
         {
             WeaponSystemState.Acquire(AbilityKind.Teleport);
@@ -108,18 +89,6 @@ namespace MaxWorlds.Tests.PlayMode
         }
 
         // ---------------------------------------------------------------- prominence
-
-        [UnityTest]
-        public IEnumerator TheWaterBalloonJoystickGrowsWhenItLevelsUp()
-        {
-            float sizeAtL1 = Find("Water Balloon Joystick").sizeDelta.x;
-
-            WeaponSystemState.LevelUpWaterBalloonTrack(WaterBalloonTrackKind.Range);
-            yield return null;
-            float sizeAtL2 = Find("Water Balloon Joystick").sizeDelta.x;
-
-            Assert.Greater(sizeAtL2, sizeAtL1, "a leveled-up Water Balloon track must read bigger (spec §6a)");
-        }
 
         [UnityTest]
         public IEnumerator TheTeleportJoystickGainsADetailPipAtItsAimedSecondLevel()
@@ -138,72 +107,6 @@ namespace MaxWorlds.Tests.PlayMode
 
         // ---------------------------------------------------------------- Water Balloon joystick input
 
-        [UnityTest]
-        public IEnumerator PressingTheJoystickWithNoCellsBankedStillPreviewsButCannotThrow_MV381()
-        {
-            // Acquired but SetUp's PickupWallet.Reset() leaves the bank at 0 cells. MV-370 used to make
-            // the press a total no-op here — MV-381 found that read as "there's no aim indicator at
-            // all" to a player pressing a control that's visibly on screen, so the preview must still
-            // show; only the actual throw stays gated on having a cell to spend.
-            WeaponSystemState.Acquire(AbilityKind.WaterBalloon);
-            var control = _hud.GetComponentInChildren<WaterBalloonJoystickControl>(true);
-            Assert.IsNotNull(control, "the Water Balloon joystick's control component is missing");
-
-            var down = new PointerEventData(EventSystem.current) { position = Vector2.zero };
-            control.OnPointerDown(down);
-            yield return null;
-
-            Assert.That(control.IsAiming, Is.True,
-                "MV-381: an owned control with no cell to spend must still preview the aim, not answer with silence");
-
-            var drag = new PointerEventData(EventSystem.current) { position = new Vector2(90f, 0f) };
-            control.OnDrag(drag);
-            control.OnPointerUp(drag);
-
-            Assert.That(control.IsAiming, Is.False, "releasing must close the preview");
-            Assert.That(PickupWallet.PowerCellsSecondary, Is.EqualTo(0), "a release with no cell banked must never spend one");
-        }
-
-        [UnityTest]
-        public IEnumerator DraggingAndReleasingThrowsWhenReady()
-        {
-            WeaponSystemState.Acquire(AbilityKind.WaterBalloon);
-            PickupWallet.SetPowerCellSecondary(10);   // MV-673: the bank a throw actually spends
-            yield return null;
-
-            var control = _hud.GetComponentInChildren<WaterBalloonJoystickControl>(true);
-            var abilities = _max.GetComponent<PlayerAbilities>();
-
-            var down = new PointerEventData(EventSystem.current) { position = new Vector2(0f, 0f) };
-            control.OnPointerDown(down);
-            Assert.That(control.IsAiming, Is.True, "a press on a ready, owned control must start aiming");
-
-            var drag = new PointerEventData(EventSystem.current) { position = new Vector2(90f, 0f) };
-            control.OnDrag(drag);
-            control.OnPointerUp(drag);
-
-            Assert.That(control.IsAiming, Is.False, "releasing must close the aim");
-            Assert.That(abilities.WaterBalloonReady, Is.False,
-                "a real drag-and-release must reach PlayerAbilities.TryThrowWaterBalloon and start its cooldown");
-        }
-
-        [UnityTest]
-        public IEnumerator ATapWithNoRealDragDoesNotThrow()
-        {
-            WeaponSystemState.Acquire(AbilityKind.WaterBalloon);
-            PickupWallet.SetPowerCellSecondary(10);   // MV-673: the bank a throw actually spends
-            yield return null;
-
-            var control = _hud.GetComponentInChildren<WaterBalloonJoystickControl>(true);
-            var abilities = _max.GetComponent<PlayerAbilities>();
-
-            var at = new PointerEventData(EventSystem.current) { position = new Vector2(100f, 100f) };
-            control.OnPointerDown(at);
-            control.OnPointerUp(at);   // no OnDrag in between — a plain tap, no aimed direction
-
-            Assert.That(abilities.WaterBalloonReady, Is.True,
-                "a tap with no drag has nothing to throw toward and must not spend the ability");
-        }
 
         // ---------------------------------------------------------------- Teleport joystick input
 
@@ -266,41 +169,6 @@ namespace MaxWorlds.Tests.PlayMode
         // ---------------------------------------------------------------- repeat use (MV-292)
 
         [UnityTest]
-        public IEnumerator DraggingAndReleasingASecondTimeAfterCooldownThrowsAgain()
-        {
-            // A short DevTuning cooldown keeps the wait real (Time.deltaTime-driven) without the test
-            // sitting through the authored 3s — this is the exact regression MV-292 exists for: prior
-            // playtest found Water Balloon "worked once" through the real on-screen control.
-            WeaponSystemState.Acquire(AbilityKind.WaterBalloon);
-            DevTuning.WaterBalloonCooldownSeconds = 0.05f;
-            PickupWallet.SetPowerCellSecondary(10);   // MV-673: the bank a throw actually spends
-            yield return null;
-
-            var control = _hud.GetComponentInChildren<WaterBalloonJoystickControl>(true);
-            var abilities = _max.GetComponent<PlayerAbilities>();
-
-            var down1 = new PointerEventData(EventSystem.current) { position = Vector2.zero };
-            control.OnPointerDown(down1);
-            var drag1 = new PointerEventData(EventSystem.current) { position = new Vector2(90f, 0f) };
-            control.OnDrag(drag1);
-            control.OnPointerUp(drag1);
-            Assert.That(abilities.WaterBalloonReady, Is.False, "the first throw must start the cooldown");
-
-            yield return new WaitForSeconds(0.2f);   // outlast the shortened cooldown
-            Assert.That(abilities.WaterBalloonReady, Is.True, "the cooldown must actually expire");
-
-            var down2 = new PointerEventData(EventSystem.current) { position = Vector2.zero };
-            control.OnPointerDown(down2);
-            Assert.That(control.IsAiming, Is.True, "the SAME control instance must accept a second press once ready again");
-            var drag2 = new PointerEventData(EventSystem.current) { position = new Vector2(90f, 0f) };
-            control.OnDrag(drag2);
-            control.OnPointerUp(drag2);
-
-            Assert.That(abilities.WaterBalloonReady, Is.False,
-                "a second real drag-release through the on-screen control must throw again, not silently no-op");
-        }
-
-        [UnityTest]
         public IEnumerator DraggingAndReleasingASecondTimeAfterCooldownBlinksAgain()
         {
             DevTuning.TeleportCooldownSeconds = 0.05f;
@@ -341,19 +209,13 @@ namespace MaxWorlds.Tests.PlayMode
             WeaponSystemState.Acquire(AbilityKind.Teleport);
             yield return null;
 
-            Rect waterBalloon = ScreenRect(Find("Water Balloon Joystick"));
             Rect teleport = ScreenRect(Find("Teleport Joystick"));
             Rect move = ScreenRect(Find("Move Touch"));
             Rect bossBar = ScreenRect(Find("Boss Bar"));
 
-            Assert.IsFalse(waterBalloon.Overlaps(move),
-                "the Water Balloon joystick overlaps the move stick's touch pad");
             Assert.IsFalse(teleport.Overlaps(move),
                 "the Teleport joystick overlaps the move stick's touch pad");
-            Assert.IsFalse(waterBalloon.Overlaps(bossBar), "the Water Balloon joystick overlaps the boss bar");
             Assert.IsFalse(teleport.Overlaps(bossBar), "the Teleport joystick overlaps the boss bar");
-            Assert.IsFalse(waterBalloon.Overlaps(teleport),
-                "the Water Balloon joystick overlaps the Teleport joystick");
         }
     }
 }

@@ -99,7 +99,6 @@ namespace MaxWorlds.Tests.EditMode
                 var aim = FindRect(hudGo, "Aim Joystick");
                 var field = FindRect(hudGo, "Force Field Button");
                 var sentinel = FindRect(hudGo, "Sentinel Button"); // MV-1113: retired joystick -> button
-                var focus = FindRect(hudGo, "Sentinel Focus Toggle");
                 var map = FindRect(hudGo, "Map Button");
                 var teleport = FindRect(hudGo, "Teleport Button");
                 var rig = FindRect(hudGo, "Weapons Tap Target");
@@ -113,8 +112,6 @@ namespace MaxWorlds.Tests.EditMode
                 Assert.That(field.gameObject.activeInHierarchy, Is.True, "fixture: FIELD must be active under a maxed World 3 rig");
                 Assert.That(sentinel, Is.Not.Null, "fixture: the SENTINEL button must exist");
                 Assert.That(sentinel.gameObject.activeInHierarchy, Is.True, "fixture: Sentinel must be active under a maxed World 3 rig");
-                Assert.That(focus, Is.Not.Null, "fixture: the FOCUS toggle must exist");
-                Assert.That(focus.gameObject.activeInHierarchy, Is.True, "fixture: FOCUS must be active under a maxed World 3 rig");
                 Assert.That(map, Is.Not.Null, "fixture: the MAP button must exist");
                 Assert.That(teleport, Is.Not.Null, "fixture: the Teleport joystick must exist");
                 Assert.That(teleport.gameObject.activeInHierarchy, Is.True, "fixture: Teleport must be active under a maxed World 3 rig");
@@ -130,7 +127,6 @@ namespace MaxWorlds.Tests.EditMode
                     ("AimStick", aim, 30f),
                     ("FIELD", field, 0f),
                     ("Sentinel", sentinel, 0f),
-                    ("FOCUS", focus, 0f),
                     ("MAP", map, 0f),
                     ("Teleport", teleport, 0f),
                     ("RIG", rig, 0f),
@@ -162,7 +158,7 @@ namespace MaxWorlds.Tests.EditMode
                             Rect otherRect = ScreenRect(otherRt, cam, pad);
                             // MV-1525: the ability buttons are ROUND and sit diagonally on an arc, so two
                             // neighbours' bounding boxes may touch while the discs do not - compare discs.
-                            bool arcNeighbour = id == "FIELD" || id == "Sentinel" || id == "Teleport" || id == "FOCUS";
+                            bool arcNeighbour = id == "FIELD" || id == "Sentinel" || id == "Teleport";
                             if (arcNeighbour)
                                 Assert.That(Vector2.Distance(trapRect.center, otherRect.center),
                                     Is.GreaterThanOrEqualTo(trapRect.width * 0.5f + otherRect.width * 0.5f),
