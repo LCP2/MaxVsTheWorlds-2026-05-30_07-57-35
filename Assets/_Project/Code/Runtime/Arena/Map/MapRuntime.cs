@@ -1411,6 +1411,7 @@ namespace MaxWorlds.Arena
             // MV-1448: and again for Rocket Crates - a level built a second time starts with none collected
             // (a checkpoint restore re-applies its own collected set after the build).
             RocketCrateCensus.Reset();
+            ShedDeviceTethers.Reset();   // MV-1532: same reasoning - tethers belong to ONE built level
 
             // MV-1321: same reasoning again — a level loaded a second time must count its own vaults,
             // not the previous level's (or the previous test's) ghosts.
@@ -1524,6 +1525,7 @@ namespace MaxWorlds.Arena
 
             BuildProps(map, root, staticGeometry, built, rendererZones);
             PlaceActors(map, root, built, rendererZones);
+            BuildShedDeviceTethers(map, built, rendererZones);   // MV-1532
             SeedBossAuthoredCounts(map);
             WireGates(map, built);
 
@@ -1553,6 +1555,50 @@ namespace MaxWorlds.Arena
             root.gameObject.AddComponent<MapStaticBatchRoot>().Configure(staticGeometry.ToArray(), map, rendererZones);
 
             return built;
+        }
+
+        /// <summary>MV-1532: decides which sheds grant a Device (every other shed in play order, up to the number of RIG
+        /// categories still locked at world start), pre-places each Device sealed in its shed's own area under a green
+        /// shield, and ties it to the shed with a green line. See <see cref="ShedDeviceTethers"/>.</summary>
+        private static void BuildShedDeviceTethers(MapData map, MapBuild built,
+            Dictionary<Renderer, List<string>> rendererZones)
+        {
+            int locked = 0;
+            foreach (string _ in MaxWorlds.Weapons.RigState.LockedCategoryIds()) locked++;
+            List<ShedDeviceTethers.Assignment> plan = ShedDeviceTethers.Plan(map, locked);
+            if (plan.Count == 0) return;
+
+            PickupDirector director = PickupDirector.EnsureInstalled();
+            foreach (ShedDeviceTethers.Assignment a in plan)
+            {
+                if (!built.Actors.TryGetValue(a.Shed.id, out GameObject shedGo) || shedGo == null) continue;
+
+                System.Func<bool> alive = null;
+                var hutch = shedGo.GetComponent<MowerHutch>();
+                var replicator = shedGo.GetComponent<Replicator>();
+                var cradle = shedGo.GetComponent<AssemblyCradle>();
+                if (hutch != null) alive = () => hutch != null && hutch.IsAlive;
+                else if (replicator != null) alive = () => replicator != null && replicator.IsAlive;
+                else if (cradle != null) alive = () => cradle != null && cradle.IsAlive;
+                if (alive == null) continue;
+
+                var tether = new ShedDeviceTether
+                {
+                    ShedId = a.Shed.id,
+                    Shed = shedGo.transform,
+                    Alive = alive,
+                    Area = a.Area,
+                    DevicePos = a.Spot,
+                    UsedFallback = a.Fallback,
+                    SeenAlive = alive(),
+                };
+                Pickup device = director.PlaceTetheredDevice(a.Spot, tether);
+                if (device == null) continue;
+                ShedDeviceTethers.BuildVisuals(tether);
+                ShedDeviceTethers.Register(tether);
+                TagStatic(map, device.gameObject, rendererZones);
+                TagStatic(map, tether.Root, rendererZones);
+            }
         }
 
         /// <summary>MV-887: which zone(s) <paramref name="w"/> actually borders, found by probing just

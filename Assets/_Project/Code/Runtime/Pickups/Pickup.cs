@@ -69,6 +69,10 @@ namespace MaxWorlds.Pickups
         /// collected. Null/empty for every other kind; reset on every placement.</summary>
         public string CrateId { get; set; }
 
+        /// <summary>MV-1532: true while this Device is sealed in its shed's shield - walking over it does
+        /// nothing until the shed dies. Reset on every placement (a pooled pickup never keeps it).</summary>
+        public bool IsSealed { get; set; }
+
         /// <summary>MV-1448: true while this Rocket Crate is LIT (collectable). Always true for any other kind.</summary>
         public bool IsCrateLit { get; private set; } = true;
 

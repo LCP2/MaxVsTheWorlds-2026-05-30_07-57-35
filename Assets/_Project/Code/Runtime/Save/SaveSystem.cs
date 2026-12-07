@@ -328,6 +328,7 @@ namespace MaxWorlds.Save
             RepairBay.CaptureRecharging(out data.CheckpointRepairBayIds, out data.CheckpointRepairBayRemaining);
             data.CheckpointFoundSecretIds = SecretCensus.FoundIds();
             data.CheckpointCollectedRocketCrateIds = RocketCrateCensus.CollectedIds();   // MV-1448
+            data.CheckpointCollectedShedDeviceIds = ShedDeviceTethers.CollectedIds();    // MV-1532
             data.CheckpointOpenedVaultIds = Vault.OpenedIds();
             data.CheckpointOpenedPartsCacheIds = PartsCache.OpenedIds();       // MV-1478
             data.CheckpointUnsealedPartsCacheIds = PartsCache.UnsealedIds();   // MV-1478
@@ -415,6 +416,7 @@ namespace MaxWorlds.Save
             Pylon.ApplyCheckpointDestroyedIds(data.CheckpointDestroyedPylonIds);
             Canister.ApplyCheckpointDestroyedIds(data.CheckpointDestroyedCanisterIds);
             PickupDirector.ApplyCheckpointCollectedRocketCrates(data.CheckpointCollectedRocketCrateIds);   // MV-1448
+            PickupDirector.ApplyCheckpointCollectedShedDevices(data.CheckpointCollectedShedDeviceIds);     // MV-1532
             // MV-1320: must run BEFORE DestructibleCover's own restore below — a secret's
             // ApplyCheckpointDestroyed re-places its cache only when SecretCensus does not already
             // report it FOUND, so the found set has to be in place first.
@@ -564,6 +566,7 @@ namespace MaxWorlds.Save
             data.CheckpointDestroyedPylonIds = Array.Empty<string>();
             data.CheckpointDestroyedCanisterIds = Array.Empty<string>();
             data.CheckpointCollectedRocketCrateIds = Array.Empty<string>();   // MV-1448
+            data.CheckpointCollectedShedDeviceIds = Array.Empty<string>();    // MV-1532
             data.CheckpointDestroyedCoverIds = Array.Empty<string>();
             data.CheckpointDefeatedBossAreas = Array.Empty<int>();
             data.CheckpointWonChallengeIds = Array.Empty<string>();

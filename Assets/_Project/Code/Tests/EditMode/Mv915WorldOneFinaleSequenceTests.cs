@@ -259,7 +259,9 @@ namespace MaxWorlds.Tests.EditMode
             List<Pickup> core = LivePickups().Where(p => p.Kind == PickupKind.WeaponCore).ToList();
             Assert.AreEqual(1, core.Count,
                 "AC3: exactly one half-orb (Weapon Core) must be granted on the area's last boss falling");
-            Assert.AreEqual(0, LivePickups().Count(p => p.Kind == PickupKind.Device),
+            // MV-1532: a map build now pre-places sealed (tethered) Devices that earlier fixtures can leak into the scene;
+            // only a loose, unsealed Device could be a finale drop.
+            Assert.AreEqual(0, LivePickups().Count(p => p.Kind == PickupKind.Device && !p.IsSealed),
                 "the World 1 finale drop must never be a Device");
 
             // MV-1183: collecting the Core now destroys the final area's remaining robots and opens the

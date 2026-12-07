@@ -639,6 +639,15 @@ namespace MaxWorlds.Pickups
             }
         }
 
+        private void RetireDevice(int index, Pickup p)
+        {
+            MapStaticBatchRoot.Active?.Unregister(p.GetComponentsInChildren<Renderer>(true));
+            p.IsSealed = false;
+            p.gameObject.SetActive(false);
+            _live.RemoveAt(index);
+            _devicePool.Push(p);
+        }
+
         private void RetireCrate(int index, Pickup p)
         {
             MapStaticBatchRoot.Active?.Unregister(p.GetComponentsInChildren<Renderer>(true));
@@ -687,15 +696,86 @@ namespace MaxWorlds.Pickups
             return b;
         }
 
+        /// <summary>MV-1532: places a shed's pre-placed Device at <paramref name="pos"/>, sealed under its shield until
+        /// the shed dies. Called by the map build (<c>MapRuntime</c>), once per assigned shed.</summary>
+        public Pickup PlaceTetheredDevice(Vector3 pos, ShedDeviceTether tether)
+        {
+            Pickup p = SpawnDrop(PickupKind.Device, pos);
+            if (p == null) return null;
+            p.IsSealed = true;
+            tether.Device = p;
+            return p;
+        }
+
+        /// <summary>MV-1532: the shed's death opens its tether - the Device becomes collectable, the dome shatters
+        /// and the line fades. <paramref name="withFx"/> false is a silent history replay (a checkpoint restore).</summary>
+        private void ReleaseTether(ShedDeviceTether t, bool withFx)
+        {
+            if (t == null || t.Released) return;
+            t.Released = true;
+            if (t.Device != null) t.Device.IsSealed = false;
+            ShedDeviceTethers.ReleaseVisuals(t, withFx);
+            if (withFx && t.Root != null) HudSignals.EmitPartsCacheUnsealed(t.Root.transform.position);   // MV-1532: existing SFX cue
+        }
+
+        private void TickShedTethers(float dt)
+        {
+            IReadOnlyList<ShedDeviceTether> all = ShedDeviceTethers.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                ShedDeviceTether t = all[i];
+                if (!t.Released && !t.Collected && t.Alive != null)
+                {
+                    if (t.Alive()) t.SeenAlive = true;
+                    else if (t.SeenAlive) ReleaseTether(t, withFx: false);   // silent: a restore replaying a kill already banked
+                }
+                ShedDeviceTethers.Tick(t, dt);
+            }
+        }
+
+        /// <summary>MV-1532: a checkpoint restore - records <paramref name="collectedShedIds"/> as collected and removes
+        /// the tethered Device (and its shield) of each, so a collected ability never returns.</summary>
+        public static void ApplyCheckpointCollectedShedDevices(IReadOnlyList<string> collectedShedIds)
+        {
+            if (collectedShedIds == null || collectedShedIds.Count == 0) return;
+            foreach (string id in collectedShedIds) ShedDeviceTethers.MarkCollected(id);
+            PickupDirector director = FindFirstObjectByType<PickupDirector>();
+            foreach (ShedDeviceTether t in ShedDeviceTethers.All)
+            {
+                if (t.Collected || !ShedDeviceTethers.IsCollected(t.ShedId)) continue;
+                t.Collected = true;
+                t.Released = true;
+                ShedDeviceTethers.ReleaseVisuals(t, withFx: false);
+                if (t.Device != null && director != null)
+                {
+                    int idx = director._live.IndexOf(t.Device);
+                    if (idx >= 0) director.RetireDevice(idx, t.Device);
+                }
+                t.Device = null;
+            }
+        }
+
         private void OnFactoryDestroyed(Vector3 pos)
         {
             PlaceBooster(pos + Vector3.back * ScatterRadius);   // MV-1510 (offset so it never sits on the cache's own pickups)
 
-            bool anyLocked = false;
-            foreach (var _ in RigState.LockedCategoryIds()) { anyLocked = true; break; }
+            // MV-1532: once a map build has decided which sheds grant a Device, that decision (not the destroy order)
+            // rules. A tethered shed releases its pre-placed Device and drops no Device of its own; every other shed
+            // gives the cell cache. With no assignment (a hand-built test fixture) the old destroy-order rule stands.
+            if (ShedDeviceTethers.Active)
+            {
+                ShedDeviceTether tether = ShedDeviceTethers.ForShedAt(pos);
+                if (tether != null) ReleaseTether(tether, withFx: true);
+                else SpawnCellCache(pos, areaCapped: true);
+            }
+            else
+            {
+                bool anyLocked = false;
+                foreach (var _ in RigState.LockedCategoryIds()) { anyLocked = true; break; }
 
-            if (!anyLocked || !IsDeviceShedOrdinal()) SpawnCellCache(pos, areaCapped: true);
-            else SpawnDrop(PickupKind.Device, pos);
+                if (!anyLocked || !IsDeviceShedOrdinal()) SpawnCellCache(pos, areaCapped: true);
+                else SpawnDrop(PickupKind.Device, pos);
+            }
 
             // MV-727/MV-1142: the FIRST Replicator destroyed in the Rack Module's own world (today,
             // World 2 -- WorldCatalog.Get(...).RackModuleDropsHere) ALSO drops a Rack Module — once
@@ -770,6 +850,7 @@ namespace MaxWorlds.Pickups
             p.Ability = ability;
             p.SecretId = secretId; // MV-1320: reset on every drop, same "never carries a stale value out of the pool" reasoning as Part/Ability above
             p.VaultId = vaultId;   // MV-1321: same reasoning as SecretId above
+            p.IsSealed = false;    // MV-1532: only PlaceTetheredDevice seals one
             p.transform.SetParent(transform, worldPositionStays: false);
             p.Place(pos);
             _live.Add(p);
@@ -915,6 +996,7 @@ namespace MaxWorlds.Pickups
 
             _pullingThisTick.Clear();
             TickBurstFlights(dt);   // MV-1481
+            TickShedTethers(dt);    // MV-1532
 
             // MV-1448: a Rocket Crate is lit exactly while all 10 rockets fit - re-read every tick so it
             // re-lights the moment the count drops (and dims the moment it would overflow).
@@ -946,6 +1028,7 @@ namespace MaxWorlds.Pickups
                     // than dereference it below (transform, Collect, the Magneto pull).
                     if (p == null) { UntrackCell(p); _reserveFullTold.Remove(p); _live.RemoveAt(i); continue; }
                     if (_burstFlights.ContainsKey(p)) continue;   // MV-1481: airborne / settling - no walk-over, no Magneto
+                    if (p.IsSealed) continue;                     // MV-1532: a shielded Device does nothing until its shed dies
                     Vector3 pPos = p.transform.position;
                     float dx = pPos.x - m.x;
                     float dz = pPos.z - m.z;
@@ -1065,6 +1148,14 @@ namespace MaxWorlds.Pickups
                     HudSignals.EmitPickup(p.transform.position, "+1 CELL", new Color(0.31f, 0.86f, 0.98f));
                     break;
                 case PickupKind.Device:
+                    if (p.IsSealed) return;   // MV-1532
+                    ShedDeviceTether collectedTether = ShedDeviceTethers.ForDevice(p);
+                    if (collectedTether != null)
+                    {
+                        collectedTether.Collected = true;
+                        collectedTether.Device = null;
+                        ShedDeviceTethers.MarkCollected(collectedTether.ShedId);
+                    }
                     // MV-424 drew THE RIG's candidate pool and routed straight to the draft outcome on
                     // walk-over. MV-425 stopped 2-3 candidates from force-opening the board mid-fight —
                     // that pool banks in PendingMorphingModule and waits for the player to tap WEAPONS on

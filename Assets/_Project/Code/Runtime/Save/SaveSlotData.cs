@@ -268,6 +268,10 @@ namespace MaxWorlds.Save
         /// (MV-1448) - a resume never places one of them again (one collect per crate per run).</summary>
         public string[] CheckpointCollectedRocketCrateIds = Array.Empty<string>();
 
+        /// <summary>Shed ids (MV-1532) whose tethered ability Device was collected by the time this checkpoint was
+        /// captured - a resume never re-places a collected one (no double grant).</summary>
+        public string[] CheckpointCollectedShedDeviceIds = Array.Empty<string>();
+
         /// <summary>Stable ids (<c>Vault.Id</c>) of every vault already OPEN by the time this checkpoint
         /// was captured (MV-1321) — restored the same way as <see cref="CheckpointUsedRepairBayIds"/>:
         /// silently re-applying OPEN onto whichever of the freshly-rebuilt level's vaults carry a

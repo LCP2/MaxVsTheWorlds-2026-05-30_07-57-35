@@ -681,6 +681,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1320SecretCover());
             Add(BuildMv1321Vault());
             Add(BuildMv1403RealVault());
+            Add(BuildMv1532ShieldedDevice());
             Add(BuildMv1404VaultKey());
             Add(BuildMv1409PylonCable());
             Add(BuildMv1412Wedge());
@@ -1970,6 +1971,64 @@ namespace MaxWorlds.Dev
                 },
                 Prepare = Prepare,
                 Shots = new List<CaptureShot> { new CaptureShot("MV-1403-a7-vault", NoSetup) },
+            };
+        }
+
+        // ---- Mv1532ShieldedDevice (MV-1532 AC3) -----------------------------------------------
+
+        /// <summary>MV-1532 AC3: ONE capture of World 1's first sealed Device and its green line to the live shed.</summary>
+        private static CapturePreset BuildMv1532ShieldedDevice()
+        {
+            const string outDir = @"C:\Dev\MaxVsTheWorlds-Images\_screens";
+
+            IEnumerator Prepare(Camera cam)
+            {
+                for (int i = 0; i < 6; i++) yield return null;
+
+                if (Pickups.ShedDeviceTethers.All.Count == 0) throw new CaptureAbortException("World 1 built no shed Device tether");
+                Pickups.ShedDeviceTether t = Pickups.ShedDeviceTethers.All[0];
+
+                var batchRoot = FindFirstObjectByType<MapStaticBatchRoot>();
+                if (batchRoot == null) throw new CaptureAbortException("built no MapStaticBatchRoot");
+                batchRoot.ApplyAreaGate("area" + t.Area);
+
+                var rig = FindFirstObjectByType<FixedAngleCameraRig>();
+                float pitch = rig != null ? rig.Pitch : 60f;
+                float distance = rig != null ? rig.Distance : 20f;
+                Vector3 focus = (t.Shed.position + t.Device.transform.position) * 0.5f;
+                distance *= 1.5f;
+                var rot = Quaternion.Euler(pitch, 0f, 0f);
+                cam.transform.SetPositionAndRotation(focus - rot * Vector3.forward * distance, rot);
+                for (int i = 0; i < 4; i++) yield return null;
+                CaptureDirector.WarmUpRender(cam);
+                for (int i = 0; i < 3; i++) yield return null;
+                // Staging only: Max is in area 1, so the game's own gate hides area 3's pieces; force the tether on for the shot.
+                foreach (Renderer r in t.Root.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
+                foreach (Renderer r in t.Device.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
+                foreach (Renderer r in t.Shed.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1532shieldeddevice",
+                LogTag = "[MV1532Capture]",
+                Flag = "-mv1532shot",
+                ArmFile = "Temp/mv1532.arm",
+                HeadlessMarker = "Temp/mv1532.headless",
+                DoneFileName = "_mv1532_done.txt",
+                Width = 1600,
+                Height = 1000,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 90,
+                BeforeSceneLoad = () =>
+                {
+                    SaveSlotData data = SaveSystem.Load(0);
+                    data.WorldIndex = 0;
+                    SaveSystem.Save(0, data);
+                    SaveSystem.ActiveSlot = 0;
+                },
+                Prepare = Prepare,
+                Shots = new List<CaptureShot> { new CaptureShot("MV-1532-sealed-device", NoSetup) },
             };
         }
 
