@@ -143,7 +143,7 @@ namespace MaxWorlds.Tests.EditMode
             WeaponSystemState.ApplyWorldLoadout(0);
             Assert.AreEqual(WeaponCatalog.PrimaryKind.Rcda, WeaponSystemState.ActivePrimary, "World 1 must still fire the RCDA");
             Assert.AreEqual(SecondaryKind.WaterBalloon, WeaponSystemState.SecondaryKind, "World 1 must still throw the Water Balloon");
-            Assert.IsTrue(RigFusionState.EnabledInWorld(0), "World 1 must still have FORGE enabled");
+            Assert.IsFalse(RigFusionState.EnabledInWorld(0), "World 1 has FORGE disabled (MV-1533)");
             Assert.AreEqual(1f, CellEconomyTuning.WorldPartsMultiplier(0), 0.0001f, "World 1's Parts multiplier must still be 1x");
 
             int stormdrainIndex = WorldCatalog.IndexOf(WorldIds.Stormdrain);

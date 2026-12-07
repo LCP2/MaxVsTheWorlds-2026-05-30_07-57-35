@@ -631,7 +631,7 @@ namespace MaxWorlds.Arena
                 CarrySecondaryAcrossMorph = false,
                 SecondaryMysteryLockedOnMorph = true,
                 PrimarySplitSeeded = false,
-                FusionsEnabled = true,
+                FusionsEnabled = false, // MV-1533: FORGE removed from World 1 too (Lee, 2026-12-07) -- dormant everywhere
                 PrimarySecondaryCostMultiplier = 1f,
                 UpgradeCostScale = 1f,
                 PartsMultiplier = () => 1f,

@@ -23,6 +23,7 @@ namespace MaxWorlds.Tests.EditMode
         [SetUp]
         public void SetUp()
         {
+            ForgeTestWorld.Enable();   // MV-1533: FORGE is off in World 1 now; this suite exercises the dormant code
             RigState.Reset();
             RigFusionState.ResetForTests();
             PickupWallet.Reset();   // MV-457: also calls RigState.Reset() — the category unlock below must come AFTER this
@@ -35,6 +36,7 @@ namespace MaxWorlds.Tests.EditMode
         [TearDown]
         public void TearDown()
         {
+            ForgeTestWorld.Restore();
             RigState.Reset();
             RigFusionState.ResetForTests();
             PickupWallet.Reset();

@@ -24,8 +24,8 @@ namespace MaxWorlds.Weapons
         /// <summary>Fired whenever a fusion is forged, or the state is reset.</summary>
         public static event Action Changed;
 
-        /// <summary>Whether FORGE is playable in <paramref name="worldIndex"/>'s world (MV-850) — World 1
-        /// only, until the four fusions are redesigned for World 2's LPPE/Shoulder Rack kit (today
+        /// <summary>Whether FORGE is playable in <paramref name="worldIndex"/>'s world (MV-850) — off in every
+        /// world since MV-1533 (World 1's row was the last), until the four fusions are redesigned for World 2's LPPE/Shoulder Rack kit (today
         /// they're broken there: DELUGE only touches World 1 weapons, "SLOT B/U" has no caller,
         /// OVERCHARGE never spends a cell, SKIRMISH lost half its effect to MV-579). Read off
         /// <see cref="WorldCatalog"/>'s own row (MV-1142) — the one switch the eventual redesign

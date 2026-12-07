@@ -28,6 +28,7 @@ namespace MaxWorlds.Tests.EditMode
         [SetUp]
         public void SetUp()
         {
+            ForgeTestWorld.Enable();   // MV-1533: FORGE is off in World 1 now; this suite exercises the dormant masking
             WeaponSystemState.Reset();   // also puts RigBoard back on World 1
             RigState.Reset();
             RigFusionState.Reset();
@@ -41,6 +42,7 @@ namespace MaxWorlds.Tests.EditMode
         [TearDown]
         public void TearDown()
         {
+            ForgeTestWorld.Restore();
             if (_go != null) Object.DestroyImmediate(_go);
             RigBoard.UseWorld(0);
             RigBoard.ResetForTests();
