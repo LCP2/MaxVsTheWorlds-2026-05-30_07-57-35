@@ -122,7 +122,7 @@ namespace MaxWorlds.Tests.EditMode
                 var elements = new (string id, Rect rect)[]
                 {
                     ("Force Field", ffRect),
-                    ("MAP", mapRect),
+                    // MV-1531: MAP is now in the top-left row at top 18 (spec) - covered by AssertTopBarsAndObjective.
                 };
 
                 // MV-1509 AC3: Max's two top bars must clear HOME, RIG, the booster icon and each other,
@@ -192,23 +192,33 @@ namespace MaxWorlds.Tests.EditMode
                 Rect cells = ScreenRect(FindRect(hudGo, "Power Cells"), cam);
                 float safeW = w * (safe.anchorMax.x - safe.anchorMin.x), safeH = h * (safe.anchorMax.y - safe.anchorMin.y);
                 var safeRect = new Rect(safe.anchorMin.x * w, safe.anchorMin.y * h, safeW, safeH);
+                // MV-1531: HOME / HELP / MAP are one top-left ROW, 110 px pitch, left of the health bar.
                 var column = new (string id, Rect r)[] { ("HOME", home), ("HELP", help), ("MAP", map) };
                 for (int i = 0; i < column.Length; i++)
                 {
-                    Assert.That(column[i].r.center.x - safeRect.xMin, Is.LessThanOrEqualTo(80f), $"{aspect}: {column[i].id} centre x {column[i].r.center.x:F1} must be <= 80 inside the safe area {safeRect}");
+                    Assert.That(column[i].r.center.y, Is.EqualTo(column[0].r.center.y).Within(2f), $"{aspect}: {column[i].id} must share the row's centre y");
                     for (int k = i + 1; k < column.Length; k++)
                         Assert.That(column[i].r.Overlaps(column[k].r), Is.False, $"{aspect}: {column[i].id} {column[i].r} overlaps {column[k].id} {column[k].r}");
                 }
+                Assert.That(help.center.x - home.center.x, Is.EqualTo(110f).Within(2f), $"{aspect}: HOME->HELP pitch");
+                Assert.That(map.center.x - help.center.x, Is.EqualTo(110f).Within(2f), $"{aspect}: HELP->MAP pitch");
+                Assert.That(map.xMax, Is.LessThan(health.xMin), $"{aspect}: row right edge {map.xMax:F1} must be left of the health bar {health.xMin:F1}");
+                foreach (var cn in new[] { "Home Button", "Utility Icons", "Map Button" })
+                    foreach (var im in FindRect(hudGo, cn).GetComponentsInChildren<UnityEngine.UI.Image>(true))
+                        if (im.name != "Hit") Assert.That(im.color.a, Is.LessThanOrEqualTo(0.8f), $"{aspect}: {cn}/{im.name} alpha at rest");
+                var partsNum = ScreenRect(hud_PartsNumber(hudGo, "Parts"), cam);
+                var cellsNum = ScreenRect(hud_PartsNumber(hudGo, "Power Cells"), cam);
+                Assert.That(partsNum.xMax, Is.EqualTo(cellsNum.xMax).Within(1f), $"{aspect}: Parts/Cells numbers share a right edge");
                 // MV-1527 (HUD v3 readable edge icons): resolved sizes and edges at this aspect.
                 foreach (var (cid, cr, cname) in new[] { ("HOME", home, "Home Button"), ("HELP", help, "Utility Icons"), ("MAP", map, "Map Button") })
                 {
-                    Assert.That(cr.xMin - safeRect.xMin, Is.LessThanOrEqualTo(16f), $"{aspect}: {cid} left edge {cr.xMin:F1} must be <= safe-area left + 16 ({safeRect.xMin:F1})");
+                    Assert.That(cr.xMin - safeRect.xMin, Is.LessThanOrEqualTo(16f + 220f), $"{aspect}: {cid} left edge {cr.xMin:F1} must be <= safe-area left + 236 ({safeRect.xMin:F1})");
                     Assert.That(cr.width, Is.GreaterThanOrEqualTo(96f - 0.5f), $"{aspect}: {cid} hit width");
                     var backing = ScreenRect(FindRectUnder(FindRect(hudGo, cname), "Glyph Backing"), cam);
                     Assert.That(backing.width, Is.GreaterThanOrEqualTo(84f - 0.5f), $"{aspect}: {cid} glyph width");
                     Assert.That(backing.height, Is.GreaterThanOrEqualTo(84f - 0.5f), $"{aspect}: {cid} glyph height");
                     foreach (var t in FindRect(hudGo, cname).GetComponentsInChildren<UnityEngine.UI.Text>(true))
-                        if (t.text == cid) Assert.That(t.fontSize, Is.GreaterThanOrEqualTo(22), $"{aspect}: {cid} caption font");
+                        if (t.text == cid) Assert.That(t.fontSize, Is.GreaterThanOrEqualTo(18), $"{aspect}: {cid} caption font");
                 }
                 Assert.That(hex.width, Is.EqualTo(150f).Within(0.5f), $"{aspect}: RIG hexagon width");
                 Assert.That(hex.height, Is.EqualTo(150f).Within(0.5f), $"{aspect}: RIG hexagon height");
@@ -277,6 +287,12 @@ namespace MaxWorlds.Tests.EditMode
             Vector2 min = RectTransformUtility.WorldToScreenPoint(cam, c[0]);
             Vector2 max = RectTransformUtility.WorldToScreenPoint(cam, c[2]);
             return new Rect(min.x, min.y, max.x - min.x, max.y - min.y);
+        }
+
+        private static RectTransform hud_PartsNumber(GameObject go, string counter)
+        {
+            foreach (var t in FindRect(go, counter).GetComponentsInChildren<UnityEngine.UI.Text>(true)) return t.rectTransform;
+            return null;
         }
 
         private static RectTransform FindRectUnder(RectTransform root, string name)

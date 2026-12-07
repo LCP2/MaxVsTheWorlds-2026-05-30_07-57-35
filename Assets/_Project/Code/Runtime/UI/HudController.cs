@@ -502,6 +502,7 @@ namespace MaxWorlds.UI
             _cellSecondaryCount.text = total <= 0 && WeaponSystemState.SecondaryKind == SecondaryKind.ShoulderRack
                 ? "EMPTY"
                 : cap == int.MaxValue ? total.ToString() : $"{total}/{cap}";
+            PlaceCounterIcons();
         }
 
         private void OnRocketCapacity(int capacity) =>
@@ -525,6 +526,7 @@ namespace MaxWorlds.UI
             if (_cellCount == null) return;
             _cellCount.text = $"{count}/{capacity}";
             _cellCount.color = count > capacity ? SupercellColor : BoneWhite;
+            PlaceCounterIcons();
         }
 
         /// <summary>MV-519: a Supercell now grants its cells instantly — this drives the burst/flyup/
@@ -747,11 +749,37 @@ namespace MaxWorlds.UI
             UpdateWarnings(dt);
             UpdateMaxStatus(dt);
             UpdateDrops(dt);
+            PlaceCounterIcons();
             UpdateWeaponsButton();
             UpdateSupercellFx(Time.unscaledDeltaTime);
             FlushDamageNumbers();
 
             FrameCost.End(FrameCost.Bucket.Hud);
+        }
+
+        /// <summary>MV-1531: numbers are right-aligned on the RIG's right edge, so the ring icon rides
+        /// 8 px left of wherever the number's left edge falls (digit count varies).</summary>
+        public void PlaceCounterIcons()
+        {
+            PlaceCounterIcon(_cellCount, _cellIcon);
+            PlaceCounterIcon(_cellSecondaryCount, _cellSecondaryIcon);
+        }
+
+        private static void PlaceCounterIcon(Text number, Image icon)
+        {
+            if (number == null || icon == null) return;
+            // The number's rect hugs its text (right edge fixed at plate right - pad), so the icon sits 8 px left of it.
+            float w = number.preferredWidth;
+            var nrt = number.rectTransform;
+            nrt.anchorMin = nrt.anchorMax = new Vector2(1f, 0.5f);
+            nrt.pivot = new Vector2(1f, 0.5f);
+            nrt.sizeDelta = new Vector2(w, CellCounterHeight);
+            nrt.anchoredPosition = new Vector2(-CellPlatePad, 0f);
+            float right = CellCounterWidth - CellPlatePad;
+            float left = right - w;
+            float cx = Mathf.Max(CellCounterIconSize * 0.5f, left - CellIconTextGap - CellCounterIconSize * 0.5f);
+            var p = icon.rectTransform.anchoredPosition;
+            if (!Mathf.Approximately(p.x, cx)) icon.rectTransform.anchoredPosition = new Vector2(cx, p.y);
         }
 
         private void UpdateDrops(float dt)
@@ -1340,9 +1368,50 @@ namespace MaxWorlds.UI
 
         /// <summary>Glyph size, hit-box width, first top and pitch of the HUD v2 left column, in
         /// reference px. Centre x = 44 (<see cref="EdgeIconCentreX"/>).</summary>
-        private const float EdgeIconGlyph = 84f, EdgeIconHit = 96f, EdgeIconCaption = 22f; // MV-1527: HUD v3 - readable on the phone
-        private const float EdgeIconCentreX = 12.5f + EdgeIconHit * 0.5f, EdgeIconFirstTop = 30f, EdgeIconPitch = 130f; // MV-1527: left edge = safe-area left + 12.5 (MV1167 test wants >= 12 clear of float noise)
+        private const float EdgeIconGlyph = 84f, EdgeIconHit = 96f, EdgeIconCaption = 18f; // MV-1531: 18 px caption (was 22, MV-1527): HUD v3 - readable on the phone
+        private const float EdgeIconCentreX = 12.5f + EdgeIconHit * 0.5f, EdgeIconFirstTop = 18f, EdgeIconPitch = 110f; // MV-1531: top-left ROW (was a column): top 18, 110 px pitch between tile centres; // MV-1527: left edge = safe-area left + 12.5 (MV1167 test wants >= 12 clear of float noise)
         private const float EdgeIconRootHeight = 118f;
+        /// <summary>MV-1531 resting alphas (Lee: see-through). Tapped = 1.0 for <see cref="EdgeIconFlashSeconds"/>.</summary>
+        private const float EdgeIconBackingAlpha = 0.2f, EdgeIconGlyphAlpha = 0.75f, EdgeIconCaptionAlpha = 0.7f, EdgeIconFlashSeconds = 0.3f;
+
+        /// <summary>Lifts every graphic under an edge icon to full opacity for 0.3 s (unscaled, the
+        /// game pauses on MAP), then returns to the resting alphas.</summary>
+        [MaxWorlds.Core.PerfSection("hud")]
+        private sealed class EdgeIconTapFlash : MonoBehaviour
+        {
+            private Graphic[] _graphics;
+            private float[] _rest;
+            private float _until = -1f;
+
+            public void Capture(Transform root)
+            {
+                _graphics = root.GetComponentsInChildren<Graphic>(true);
+                _rest = new float[_graphics.Length];
+                for (int i = 0; i < _graphics.Length; i++) _rest[i] = _graphics[i].color.a;
+            }
+
+            public void Flash()
+            {
+                if (_graphics == null) return;
+                _until = Time.unscaledTime + EdgeIconFlashSeconds;
+                for (int i = 0; i < _graphics.Length; i++)
+                {
+                    if (_graphics[i] == null || _rest[i] <= 0f) continue; // the clear Hit image stays clear
+                    var c = _graphics[i].color; c.a = 1f; _graphics[i].color = c;
+                }
+            }
+
+            private void Update()
+            {
+                if (_until < 0f || Time.unscaledTime < _until) return;
+                _until = -1f;
+                for (int i = 0; i < _graphics.Length; i++)
+                {
+                    if (_graphics[i] == null) continue;
+                    var c = _graphics[i].color; c.a = _rest[i]; _graphics[i].color = c;
+                }
+            }
+        }
 
         /// <summary>One left-column slot: a transparent 64-wide hit box (the Button), a white outline
         /// glyph with a thicker dark outline underneath for contrast, and a 14 px caption. No filled box.</summary>
@@ -1353,8 +1422,9 @@ namespace MaxWorlds.UI
             Anchor(root, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f));
             root.sizeDelta = new Vector2(EdgeIconHit, EdgeIconRootHeight);
             // The glyph sits 4 px inside the hit box's top, so the glyph itself starts at EdgeIconFirstTop.
-            root.anchoredPosition = new Vector2(EdgeIconCentreX - EdgeIconHit * 0.5f,
-                -(EdgeIconFirstTop + index * EdgeIconPitch));
+            // MV-1531: a horizontal row; the glyph tile sits 4 px inside the root's top.
+            root.anchoredPosition = new Vector2(EdgeIconCentreX - EdgeIconHit * 0.5f + index * EdgeIconPitch,
+                -(EdgeIconFirstTop - 4f));
 
             var hit = AddImage(root, null, Color.clear, "Hit");
             Stretch(hit.rectTransform);
@@ -1363,9 +1433,9 @@ namespace MaxWorlds.UI
             button.transition = Selectable.Transition.None;
             if (onClick != null) button.onClick.AddListener(onClick);
 
-            var glyphColor = new Color(BoneWhite.r, BoneWhite.g, BoneWhite.b, 1f);
+            var glyphColor = new Color(BoneWhite.r, BoneWhite.g, BoneWhite.b, EdgeIconGlyphAlpha);
             // MV-1527: dark rounded backing at 0.35 alpha behind the glyph.
-            var backing = AddImage(root, HudTextures.RoundedBox(64, 0.25f), new Color(0f, 0f, 0f, 0.35f), "Glyph Backing");
+            var backing = AddImage(root, HudTextures.RoundedBox(64, 0.25f), new Color(0f, 0f, 0f, EdgeIconBackingAlpha), "Glyph Backing");
             backing.type = Image.Type.Sliced;
             backing.raycastTarget = false;
             Anchor(backing.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f));
@@ -1373,7 +1443,7 @@ namespace MaxWorlds.UI
             backing.rectTransform.anchoredPosition = new Vector2(0f, -4f);
             if (svgTemplate != null)
             {
-                var dark = AddImage(root, HudTextures.VectorIcon(svgTemplate.Replace("#W#", "5.6"), 64), new Color(0f, 0f, 0f, 0.7f), "Glyph Outline");
+                var dark = AddImage(root, HudTextures.VectorIcon(svgTemplate.Replace("#W#", "5.6"), 64), new Color(0f, 0f, 0f, 0.7f * EdgeIconGlyphAlpha), "Glyph Outline");
                 var white = AddImage(root, HudTextures.VectorIcon(svgTemplate.Replace("#W#", "3"), 64), glyphColor, "Glyph");
                 foreach (var g in new[] { dark, white })
                 {
@@ -1400,7 +1470,13 @@ namespace MaxWorlds.UI
             cap.rectTransform.anchoredPosition = new Vector2(0f, -(4f + EdgeIconGlyph + 2f));
             cap.text = caption;
             cap.fontStyle = FontStyle.Bold;
-            AddDarkOutline(cap.gameObject, 0.95f);
+            cap.color = new Color(BoneWhite.r, BoneWhite.g, BoneWhite.b, EdgeIconCaptionAlpha);
+            AddDarkOutline(cap.gameObject, 0.95f * EdgeIconCaptionAlpha);
+
+            // MV-1531: see-through at rest, full opacity for 0.3 s when tapped.
+            var flash = root.gameObject.AddComponent<EdgeIconTapFlash>();
+            flash.Capture(root);
+            button.onClick.AddListener(flash.Flash);
             return root;
         }
 
@@ -2349,6 +2425,7 @@ namespace MaxWorlds.UI
             _cellSecondaryCount = AddText(root, CellCounterTextSize, PowerCellSecondaryColor, TextAnchor.MiddleRight);
             StyleCounterText(_cellSecondaryCount);
             RefreshPowerCellSecondaryDisplay(MaxWorlds.Pickups.PickupWallet.PowerCellsSecondary);
+            PlaceCounterIcons();
         }
 
         /// <summary>Hexagon bounding-box texture size THE WEAPONS button's background/ring/halo sprites
