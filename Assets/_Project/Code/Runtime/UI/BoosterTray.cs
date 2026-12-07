@@ -14,10 +14,17 @@ namespace MaxWorlds.UI
     public sealed class BoosterTray : IDisposable
     {
         public const float SlotSize = 80f;
-        public const float Pitch = 98f;
-        public const float BottomEdge = 64f;
+        public const float Pitch = 150f;
+        public const float BottomEdge = 90f;
+        public const float LabelHeight = 20f;
+        /// <summary>Top of the hexagons above the screen bottom (the capsule sits 14 px above this).</summary>
+        public const float HexTop = BottomEdge + LabelHeight + SlotSize;
         public const float DimAlpha = 0.35f;
-        public const float HexAlpha = 0.75f;
+        public const float HexAlpha = 0.3f;          // MV-1528 v3.1: see-through
+        public const float OutlineAlpha = 0.65f;
+        public const float GlyphAlpha = 0.8f;
+        public const float LabelAlpha = 0.75f;
+        public const float TapFlashSeconds = 0.3f;
         public const float GhostSeconds = 0.4f;
         public static readonly BoosterKind[] Order =
             { BoosterKind.Overshield, BoosterKind.EmpPulse, BoosterKind.Overdrive, BoosterKind.Bottomless };
@@ -32,19 +39,26 @@ namespace MaxWorlds.UI
             public Text Glyph, Count;
             public Image Badge;
             public Button Button;
+            public Text Name;
+            public float Flash;
         }
 
         private readonly RectTransform _root;
         private readonly Canvas _canvas;
         private readonly RectTransform _tray;
         private readonly Slot[] _slots = new Slot[Order.Length];
-        private readonly Text _hint;
         private RectTransform _ghost;
         private Text _ghostText;
         private Vector2 _ghostFrom, _ghostTo;
         private float _ghostAge = GhostSeconds;
 
         public RectTransform TrayRect => _tray;
+        public bool TrayVisible => _tray.gameObject.activeSelf;
+        public int VisibleSlotCount { get { int n = 0; foreach (var s in _slots) if (s.Root.gameObject.activeSelf) n++; return n; } }
+        public bool SlotVisible(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Root.gameObject.activeSelf;
+        public Text SlotNameText(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Name;
+        public Image SlotFill(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Fill;
+        public Image SlotOutline(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Outline;
         public RectTransform SlotRect(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Root;
         public bool SlotInteractable(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Button.interactable;
         public bool BadgeVisible(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Badge.gameObject.activeSelf;
@@ -61,45 +75,48 @@ namespace MaxWorlds.UI
             _tray = NewRect("Booster Tray", safeRoot);
             _tray.anchorMin = _tray.anchorMax = new Vector2(0.5f, 0f);
             _tray.pivot = new Vector2(0.5f, 0f);
-            _tray.sizeDelta = new Vector2(Pitch * (Order.Length - 1) + SlotSize, SlotSize);
+            _tray.sizeDelta = new Vector2(SlotSize, SlotSize + LabelHeight);
             _tray.anchoredPosition = new Vector2(0f, BottomEdge);
 
             for (int i = 0; i < Order.Length; i++)
             {
                 var s = new Slot { Kind = Order[i] };
                 s.Root = NewRect("Slot " + Order[i], _tray);
-                s.Root.anchorMin = s.Root.anchorMax = new Vector2(0.5f, 0.5f);
+                s.Root.anchorMin = s.Root.anchorMax = new Vector2(0.5f, 0f);
                 s.Root.sizeDelta = new Vector2(SlotSize, SlotSize);
-                s.Root.anchoredPosition = new Vector2((i - (Order.Length - 1) * 0.5f) * Pitch, 0f);
+                s.Root.anchoredPosition = new Vector2(0f, LabelHeight + SlotSize * 0.5f);
 
                 var hit = s.Root.gameObject.AddComponent<Image>();   // 80 x 80 invisible tap area
                 hit.color = new Color(0f, 0f, 0f, 0f);
                 s.Button = s.Root.gameObject.AddComponent<Button>();
                 s.Button.transition = Selectable.Transition.None;
                 BoosterKind kind = Order[i];
-                s.Button.onClick.AddListener(() => BoosterState.Use(kind));
+                var slot = s;
+                s.Button.onClick.AddListener(() => { if (BoosterState.Use(kind)) slot.Flash = TapFlashSeconds; });
 
                 s.Fill = NewImage(s.Root, hex, new Color(0.05f, 0.06f, 0.09f, HexAlpha), "Hex", HexWidth, SlotSize);
                 s.Outline = NewImage(s.Root, ring, Color.white, "Outline", HexWidth, SlotSize);
-                s.Glyph = NewLabel(s.Root, BoosterState.GlyphOf(kind), 38);
+                s.Glyph = NewLabel(s.Root, BoosterState.GlyphOf(kind), 34);
                 Stretch(s.Glyph.rectTransform);
 
-                s.Badge = NewImage(s.Root, disc, Color.white, "Count Badge", 30f, 30f);
+                s.Badge = NewImage(s.Root, disc, Color.white, "Count Badge", 34f, 34f);
                 s.Badge.rectTransform.anchorMin = s.Badge.rectTransform.anchorMax = new Vector2(1f, 1f);
-                s.Badge.rectTransform.anchoredPosition = new Vector2(-12f, -6f);
-                s.Count = NewLabel(s.Badge.rectTransform, "", 20);
+                s.Badge.rectTransform.anchoredPosition = new Vector2(-10f, -6f);
+                s.Count = NewLabel(s.Badge.rectTransform, "", 22);
                 s.Count.color = new Color(0.05f, 0.06f, 0.09f);
                 Stretch(s.Count.rectTransform);
+
+                s.Name = NewLabel(s.Root, NameOf(kind), 15);
+                var nr = s.Name.rectTransform;
+                nr.anchorMin = nr.anchorMax = new Vector2(0.5f, 0f);
+                nr.pivot = new Vector2(0.5f, 1f);
+                nr.sizeDelta = new Vector2(Pitch - 10f, LabelHeight);
+                nr.anchoredPosition = new Vector2(0f, -2f);
+                var ol = s.Name.gameObject.AddComponent<Outline>();
+                ol.effectColor = new Color(1f, 1f, 1f, 0.35f);
+                ol.effectDistance = new Vector2(1f, -1f);
                 _slots[i] = s;
             }
-
-            _hint = NewLabel(_tray, "TAP TO USE", 14);
-            _hint.color = new Color(0.9f, 0.92f, 0.95f, 0.6f);
-            var hr = _hint.rectTransform;
-            hr.anchorMin = hr.anchorMax = new Vector2(0.5f, 0f);
-            hr.pivot = new Vector2(0.5f, 1f);
-            hr.sizeDelta = new Vector2(240f, 18f);
-            hr.anchoredPosition = new Vector2(0f, -4f);
 
             var g = NewRect("Pickup Ghost", safeRoot);
             g.sizeDelta = new Vector2(SlotSize, SlotSize);
@@ -114,8 +131,20 @@ namespace MaxWorlds.UI
 
         public void Dispose() => BoosterState.PickedUp -= OnPickedUp;
 
+        public static string NameOf(BoosterKind kind)
+        {
+            switch (kind)
+            {
+                case BoosterKind.Overshield: return "OVERSHIELD";
+                case BoosterKind.EmpPulse: return "EMP";
+                case BoosterKind.Overdrive: return "OVERDRIVE";
+                default: return "BOTTOMLESS";
+            }
+        }
+
         private void OnPickedUp(BoosterKind kind, Vector3 world)
         {
+            Tick(0f);   // the slot may not exist yet - lay it out so the ghost has somewhere to fly
             Camera cam = Camera.main;
             if (cam == null || _ghost == null) return;
             Vector3 sp = cam.WorldToScreenPoint(world);
@@ -132,23 +161,31 @@ namespace MaxWorlds.UI
         public void Tick(float dt)
         {
             bool running = BoosterState.Active.HasValue;
+            int visible = 0;
+            for (int i = 0; i < _slots.Length; i++) if (BoosterState.Held(_slots[i].Kind) > 0) visible++;
+            if (_tray.gameObject.activeSelf != (visible > 0)) _tray.gameObject.SetActive(visible > 0);
+            _tray.sizeDelta = new Vector2(Pitch * Mathf.Max(0, visible - 1) + SlotSize, SlotSize + LabelHeight);
+            int idx = 0;
             for (int i = 0; i < _slots.Length; i++)
             {
                 var s = _slots[i];
                 int held = BoosterState.Held(s.Kind);
+                bool on = held > 0;
+                if (s.Root.gameObject.activeSelf != on) s.Root.gameObject.SetActive(on);
+                if (!on) continue;
+                s.Root.anchoredPosition = new Vector2((idx - (visible - 1) * 0.5f) * Pitch, LabelHeight + SlotSize * 0.5f);
+                idx++;
+                s.Flash = Mathf.Max(0f, s.Flash - dt);
+                float k = running ? DimAlpha : 1f;
+                float f = s.Flash > 0f ? 1f : 0f;   // tapped: full opacity for TapFlashSeconds
                 Color c = BoosterState.ColorOf(s.Kind);
-                float a = held > 0 && !running ? 1f : DimAlpha;
-                s.Outline.color = new Color(c.r, c.g, c.b, a);
-                s.Glyph.color = new Color(c.r, c.g, c.b, a);
-                s.Fill.color = new Color(0.05f, 0.06f, 0.09f, HexAlpha * (a < 1f ? 0.6f + 0.4f * DimAlpha : 1f));
-                s.Button.interactable = held > 0 && !running;
-                bool badge = held > 0;
-                if (s.Badge.gameObject.activeSelf != badge) s.Badge.gameObject.SetActive(badge);
-                if (badge)
-                {
-                    s.Badge.color = new Color(1f, 1f, 1f, running ? DimAlpha : 1f);
-                    s.Count.text = held.ToString();
-                }
+                s.Outline.color = new Color(c.r, c.g, c.b, Mathf.Lerp(OutlineAlpha * k, 1f, f));
+                s.Glyph.color = new Color(c.r, c.g, c.b, Mathf.Lerp(GlyphAlpha * k, 1f, f));
+                s.Name.color = new Color(c.r, c.g, c.b, Mathf.Lerp(LabelAlpha * k, 1f, f));
+                s.Fill.color = new Color(0.05f, 0.06f, 0.09f, Mathf.Lerp(HexAlpha * k, 1f, f));
+                s.Button.interactable = !running;
+                s.Badge.color = new Color(1f, 1f, 1f, k);
+                s.Count.text = held.ToString();
             }
             if (_ghostAge < GhostSeconds)
             {

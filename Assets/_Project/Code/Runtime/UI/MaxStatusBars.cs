@@ -27,7 +27,7 @@ namespace MaxWorlds.UI
         public const float TopEdge = 22f;
         public const float BarCentreOffset = 60f;             // bar inner edges sit at centre -/+ 60
         public const float BadgeWidth = 80f, BadgeHeight = 84f;
-        public const float CapsuleWidth = 100f, CapsuleHeight = 26f, CapsuleGap = 8f;
+        public const float CapsuleWidth = 100f, CapsuleHeight = 26f, CapsuleGap = 8f, CapsuleAboveTray = 14f;
         public const float DamageChipSeconds = 0.4f;
         public const float LowGaugeFraction = 0.20f;
         public const float BadgeBlinkBelow = 0.25f;
@@ -66,6 +66,7 @@ namespace MaxWorlds.UI
         public Image WeaponFill => _weaponFill;
         public RectTransform WeaponRect => _weaponRoot;
         public RectTransform BadgeRect => _badgeRoot;
+        public RectTransform CapsuleRect => _capsuleRoot;
         public Image BadgeFill => _badgeFill;
         public Text BadgeNumber => _badgeNumber;
         public RectTransform BoosterRect => _capsuleRoot;
@@ -131,7 +132,11 @@ namespace MaxWorlds.UI
 
             // ACTIVE-BOOSTER CAPSULE - 8 px under the badge; kind name + m:ss hang below the pill.
             _capsuleRoot = NewRect("Booster Capsule", safeRoot);
-            TopCentre(_capsuleRoot, 0f, -(TopEdge + BadgeHeight + CapsuleGap + CapsuleHeight * 0.5f), CapsuleWidth, CapsuleHeight);
+            // MV-1528: sits centred directly above the booster tray - bottom edge 14 px above the hexagons' top.
+            _capsuleRoot.anchorMin = _capsuleRoot.anchorMax = new Vector2(0.5f, 0f);
+            _capsuleRoot.pivot = new Vector2(0.5f, 0f);
+            _capsuleRoot.sizeDelta = new Vector2(CapsuleWidth, CapsuleHeight);
+            _capsuleRoot.anchoredPosition = new Vector2(0f, BoosterTray.HexTop + CapsuleAboveTray);
             var capTrack = NewImage(_capsuleRoot, pill, PanelColor, "Track");
             Stretch(capTrack.rectTransform);
             capTrack.type = Image.Type.Sliced;
@@ -139,12 +144,12 @@ namespace MaxWorlds.UI
             _capsuleOutline = NewImage(_capsuleRoot, pillFrame, Color.white, "Capsule Outline");
             Stretch(_capsuleOutline.rectTransform);
             _capsuleOutline.type = Image.Type.Sliced;
-            _capsuleLabel = NewLabel(_capsuleRoot, "", TextAnchor.UpperCenter, 16);
+            _capsuleLabel = NewLabel(_capsuleRoot, "", TextAnchor.LowerCenter, 16);
             var lr = _capsuleLabel.rectTransform;
-            lr.anchorMin = new Vector2(0.5f, 0f); lr.anchorMax = new Vector2(0.5f, 0f);
-            lr.pivot = new Vector2(0.5f, 1f);
+            lr.anchorMin = new Vector2(0.5f, 1f); lr.anchorMax = new Vector2(0.5f, 1f);
+            lr.pivot = new Vector2(0.5f, 0f);
             lr.sizeDelta = new Vector2(220f, 22f);
-            lr.anchoredPosition = new Vector2(0f, -2f);
+            lr.anchoredPosition = new Vector2(0f, 2f);   // name + m:ss ride ABOVE the pill (the tray is below)
             _capsuleRoot.gameObject.SetActive(false);
 
             ApplyLayout();

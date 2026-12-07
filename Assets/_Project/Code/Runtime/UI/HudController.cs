@@ -286,31 +286,6 @@ namespace MaxWorlds.UI
         /// two.</summary>
         private RectTransform _mapButtonRoot;
 
-        // The Invasion Dial (YT-197): a fill meter across the three escalation bands, so the whole
-        // DifficultyDirector curve reads as a shape at a glance instead of a clock the player has
-        // to interpret.
-        private RectTransform _invasionDialRoot;
-        private Image _dialFill;
-        private Text _dialStageLabel;
-        private Text _dialCaption;
-        private DifficultyDirector.Stage? _shownStage;
-        private float _dialStageFlash;
-
-        /// <summary>MV-836: true for a world that authors no pressure wording of its own AND has no
-        /// sheds (today, that's World 2 alone — the flood switched off with no replacement mechanic).
-        /// Distinguishes World 2's "authored empty, hide entirely" from World 1's "never authored,
-        /// fall back to the default INVASION/INFESTATION/DOMINATION cycle" — both read <c>_pressureNoun
-        /// == ""</c> alike, so the noun string alone can't tell them apart.</summary>
-        private bool _pressureUiHidden;
-
-        /// <summary>MV-741: this world's fixed pressure noun (e.g. World 2's "FLOOD"), or empty to use
-        /// the default INVASION/INFESTATION/DOMINATION cycle — set by <see cref="OnPressureWording"/>.</summary>
-        private string _pressureNoun = "";
-
-        /// <summary>The permanent caption under the Invasion Dial when no world overrides it
-        /// (<see cref="OnPressureWording"/>) — World 1's own wording, kept as a named default rather
-        /// than a bare literal so both <see cref="BuildInvasionDial"/> and the fallback below agree.</summary>
-        private const string DefaultPressureCaption = "ROBOTS GET FASTER & TOUGHER";
 
         // Boss
         private RectTransform _bossRoot;
@@ -409,7 +384,6 @@ namespace MaxWorlds.UI
             BuildJoysticks();
             BuildArenaIndicator();
             BuildObjectiveStrip();
-            BuildInvasionDial();
             BuildBossBar();
             BuildSpawnLevelBar();
             BuildWarning();
@@ -436,7 +410,6 @@ namespace MaxWorlds.UI
             HudSignals.FactoryDestroyed += OnFactoryDestroyed;
             FactoryCensus.CheckpointRestored += OnCheckpointRestored;
             HudSignals.WorldFactoryWording += OnWorldFactoryWording;
-            HudSignals.PressureWording += OnPressureWording;
             HudSignals.BossEngaged += OnBossEngaged;
             HudSignals.BossHealthChanged += OnBossHealth;
             HudSignals.BossSpawnLevelChanged += OnBossSpawnLevel;
@@ -463,11 +436,6 @@ namespace MaxWorlds.UI
                 (bool isReplicatorWorld, string noun) = HudSignals.LastWorldFactoryWording.Value;
                 OnWorldFactoryWording(isReplicatorWorld, noun);
             }
-            if (HudSignals.LastPressureWording.HasValue)
-            {
-                (string noun, string caption) = HudSignals.LastPressureWording.Value;
-                OnPressureWording(noun, caption);
-            }
         }
 
         private void OnDisable()
@@ -481,7 +449,6 @@ namespace MaxWorlds.UI
             HudSignals.FactoryDestroyed -= OnFactoryDestroyed;
             FactoryCensus.CheckpointRestored -= OnCheckpointRestored;
             HudSignals.WorldFactoryWording -= OnWorldFactoryWording;
-            HudSignals.PressureWording -= OnPressureWording;
             HudSignals.BossEngaged -= OnBossEngaged;
             HudSignals.BossHealthChanged -= OnBossHealth;
             HudSignals.BossSpawnLevelChanged -= OnBossSpawnLevel;
@@ -707,35 +674,6 @@ namespace MaxWorlds.UI
 
         private void OnWorldFactoryWording(bool isReplicatorWorld, string noun) => _model.Arena.SetReplicatorWorld(isReplicatorWorld, noun);
 
-        /// <summary>MV-741: this world's Invasion Dial wording arrived (or is being caught up on from
-        /// <see cref="HudSignals.LastPressureWording"/> — see <see cref="OnEnable"/>). The caption applies
-        /// immediately since it never waits on a stage crossing; the stage label only needs a manual
-        /// refresh here if one was already showing (<see cref="UpdateInvasionDial"/> otherwise sets it
-        /// itself the next time the stage is evaluated).</summary>
-        private void OnPressureWording(string noun, string caption)
-        {
-            _pressureNoun = noun ?? "";
-
-            // MV-836: World 2 now authors an empty noun/caption too (the flood switched off, no
-            // replacement pressure mechanic) — indistinguishable from World 1's own "never authored"
-            // empty string by the noun alone, so this also keys off whether the world's factories are
-            // Replicators (today, only World 2's — see OnWorldFactoryWording, which always fires first).
-            // Hide the whole dial rather than falling back to World 1's INVASION/INFESTATION/DOMINATION cycle.
-            _pressureUiHidden = string.IsNullOrEmpty(_pressureNoun) && _model.Arena.IsReplicatorWorld;
-            if (_invasionDialRoot != null) _invasionDialRoot.gameObject.SetActive(!_pressureUiHidden);
-
-            if (_dialCaption != null)
-            {
-                _dialCaption.gameObject.SetActive(!_pressureUiHidden);
-                _dialCaption.text = string.IsNullOrEmpty(caption) ? DefaultPressureCaption : caption;
-            }
-            if (_dialStageLabel != null)
-            {
-                _dialStageLabel.gameObject.SetActive(!_pressureUiHidden);
-                if (_shownStage.HasValue) _dialStageLabel.text = StageLabel(_shownStage.Value);
-            }
-        }
-
         private void OnFactoryDestroyed(Vector3 pos)
         {
             _model.RegisterFactoryDestroyed();
@@ -824,7 +762,6 @@ namespace MaxWorlds.UI
             LayoutAbilityArc();
             UpdateJoysticks();
             UpdateArena(dt);
-            UpdateInvasionDial(dt);
             UpdateBoss();
             UpdateWarnings(dt);
             UpdateMaxStatus(dt);
@@ -2282,16 +2219,16 @@ namespace MaxWorlds.UI
             es.AddComponent<InputSystemUIInputModule>();
         }
 
-        private const float ArenaIdleAlpha = 0.55f;
+        private const float ArenaIdleAlpha = 0.8f;
         private const float ArenaBottomInset = 12f;
 
         private void BuildArenaIndicator()
         {
-            // MV-1524: HUD v2 - 24 px at 0.55 alpha, bottom edge 12 px off the bottom of the screen.
-            _arenaLabel = AddText(Root, 24f, new Color(BoneWhite.r, BoneWhite.g, BoneWhite.b, ArenaIdleAlpha),
+            // MV-1528: HUD v3.1 - 28 px at 0.8 alpha, bottom edge 12 px off the bottom of the screen.
+            _arenaLabel = AddText(Root, 28f, new Color(BoneWhite.r, BoneWhite.g, BoneWhite.b, ArenaIdleAlpha),
                 TextAnchor.MiddleCenter);
             Anchor(_arenaLabel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f));
-            _arenaLabel.rectTransform.sizeDelta = new Vector2(720f, 32f);
+            _arenaLabel.rectTransform.sizeDelta = new Vector2(720f, 36f);
             _arenaLabel.rectTransform.anchoredPosition = new Vector2(0f, ArenaBottomInset);
             _arenaLabel.fontStyle = FontStyle.Bold;
             RefreshArenaText(prominent: false);
@@ -2432,101 +2369,6 @@ namespace MaxWorlds.UI
         /// entirely while it's set.</summary>
         public static string ArenaLabelText(ArenaProgress a) =>
             a.OverrideText ?? $"{(a.IsReplicatorWorld ? a.ReplicatorNoun : "FACTORIES")} {a.FactoriesDestroyed}/{a.FactoriesTotal}";
-
-        /// <summary>The Invasion Dial (YT-197): a small fill meter across the three escalation bands
-        /// — INVASION / INFESTATION / DOMINATION — so the DifficultyDirector curve the swarm is
-        /// racing is legible at a glance instead of a clock the player has to interpret. Sits
-        /// centred just under the arena indicator — the other "how's the run going" readout.
-        /// Replaces the old MM:SS level clock (YT-181).
-        ///
-        /// MV-355: the band names alone didn't say what the bar actually DOES — Lee, playing it
-        /// blind, couldn't tell what filling it meant or changed. Added a small permanent caption
-        /// under the fill (not tied to the stage-crossing flash, always on) stating the one real
-        /// consequence in plain words: it drives <see cref="DifficultyDirector.SpawnIntervalMultiplier"/>
-        /// and <see cref="DifficultyDirector.ToughnessMultiplier"/> — robots spawn faster and hit
-        /// harder as it climbs. Kept the band names: DOMINATION already appears on the Result
-        /// Screen's near-miss line, so the vocabulary is consistent, not invented here.</summary>
-        private void BuildInvasionDial()
-        {
-            var root = NewRect("Invasion Dial", Root);
-            _invasionDialRoot = root;
-            Anchor(root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f));
-            root.sizeDelta = new Vector2(220f, 18f);
-            root.anchoredPosition = new Vector2(0f, 104f); // just above the arena indicator
-
-            var bg = AddImage(root, HudTextures.RoundedBox(18, 0.5f), PanelColor, "BG");
-            Stretch(bg.rectTransform); bg.type = Image.Type.Sliced;
-
-            _dialFill = AddImage(root, HudTextures.RoundedBox(18, 0.5f), BoneWhite, "Fill");
-            Stretch(_dialFill.rectTransform, -3f);
-            _dialFill.type = Image.Type.Filled;
-            _dialFill.fillMethod = Image.FillMethod.Horizontal;
-            _dialFill.fillOrigin = (int)Image.OriginHorizontal.Left;
-            _dialFill.fillAmount = 0f;
-
-            // Two ticks mark the band boundaries at 1/3 and 2/3 — same language as RebuildBossSegments.
-            for (int i = 1; i < 3; i++)
-            {
-                var tick = AddImage(root, HudTextures.Solid(), new Color(0f, 0f, 0f, 0.75f), $"Band {i}");
-                Anchor(tick.rectTransform, new Vector2(i / 3f, 0.5f), new Vector2(i / 3f, 0.5f), new Vector2(0.5f, 0.5f));
-                tick.rectTransform.sizeDelta = new Vector2(2f, 18f);
-                tick.raycastTarget = false;
-            }
-
-            _dialStageLabel = AddText(Root, 24f, BoneWhite, TextAnchor.MiddleCenter);
-            Anchor(_dialStageLabel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f));
-            _dialStageLabel.rectTransform.sizeDelta = new Vector2(260f, 28f);
-            _dialStageLabel.rectTransform.anchoredPosition = new Vector2(0f, 126f); // label rides above the fill
-            _dialStageLabel.fontStyle = FontStyle.Bold;
-
-            // Permanent — not part of the stage-crossing flash — so the consequence reads even if
-            // the player never sees a band change.
-            _dialCaption = AddText(Root, 13f, new Color(BoneWhite.r, BoneWhite.g, BoneWhite.b, 0.6f),
-                TextAnchor.MiddleCenter);
-            Anchor(_dialCaption.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f));
-            _dialCaption.rectTransform.sizeDelta = new Vector2(260f, 16f);
-            _dialCaption.rectTransform.anchoredPosition = new Vector2(0f, 84f); // rides below the fill
-            _dialCaption.text = DefaultPressureCaption; // MV-741: overwritten by OnPressureWording once the world's own is known
-        }
-
-        private void UpdateInvasionDial(float dt)
-        {
-            if (_dialFill == null || _pressureUiHidden) return;
-
-            float normalized = DifficultyDirector.Normalized;
-            _dialFill.fillAmount = normalized;
-            // Calm white climbing to urgent red as the level nears its ceiling — the same language
-            // HEALTH LOW/ENERGY OUT already speak, so a rising threat looks like one.
-            _dialFill.color = Color.Lerp(BoneWhite, HpColor, normalized);
-
-            var stage = DifficultyDirector.StageAt(normalized);
-            if (stage != _shownStage)
-            {
-                _shownStage = stage;
-                _dialStageLabel.text = StageLabel(stage);
-                _dialStageFlash = 1f; // crossing into a new band is an escalation beat, not a silent tick
-            }
-
-            _dialStageFlash = Mathf.Max(0f, _dialStageFlash - dt / 0.4f);
-            float pop = 1f + 0.25f * _dialStageFlash;
-            _dialStageLabel.rectTransform.localScale = new Vector3(pop, pop, 1f);
-            _dialStageLabel.color = Color.Lerp(BoneWhite, ReadyGlow, _dialStageFlash);
-        }
-
-        /// <summary>MV-741: World 2's Replicators fix (this same ticket) is the sibling of this one — a
-        /// world that authors its own <see cref="_pressureNoun"/> shows that fixed word at every stage
-        /// (World 2's "FLOOD"; a flood doesn't have three named intensities the way an invasion does),
-        /// rather than needing a full three-word set of its own just to avoid World 1's copy leaking
-        /// through. A world that authors nothing here (World 1) keeps the original three-band cycle.</summary>
-        private string StageLabel(DifficultyDirector.Stage stage) =>
-            string.IsNullOrEmpty(_pressureNoun) ? DefaultStageLabel(stage) : _pressureNoun;
-
-        private static string DefaultStageLabel(DifficultyDirector.Stage stage) => stage switch
-        {
-            DifficultyDirector.Stage.Invasion => "INVASION",
-            DifficultyDirector.Stage.Infestation => "INFESTATION",
-            _ => "DOMINATION",
-        };
 
         /// <summary>Slim boss bar + name card (YT-71). It was a 60%-wide, 34 px slab that read as a
         /// piece of furniture rather than a readout. A boss bar earns attention by being the only
