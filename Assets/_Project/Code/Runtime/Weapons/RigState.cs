@@ -80,7 +80,7 @@ namespace MaxWorlds.Weapons
         /// family candidates from (<see cref="RigDraft.DrawCandidateCategories"/>).</summary>
         public static IEnumerable<string> LockedCategoryIds()
         {
-            foreach (string category in RigBoard.AllCategoryIds)
+            foreach (string category in RigBoard.UnlockOrderCategoryIds)
                 if (!IsCategoryUnlocked(category)) yield return category;
         }
 

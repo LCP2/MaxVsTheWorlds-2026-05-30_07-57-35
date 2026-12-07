@@ -1,6 +1,7 @@
 {
   "$comment": "THE RIG board. Schema 3 (2026-08-18): the cap/stat split is RETIRED. Every ability is unlocked by a Morphing Module draft and levelled by parts. Lee: 'you get damage to begin with and you need to use abilities to unlock others'.",
   "schema": 3,
+  "unlockOrder": ["PRIMARY", "SECONDARY", "MOVE", "ENERGY", "SUPPORT"],
   "canvas": {
     "w": 1920,
     "h": 1080

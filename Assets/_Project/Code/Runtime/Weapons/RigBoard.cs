@@ -93,6 +93,8 @@ namespace MaxWorlds.Weapons
     internal sealed class RigBoardWire
     {
         public RigCategoryWire[] categories = Array.Empty<RigCategoryWire>();
+        /// <summary>MV-1534: optional shed-unlock sequence of category ids; absent = column order.</summary>
+        public string[] unlockOrder = Array.Empty<string>();
         public RigAbilityWire[] abilities = Array.Empty<RigAbilityWire>();
         public RigFusionWire[] fusions = Array.Empty<RigFusionWire>();
     }
@@ -131,6 +133,7 @@ namespace MaxWorlds.Weapons
         private static Dictionary<string, RigNodeDef> s_nodes;
         private static string[] s_allIds;
         private static string[] s_allCategoryIds;
+        private static string[] s_unlockOrderCategoryIds;
         private static Dictionary<string, RigFusionDef> s_fusions;
         private static RigFusionDef[] s_allFusions;
 
@@ -210,6 +213,7 @@ namespace MaxWorlds.Weapons
             s_nodes = new Dictionary<string, RigNodeDef>();
             s_allIds = Array.Empty<string>();
             s_allCategoryIds = Array.Empty<string>();
+            s_unlockOrderCategoryIds = Array.Empty<string>();
             s_fusions = new Dictionary<string, RigFusionDef>();
             s_allFusions = Array.Empty<RigFusionDef>();
 
@@ -257,6 +261,17 @@ namespace MaxWorlds.Weapons
                 if (c != null && !string.IsNullOrEmpty(c.id)) categoryIds.Add(c.id);
             s_allCategoryIds = categoryIds.ToArray();
 
+            // MV-1534: the order sheds unlock families in. The board's optional "unlockOrder" lists ids
+            // first (unknown / duplicate ids skipped); any category it omits follows in column order,
+            // so no family can ever become un-unlockable. Absent = column order, as before.
+            var unlockOrder = new List<string>(categoryIds.Count);
+            if (worldWire.unlockOrder != null)
+                foreach (string id in worldWire.unlockOrder)
+                    if (categoryIds.Contains(id) && !unlockOrder.Contains(id)) unlockOrder.Add(id);
+            foreach (string id in categoryIds)
+                if (!unlockOrder.Contains(id)) unlockOrder.Add(id);
+            s_unlockOrderCategoryIds = unlockOrder.ToArray();
+
             // MV-1287 AC4: a FORGE fusion whose two parent categories aren't BOTH actually populated on
             // the composed board is hidden outright, never shown greyed/purchasable — every category on
             // every shipped board is populated today (so this never trips in practice), but a future
@@ -286,6 +301,10 @@ namespace MaxWorlds.Weapons
         /// <summary>Every category id in the JSON's own authored order (<c>PRIMARY, SECONDARY, ENERGY,
         /// MOVE, SUPPORT</c>) — the full pool <see cref="RigDraft.DrawCandidateCategories"/> draws its
         /// shed offer from (MV-457).</summary>
+        /// <summary>MV-1534: <see cref="AllCategoryIds"/> re-sequenced by the board's optional
+        /// <c>unlockOrder</c> — the order a shed unlocks families in. Same set as AllCategoryIds.</summary>
+        public static IReadOnlyList<string> UnlockOrderCategoryIds { get { EnsureLoaded(); return s_unlockOrderCategoryIds; } }
+
         public static IReadOnlyList<string> AllCategoryIds { get { EnsureLoaded(); return s_allCategoryIds; } }
 
         /// <summary>The most candidates a single Morphing Module draw offers.</summary>

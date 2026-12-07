@@ -95,11 +95,11 @@ namespace MaxWorlds.Tests.EditMode
         /// <c>CategoryDraftMaxCandidates</c> at 2 and <c>DrawCandidateCategories</c> routed through
         /// <c>Sample</c>'s Fisher-Yates shuffle, a run's sequence of unlocks varied across the 50
         /// iterations below (both in which categories were offered together and in what order) instead
-        /// of landing on the fixed SECONDARY/ENERGY/MOVE/SUPPORT sequence every single time.</summary>
+        /// of landing on the fixed SECONDARY/MOVE/ENERGY/SUPPORT sequence every single time.</summary>
         [Test]
         public void ShedUnlocksFollowTheFixedLeftToRightOrder_NotARandomDraft_MV595()
         {
-            string[] expectedOrder = { "SECONDARY", "ENERGY", "MOVE", "SUPPORT" };
+            string[] expectedOrder = { "SECONDARY", "MOVE", "ENERGY", "SUPPORT" }; // MV-1534: World 1 board unlockOrder
 
             for (int run = 0; run < 50; run++)
             {
