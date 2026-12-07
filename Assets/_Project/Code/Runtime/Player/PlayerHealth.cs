@@ -43,7 +43,26 @@ namespace MaxWorlds.Player
         /// <summary>Effective max HP — the dev tuning panel may be overriding it this session
         /// (YT-105). Everything downstream (regen ceiling, the HUD bar) reads through here, so a
         /// slider move is felt everywhere at once.</summary>
-        public float Max => DevTuning.Or(DevTuning.PlayerMaxHealth, maxHealth);
+        public float Max => DevTuning.Or(DevTuning.PlayerMaxHealth, maxHealth)
+            * AbilityTuning.PlayerMaxHealthMultiplier(RigState.Level(HealthNodeId));   // MV-1536: HEALTH (e_hp)
+
+        /// <summary>MV-1536: the ENERGY board node that raises Max's maximum health.</summary>
+        public const string HealthNodeId = "e_hp";
+
+        private float _lastMax;
+
+        /// <summary>MV-1536: a HEALTH level bought (or lost) re-fits current HP by the same amount the
+        /// max moved — a purchase never lowers or merely re-caps health; a drop clamps.</summary>
+        private void OnRigChanged()
+        {
+            float max = Max;
+            if (max > _lastMax && _health > 0f) _health += max - _lastMax;
+            _health = Mathf.Min(_health, max);
+            _lastMax = max;
+            Changed?.Invoke(_health);
+        }
+
+        private void OnDestroy() => RigState.Changed -= OnRigChanged;
 
         /// <summary>The authored max, ignoring any dev override — the panel's 100% reference.</summary>
         public float AuthoredMax => maxHealth;
@@ -77,6 +96,7 @@ namespace MaxWorlds.Player
         public void RefreshMax()
         {
             _health = Mathf.Min(_health, Max);
+            _lastMax = Max;
             Changed?.Invoke(_health);
         }
 
@@ -148,6 +168,9 @@ namespace MaxWorlds.Player
         public void Initialize()
         {
             _health = Max;
+            _lastMax = Max;
+            RigState.Changed -= OnRigChanged;
+            RigState.Changed += OnRigChanged;
 
             // MV-722: no hit has ever landed yet, so the first one must resolve as an isolated
             // PROJECTILE hit, not CONTACT — see IsContactHit below.

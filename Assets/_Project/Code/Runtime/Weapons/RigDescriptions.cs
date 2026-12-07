@@ -73,6 +73,7 @@ namespace MaxWorlds.Weapons
             { "Shared.e_cel", new Entry("How many parts you can carry.") },
             { "Shared.e_mag", new Entry("Pulls nearby parts toward you.") },
             { "Shared.e_cmg", new Entry("Pulls nearby cells toward you.") },
+            { "Shared.e_hp", new Entry("Raises Max's maximum health, +6.25% per level.") },
             { "Shared.m_spd", new Entry("How fast Max runs.") },
             { "Shared.m_tp", new Entry("How far a teleport jumps you.") },
             { "Shared.u_sen", new Entry("Deploys a sentinel that fights for you.") },

@@ -371,6 +371,19 @@
       "$comment": "MV-848: pulls PickupKind.PowerCellSecondary (the MV-672 'Power Cells' rocket currency) with the same radius curve/speed as Part Magneto (AbilityTuning.MagnetoPullRadius). Nothing pulls Part Magneto's own PowerCell (PARTS)."
     },
     {
+      "id": "e_hp",
+      "category": "ENERGY",
+      "x": 890,
+      "y": 580,
+      "icon": "hp",
+      "label": "HEALTH",
+      "effect": "Max health",
+      "maxLevel": 8,
+      "kind": "cap",
+      "parent": null,
+      "startLevel": 0
+    },
+    {
       "id": "m_spd",
       "category": "MOVE",
       "x": 1230,

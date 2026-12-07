@@ -142,6 +142,7 @@ namespace MaxWorlds.Weapons
                 case "e_ff": v = AbilityTuning.ForceFieldAbsorbCap(l,
                     DevTuning.Or(DevTuning.ForceFieldAbsorbCap, AbilityTuning.DefaultForceFieldAbsorbCap),
                     DevTuning.Or(DevTuning.ForceFieldAbsorbCapPerLevel, AbilityTuning.DefaultForceFieldAbsorbCapPerLevel)); return true;
+                case "e_hp": v = 100f * AbilityTuning.PlayerMaxHealthMultiplier(l); u = "%"; return true;
                 case "e_cel": v = PickupWallet.DefaultCapacity + l * PickupWallet.PowerCellCapacityPerLevel; return true;
                 case "e_mag":
                 case "e_cmg": v = AbilityTuning.MagnetoPullRadius(l, AbilityTuning.DefaultMagnetoPullRadiusBase, AbilityTuning.DefaultMagnetoPullRadiusPerLevel); u = "m"; return true;

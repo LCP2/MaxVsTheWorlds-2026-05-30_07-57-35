@@ -356,6 +356,19 @@
       "startLevel": 0
     },
     {
+      "id": "e_hp",
+      "category": "ENERGY",
+      "x": 890,
+      "y": 580,
+      "icon": "hp",
+      "label": "HEALTH",
+      "effect": "Max health",
+      "maxLevel": 8,
+      "kind": "cap",
+      "parent": null,
+      "startLevel": 0
+    },
+    {
       "id": "m_spd",
       "category": "MOVE",
       "x": 1230,

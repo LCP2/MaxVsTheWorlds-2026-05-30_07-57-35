@@ -241,6 +241,13 @@ namespace MaxWorlds.Weapons
         /// <c>rig_board.json</c>, 10 in <c>rig_board.world2.json</c> and <c>rig_board.world3.json</c>).</summary>
         public const float DefaultForceFieldAbsorbCapPerLevel = 57.5f;
 
+        /// <summary>MV-1536: each HEALTH (<c>e_hp</c>, ENERGY) level raises Max's maximum health by this
+        /// fraction of his authored base — 8 levels = +50% (500 -> 750). Deliberately capped at +50%.</summary>
+        public const float HealthBonusPerLevel = 0.0625f;
+
+        /// <summary>MV-1536: the multiplier on Max's base max health at a given HEALTH (<c>e_hp</c>) level.</summary>
+        public static float PlayerMaxHealthMultiplier(int level) => 1f + HealthBonusPerLevel * Mathf.Max(0, level);
+
         /// <summary>Radius of the bubble at Level 1, metres (DECISION #3, MV-361) — originally pinned
         /// to the live world's normal gate width (3 m diameter) and never leveled; MV-422 ("Force
         /// Field radius now levels... levels raise absorb AND radius together") made this the

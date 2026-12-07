@@ -343,6 +343,19 @@
       "$comment": "MV-1157: World 2's e_cmg (MV-848) applied to World 1 so it can be bought here too - only reachable once e_mag (PART MAGNETO) is owned. Pulls PickupKind.PowerCellSecondary, same radius curve as Part Magneto (AbilityTuning.MagnetoPullRadius) - see PickupDirector.CellMagnetoShouldPull."
     },
     {
+      "id": "e_hp",
+      "category": "ENERGY",
+      "x": 890,
+      "y": 580,
+      "icon": "hp",
+      "label": "HEALTH",
+      "effect": "Max health",
+      "maxLevel": 8,
+      "kind": "cap",
+      "parent": null,
+      "startLevel": 0
+    },
+    {
       "id": "m_spd",
       "category": "MOVE",
       "x": 1230,
