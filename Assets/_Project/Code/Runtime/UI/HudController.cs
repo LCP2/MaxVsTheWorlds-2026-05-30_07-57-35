@@ -297,9 +297,7 @@ namespace MaxWorlds.UI
         private float _cellPop;              // one-shot scale pop when a cell is banked
         private RectTransform _cellCounterRoot;
         // MV-1524: affordable-upgrade cue - a cyan halo behind the RIG hex pulsing at 0.5 Hz, plus a red count badge.
-        private Image _rigHalo, _rigCountBadgeBg;
-        private Text _rigCountText;
-        private RectTransform _rigCountBadgeRoot;
+        private Image _rigHalo;
 
         // MV-672: Power Cells (the new secondary currency) — a second, smaller pill stacked directly
         // beneath the Parts counter above, styled amber/angular against its cyan/rounded battery so the
@@ -326,13 +324,13 @@ namespace MaxWorlds.UI
         public static readonly Color RigAffordableFill = new Color(0x3F / 255f, 0xD3 / 255f, 1f, 1f);
         /// <summary>MV-1527: resolved RIG fill / label colours, for the EditMode test.</summary>
         public Color RigFillColorForTest => _weaponsButtonBg != null ? _weaponsButtonBg.color : Color.clear;
-        public void RefreshRigForTest() => UpdateRigCounters();
+        public void RefreshRigForTest() => UpdateRigCountersAt(Time.unscaledTime);
+        /// <summary>MV-1535: tick the RIG flash at an explicit time (EditMode has no frame loop).</summary>
+        public void TickRigForTest(float unscaledTime) => UpdateRigCountersAt(unscaledTime);
+        public float RigHaloAlphaForTest => _rigHalo != null ? _rigHalo.color.a : 0f;
         private RectTransform _weaponsModuleHaloRoot;
         private Image _weaponsModuleHaloOuter, _weaponsModuleHaloInner;
 
-        private RectTransform _moduleBadgeRoot;
-        private Image _moduleBadgeGlow, _moduleBadgeBg;
-        private Text _moduleBadgeMark;
 
         // MV-519: the Supercell "definite pickup event" — a burst at the pickup point plus a "+10"
         // that flies to the cell readout, self-terminating (see SupercellPickupEffect). Replaces the
@@ -548,9 +546,9 @@ namespace MaxWorlds.UI
         /// itself runs every frame in <see cref="UpdateWeaponsButton"/>.</summary>
         private void RefreshWeaponsButtonAlert()
         {
-            var alert = CurrentWeaponsButtonAlert();
-            if (_moduleBadgeRoot != null) _moduleBadgeRoot.gameObject.SetActive(ShowsModuleBadge(alert));
-            if (_weaponsModuleHaloRoot != null) _weaponsModuleHaloRoot.gameObject.SetActive(ShowsModuleRing(alert));
+            // MV-1535: no corner badges and no module halo on the RIG - the gentle fill/halo flash in
+            // UpdateRigCounters is the only 'something to do' cue.
+            if (_weaponsModuleHaloRoot != null) _weaponsModuleHaloRoot.gameObject.SetActive(false);
         }
 
         /// <summary>MV-519: the ring's amber "parts to fit" state now tracks banked ability credits
@@ -918,7 +916,6 @@ namespace MaxWorlds.UI
         private void UpdateWeaponsButton()
         {
             if (_weaponsButtonRoot == null) return;
-            var alert = CurrentWeaponsButtonAlert();
 
             if (_weaponsButtonLabel != null)
             {
@@ -929,16 +926,7 @@ namespace MaxWorlds.UI
 
             if (_weaponsButtonRing != null)
             {
-                var rc = WeaponsButtonRingColor(alert);
-                if (alert == WeaponsButtonAlert.Idle)
-                {
-                    rc = BoneWhite; // MV-1524: HUD v2 - a steady 4 px white outline
-                }
-                else
-                {
-                    float flash = ShowsModuleRing(alert) ? ModuleAlertFlash(Time.unscaledTime) : PartAlertFlash(Time.unscaledTime);
-                    rc.a = 0.6f + 0.4f * flash;
-                }
+                var rc = BoneWhite; // MV-1535: steady outline; the fill/halo flash carries the cue
                 _weaponsButtonRing.color = rc;
             }
 
@@ -950,43 +938,41 @@ namespace MaxWorlds.UI
                 if (_weaponsModuleHaloInner != null) _weaponsModuleHaloInner.color = hc;
             }
 
-            if (_moduleBadgeRoot != null && _moduleBadgeRoot.gameObject.activeSelf)
-            {
-                AnimateBadge(_moduleBadgeRoot, _moduleBadgeBg, _moduleBadgeGlow, ModuleColor, ModuleAlertFlash(Time.unscaledTime));
-            }
-
-            UpdateRigCounters();
+            UpdateRigCountersAt(Time.unscaledTime);
         }
 
         /// <summary>MV-471 (MV-519 dropped its part-counter half — that chip is gone): redraws the
         /// always-on cell readout's flash every frame, which engages only when <see cref="RigActions"/>
         /// says cells actually buy something right now.</summary>
-        private void UpdateRigCounters()
+        /// <summary>MV-1535: "something to do" = an affordable RIG upgrade, a banked ability credit, or a
+        /// Morphing/Rack Module waiting.</summary>
+        private static bool RigHasSomethingToDo() =>
+            RigActions.AffordableCellActionCount(MaxWorlds.Pickups.PickupWallet.PowerCells) > 0
+            || AbilityCreditBank.Banked > 0
+            || PendingMorphingModule.HasPending || PendingMorphingModule.RackModulePending;
+
+        /// <summary>MV-1535: the 0..1 flash, a smooth sine at 0.8 Hz.</summary>
+        public static float RigFlash(float unscaledTime) => 0.5f - 0.5f * Mathf.Cos(unscaledTime * 2f * Mathf.PI * 0.8f);
+
+        private void UpdateRigCounters() => UpdateRigCountersAt(Time.unscaledTime);
+
+        private void UpdateRigCountersAt(float now)
         {
-            int affordable = RigActions.AffordableCellActionCount(MaxWorlds.Pickups.PickupWallet.PowerCells);
+            bool todo = RigHasSomethingToDo();
+            float k = todo ? RigFlash(now) : 0f;
             if (_rigHalo != null)
             {
                 var hc = RigAffordableFill;
-                hc.a = affordable > 0 ? RigHaloAlpha(Time.unscaledTime) : 0f;
+                hc.a = todo ? 0.55f * k : 0f;
                 _rigHalo.color = hc;
             }
-            // MV-1527: affordable -> bright cyan fill + dark label, brightness pulsing at 1 Hz (colour only).
+            // Colour and alpha only: fill eases dark idle -> cyan; the label swaps to dark as the fill brightens.
             if (_weaponsButtonBg != null)
             {
-                if (affordable > 0)
-                {
-                    float k = 0.8f + 0.2f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI));
-                    _weaponsButtonBg.color = new Color(RigAffordableFill.r * k, RigAffordableFill.g * k, RigAffordableFill.b * k, 1f);
-                }
-                else _weaponsButtonBg.color = new Color(PanelColor.r, PanelColor.g, PanelColor.b, 0.86f);
+                var idle = new Color(PanelColor.r, PanelColor.g, PanelColor.b, 0.86f);
+                _weaponsButtonBg.color = Color.Lerp(idle, RigAffordableFill, k);
             }
-            if (_weaponsButtonLabel != null) _weaponsButtonLabel.color = affordable > 0 ? new Color(0.04f, 0.07f, 0.12f, 1f) : BoneWhite;
-            if (_rigCountBadgeRoot != null)
-            {
-                bool show = affordable > 0;
-                if (_rigCountBadgeRoot.gameObject.activeSelf != show) _rigCountBadgeRoot.gameObject.SetActive(show);
-                if (show && _rigCountText != null) _rigCountText.text = affordable.ToString();
-            }
+            if (_weaponsButtonLabel != null) _weaponsButtonLabel.color = Color.Lerp(BoneWhite, new Color(0.04f, 0.07f, 0.12f, 1f), k);
         }
 
         /// <summary>MV-1524: the RIG halo's alpha, a soft 0.5 Hz swell between 0.22 and 0.55.</summary>
@@ -2565,29 +2551,7 @@ namespace MaxWorlds.UI
         /// used (MV-300), just split and shrunk to fit two.</summary>
         private void BuildWeaponsButtonBadges()
         {
-            // MV-1524: the module badge moves to the hex's top-LEFT corner - top-right now carries the red
-            // affordable-count badge.
-            _moduleBadgeRoot = BuildCornerBadge("Module Badge", new Vector2(0f, 1f), new Vector2(-10f, 12f),
-                out _moduleBadgeGlow, out _moduleBadgeBg);
-            _moduleBadgeMark = AddText(_moduleBadgeRoot, 22f, Color.black, TextAnchor.MiddleCenter);
-            Stretch(_moduleBadgeMark.rectTransform);
-            _moduleBadgeMark.text = "!";
-            _moduleBadgeMark.fontStyle = FontStyle.Bold;
-            _moduleBadgeMark.raycastTarget = false;
-
-            // MV-1524: red circle + white count, top-right of the hex, shown while an upgrade is affordable.
-            _rigCountBadgeRoot = NewRect("Rig Count Badge", _weaponsButtonRoot);
-            Anchor(_rigCountBadgeRoot, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f));
-            _rigCountBadgeRoot.sizeDelta = new Vector2(48f, 48f);
-            _rigCountBadgeRoot.anchoredPosition = Vector2.zero;
-            _rigCountBadgeBg = AddImage(_rigCountBadgeRoot, HudTextures.Disc(64), new Color(0.90f, 0.15f, 0.17f, 1f), "Chip");
-            Stretch(_rigCountBadgeBg.rectTransform);
-            _rigCountBadgeBg.raycastTarget = false;
-            _rigCountText = AddText(_rigCountBadgeRoot, 30f, Color.white, TextAnchor.MiddleCenter);
-            Stretch(_rigCountText.rectTransform);
-            _rigCountText.fontStyle = FontStyle.Bold;
-            _rigCountBadgeRoot.gameObject.SetActive(false);
-
+            // MV-1535: no number/'!' badges on the RIG; the gentle flash in UpdateRigCounters is the cue.
             RefreshWeaponsButtonAlert();
         }
 

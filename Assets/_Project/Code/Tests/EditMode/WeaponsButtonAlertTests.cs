@@ -69,9 +69,9 @@ namespace MaxWorlds.Tests.EditMode
             InvokeLifecycle(hud, "OnEnable");
             try
             {
-                var moduleBadge = FindRect(hudGo, "Module Badge");
-                Assert.That(moduleBadge, Is.Not.Null);
-                Assert.That(moduleBadge.gameObject.activeSelf, Is.False, "no module waiting yet");
+                // MV-1535: the corner badges are gone from the RIG; none may be active in any state.
+                Assert.That(FindRect(hudGo, "Module Badge"), Is.Null, "MV-1535: no module '!' badge on the RIG");
+                Assert.That(FindRect(hudGo, "Rig Count Badge"), Is.Null, "MV-1535: no count badge on the RIG");
 
                 // MV-519: the old always-on "Rig Part Counter" chip is gone outright (a Supercell grants
                 // its cells on pickup now, never banked here) — the built HUD must never carry it.
@@ -79,7 +79,6 @@ namespace MaxWorlds.Tests.EditMode
                     "MV-519: the Supercell/parts counter chip must not exist — it was deleted, not merely hidden");
 
                 PendingMorphingModule.Set(new[] { "s_bal", "e_ff", "m_spd" });
-                Assert.That(moduleBadge.gameObject.activeSelf, Is.True, "a banked draft must raise the module badge");
 
                 // MV-515 AC6 (still true post-MV-519): no active user-facing Text says Part/Parts —
                 // scans the built widget's own rendered strings, not source, so a runtime-composed

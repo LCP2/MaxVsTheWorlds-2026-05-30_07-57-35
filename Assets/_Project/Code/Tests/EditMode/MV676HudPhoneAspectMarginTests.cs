@@ -226,15 +226,26 @@ namespace MaxWorlds.Tests.EditMode
                 foreach (var cn in new[] { "Parts", "Power Cells" })
                     foreach (var t in FindRect(hudGo, cn).GetComponentsInChildren<UnityEngine.UI.Text>(true))
                         Assert.That(t.fontSize, Is.EqualTo(40), $"{aspect}: {cn} number font");
-                PickupWallet.Reset();
-                hud.RefreshRigForTest();
-                Color idleFill = hud.RigFillColorForTest;
-                PickupWallet.SetPowerCells(PickupWallet.Capacity);
-                hud.RefreshRigForTest();
-                Color affordableFill = hud.RigFillColorForTest;
-                PickupWallet.Reset();
-                hud.RefreshRigForTest();
-                Assert.That(affordableFill, Is.Not.EqualTo(idleFill), $"{aspect}: RIG fill must differ affordable {affordableFill} vs idle {idleFill}");
+                // MV-1535: the RIG flashes (fill varies, halo fades) when there is something to do; steady otherwise; no badges.
+                var hexTf = FindRect(hudGo, "Weapons BG");
+                AbilityCreditBank.Reset(); PendingMorphingModule.Reset(); PickupWallet.Reset();
+                Assert.That(RigFillSpread(hud), Is.EqualTo(0f).Within(1e-4f), $"{aspect}: idle RIG fill must be constant");
+                Assert.That(hud.RigHaloAlphaForTest, Is.EqualTo(0f), $"{aspect}: idle RIG halo alpha");
+                var todoSetters = new (string n, System.Action on, System.Action off)[]
+                {
+                    ("affordable", () => PickupWallet.SetPowerCells(PickupWallet.Capacity), () => PickupWallet.Reset()),
+                    ("banked credit", () => AbilityCreditBank.Bank(), () => AbilityCreditBank.Reset()),
+                    ("module waiting", () => PendingMorphingModule.Set(new[] { "s_bal", "e_ff", "m_spd" }), () => PendingMorphingModule.Reset()),
+                };
+                foreach (var (tn, on, off) in todoSetters)
+                {
+                    on();
+                    Assert.That(RigFillSpread(hud), Is.GreaterThan(0.1f), $"{aspect}: RIG fill must vary across 1 s when {tn}");
+                    Assert.That(hexTf.localScale, Is.EqualTo(Vector3.one), $"{aspect}: RIG must not scale when {tn}");
+                    off();
+                }
+                foreach (var rt2 in hudGo.GetComponentsInChildren<RectTransform>(false))
+                    Assert.That(rt2.name.EndsWith("Badge") && rt2.parent != null && rt2.parent.name == "Weapons Button", Is.False, $"{aspect}: RIG badge '{rt2.name}' active");
                 var rigGroup = new (string id, Rect r)[] { ("RIG tap target", rig), ("RIG hex", hex), ("Parts", parts), ("Power Cells", cells) };
                 foreach (var (rid, rr) in rigGroup)
                 {
@@ -287,6 +298,18 @@ namespace MaxWorlds.Tests.EditMode
             Vector2 min = RectTransformUtility.WorldToScreenPoint(cam, c[0]);
             Vector2 max = RectTransformUtility.WorldToScreenPoint(cam, c[2]);
             return new Rect(min.x, min.y, max.x - min.x, max.y - min.y);
+        }
+
+        private static float RigFillSpread(HudController hud)
+        {
+            float min = float.MaxValue, max = float.MinValue;
+            for (int i = 0; i <= 20; i++)
+            {
+                hud.TickRigForTest(i * 0.05f);
+                float g = hud.RigFillColorForTest.g;
+                min = Mathf.Min(min, g); max = Mathf.Max(max, g);
+            }
+            return max - min;
         }
 
         private static RectTransform hud_PartsNumber(GameObject go, string counter)
