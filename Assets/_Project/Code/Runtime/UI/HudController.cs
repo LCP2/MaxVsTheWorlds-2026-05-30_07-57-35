@@ -1516,6 +1516,9 @@ namespace MaxWorlds.UI
             float gauge = _health != null ? _health.PrimaryEnergyNormalized() : 1f;
             _maxStatus.SetForceFieldBadge(_abilities != null && _abilities.ForceFieldActive,
                                           _abilities != null ? _abilities.ForceFieldAbsorbFraction : 0f);
+            _maxStatus.SetBarRatios(
+                _health != null ? HudBarScale.HealthFrameRatio(_health.Max, _health.MaxAtTopHealthLevel) : 1f,
+                HudBarScale.LiveWeaponFrameRatio());
             _maxStatus.Tick(dt, time, _health, gauge, PlayerHealth.ResolvedPrimaryGaugeColor());
         }
 

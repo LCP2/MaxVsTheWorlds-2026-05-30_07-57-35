@@ -49,6 +49,10 @@ namespace MaxWorlds.Player
         /// <summary>MV-1536: the ENERGY board node that raises Max's maximum health.</summary>
         public const string HealthNodeId = "e_hp";
 
+        /// <summary>MV-1537: Max's max HP at the TOP HEALTH level - what the full-width top-HUD bar stands for.</summary>
+        public float MaxAtTopHealthLevel => DevTuning.Or(DevTuning.PlayerMaxHealth, maxHealth)
+            * AbilityTuning.PlayerMaxHealthMultiplier(Mathf.Max(RigState.Level(HealthNodeId), RigBoard.MaxLevel(HealthNodeId)));
+
         private float _lastMax;
 
         /// <summary>MV-1536: a HEALTH level bought (or lost) re-fits current HP by the same amount the

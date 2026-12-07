@@ -141,9 +141,9 @@ namespace MaxWorlds.Tests.EditMode
             Assert.That(bars.HealthRect.rect.size.y, Is.EqualTo(24f).Within(0.01f), "health height");
             Assert.That(bars.WeaponRect.rect.size.x, Is.EqualTo(260f).Within(0.01f), "weapon width");
             Assert.That(bars.WeaponRect.rect.size.y, Is.EqualTo(24f).Within(0.01f), "weapon height");
-            Assert.That(bars.HealthRect.anchoredPosition.x, Is.EqualTo(-bars.WeaponRect.anchoredPosition.x).Within(0.01f), "mirror x");
+            Assert.That(bars.HealthRect.anchoredPosition.x, Is.EqualTo(-bars.WeaponRect.anchoredPosition.x - 260f).Within(0.01f), "mirror x (bars are left-anchored, MV-1537)");
             Assert.That(bars.HealthRect.anchoredPosition.y, Is.EqualTo(bars.WeaponRect.anchoredPosition.y).Within(0.01f), "same y");
-            Assert.That(bars.HealthRect.anchoredPosition.x + 130f, Is.EqualTo(-60f).Within(0.01f), "health right edge at centre-60");
+            Assert.That(bars.HealthRect.anchoredPosition.x + 260f, Is.EqualTo(-60f).Within(0.01f), "health full-width right edge at centre-60");
             Assert.That(bars.BadgeRect.anchoredPosition.x, Is.EqualTo(0f).Within(0.01f), "badge centred");
             Assert.That(bars.BadgeRect.rect.size.x, Is.EqualTo(80f).Within(0.01f), "badge width");
             Assert.That(bars.BadgeRect.rect.size.y, Is.EqualTo(84f).Within(0.01f), "badge height");

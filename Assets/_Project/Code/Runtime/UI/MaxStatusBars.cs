@@ -31,6 +31,8 @@ namespace MaxWorlds.UI
         public const float DamageChipSeconds = 0.4f;
         public const float LowGaugeFraction = 0.20f;
         public const float BadgeBlinkBelow = 0.25f;
+        public const float GrowSeconds = 0.3f;                // MV-1537: a frame grows to a new length over this
+        public const float GhostAlpha = 0.15f;                // MV-1537: full-width outline behind each bar
 
         private static readonly Color Silver = new Color(0.843f, 0.855f, 0.882f);          // #D7DAE1
         private static readonly Color Rim = new Color(0.235f, 0.243f, 0.275f, 0.86f);      // #3C3E46
@@ -55,6 +57,9 @@ namespace MaxWorlds.UI
         private float _platingFraction;
         private float _chipFraction = 1f, _chipStart = 1f, _chipTarget = 1f, _chipT = DamageChipSeconds;
         private float _lastFraction = 1f;
+        // MV-1537: frame lengths as a share of W - target set by SetBarRatios, drawn grows toward it.
+        private float _healthRatioTarget = 1f, _weaponRatioTarget = 1f, _healthRatio = 1f, _weaponRatio = 1f;
+        private RectTransform _healthGhost, _weaponGhost;
 
         /// <summary>The state the view is drawing from - what the blink/vignette key off.</summary>
         public MaxStatusState State { get; private set; } = MaxStatusState.Normal;
@@ -97,8 +102,12 @@ namespace MaxWorlds.UI
             _vignette.raycastTarget = false;
             _vignette.enabled = false;
 
+            // MV-1537: faint full-width outlines, drawn first so they sit behind the bars.
+            _healthGhost = NewGhost("Health Capacity Outline", safeRoot, pillFrame, -(BarCentreOffset + BarWidth));
+            _weaponGhost = NewGhost("Weapon Capacity Outline", safeRoot, pillFrame, BarCentreOffset);
+
             // HEALTH - rim, track, chip, fill (+gloss), plating, silver frame on top.
-            _healthRoot = NewBar("Health Bar", safeRoot, pill, -(BarCentreOffset + BarWidth * 0.5f), out _healthTrack);
+            _healthRoot = NewBar("Health Bar", safeRoot, pill, -(BarCentreOffset + BarWidth), out _healthTrack);
             _healthChip = NewFill(_healthRoot, pill, Color.white, "Damage Chip");
             _healthFill = NewFill(_healthRoot, pill, HealthRed, "Health Fill");
             _healthPlating = NewFill(_healthRoot, pill, Color.clear, "Health Plating");
@@ -106,7 +115,7 @@ namespace MaxWorlds.UI
             NewFrame(_healthRoot, pillFrame);
 
             // WEAPON - fills from the LEFT like health; the fill's right edge moves left as it drains.
-            _weaponRoot = NewBar("Weapon Bar", safeRoot, pill, BarCentreOffset + BarWidth * 0.5f, out _weaponTrack);
+            _weaponRoot = NewBar("Weapon Bar", safeRoot, pill, BarCentreOffset, out _weaponTrack);
             _weaponFill = NewFill(_weaponRoot, pill, Color.cyan, "Weapon Fill");
             // MV-1513 BOTTOMLESS: shimmer band sweeping along the locked-full gauge.
             _weaponShimmer = NewImage(_weaponRoot, pill, new Color(1f, 1f, 1f, 0.7f), "Bottomless Shimmer");
@@ -172,11 +181,31 @@ namespace MaxWorlds.UI
             if (_weaponShimmer != null) _weaponShimmer.enabled = active && !dim;
         }
 
+        /// <summary>MV-1537: the frame lengths wanted, each a share of W (1 = the full HUD v2 width).
+        /// A longer frame grows over <see cref="GrowSeconds"/>; a shorter one snaps (a world reset).</summary>
+        public void SetBarRatios(float healthRatio, float weaponRatio)
+        {
+            _healthRatioTarget = Mathf.Clamp01(healthRatio);
+            _weaponRatioTarget = Mathf.Clamp01(weaponRatio);
+        }
+
+        /// <summary>The frame lengths currently drawn, as shares of W.</summary>
+        public float HealthRatio => _healthRatio;
+        public float WeaponRatio => _weaponRatio;
+        public RectTransform HealthOutline => _healthGhost;
+        public RectTransform WeaponOutline => _weaponGhost;
+
+        private static float Grow(float cur, float target, float dt) =>
+            target <= cur ? target : Mathf.Min(target, cur + dt / GrowSeconds);
+
+        private float HealthLen => HudBarScale.FrameLength(_healthRatio);
+        private float WeaponLen => HudBarScale.FrameLength(_weaponRatio);
+
         /// <summary>Overlays a coloured plating on the health bar's fill, 0 = none.</summary>
         public void SetHealthPlating(float fraction, Color color)
         {
             _platingFraction = Mathf.Clamp01(fraction);
-            SetFill(_healthPlating, _platingFraction, BarWidth);
+            SetFill(_healthPlating, _platingFraction, HealthLen);
             _healthPlating.color = WithAlpha(color, FillAlpha);
         }
 
@@ -200,8 +229,14 @@ namespace MaxWorlds.UI
             float f = health != null ? Mathf.Clamp01(health.Normalized) : 1f;
             State = StateFor(f);
 
+            // MV-1537: frames grow toward their target lengths; the fills are measured against them.
+            _healthRatio = Grow(_healthRatio, _healthRatioTarget, dt);
+            _weaponRatio = Grow(_weaponRatio, _weaponRatioTarget, dt);
+            _healthRoot.sizeDelta = new Vector2(HealthLen, BarHeight);
+            _weaponRoot.sizeDelta = new Vector2(WeaponLen, BarHeight);
+
             // Health fill: red; HealthBarColor thresholds only drive the state / blink below.
-            SetFill(_healthFill, f, BarWidth);
+            SetFill(_healthFill, f, HealthLen);
             _healthFill.color = WithAlpha(HealthRed, FillAlpha);
 
             // Damage chip: white segment of the lost portion, draining to the new value over 0.4 s.
@@ -218,8 +253,8 @@ namespace MaxWorlds.UI
                 _chipT = Mathf.Min(DamageChipSeconds, _chipT + dt);
                 _chipFraction = Mathf.Lerp(_chipStart, _chipTarget, _chipT / DamageChipSeconds);
             }
-            SetFill(_healthChip, Mathf.Max(f, _chipFraction), BarWidth);
-            SetFill(_healthPlating, _platingFraction, BarWidth);
+            SetFill(_healthChip, Mathf.Max(f, _chipFraction), HealthLen);
+            SetFill(_healthPlating, _platingFraction, HealthLen);
 
             // MV-1518: no size pulse / shake. The fill blinks its brightness:
             // Low 1.2 Hz between 100% and 55%; Critical 2.5 Hz between 100% and 40%.
@@ -242,7 +277,7 @@ namespace MaxWorlds.UI
             float g = Mathf.Clamp01(gauge);
             if (_bottomless) g = 1f;
             bool low = g <= LowGaugeFraction && !_bottomless;
-            SetFill(_weaponFill, g, BarWidth);
+            SetFill(_weaponFill, g, WeaponLen);
             _weaponFill.color = WithAlpha(gaugeColor, FillAlpha);
             if (low) _weaponFill.color = Scale(_weaponFill.color, Blink(time, 1.2f, 0.55f));
             if (_bottomless)
@@ -337,10 +372,23 @@ namespace MaxWorlds.UI
             return img;
         }
 
-        private static RectTransform NewBar(string name, Transform parent, Sprite pill, float x, out Image track)
+        private static RectTransform NewGhost(string name, Transform parent, Sprite frame, float leftEdge)
         {
             var r = NewRect(name, parent);
-            TopCentre(r, x, -(TopEdge + BarHeight * 0.5f), BarWidth, BarHeight);
+            TopCentre(r, leftEdge, -(TopEdge + BarHeight * 0.5f), BarWidth, BarHeight);
+            r.pivot = new Vector2(0f, 0.5f);
+            var img = NewImage(r, frame, WithAlpha(Silver, GhostAlpha), "Outline");
+            Stretch(img.rectTransform);
+            img.type = Image.Type.Sliced;
+            return r;
+        }
+
+        /// <summary>A bar whose LEFT edge sits at <paramref name="leftEdge"/> (MV-1537: it grows rightwards).</summary>
+        private static RectTransform NewBar(string name, Transform parent, Sprite pill, float leftEdge, out Image track)
+        {
+            var r = NewRect(name, parent);
+            TopCentre(r, leftEdge, -(TopEdge + BarHeight * 0.5f), BarWidth, BarHeight);
+            r.pivot = new Vector2(0f, 0.5f);
             var rim = NewImage(r, pill, Rim, "Rim");
             Stretch(rim.rectTransform);
             rim.type = Image.Type.Sliced;

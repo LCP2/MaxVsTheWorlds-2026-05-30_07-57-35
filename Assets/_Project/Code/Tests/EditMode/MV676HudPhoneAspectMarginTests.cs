@@ -171,8 +171,9 @@ namespace MaxWorlds.Tests.EditMode
                 hud.MaxStatusView.ApplyLayout(force: true);
                 Canvas.ForceUpdateCanvases();
 
-                Rect health = ScreenRect(hud.MaxStatusView.HealthRect, cam);
-                Rect weapon = ScreenRect(hud.MaxStatusView.WeaponRect, cam);
+                // MV-1537: a bar's frame now grows with capacity, so the footprint is the full-width outline.
+                Rect health = ScreenRect(hud.MaxStatusView.HealthOutline, cam);
+                Rect weapon = ScreenRect(hud.MaxStatusView.WeaponOutline, cam);
                 Rect booster = ScreenRect(hud.MaxStatusView.BoosterRect, cam);
                 Rect home = ScreenRect(FindRect(hudGo, "Home Button"), cam);
                 Rect rig = ScreenRect(FindRect(hudGo, "Weapons Tap Target"), cam);
