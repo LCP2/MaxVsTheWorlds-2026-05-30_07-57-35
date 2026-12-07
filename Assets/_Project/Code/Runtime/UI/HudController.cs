@@ -1595,6 +1595,21 @@ namespace MaxWorlds.UI
             PlaceArcButton(_sentinelButtonRoot, AbilityArcLayout.ButtonSize, stick, ref slot, _sentinelShakeX);
             PlaceArcButton(_trapButtonRoot, AbilityArcLayout.ButtonSize, stick, ref slot, 0f);
             PlaceArcButton(_hydroButtonRoot, AbilityArcLayout.ButtonSize, stick, ref slot, 0f);
+            RaiseArcButtonsAboveStickPads();
+        }
+
+        /// <summary>MV-1551: an ability button must win every tap over its disc, wherever it sits. The
+        /// Move/Aim touch pads (<see cref="AddOnScreenStick"/>) are transparent raycastable squares that
+        /// extend past their stick, and the arc builders run BEFORE <see cref="BuildJoysticks"/>, so a
+        /// pad drawn later swallowed taps on any button inside its corner (Sentinel in slot 2). Layout-
+        /// agnostic: whatever the buttons' positions, they always sit above both stick roots.</summary>
+        private void RaiseArcButtonsAboveStickPads()
+        {
+            int top = Mathf.Max(
+                _moveJoystickRoot != null ? _moveJoystickRoot.GetSiblingIndex() : -1,
+                _aimJoystickRoot != null ? _aimJoystickRoot.GetSiblingIndex() : -1);
+            foreach (var r in new[] { _forceFieldButtonRoot, _teleportButtonRoot, _sentinelButtonRoot, _trapButtonRoot, _hydroButtonRoot })
+                if (r != null && r.GetSiblingIndex() < top) r.SetAsLastSibling();
         }
 
         private static void PlaceArcButton(RectTransform r, float size, Vector2 stick, ref int slot, float extraX)
