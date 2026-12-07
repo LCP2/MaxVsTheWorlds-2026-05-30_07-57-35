@@ -209,8 +209,32 @@ namespace MaxWorlds.Tests.EditMode
                     for (int k = i + 1; k < column.Length; k++)
                         Assert.That(column[i].r.Overlaps(column[k].r), Is.False, $"{aspect}: {column[i].id} {column[i].r} overlaps {column[k].id} {column[k].r}");
                 }
-                Assert.That(hex.width, Is.EqualTo(110f).Within(0.5f), $"{aspect}: RIG hexagon width");
-                Assert.That(hex.height, Is.EqualTo(110f).Within(0.5f), $"{aspect}: RIG hexagon height");
+                // MV-1527 (HUD v3 readable edge icons): resolved sizes and edges at this aspect.
+                foreach (var (cid, cr, cname) in new[] { ("HOME", home, "Home Button"), ("HELP", help, "Utility Icons"), ("MAP", map, "Map Button") })
+                {
+                    Assert.That(cr.xMin - safeRect.xMin, Is.LessThanOrEqualTo(16f), $"{aspect}: {cid} left edge {cr.xMin:F1} must be <= safe-area left + 16 ({safeRect.xMin:F1})");
+                    Assert.That(cr.width, Is.GreaterThanOrEqualTo(96f - 0.5f), $"{aspect}: {cid} hit width");
+                    var backing = ScreenRect(FindRectUnder(FindRect(hudGo, cname), "Glyph Backing"), cam);
+                    Assert.That(backing.width, Is.GreaterThanOrEqualTo(84f - 0.5f), $"{aspect}: {cid} glyph width");
+                    Assert.That(backing.height, Is.GreaterThanOrEqualTo(84f - 0.5f), $"{aspect}: {cid} glyph height");
+                    foreach (var t in FindRect(hudGo, cname).GetComponentsInChildren<UnityEngine.UI.Text>(true))
+                        if (t.text == cid) Assert.That(t.fontSize, Is.GreaterThanOrEqualTo(22), $"{aspect}: {cid} caption font");
+                }
+                Assert.That(hex.width, Is.EqualTo(150f).Within(0.5f), $"{aspect}: RIG hexagon width");
+                Assert.That(hex.height, Is.EqualTo(150f).Within(0.5f), $"{aspect}: RIG hexagon height");
+                Assert.That(safeRect.xMax - hex.xMax, Is.LessThanOrEqualTo(20f), $"{aspect}: RIG right edge {hex.xMax:F1} must be >= safe-area right - 20 ({safeRect.xMax:F1})");
+                foreach (var cn in new[] { "Parts", "Power Cells" })
+                    foreach (var t in FindRect(hudGo, cn).GetComponentsInChildren<UnityEngine.UI.Text>(true))
+                        Assert.That(t.fontSize, Is.EqualTo(40), $"{aspect}: {cn} number font");
+                PickupWallet.Reset();
+                hud.RefreshRigForTest();
+                Color idleFill = hud.RigFillColorForTest;
+                PickupWallet.SetPowerCells(PickupWallet.Capacity);
+                hud.RefreshRigForTest();
+                Color affordableFill = hud.RigFillColorForTest;
+                PickupWallet.Reset();
+                hud.RefreshRigForTest();
+                Assert.That(affordableFill, Is.Not.EqualTo(idleFill), $"{aspect}: RIG fill must differ affordable {affordableFill} vs idle {idleFill}");
                 var rigGroup = new (string id, Rect r)[] { ("RIG tap target", rig), ("RIG hex", hex), ("Parts", parts), ("Power Cells", cells) };
                 foreach (var (rid, rr) in rigGroup)
                 {
@@ -263,6 +287,13 @@ namespace MaxWorlds.Tests.EditMode
             Vector2 min = RectTransformUtility.WorldToScreenPoint(cam, c[0]);
             Vector2 max = RectTransformUtility.WorldToScreenPoint(cam, c[2]);
             return new Rect(min.x, min.y, max.x - min.x, max.y - min.y);
+        }
+
+        private static RectTransform FindRectUnder(RectTransform root, string name)
+        {
+            foreach (var t in root.GetComponentsInChildren<RectTransform>(true))
+                if (t.name == name) return t;
+            return null;
         }
 
         private static RectTransform FindRect(GameObject go, string name)
