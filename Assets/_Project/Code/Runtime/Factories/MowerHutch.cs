@@ -23,7 +23,7 @@ namespace MaxWorlds.Factories
     /// </summary>
     [RequireComponent(typeof(EnemySpawner))]
     [MaxWorlds.Core.PerfSection("factories")]
-    public sealed class MowerHutch : MonoBehaviour, IDamageable, IFactoryBody
+    public sealed class MowerHutch : MonoBehaviour, IDamageable, IFactoryBody, IFittingHost
     {
         // ~4 s of focused fire to kill, so destroying it lands as a decisive beat (YT-65). Tunable.
         // Renamed from maxHealth so the lower value takes effect on the existing scene instance.
@@ -635,6 +635,9 @@ namespace MaxWorlds.Factories
         /// than to count a kill.</summary>
         private void OnDestroy() => FactoryCensus.Forget(this);
 
+        /// <summary>MV-1548: the fittings riding this shed (registered by <see cref="ShedFitting.Bind"/>).</summary>
+        public System.Collections.Generic.List<ShedFitting> Fittings { get; } = new System.Collections.Generic.List<ShedFitting>();
+
         public void TakeDamage(in DamageInfo info)
         {
             if (!IsAlive) return;
@@ -649,6 +652,9 @@ namespace MaxWorlds.Factories
                 HudSignals.EmitPickup(transform.position + Vector3.up * 2f, "SHUT", barColor);
                 return;
             }
+
+            // MV-1548: guns first — body is shielded while any fitting lives.
+            if (ShedFitting.AbsorbBodyHit(Fittings, info, transform.position)) return;
 
             HudSignals.EmitDamage(transform.position + Vector3.up * 2f, info.Amount);
             _tookDamage = true; // MV-548: a mobile shed's Grounded->LiftOff trigger, first hit ever

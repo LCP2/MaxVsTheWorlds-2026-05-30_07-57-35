@@ -77,6 +77,9 @@ namespace MaxWorlds.Tests.EditMode
                 "the shot must originate within 0.3 m of a turret housing");
 
             // Destroy the cradle, then keep ticking — no further damage must land.
+            // MV-1548: guns first - the body is shielded while any turret lives, so break both first.
+            foreach (Transform housing in cradle.TurretHousings)
+                cradle.TakeDamage(new DamageInfo(999999f, housing.position, Vector3.forward, Team.Player));
             cradle.TakeDamage(new DamageInfo(999999f, cradle.transform.position, Vector3.forward, Team.Player));
             Assert.IsFalse(cradle.IsAlive, "lethal damage must destroy the cradle");
 

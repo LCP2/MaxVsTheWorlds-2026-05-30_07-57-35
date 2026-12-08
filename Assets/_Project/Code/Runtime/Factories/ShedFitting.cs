@@ -25,6 +25,9 @@ namespace MaxWorlds.Factories
     /// tick and takes itself out the instant it flips false — the same idiom <c>FactoryHusk</c> already
     /// uses for the same reason.
     /// </summary>
+    /// <summary>MV-1548: a machine that carries fittings and shields its body while any is alive.</summary>
+    public interface IFittingHost { System.Collections.Generic.List<ShedFitting> Fittings { get; } }
+
     [MaxWorlds.Core.PerfSection("factories")]
     public sealed class ShedFitting : MonoBehaviour, IDamageable
     {
@@ -194,6 +197,7 @@ namespace MaxWorlds.Factories
         public void Bind(IDamageable hutch, ShedFittingKind kind, bool buildVisual = true)
         {
             _hutch = hutch;
+            if (hutch is IFittingHost host && !host.Fittings.Contains(this)) host.Fittings.Add(this); // MV-1548
             _kind = kind;
             _health = new DestructibleHealth(StatsFor(kind).Hp);
             _turretRig = buildVisual ? BuildTurretVisual(gameObject, kind) : null;
@@ -208,10 +212,48 @@ namespace MaxWorlds.Factories
             _targetDamageable = damageable ?? (target != null ? target.GetComponent<IDamageable>() : null);
         }
 
-        public void TakeDamage(in DamageInfo info)
+        // MV-1548: the last DIRECT hit this fitting took, so a splash that reaches both a fitting and its
+        // host body is not counted twice (the body's copy of the same hit is dropped, not redirected).
+        private int _lastDirectFrame = -1;
+        private float _lastDirectAmount;
+        private Vector3 _lastDirectPoint;
+
+        /// <summary>MV-1548 "guns first": while any fitting in <paramref name="fittings"/> is alive the host
+        /// body takes no damage. Returns true when the hit was consumed here — the full amount goes to the
+        /// live fitting nearest the hit point (no pin-point aim needed), or is dropped if this very hit
+        /// already struck a fitting directly (splash), and a metallic "armoured" spark plays on the body.
+        /// Returns false (caller damages the body as before) when no fitting is alive.</summary>
+        public static bool AbsorbBodyHit(System.Collections.Generic.IEnumerable<ShedFitting> fittings,
+            in DamageInfo info, Vector3 bodyPos)
+        {
+            if (fittings == null) return false;
+            ShedFitting nearest = null;
+            float best = float.MaxValue;
+            bool alreadyHit = false;
+            foreach (var f in fittings)
+            {
+                if (f == null || !f.IsAlive || f._kind == ShedFittingKind.None) continue; // None = unarmed housing, not a gun
+                float d = (f.transform.position - info.Point).sqrMagnitude;
+                if (d < best) { best = d; nearest = f; }
+                if (f._lastDirectFrame == Time.frameCount
+                    && Mathf.Approximately(f._lastDirectAmount, info.Amount)
+                    && (f._lastDirectPoint - info.Point).sqrMagnitude < 1e-4f)
+                    alreadyHit = true;
+            }
+            if (nearest == null) return false;
+            if (!DamageRules.Applies(info.Attacker, nearest.Team)) return true; // body would refuse it too
+            HudSignals.EmitShieldDeflected(info.Point, info.Direction);
+            if (!alreadyHit) nearest.TakeDamageCore(info, recordDirect: false);
+            return true;
+        }
+
+        public void TakeDamage(in DamageInfo info) => TakeDamageCore(info, recordDirect: true);
+
+        private void TakeDamageCore(in DamageInfo info, bool recordDirect)
         {
             if (!IsAlive) return;
             if (!DamageRules.Applies(info.Attacker, Team)) return; // robots can't wreck a fitting either
+            if (recordDirect) { _lastDirectFrame = Time.frameCount; _lastDirectAmount = info.Amount; _lastDirectPoint = info.Point; }
             HudSignals.EmitDamage(transform.position + Vector3.up * 0.4f, info.Amount);
             _health.TakeDamage(info.Amount);
             if (!IsAlive) OnDestroyed();

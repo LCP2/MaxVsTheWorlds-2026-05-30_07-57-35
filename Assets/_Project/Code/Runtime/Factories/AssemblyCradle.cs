@@ -657,6 +657,8 @@ namespace MaxWorlds.Factories
         {
             if (!IsAlive) return;
             if (!DamageRules.Applies(info.Attacker, Team)) return; // robots can't wreck their own cradle
+            // MV-1548: guns first — body is shielded while any turret lives.
+            if (ShedFitting.AbsorbBodyHit(_turretFittings, info, transform.position)) return;
             HudSignals.EmitDamage(transform.position + Vector3.up * 2f, info.Amount); // MV-1297: damage numbers like the other machines
             _health.TakeDamage(info.Amount);
         }

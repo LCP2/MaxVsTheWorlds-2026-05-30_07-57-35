@@ -30,7 +30,7 @@ namespace MaxWorlds.Factories
     /// </summary>
     [RequireComponent(typeof(EnemySpawner))]
     [MaxWorlds.Core.PerfSection("replicator")]
-    public sealed class Replicator : MonoBehaviour, IDamageable, IFactoryBody, IZoneGatedActor, IExitZoneSource, IFactoryDoorFacing, IHealthReadout
+    public sealed class Replicator : MonoBehaviour, IDamageable, IFactoryBody, IZoneGatedActor, IExitZoneSource, IFactoryDoorFacing, IHealthReadout, IFittingHost
     {
         /// <summary>Same authored HP as <see cref="MowerHutch.factoryHealth"/> (MV-706 change 2) — a
         /// Replicator takes exactly as much focused fire to kill as a shed does.</summary>
@@ -841,10 +841,15 @@ namespace MaxWorlds.Factories
             return false;
         }
 
+        /// <summary>MV-1548: the fittings riding this machine (registered by <see cref="ShedFitting.Bind"/>).</summary>
+        public System.Collections.Generic.List<ShedFitting> Fittings { get; } = new System.Collections.Generic.List<ShedFitting>();
+
         public void TakeDamage(in DamageInfo info)
         {
             if (!IsAlive) return;
             if (!DamageRules.Applies(info.Attacker, Team)) return; // robots can't wreck their own box
+            // MV-1548: guns first — body is shielded while any fitting lives.
+            if (ShedFitting.AbsorbBodyHit(Fittings, info, transform.position)) return;
             // MV-1304: a relay fed by at least one live pylon takes no damage at all — a player hit
             // and a Team.Neutral hit (an exploding canister, MV-1296) are both blocked alike, since
             // either already had to clear DamageRules.Applies above to reach here.

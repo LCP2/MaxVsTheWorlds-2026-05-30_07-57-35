@@ -113,8 +113,10 @@ namespace MaxWorlds.Tests.EditMode
                     Assert.IsTrue(fittings[i].IsAlive, "an undamaged sibling fitting died along with the destroyed one");
 
                 // AC: destroying the shed removes the survivors.
-                hutch.TakeDamage(new DamageInfo(hutch.AuthoredMax, shedGo.transform.position, Vector3.forward, Team.Player));
-                Assert.IsFalse(hutch.IsAlive, "the shed should be dead after taking its full authored HP");
+                // MV-1548: combat damage can no longer kill a shed while fittings live (guns first), so the
+                // shed is removed via the checkpoint-destroy path to keep testing "survivors die with it".
+                hutch.ApplyCheckpointDestroyed();
+                Assert.IsFalse(hutch.IsAlive, "the shed should be dead once destroyed");
                 for (int i = 1; i < fittings.Length; i++) fittings[i].Tick(0f); // one poll tick to notice
                 for (int i = 1; i < fittings.Length; i++)
                     Assert.IsFalse(fittings[i].IsAlive, "a surviving fitting outlived the shed it was mounted on");
