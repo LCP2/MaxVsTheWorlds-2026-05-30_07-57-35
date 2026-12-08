@@ -2917,20 +2917,34 @@ namespace MaxWorlds.Arena
         // here, since the smaller dome needs proportionally more margin to stay as easy to hit).
         private const float FittingColliderCoverage = 0.6f; // world metres, >= the dome's 0.45 m diameter
 
-        private static void BuildShedFittings(GameObject body, MapEntity e, MowerHutch hutch)
+        // MV-1547: a Replicator's (World 2 replicators, City relays) mount points - its two REAR top
+        // corners (local +z; the IN lane / OUT hatch sits on local -z, see Replicator.HatchOutwardNormal),
+        // so the fittings never sit over the IN lane, the OUT pad or a relay's beam-down aperture.
+        private static readonly Vector2[] ReplicatorFittingCornerSigns =
+        {
+            new Vector2(-1f, 1f), new Vector2(1f, 1f),
+        };
+
+        private static void BuildShedFittings(GameObject body, MapEntity e, IDamageable hutch)
         {
             ShedFittingKind kind = ShedFittingKindEnums.Parse(e.fittingKind);
             if (kind == ShedFittingKind.None) return;
 
-            int count = Mathf.Clamp(e.fittingCount, 0, FittingCornerSigns.Length);
+            bool rep = hutch is Replicator;
+            Vector2[] signs = rep ? ReplicatorFittingCornerSigns : FittingCornerSigns;
+            Quaternion rot = rep ? body.transform.rotation : Quaternion.identity;
+            int count = Mathf.Clamp(e.fittingCount, 0, signs.Length);
             Vector3 center = body.transform.position;
-            float halfW = e.width * 0.5f * FittingInset;
-            float halfD = e.depth * 0.5f * FittingInset;
+            // MV-1547: a Replicator's collider must stay inside its own 2 m footprint (Ø 0.6 m box centred
+            // 0.7 m out = 1.0 m edge), or it overhangs into the robot queue/lane of a neighbouring machine.
+            float inset = hutch is Replicator ? 0.7f : FittingInset;
+            float halfW = e.width * 0.5f * inset;
+            float halfD = e.depth * 0.5f * inset;
             float roofY = center.y + e.height * 0.5f + FittingSize * 0.5f;
 
             for (int i = 0; i < count; i++)
             {
-                Vector2 sign = FittingCornerSigns[i];
+                Vector2 sign = signs[i];
 
                 // MV-1058: every kind now gets ShedTurretRig's generated-mesh body (built inside
                 // ShedFitting.Bind) riding on a bare collider host — CreatePrimitive would leave a
@@ -2941,7 +2955,8 @@ namespace MaxWorlds.Arena
                 collider.size = Vector3.one * (FittingColliderCoverage / FittingSize);
 
                 go.name = $"{e.id}_fitting{i + 1}";
-                go.transform.position = new Vector3(center.x + sign.x * halfW, roofY, center.z + sign.y * halfD);
+                Vector3 offset = rot * new Vector3(sign.x * halfW, 0f, sign.y * halfD);
+                go.transform.position = new Vector3(center.x + offset.x, roofY, center.z + offset.z);
                 go.transform.localScale = Vector3.one * FittingSize;
                 go.transform.SetParent(body.transform, worldPositionStays: true);
 
@@ -2966,6 +2981,7 @@ namespace MaxWorlds.Arena
             var replicator = body.AddComponent<Replicator>();
             replicator.Configure(e.capacity);
             replicator.SetFacing(e.facing); // MV-860: which side is the IN face, "S" = today's behaviour
+            BuildShedFittings(body, e, replicator); // MV-1547: corner guns, same tiers as a shed
 
             // MV-972: a Replicator never moves — tag it the same way BuildFactory now tags a shed.
             TagStatic(map, body, rendererZones);

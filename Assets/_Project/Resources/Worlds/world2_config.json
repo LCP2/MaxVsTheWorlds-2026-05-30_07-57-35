@@ -1091,6 +1091,8 @@
       "index": 4,
       "name": "South Gallery",
       "role": "replicator",
+      "shedFittings": "spiker",
+      "shedFittingCount": 2,
       "origin": {
         "x": 74,
         "z": 70
@@ -1483,6 +1485,8 @@
       "index": 6,
       "name": "The Sump",
       "role": "replicator",
+      "shedFittings": "spiker",
+      "shedFittingCount": 2,
       "origin": {
         "x": 130,
         "z": 74
@@ -1751,6 +1755,8 @@
       "index": 7,
       "name": "Pump Alcove",
       "role": "replicator",
+      "shedFittings": "spiker",
+      "shedFittingCount": 2,
       "origin": {
         "x": 156,
         "z": 74
@@ -1923,6 +1929,8 @@
       "index": 8,
       "name": "Filter Bank",
       "role": "replicator",
+      "shedFittings": "spiker",
+      "shedFittingCount": 2,
       "origin": {
         "x": 176,
         "z": 68
@@ -2161,6 +2169,8 @@
       "index": 9,
       "name": "The Weir (floor)",
       "role": "replicator",
+      "shedFittings": "spiker",
+      "shedFittingCount": 2,
       "origin": {
         "x": 200,
         "z": 72
@@ -2367,6 +2377,8 @@
       "index": 10,
       "name": "Overflow Cistern",
       "role": "replicator",
+      "shedFittings": "spiker",
+      "shedFittingCount": 2,
       "origin": {
         "x": 196,
         "z": 94
@@ -2962,6 +2974,8 @@
       "index": 11,
       "name": "Valve Loft",
       "role": "replicator",
+      "shedFittings": "spiker",
+      "shedFittingCount": 2,
       "origin": {
         "x": 222,
         "z": 96
@@ -3518,6 +3532,8 @@
       "index": 12,
       "name": "Pipe Gallery",
       "role": "replicator",
+      "shedFittings": "spiker",
+      "shedFittingCount": 2,
       "origin": {
         "x": 248,
         "z": 92
@@ -3751,6 +3767,8 @@
       "index": 13,
       "name": "Trolley Yard (floor)",
       "role": "replicator",
+      "shedFittings": "laser",
+      "shedFittingCount": 1,
       "origin": {
         "x": 272,
         "z": 94
@@ -4509,6 +4527,8 @@
       "index": 14,
       "name": "Replicator Nest",
       "role": "setpiece",
+      "shedFittings": "laser",
+      "shedFittingCount": 1,
       "origin": {
         "x": 302,
         "z": 90
@@ -6047,6 +6067,8 @@
       "index": 18,
       "name": "Sluice Approach",
       "role": "replicator",
+      "shedFittings": "laser",
+      "shedFittingCount": 2,
       "origin": {
         "x": 50,
         "z": 62
@@ -6272,6 +6294,8 @@
       "index": 19,
       "name": "Pump Hall",
       "role": "replicator",
+      "shedFittings": "laser",
+      "shedFittingCount": 1,
       "origin": {
         "x": 40,
         "z": 22
@@ -6982,6 +7006,8 @@
       "index": 21,
       "name": "The Wet Well",
       "role": "setpiece",
+      "shedFittings": "laser",
+      "shedFittingCount": 1,
       "origin": {
         "x": 92,
         "z": -12
@@ -7912,6 +7938,8 @@
       "index": 23,
       "name": "Grit Channels",
       "role": "replicator",
+      "shedFittings": "missile",
+      "shedFittingCount": 2,
       "origin": {
         "x": 168,
         "z": -12
@@ -8386,6 +8414,8 @@
       "index": 24,
       "name": "Aeration Basin",
       "role": "replicator",
+      "shedFittings": "missile",
+      "shedFittingCount": 2,
       "origin": {
         "x": 206,
         "z": -10
@@ -9680,6 +9710,8 @@
       "index": 26,
       "name": "Overflow Gallery",
       "role": "replicator",
+      "shedFittings": "missile",
+      "shedFittingCount": 2,
       "origin": {
         "x": 206,
         "z": 50
@@ -10130,6 +10162,8 @@
       "index": 27,
       "name": "Digester Hall",
       "role": "setpiece",
+      "shedFittings": "missile",
+      "shedFittingCount": 1,
       "origin": {
         "x": 250,
         "z": 44
@@ -11058,6 +11092,8 @@
       "index": 28,
       "name": "Sludge Press",
       "role": "replicator",
+      "shedFittings": "missile",
+      "shedFittingCount": 2,
       "origin": {
         "x": 254,
         "z": 12
@@ -12363,6 +12399,8 @@
       "index": 30,
       "name": "The Penstock",
       "role": "replicator",
+      "shedFittings": "missile",
+      "shedFittingCount": 2,
       "origin": {
         "x": 296,
         "z": -12
