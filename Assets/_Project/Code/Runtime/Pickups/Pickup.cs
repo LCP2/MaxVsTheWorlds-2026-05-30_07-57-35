@@ -247,6 +247,7 @@ namespace MaxWorlds.Pickups
         private MeshRenderer _boosterCapsule;
         private MeshRenderer _boosterPillar;
         private TMPro.TextMeshPro _boosterGlyph;
+        private SpriteRenderer _boosterGlyphIcon;   // MV-1554: the Bottomless infinity mark
 
         /// <summary>Which kind of booster this pickup is - re-skins the capsule, pillar and glyph.</summary>
         public void SetBooster(BoosterKind kind)
@@ -257,6 +258,11 @@ namespace MaxWorlds.Pickups
             _boosterCapsule.sharedMaterial = MaterialLibrary.Tinted(SurfaceKind.Metal, c);
             _boosterPillar.sharedMaterial = VfxMaterials.AlphaBlendTinted(VfxMaterials.Glow(), new Color(c.r, c.g, c.b, 0.3f));
             _boosterGlyph.text = BoosterState.GlyphOf(kind);
+            if (_boosterGlyphIcon != null)
+            {
+                _boosterGlyphIcon.gameObject.SetActive(BoosterState.UsesSprite(kind));
+                _boosterGlyphIcon.color = Color.black;
+            }
         }
 
         private static Mesh _hexPrism;
@@ -324,6 +330,11 @@ namespace MaxWorlds.Pickups
             glyph.transform.localPosition = new Vector3(0f, 0.55f, 0f);
             glyph.transform.localRotation = Quaternion.Euler(72f, 0f, 0f);
             _boosterGlyph = MaxWorlds.UI.CrispUi.WorldText(glyph, "S", 96, 0.12f, Color.black);
+            var icon = new GameObject("BoosterGlyphIcon");
+            icon.transform.SetParent(glyph.transform, false);
+            _boosterGlyphIcon = icon.AddComponent<SpriteRenderer>();
+            _boosterGlyphIcon.sprite = MaxWorlds.UI.HudTextures.Infinity(64);
+            icon.transform.localScale = Vector3.one * (0.4f / _boosterGlyphIcon.sprite.bounds.size.x);   // ~0.4 m wide mark
 
             SetBooster(Booster);
         }

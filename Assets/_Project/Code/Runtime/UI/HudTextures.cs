@@ -359,6 +359,34 @@ namespace MaxWorlds.UI
             return Cache(key, tex, 100f);
         }
 
+        /// <summary>MV-1554: a procedural infinity mark - two touching rings forming a figure-eight, white (tint
+        /// it), stroke 14 % of the height. Replaces the U+221E font glyph, which the built-in HUD font lacks on
+        /// device. Aspect is 2:1 (width 2 x height, less the stroke overlap).</summary>
+        public static Sprite Infinity(int height = 64)
+        {
+            height *= Res;
+            string key = $"infinity{height}{Rk}";
+            if (s_cache.TryGetValue(key, out var s)) return s;
+            float stroke = height * 0.14f;
+            float r = (height - stroke) * 0.5f;              // ring radius to the stroke centre-line
+            int width = Mathf.CeilToInt(4f * r + stroke);
+            var tex = NewTex(width, height);
+            var px = new Color32[width * height];
+            float cy = height * 0.5f, cxL = stroke * 0.5f + r, cxR = width - stroke * 0.5f - r;
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                float px0 = x + 0.5f, py0 = y + 0.5f - cy;
+                float dl = Mathf.Sqrt((px0 - cxL) * (px0 - cxL) + py0 * py0);
+                float dr = Mathf.Sqrt((px0 - cxR) * (px0 - cxR) + py0 * py0);
+                float d = Mathf.Min(Mathf.Abs(dl - r), Mathf.Abs(dr - r));
+                float a = Mathf.Clamp01(stroke * 0.5f - d + 0.5f);
+                px[y * width + x] = new Color(1, 1, 1, a);
+            }
+            tex.SetPixels32(px); tex.Apply();
+            return Cache(key, tex, 100f);
+        }
+
         /// <summary>Stroked circle — the capability node's outer dashed ring
         /// (<c>geometry.capOuterRingOffset</c>) and any other plain ring need. True circular distance
         /// (not a polygon approximation), so it stays round regardless of <paramref name="dashCount"/>.</summary>

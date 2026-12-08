@@ -148,13 +148,16 @@ namespace MaxWorlds.Pickups
             }
         }
 
+        /// <summary>MV-1554: true when the kind's glyph is a drawn sprite (<c>HudTextures.Infinity</c>) rather than text.</summary>
+        public static bool UsesSprite(BoosterKind kind) => kind == BoosterKind.Bottomless;
+
         public static string GlyphOf(BoosterKind kind)
         {
             switch (kind)
             {
                 case BoosterKind.EmpPulse: return "E";
                 case BoosterKind.Overdrive: return "O";
-                case BoosterKind.Bottomless: return "∞";
+                case BoosterKind.Bottomless: return "";   // MV-1554: drawn as a sprite (see UsesSprite) - no font has U+221E on device
                 default: return "S";
             }
         }

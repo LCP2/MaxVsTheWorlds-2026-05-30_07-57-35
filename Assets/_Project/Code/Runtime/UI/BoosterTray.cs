@@ -37,6 +37,7 @@ namespace MaxWorlds.UI
             public RectTransform Root;
             public Image Fill, Outline;
             public Text Glyph, Count;
+            public Image GlyphIcon;
             public Image Badge;
             public Button Button;
             public Text Name;
@@ -49,6 +50,7 @@ namespace MaxWorlds.UI
         private readonly Slot[] _slots = new Slot[Order.Length];
         private RectTransform _ghost;
         private Text _ghostText;
+        private Image _ghostIcon;
         private Vector2 _ghostFrom, _ghostTo;
         private float _ghostAge = GhostSeconds;
 
@@ -62,6 +64,9 @@ namespace MaxWorlds.UI
         public RectTransform SlotRect(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Root;
         public bool SlotInteractable(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Button.interactable;
         public bool BadgeVisible(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Badge.gameObject.activeSelf;
+        /// <summary>MV-1554: the slot's drawn glyph (non-null only for kinds that use a sprite).</summary>
+        public Image SlotGlyphIcon(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].GlyphIcon;
+        public Text SlotGlyphText(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Glyph;
         public Text CountText(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Count;
 
         public BoosterTray(RectTransform safeRoot, Canvas canvas)
@@ -98,6 +103,10 @@ namespace MaxWorlds.UI
                 s.Outline = NewImage(s.Root, ring, Color.white, "Outline", HexWidth, SlotSize);
                 s.Glyph = NewLabel(s.Root, BoosterState.GlyphOf(kind), 34);
                 Stretch(s.Glyph.rectTransform);
+                if (BoosterState.UsesSprite(kind))
+                {
+                    s.GlyphIcon = NewImage(s.Root, HudTextures.Infinity(64), Color.white, "Glyph Icon", 46f, 23f);   // cap-height of the 34 pt letters
+                }
 
                 s.Badge = NewImage(s.Root, disc, Color.white, "Count Badge", 34f, 34f);
                 s.Badge.rectTransform.anchorMin = s.Badge.rectTransform.anchorMax = new Vector2(1f, 1f);
@@ -122,6 +131,8 @@ namespace MaxWorlds.UI
             g.sizeDelta = new Vector2(SlotSize, SlotSize);
             _ghostText = NewLabel(g, "", 38);
             Stretch(_ghostText.rectTransform);
+            _ghostIcon = NewImage(g, HudTextures.Infinity(64), Color.white, "Ghost Icon", 54f, 27f);
+            _ghostIcon.gameObject.SetActive(false);
             g.gameObject.SetActive(false);
             _ghost = g;
 
@@ -154,6 +165,8 @@ namespace MaxWorlds.UI
             _ghostTo = (Vector2)_root.InverseTransformPoint(SlotRect(kind).position);
             _ghostText.text = BoosterState.GlyphOf(kind);
             _ghostText.color = BoosterState.ColorOf(kind);
+            _ghostIcon.gameObject.SetActive(BoosterState.UsesSprite(kind));
+            _ghostIcon.color = BoosterState.ColorOf(kind);
             _ghostAge = 0f;
             _ghost.gameObject.SetActive(true);
         }
@@ -181,6 +194,7 @@ namespace MaxWorlds.UI
                 Color c = BoosterState.ColorOf(s.Kind);
                 s.Outline.color = new Color(c.r, c.g, c.b, Mathf.Lerp(OutlineAlpha * k, 1f, f));
                 s.Glyph.color = new Color(c.r, c.g, c.b, Mathf.Lerp(GlyphAlpha * k, 1f, f));
+                if (s.GlyphIcon != null) s.GlyphIcon.color = s.Glyph.color;
                 s.Name.color = new Color(c.r, c.g, c.b, Mathf.Lerp(LabelAlpha * k, 1f, f));
                 s.Fill.color = new Color(0.05f, 0.06f, 0.09f, Mathf.Lerp(HexAlpha * k, 1f, f));
                 s.Button.interactable = !running;

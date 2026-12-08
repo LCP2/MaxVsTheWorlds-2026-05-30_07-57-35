@@ -726,6 +726,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1513Bottomless());
             Add(BuildMv1524EdgeIcons());
             Add(BuildMv1526BoosterTray());
+            Add(BuildMv1554BottomlessTray());
             Add(BuildMv1436A5TopDown());
             return d;
         }
@@ -3965,6 +3966,63 @@ namespace MaxWorlds.Dev
                 },
                 Prepare = Prepare,
                 Shots = new List<CaptureShot> { new CaptureShot("MV-1526-capture", NoSetup) },
+            };
+        }
+
+        /// <summary>MV-1554: ONE capture of the booster tray holding a Bottomless (infinity drawn as a sprite). Writes <c>MV-1554-capture.png</c>. Run via <c>cc-mv1554-capture.bat</c>.</summary>
+        private static CapturePreset BuildMv1554BottomlessTray()
+        {
+            string outDir = @"C:\Dev\MaxVsTheWorlds-Images";
+
+            IEnumerator Prepare(Camera cam)
+            {
+                for (int i = 0; i < 6; i++) yield return null;
+                if (!DevModeController.TryJumpToArea("a1"))
+                    throw new CaptureAbortException("DevModeController.TryJumpToArea(a1) found no map/player to jump");
+                float until = Time.time + 3f;
+                while (Time.time < until) yield return null;
+                var hud = FindFirstObjectByType<HudController>();
+                if (hud != null)
+                {
+                    hud.gameObject.SetActive(true);
+                    int ui = LayerMask.NameToLayer("UI");
+                    if (ui >= 0) cam.cullingMask |= (1 << ui);
+                    var hudCanvas = hud.GetComponentInChildren<Canvas>(true);
+                    if (hudCanvas != null)
+                    {
+                        hudCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+                        hudCanvas.worldCamera = cam;
+                        hudCanvas.planeDistance = 1f;
+                    }
+                }
+                BoosterState.Collect(BoosterKind.Bottomless);
+                for (int i = 0; i < 3; i++) yield return null;
+                until = Time.time + 0.8f;
+                while (Time.time < until) yield return null;
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1554bottomless",
+                LogTag = "[MV1554Capture]",
+                Flag = "-mv1554shot",
+                ArmFile = "Temp/mv1554.arm",
+                HeadlessMarker = "Temp/mv1554.headless",
+                DoneFileName = "_mv1554_done.txt",
+                Width = 1600,
+                Height = 900,
+                DisableBrain = false,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 200,
+                BeforeSceneLoad = () =>
+                {
+                    SaveSlotData data = SaveSystem.Load(0);
+                    data.WorldIndex = WorldCatalog.IndexOf(WorldIds.City);
+                    SaveSystem.Save(0, data);
+                    SaveSystem.ActiveSlot = 0;
+                },
+                Prepare = Prepare,
+                Shots = new List<CaptureShot> { new CaptureShot("MV-1554-capture", NoSetup) },
             };
         }
 
