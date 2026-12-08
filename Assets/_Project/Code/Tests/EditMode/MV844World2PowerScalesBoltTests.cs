@@ -71,8 +71,8 @@ namespace MaxWorlds.Tests.EditMode
                     MeshRenderer sheath = pulse.BoltRendererForTests;
                     Assert.IsNotNull(sheath, "test precondition: SeekerPulse must build a 'Sheath' child");
                     float sheathDiameter = Mathf.Max(sheath.bounds.size.x, sheath.bounds.size.y);
-                    Assert.That(sheathDiameter, Is.EqualTo(0.44f).Within(0.01f),
-                        $"L8's resolved sheath diameter ({sheathDiameter:0.000}m) must be 0.44m +/-0.01");
+                    Assert.That(sheathDiameter, Is.EqualTo(0.35f).Within(0.01f),
+                        $"L8's resolved sheath diameter ({sheathDiameter:0.000}m) must be 0.35m +/-0.01 (MV-1561)");
 
                     var mpb = new MaterialPropertyBlock();
                     sheath.GetPropertyBlock(mpb);

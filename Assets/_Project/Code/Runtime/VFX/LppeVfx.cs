@@ -55,6 +55,7 @@ namespace MaxWorlds.VFX
         private VfxBurst _windupRing;
         private VfxBurst _arcFlash;
         private VfxBurst _boltStreaks;
+        private VfxBurst _hitRing;   // MV-1561
         private bool _initialized;
 
         private static LppeVfx s_shared;
@@ -111,22 +112,29 @@ namespace MaxWorlds.VFX
             // MV-825 item 7: its own burst — layered on top of whichever impact beat above just
             // played, never replacing it, so it must never share either sparks burst.
             _boltStreaks = new VfxBurst("LppeBoltStreaks", additive, 60, 0.6f, perFrameCap: 4, stretched: true);
+
+            // MV-1561: POWER's thin expanding hit ring (L4+) -- its own burst, never shared.
+            _hitRing = new VfxBurst("LppeHitRing", VfxMaterials.Additive(VfxMaterials.Ring()), 12, 0f,
+                perFrameCap: 4, expanding: true);
         }
 
         /// <summary>The muzzle punctuation (spec item 1) — a short, hard flash at the emitter, along
         /// the aim axis.</summary>
-        public void Muzzle(Vector3 position, Vector3 forward)
+        public void Muzzle(Vector3 position, Vector3 forward, float rateFraction = 0f)
         {
             if (!_initialized) return;
             CombatVfxTuning.LppeMuzzleFlashTuning t = CombatVfxTuning.LppeMuzzle();
             Vector3 axis = forward.sqrMagnitude > 1e-6f ? forward : Vector3.forward;
+            // MV-1561: RATE steps the flash's brightness (a colour multiplier, never a size change).
+            float bright = CombatVfxTuning.LppeMuzzleBrightness(rateFraction);
+            Color muzzleColor = new Color(MuzzleColor.r * bright, MuzzleColor.g * bright, MuzzleColor.b * bright, 1f);
 
             _muzzleFlash.Emit(position + axis.normalized * t.ForwardOffset, 1,
                 axis: axis, spreadDegrees: t.SpreadDegrees,
                 speedMin: 0f, speedMax: 0f,
                 sizeMin: t.Size, sizeMax: t.Size,
                 lifeMin: t.Lifetime, lifeMax: t.Lifetime,
-                colorA: MuzzleColor, colorB: MuzzleColor);
+                colorA: muzzleColor, colorB: muzzleColor);
             MuzzleFlashEmitCount++;
         }
 
@@ -134,14 +142,30 @@ namespace MaxWorlds.VFX
         /// of sparks along the surface normal, OR — on the hit that lands Shock — a visibly distinct,
         /// brighter flash with more/faster sparks emitted into its OWN separate pair of bursts, so the
         /// two never share an instance and the difference is structural, not just a size guess.</summary>
-        public void Impact(Vector3 point, float damage, bool isShockHit)
+        public void Impact(Vector3 point, float damage, bool isShockHit, float powerLevelFraction = -1f)
         {
             if (!_initialized) return;
 
             if (isShockHit)
                 Emit(_shockFlash, _shockSparks, point, CombatVfxTuning.LppeShockImpact(), ShockFlashColor, ShockSparkColor);
             else
-                Emit(_impactFlash, _impactSparks, point, CombatVfxTuning.LppeImpact(damage), ImpactColor, SparkColor);
+            {
+                CombatVfxTuning.LppeImpactTuning t = CombatVfxTuning.LppeImpact(damage);
+                // MV-1561: when the caller passes POWER's fraction, the ordinary hit burst scales with it
+                // (0.4m / 0.15s spark at L1 -> 2.4m / 0.25s at the cap) plus a thin ring from L4.
+                if (powerLevelFraction >= 0f)
+                {
+                    CombatVfxTuning.LppeHitBurstTuning b = CombatVfxTuning.LppeHitBurst(powerLevelFraction);
+                    t = new CombatVfxTuning.LppeImpactTuning(b.FlashSize, b.Lifetime, t.SparkCount,
+                        t.SpreadDegrees, t.SparkSpeedMin, t.SparkSpeedMax, t.SparkSizeMin, t.SparkSizeMax,
+                        t.SparkLifeMin, t.SparkLifeMax);
+                    if (b.HasRing)
+                        _hitRing.Emit(point, 1, axis: Vector3.up, spreadDegrees: 0f, speedMin: 0f, speedMax: 0f,
+                            sizeMin: b.RingSize, sizeMax: b.RingSize, lifeMin: b.Lifetime, lifeMax: b.Lifetime,
+                            colorA: ImpactColor, colorB: ImpactColor);
+                }
+                Emit(_impactFlash, _impactSparks, point, t, ImpactColor, SparkColor);
+            }
 
             // MV-825 item 7: "a spark burst of 8 short streaks ... plus the existing impact" — always
             // on top of whichever beat above just played, shock or not.
@@ -228,14 +252,14 @@ namespace MaxWorlds.VFX
             if (!_initialized) return;
             _muzzleFlash.EndFrame(); _impactFlash.EndFrame(); _impactSparks.EndFrame();
             _shockFlash.EndFrame(); _shockSparks.EndFrame(); _windupRing.EndFrame();
-            _arcFlash.EndFrame(); _boltStreaks.EndFrame();
+            _arcFlash.EndFrame(); _boltStreaks.EndFrame(); _hitRing.EndFrame();
         }
 
         private void OnDestroy()
         {
             Dispose(_muzzleFlash); Dispose(_impactFlash); Dispose(_impactSparks);
             Dispose(_shockFlash); Dispose(_shockSparks); Dispose(_windupRing);
-            Dispose(_arcFlash); Dispose(_boltStreaks);
+            Dispose(_arcFlash); Dispose(_boltStreaks); Dispose(_hitRing);
         }
 
         private static void Dispose(VfxBurst b)

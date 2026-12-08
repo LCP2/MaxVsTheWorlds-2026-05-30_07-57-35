@@ -43,20 +43,20 @@ namespace MaxWorlds.Tests.EditMode
                 Bounds coreBounds = core.GetComponent<MeshRenderer>().bounds;
                 Assert.That(coreBounds.size.z, Is.EqualTo(1.4f).Within(0.05f),
                     $"core length along travel ({coreBounds.size.z:0.000}m) is not 1.4m +/-0.05");
-                Assert.That(Mathf.Max(coreBounds.size.x, coreBounds.size.y), Is.LessThanOrEqualTo(0.06f),
-                    $"core cross-section ({Mathf.Max(coreBounds.size.x, coreBounds.size.y):0.000}m) exceeds 0.06m");
+                Assert.That(Mathf.Max(coreBounds.size.x, coreBounds.size.y), Is.LessThanOrEqualTo(0.17f),
+                    $"core cross-section ({Mathf.Max(coreBounds.size.x, coreBounds.size.y):0.000}m) exceeds 0.17m");   // MV-1561: thicker white-hot core
 
                 // --- (b) every renderer except the sheath stays <=0.12m across travel; sheath <=0.22m ---
                 Transform sheath = pulse.transform.Find("Sheath");
                 Assert.IsNotNull(sheath, "test precondition: SeekerPulse must build a child named 'Sheath'");
                 Bounds sheathBounds = sheath.GetComponent<MeshRenderer>().bounds;
                 float sheathAcross = Mathf.Max(sheathBounds.size.x, sheathBounds.size.y);
-                Assert.That(sheathAcross, Is.LessThanOrEqualTo(0.22f),
-                    $"sheath cross-section ({sheathAcross:0.000}m) exceeds 0.22m");
+                Assert.That(sheathAcross, Is.LessThanOrEqualTo(0.36f),
+                    $"sheath cross-section ({sheathAcross:0.000}m) exceeds 0.36m");   // MV-1561
 
                 foreach (Renderer r in pulse.GetComponentsInChildren<Renderer>())
                 {
-                    if (r.transform == sheath) continue;
+                    if (r.transform == sheath || r.transform.name == "Bolt") continue;   // MV-1561: core is checked in (a)
                     if (!(r is MeshRenderer) && !(r is LineRenderer)) continue;   // skip the TrailRenderer (d)
                     float across = Mathf.Max(r.bounds.size.x, r.bounds.size.y);
                     Assert.That(across, Is.LessThanOrEqualTo(0.12f),
@@ -65,7 +65,7 @@ namespace MaxWorlds.Tests.EditMode
 
                 // --- (c) exactly 3 filament LineRenderers, 7 positions each, re-randomised over time ---
                 LineRenderer[] filaments = pulse.GetComponentsInChildren<LineRenderer>();
-                Assert.AreEqual(3, filaments.Length, "expected exactly 3 crackle filament LineRenderers");
+                Assert.AreEqual(2, filaments.Length, "expected exactly 2 crackle filament LineRenderers at POWER L1 (MV-1561)");
 
                 var before = new Vector3[filaments.Length][];
                 for (int i = 0; i < filaments.Length; i++)

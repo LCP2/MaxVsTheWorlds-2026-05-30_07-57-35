@@ -89,6 +89,12 @@ namespace MaxWorlds.Combat
         public float PowerVisualStrength => WeaponCatalog.VisualStrengthFraction(
             WeaponSystemState.TrackLevel(WeaponTrackKind.Damage), RigBoard.MaxLevel("p_dmg"));
 
+        /// <summary>MV-1561: RATE's (<c>p_rof</c>'s) visual-strength step, 0 unowned rising to 1 at its cap --
+        /// brightens the muzzle flash. Level 0 is the base (unowned), so it scales the raw level.</summary>
+        public float RateVisualStrength =>
+            Mathf.Clamp01((float)WeaponSystemState.LppeTrackLevel(LppeTrackKind.Rate)
+                / Mathf.Max(1, WeaponCatalog.MaxLevel(LppeTrackKind.Rate)));
+
         /// <summary>The interval between pulses right now — scaled by RATE (<c>p_rof</c>, MV-768),
         /// exactly as <see cref="EffectiveDamagePerPulse"/>/<see cref="LockRange"/> are scaled by
         /// Damage/Range. Routed through <see cref="WeaponSystemState"/>, never <see cref="RigState"/>
@@ -286,7 +292,7 @@ namespace MaxWorlds.Combat
             _timeSinceLastPulse = 0f;
 
             // MV-758: the muzzle punctuation — one per shot, under 0.22s cadence so it can't smear.
-            if (_vfx != null) _vfx.Muzzle(origin, dir);
+            if (_vfx != null) _vfx.Muzzle(origin, dir, RateVisualStrength);
 
             // MV-770 spec part 2, item 2: one weapon-arm recoil kick per pulse — MaxRig owns the actual
             // kick (same "signal in, presentation elsewhere" split as ShockPulseLanded/RocketMuzzle).
@@ -319,7 +325,7 @@ namespace MaxWorlds.Combat
             // +0.6m: a robot's transform.position is its ground-level pivot (CombatVfx.OnDamage's own
             // "pos + Vector3.up * 0.6f" convention) — landing the flash there instead reads as hitting
             // the floor, not the robot.
-            if (_vfx != null) _vfx.Impact(target.transform.position + Vector3.up * 0.6f, damage, isShockHit);
+            if (_vfx != null) _vfx.Impact(target.transform.position + Vector3.up * 0.6f, damage, isShockHit, PowerVisualStrength);
 
             PushHit(target, target.transform.position - transform.position);   // MV-1544
             TryArc(target, damage);

@@ -94,6 +94,19 @@ namespace MaxWorlds.Weapons
         private Color _sheathBaseColor;
         private float _flickerTimer;
 
+        // MV-1561: the core's brightness pulse (from POWER L3) and the twin spiral ribbon (from L6).
+        private MeshRenderer _coreRenderer;
+        private MaterialPropertyBlock _coreMpb;
+        private LineRenderer[] _ribbons;
+        private float _ribbonPhase;
+        private const int RibbonVertexCount = 20;
+        private const float RibbonRadius = 0.11f;
+        private const float RibbonTurns = 3f;
+        private const float RibbonSpinRadPerSec = 18f;
+
+        /// <summary>MV-1561: this pulse's resolved bolt look, for a test.</summary>
+        public CombatVfxTuning.LppeBoltTuning TuningForTests => _tuning;
+
         // Reused every tick so the per-frame obstruction check (below) allocates nothing, the same
         // idiom WaterBlaster.FireTick's static s_buffer/s_hits use.
         private static readonly RaycastHit[] s_worldHits = new RaycastHit[8];
@@ -209,8 +222,26 @@ namespace MaxWorlds.Weapons
 
             // MV-825: hierarchy already built by BuildVisual (called from Fire before AddComponent),
             // so every child this reaches for already exists.
-            _crackleFilaments = GetComponentsInChildren<LineRenderer>();
+            // MV-1561: only the "Crackle" children -- the ribbon's own LineRenderers share this parent.
+            int crackleCount = 0;
+            for (int i = 0; i < transform.childCount; i++)
+                if (transform.GetChild(i).name.StartsWith("Crackle")) crackleCount++;
+            _crackleFilaments = new LineRenderer[crackleCount];
+            int ci = 0;
+            var ribbons = new List<LineRenderer>(2);
+            for (int i = 0; i < transform.childCount; i++)
+            {
+                Transform c = transform.GetChild(i);
+                if (c.name.StartsWith("Crackle")) _crackleFilaments[ci++] = c.GetComponent<LineRenderer>();
+                else if (c.name.StartsWith("Ribbon")) ribbons.Add(c.GetComponent<LineRenderer>());
+            }
+            _ribbons = ribbons.ToArray();
             RandomizeCrackle();
+            UpdateRibbons();
+
+            Transform core = transform.Find("Bolt");
+            _coreRenderer = core != null ? core.GetComponent<MeshRenderer>() : null;
+            _coreMpb = new MaterialPropertyBlock();
 
             Transform sheath = transform.Find("Sheath");
             _sheathRenderer = sheath != null ? sheath.GetComponent<MeshRenderer>() : null;
@@ -243,6 +274,13 @@ namespace MaxWorlds.Weapons
             {
                 _flickerTimer = 0f;
                 FlickerSheath();
+            }
+
+            PulseCore();
+            if (_ribbons.Length > 0)
+            {
+                _ribbonPhase += RibbonSpinRadPerSec * dt;
+                UpdateRibbons();
             }
 
             bool targetLive = _target != null && _target.IsAlive;
@@ -388,6 +426,38 @@ namespace MaxWorlds.Weapons
             }
         }
 
+        /// <summary>MV-1561: from POWER L3 the core gently pulses in BRIGHTNESS only -- its mesh never
+        /// changes size (power is detail, not growth). A property block on this pulse's own core renderer.</summary>
+        private void PulseCore()
+        {
+            if (_coreRenderer == null || _tuning.CorePulseAmount <= 0f) return;
+            float b = 1f + _tuning.CorePulseAmount * Mathf.Sin(_age * 40f);
+            _coreMpb.SetColor("_BaseColor", new Color(CoreColor.r * b, CoreColor.g * b, CoreColor.b * b, 1f));
+            _coreRenderer.SetPropertyBlock(_coreMpb);
+        }
+
+        /// <summary>MV-1561: lays the twin ribbons (opposite phases of one helix) behind the core,
+        /// SetPosition per vertex, no allocation.</summary>
+        private void UpdateRibbons()
+        {
+            if (_ribbons == null) return;
+            float span = Mathf.Min(_tuning.TrailLength, 2.4f);
+            for (int k = 0; k < _ribbons.Length; k++)
+            {
+                LineRenderer lr = _ribbons[k];
+                if (lr == null) continue;
+                float offset = k * Mathf.PI;
+                for (int i = 0; i < RibbonVertexCount; i++)
+                {
+                    float f = (float)i / (RibbonVertexCount - 1);
+                    float angle = _ribbonPhase + offset + f * RibbonTurns * Mathf.PI * 2f;
+                    float radius = RibbonRadius * Mathf.Lerp(1f, 0.6f, f);
+                    lr.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius,
+                        -(_tuning.CoreLength * 0.5f + f * span)));
+                }
+            }
+        }
+
         /// <summary>MV-825 item 6: the sheath's alpha flickers +/-20% at random each
         /// <see cref="CombatVfxTuning.LppeBoltTuning.FlickerInterval"/> -- the core never flickers, so
         /// this only ever touches the sheath's own <see cref="MaterialPropertyBlock"/>, never the
@@ -459,6 +529,7 @@ namespace MaxWorlds.Weapons
             sheathGo.GetComponent<MeshRenderer>().SetPropertyBlock(sheathMpb);
 
             BuildCrackleFilaments(parent, tuning, CrackleColorFor(powerLevelFraction));
+            if (tuning.HasRibbon) BuildRibbons(parent);
 
             // Item 5: a child anchored at the bolt's own TAIL, not this object's own transform (the
             // NOSE) -- so the trail streams from behind the core, the way a laser's own afterglow
@@ -485,6 +556,32 @@ namespace MaxWorlds.Weapons
                 new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
             trail.colorGradient = gradient;
             trail.Clear();
+        }
+
+        // MV-1561: the twin spiral ribbon's two colours -- one red, one pale gold.
+        private static readonly Color RibbonRed = new Color(1.00f, 0.15f, 0.10f);
+        private static readonly Color RibbonGold = new Color(1.00f, 0.90f, 0.55f);
+
+        /// <summary>MV-1561 (POWER L6+): two thin additive LineRenderers wrapping the trail as a double
+        /// helix; positions are laid by <see cref="UpdateRibbons"/>.</summary>
+        private static void BuildRibbons(Transform parent)
+        {
+            Material lineMat = VfxMaterials.Additive(VfxMaterials.Glow());
+            for (int k = 0; k < 2; k++)
+            {
+                Color c = k == 0 ? RibbonRed : RibbonGold;
+                var go = new GameObject($"Ribbon{k}");
+                go.transform.SetParent(parent, false);
+                var lr = go.AddComponent<LineRenderer>();
+                lr.positionCount = RibbonVertexCount;
+                lr.widthMultiplier = 0.03f;
+                lr.useWorldSpace = false;
+                lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                lr.receiveShadows = false;
+                lr.sharedMaterial = lineMat;
+                lr.startColor = c;
+                lr.endColor = new Color(c.r, c.g, c.b, 0f);
+            }
         }
 
         private static GameObject BuildBoltPart(Transform parent, string name, Mesh mesh, Material material)

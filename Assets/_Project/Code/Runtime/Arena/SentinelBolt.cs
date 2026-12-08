@@ -79,7 +79,7 @@ namespace MaxWorlds.Arena
             float distance = Vector3.Distance(from, to);
             _flightSeconds = Mathf.Max(0.02f, distance / Mathf.Max(0.1f, speed));
 
-            CombatVfxTuning.LppeBoltTuning t = CombatVfxTuning.LppeBolt();
+            CombatVfxTuning.LppeBoltTuning t = CombatVfxTuning.LppeSentinelBolt();
             _groundGlowRadius = t.GroundGlowDiameter * SizeScale * 0.5f;
             _groundGlow = GroundRing.Create("SentinelBoltGroundGlow", additive: true);
             UpdateGroundGlow();
@@ -144,7 +144,7 @@ namespace MaxWorlds.Arena
         {
             if (s_boltMesh == null)
             {
-                CombatVfxTuning.LppeBoltTuning shape = CombatVfxTuning.LppeBolt();
+                CombatVfxTuning.LppeBoltTuning shape = CombatVfxTuning.LppeSentinelBolt();
                 s_boltMesh = SeekerPulse.BuildStraightBoltMesh(shape.CoreLength, shape.CoreDiameter * 0.5f);
             }
             return s_boltMesh;
@@ -168,7 +168,7 @@ namespace MaxWorlds.Arena
             parent.gameObject.AddComponent<KeepsOwnMaterial>();
 
             Material boltMat = VfxMaterials.AdditiveTinted(boltColor);
-            CombatVfxTuning.LppeBoltTuning t = CombatVfxTuning.LppeBolt();
+            CombatVfxTuning.LppeBoltTuning t = CombatVfxTuning.LppeSentinelBolt();
             float crossScale = SizeScale * thicknessScale;
 
             var trail = parent.gameObject.AddComponent<TrailRenderer>();

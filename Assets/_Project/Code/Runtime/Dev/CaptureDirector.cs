@@ -727,6 +727,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1524EdgeIcons());
             Add(BuildMv1526BoosterTray());
             Add(BuildMv1554BottomlessTray());
+            Add(BuildMv1561LppeBolt());
             Add(BuildMv1436A5TopDown());
             return d;
         }
@@ -3966,6 +3967,66 @@ namespace MaxWorlds.Dev
                 },
                 Prepare = Prepare,
                 Shots = new List<CaptureShot> { new CaptureShot("MV-1526-capture", NoSetup) },
+            };
+        }
+
+        /// <summary>MV-1561: ONE still of the LPPE pulse at POWER L1 and ONE at the cap with ARC owned (hit burst + ring
+        /// + the arc lightning to a second point). Writes <c>MV-1561-L1.png</c> / <c>MV-1561-cap-arc.png</c>. Run via
+        /// <c>cc-mv1561-capture.bat</c>.</summary>
+        private static CapturePreset BuildMv1561LppeBolt()
+        {
+            const string outDir = @"C:\Dev\MaxVsTheWorlds-Images";
+            SeekerPulse pulse = null;
+
+            IEnumerator Shot(Camera cam, float power)
+            {
+                for (int i = 0; i < 4; i++) yield return null;
+                var max = GameObject.FindGameObjectWithTag("Player");
+                Vector3 focus = CaptureDirector.OpenZoneCenter()
+                    ?? (max != null ? max.transform.position + max.transform.forward * 6f : Vector3.forward * 6f);
+                Vector3 origin = focus + new Vector3(-6f, 0f, 0f);
+
+                pulse = SeekerPulse.Fire(origin, Vector3.right, 18f, 0f, 3f, 9f, 14f, 35f, powerLevelFraction: power);
+                int frame = 0;
+                while (pulse != null && !pulse.IsSpent && frame < 300 &&
+                       Vector3.Distance(pulse.transform.position, origin) < 5f)
+                {
+                    yield return null;
+                    frame++;
+                }
+                if (pulse == null || pulse.IsSpent) throw new CaptureAbortException("the pulse retired before it could be framed");
+
+                Vector3 mp = pulse.transform.position;
+                if (power >= 1f)
+                {
+                    // Cap + ARC owned: the burst and ring where it lands, and the arc jumping to a second point.
+                    Vector3 hit = mp + Vector3.right * 2.2f + Vector3.up * 0.6f;
+                    LppeVfx vfx = LppeVfx.GetShared();
+                    vfx.Impact(hit, 9f, false, power);
+                    vfx.Arc(hit, hit + new Vector3(1.6f, 0f, 1.8f));
+                }
+                var rot = Quaternion.Euler(60f, 0f, 0f);
+                cam.transform.SetPositionAndRotation(mp + Vector3.right * 1.2f - rot * Vector3.forward * 6f, rot);
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1561lppebolt",
+                LogTag = "[MV1561Capture]",
+                Flag = "-mv1561shot",
+                ArmFile = "Temp/mv1561.arm",
+                HeadlessMarker = "Temp/mv1561.headless",
+                DoneFileName = "_mv1561_done.txt",
+                Width = 1920,
+                Height = 1080,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 120,
+                Shots = new List<CaptureShot>
+                {
+                    new CaptureShot("MV-1561-L1", cam => Shot(cam, 0f)),
+                    new CaptureShot("MV-1561-cap-arc", cam => Shot(cam, 1f)),
+                },
+                Cleanup = () => { if (pulse != null && !pulse.IsSpent) Destroy(pulse.gameObject); },
             };
         }
 

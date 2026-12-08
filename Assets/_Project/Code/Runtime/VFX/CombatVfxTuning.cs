@@ -135,7 +135,7 @@ namespace MaxWorlds.VFX
         public static LppeArcTuning LppeArc() =>
             new LppeArcTuning(
                 sleeveWidth: 0.34f, sleeveColor: new Color(1.00f, 0.45f, 0.10f), sleeveAlpha: 0.55f,
-                coreWidth: 0.07f, lineLifetime: 0.20f, flashSize: 1.4f, flashLifetime: 0.18f);
+                coreWidth: 0.07f, lineLifetime: 0.15f, flashSize: 1.4f, flashLifetime: 0.18f);
 
         /// <summary>MV-825 item 7: an added spark burst on every hit -- 8 short streaks, layered on
         /// top of whichever flash <see cref="LppeImpact"/>/<see cref="LppeShockImpact"/> just played,
@@ -193,13 +193,26 @@ namespace MaxWorlds.VFX
             public readonly float CrackleRerandomizeInterval;
             public readonly float FlickerInterval;
             public readonly float FlickerAmount;
+            /// <summary>MV-1561: 0 below L3, else the core's brightness pulse depth (brightness, never size).</summary>
+            public readonly float CorePulseAmount;
+            /// <summary>MV-1561: true from L6 -- a twin spiral ribbon (red + pale gold) wraps the trail.</summary>
+            public readonly bool HasRibbon;
+            public readonly float TrailLength;
+
+            /// <summary>MV-1561: the overall cross-section across travel -- the sheath wraps the core, so
+            /// it is the larger of the two. Lee's rule: capped at +20% from L1 to L8.</summary>
+            public float TotalThickness => Mathf.Max(CoreDiameter, SheathDiameter);
 
             public LppeBoltTuning(float coreLength, float coreDiameter, float sheathDiameter,
                 float sheathExtension, float sheathAlpha, float trailWidth, float trailLifetime,
                 float groundGlowDiameter, int crackleFilamentCount, int crackleVertexCount,
                 float crackleWidth, float crackleMaxOffset, float crackleRerandomizeInterval,
-                float flickerInterval, float flickerAmount)
+                float flickerInterval, float flickerAmount, float corePulseAmount = 0f,
+                bool hasRibbon = false, float trailLength = 0f)
             {
+                CorePulseAmount = corePulseAmount;
+                HasRibbon = hasRibbon;
+                TrailLength = trailLength;
                 CoreLength = coreLength;
                 CoreDiameter = coreDiameter;
                 SheathDiameter = sheathDiameter;
@@ -218,25 +231,74 @@ namespace MaxWorlds.VFX
             }
         }
 
-        /// <summary>MV-844: <paramref name="powerLevelFraction"/> (0 at World 2's POWER/<c>p_dmg</c>
-        /// L1, 1 at its L8 cap — <see cref="MaxWorlds.Weapons.PulseLaser.PowerVisualStrength"/>) scales
-        /// the core/sheath/trail wider as POWER levels up: sheath 0.20 -&gt; 0.44m, core 0.05 -&gt; 0.11m,
-        /// trail 0.08 -&gt; 0.18m, all linear in the fraction. Defaults to 0 so every existing caller
-        /// (<see cref="MaxWorlds.Arena.SentinelBolt"/>, the tests) that never passes it keeps today's L1
-        /// look unchanged.</summary>
+        /// <summary>The bolt's own travel speed, used only to turn a trail LENGTH (metres) into the
+        /// TrailRenderer's lifetime (seconds). Mirrors <c>PulseLaser.DefaultPulseSpeed</c>.</summary>
+        public const float LppeBoltSpeed = 18f;
+
+        /// <summary>MV-1561: first POWER level (of 8) at which the core pulses / the ribbon appears --
+        /// as visual-strength fractions, (L-1)/7. Compared with a small epsilon.</summary>
+        private const float CorePulseFromFraction = 2f / 7f;   // L3
+        private const float RibbonFromFraction = 5f / 7f;      // L6
+
+        /// <summary>MV-1561: POWER shows as DETAIL, never growth (Lee's standing rule). <paramref name="powerLevelFraction"/>
+        /// (0 at World 2's POWER L1, 1 at its L8 cap -- <see cref="MaxWorlds.Combat.PulseLaser.PowerVisualStrength"/>)
+        /// steps up: crackle filaments 2 -&gt; 6, trail 1.2 -&gt; 3 m, a core brightness pulse from L3, a twin
+        /// spiral ribbon from L6. The core is a thick white-hot 0.14m from L1; core+sheath thickness grows
+        /// 0.30 -&gt; 0.35m (+17%, under the +20% cap). Defaults to 0 so every caller that never passes it
+        /// (<see cref="MaxWorlds.Arena.SentinelBolt"/>, tests) gets the L1 look.</summary>
         public static LppeBoltTuning LppeBolt(float powerLevelFraction = 0f)
         {
             float s = Mathf.Clamp01(powerLevelFraction);
+            float trailLength = Mathf.Lerp(1.2f, 3.0f, s);
             return new LppeBoltTuning(
-                coreLength: 1.4f, coreDiameter: Mathf.Lerp(0.05f, 0.11f, s),
-                sheathDiameter: Mathf.Lerp(0.20f, 0.44f, s), sheathExtension: 0.1f, sheathAlpha: 0.55f,
-                trailWidth: Mathf.Lerp(0.08f, 0.18f, s), trailLifetime: 0.10f,
+                coreLength: 1.4f, coreDiameter: Mathf.Lerp(0.14f, 0.15f, s),
+                sheathDiameter: Mathf.Lerp(0.30f, 0.35f, s), sheathExtension: 0.1f, sheathAlpha: 0.75f,
+                trailWidth: Mathf.Lerp(0.14f, 0.17f, s), trailLifetime: trailLength / LppeBoltSpeed,
                 groundGlowDiameter: 0.9f,
-                crackleFilamentCount: 3, crackleVertexCount: 7, crackleWidth: 0.025f,
+                crackleFilamentCount: 2 + Mathf.RoundToInt(s * 4f), crackleVertexCount: 7, crackleWidth: 0.025f,
                 crackleMaxOffset: 0.09f, crackleRerandomizeInterval: 0.04f,
-                flickerInterval: 0.03f, flickerAmount: 0.2f);
+                flickerInterval: 0.03f, flickerAmount: 0.2f,
+                corePulseAmount: s >= CorePulseFromFraction - 1e-4f ? Mathf.Lerp(0.12f, 0.30f, s) : 0f,
+                hasRibbon: s >= RibbonFromFraction - 1e-4f, trailLength: trailLength);
         }
 
+        /// <summary>MV-1561: the Sentinel's own bolt keeps the pre-MV-1561 L1 proportions (thin 0.05m
+        /// core, 0.10s trail) -- this ticket restyles Max's LPPE pulse only, and the Sentinel's bolt is
+        /// sized and tinted off these numbers.</summary>
+        public static LppeBoltTuning LppeSentinelBolt() =>
+            new LppeBoltTuning(
+                coreLength: 1.4f, coreDiameter: 0.05f, sheathDiameter: 0.20f, sheathExtension: 0.1f,
+                sheathAlpha: 0.55f, trailWidth: 0.08f, trailLifetime: 0.10f, groundGlowDiameter: 0.9f,
+                crackleFilamentCount: 3, crackleVertexCount: 7, crackleWidth: 0.025f, crackleMaxOffset: 0.09f,
+                crackleRerandomizeInterval: 0.04f, flickerInterval: 0.03f, flickerAmount: 0.2f);
+
+        /// <summary>MV-1561: the pulse's hit burst, scaled by POWER. Size is the flash's diameter: 0.4m
+        /// at L1 (a small spark), 2.4m (1.2m radius) at the cap; lifetime 0.15 -&gt; 0.25s. A thin
+        /// expanding ring joins from L4.</summary>
+        public readonly struct LppeHitBurstTuning
+        {
+            public readonly float FlashSize;
+            public readonly float Lifetime;
+            public readonly bool HasRing;
+            public readonly float RingSize;
+
+            public LppeHitBurstTuning(float flashSize, float lifetime, bool hasRing, float ringSize)
+            {
+                FlashSize = flashSize; Lifetime = lifetime; HasRing = hasRing; RingSize = ringSize;
+            }
+        }
+
+        public static LppeHitBurstTuning LppeHitBurst(float powerLevelFraction)
+        {
+            float s = Mathf.Clamp01(powerLevelFraction);
+            float size = Mathf.Lerp(0.4f, 2.4f, s);
+            return new LppeHitBurstTuning(size, Mathf.Lerp(0.15f, 0.25f, s), s >= 3f / 7f - 1e-4f, size * 1.1f);
+        }
+
+        /// <summary>MV-1561: RATE steps the muzzle flash's brightness (multiplier on the flash colour,
+        /// 1.0 at RATE L1 up to 1.6 at the cap) -- <paramref name="rateFraction"/> is the (L-1)/(max-1) step.</summary>
+        public static float LppeMuzzleBrightness(float rateFraction) =>
+            Mathf.Lerp(1.0f, 1.6f, Mathf.Clamp01(rateFraction));
 
         /// <summary>The Rack rocket body — was a 0.16m capsule (7.7px, roughly a third the bolt's own
         /// new length). MV-1025 adds the sustained exhaust flame's two layers, the fire-to-smoke trail

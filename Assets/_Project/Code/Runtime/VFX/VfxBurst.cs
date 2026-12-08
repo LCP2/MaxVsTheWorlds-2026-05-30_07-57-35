@@ -25,7 +25,7 @@ namespace MaxWorlds.VFX
         /// pauses with timeScale = 0, so a scaled-time explosion would be frozen solid before the
         /// player ever saw it.</param>
         public VfxBurst(string name, Material material, int maxParticles, float gravity,
-                        int perFrameCap, bool stretched = false, bool unscaledTime = false)
+                        int perFrameCap, bool stretched = false, bool unscaledTime = false, bool expanding = false)
         {
             _perFrameCap = perFrameCap;
 
@@ -54,8 +54,10 @@ namespace MaxWorlds.VFX
 
             var size = _ps.sizeOverLifetime;
             size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
-                new Keyframe(0f, 1f), new Keyframe(1f, 0.25f)));
+            // MV-1561: an `expanding` burst (the LPPE hit ring) grows over its life instead of shrinking.
+            size.size = new ParticleSystem.MinMaxCurve(1f, expanding
+                ? new AnimationCurve(new Keyframe(0f, 0.3f), new Keyframe(1f, 1f))
+                : new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0.25f)));
 
             var r = _ps.GetComponent<ParticleSystemRenderer>();
             r.renderMode = stretched ? ParticleSystemRenderMode.Stretch : ParticleSystemRenderMode.Billboard;
