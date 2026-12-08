@@ -62,9 +62,9 @@ namespace MaxWorlds.Tests.EditMode
                 $"own 13% World 2 price cut (1329 -> ~1166), got {world2Total}");
 
             int world1Total = TotalPrimarySecondaryCost(worldIndex: 0);
-            Assert.That(world1Total, Is.EqualTo(505),
+            Assert.That(world1Total, Is.EqualTo(545),
                 "World 1's PRIMARY+SECONDARY total must reflect MV-947's own +60 (3 more p_dmg levels at 20 cells each) " +
-                "and MV-949's own +90 (the 5/10/15/20 -> 10/15/20/20 ladder shift), minus MV-1529's removal of the s_aut node (-10)");
+                "and MV-949's own +90 (the 5/10/15/20 -> 10/15/20/20 ladder shift), minus MV-1529's removal of the s_aut node (-10), plus MV-1540's +40 (s_rte levels 4 and 5 at 20 cells each)");
 
             Assert.That(CellEconomyTuning.DefaultPowerCellDropRatio, Is.EqualTo(1.0f),
                 "Rack ammo must drop at parity with Parts, not 40% of it");

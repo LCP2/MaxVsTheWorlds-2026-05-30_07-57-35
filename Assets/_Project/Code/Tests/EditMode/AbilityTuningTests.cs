@@ -71,11 +71,11 @@ namespace MaxWorlds.Tests.EditMode
         }
 
         [Test]
-        public void RepeatFireCooldownNeverDropsBelowTheFortyPercentFloor_MV370()
+        public void RepeatFireCooldownNeverDropsBelowTheTwentyPercentFloor_MV370()
         {
             float cooldown = AbilityTuning.WaterBalloonCooldownSeconds(99, 9f, 0.2f);
-            Assert.That(cooldown, Is.EqualTo(9f * 0.4f).Within(1e-4f),
-                "an oversized level must clamp at the 40% floor, not swing the cooldown to zero");
+            Assert.That(cooldown, Is.EqualTo(9f * 0.2f).Within(1e-4f),
+                "an oversized level must clamp at the 20% floor (MV-1540), not swing the cooldown to zero");
         }
 
         // ---------------------------------------------------------------- Teleport (MV-292)

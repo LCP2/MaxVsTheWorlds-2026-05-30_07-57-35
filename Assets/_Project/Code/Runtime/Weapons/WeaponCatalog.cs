@@ -274,7 +274,7 @@ namespace MaxWorlds.Weapons
 
         /// <summary>The level cap for a Water Balloon track (MV-370) — 3, the same cap the single
         /// ability track it replaces used to have.</summary>
-        public static int MaxLevel(WaterBalloonTrackKind kind) => 3;
+        public static int MaxLevel(WaterBalloonTrackKind kind) => kind == WaterBalloonTrackKind.RepeatFire ? 5 : 3; // MV-1540: FIRE RATE 5, others 3
 
         /// <summary>The level cap for a Shoulder Rack track (MV-694), matching <c>rig_board.json</c>'s
         /// own per-node <c>maxLevel</c> — Rocket Damage caps at 4 (same shape as <c>p_dmg</c>), Salvo

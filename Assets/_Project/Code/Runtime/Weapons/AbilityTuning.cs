@@ -43,7 +43,7 @@ namespace MaxWorlds.Weapons
         /// same linear "roughly-equal step" shape as <see cref="WeaponCatalog.EffectiveDamagePerTick"/>,
         /// so Splash Area reads as a real upgrade rather than the fixed multiple of the large robot's
         /// footprint the splash used to be stuck at regardless of ability level.</summary>
-        public const float DefaultWaterBalloonSplashAreaPerLevel = 0.3f;
+        public const float DefaultWaterBalloonSplashAreaPerLevel = 0.5f;
 
         /// <summary>The splash VFX's radius, metres, at a given Splash Area track level, given the
         /// large robot's own footprint radius — level 1 is the unmodified <paramref name="splashMult"/>
@@ -59,10 +59,10 @@ namespace MaxWorlds.Weapons
         public const float DefaultWaterBalloonRepeatFirePerLevel = 0.2f;
 
         /// <summary>The Water Balloon's throw cooldown at a given Repeat Fire track level, seconds —
-        /// floored at 40% of the base so a maxed track buys noticeably faster fire, never a near-instant
+        /// floored at 20% of the base (MV-1540; was 40%) so a maxed track buys noticeably faster fire, never a near-instant
         /// spam (every throw still costs a cell regardless, MV-370's actual spam brake).</summary>
         public static float WaterBalloonCooldownSeconds(int repeatFireLevel, float baseCooldown, float perLevel) =>
-            Mathf.Max(0f, baseCooldown) * Mathf.Max(0.4f, 1f - perLevel * (Mathf.Max(1, repeatFireLevel) - 1));
+            Mathf.Max(0f, baseCooldown) * Mathf.Max(0.2f, 1f - perLevel * (Mathf.Max(1, repeatFireLevel) - 1));
 
         /// <summary>Water Balloon's damage as a percentage of the ROBOT'S OWN max health (spec §9:
         /// <c>waterBalloonDamagePct</c>) — a percentage rather than a flat number, so one fixed-size

@@ -510,7 +510,8 @@ namespace MaxWorlds.Tests.EditMode
         public void WaterBalloonTrackCapsMatchTheSpec_MV370()
         {
             foreach (var kind in WeaponCatalog.AllWaterBalloonTrackKinds)
-                Assert.That(WeaponCatalog.MaxLevel(kind), Is.EqualTo(3), $"{kind} keeps the old single track's 3-level cap");
+                Assert.That(WeaponCatalog.MaxLevel(kind), Is.EqualTo(kind == WaterBalloonTrackKind.RepeatFire ? 5 : 3),
+                    $"{kind} keeps the old single track's 3-level cap (MV-1540: FIRE RATE is 5)");
         }
     }
 }
