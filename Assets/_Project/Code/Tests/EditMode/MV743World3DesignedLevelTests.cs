@@ -58,7 +58,7 @@ namespace MaxWorlds.Tests.EditMode
                 if (has) shedCount++;
             }
             Assert.GreaterOrEqual(shedCount, 10, "World 3 should author hasShed on at least 10 areas");
-            Assert.LessOrEqual(shedCount, 15, "World 3 should author hasShed on at most 15 areas");
+            Assert.LessOrEqual(shedCount, 20, "World 3 should author hasShed on at most 20 areas (MV-1546: 13 -> 20)");
 
             int run = 0, maxRun = 0;
             foreach (WorldRouteVisit v in cfg.route)
