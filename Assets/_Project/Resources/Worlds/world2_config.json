@@ -1,7 +1,7 @@
 {
   "$schema": "MaxVsTheWorlds/world-config@0.6-draft",
   "world": "World 2 \u2014 Stormdrain",
-  "revision": "WORLD 2 V11 2026-10-07: ten new areas a22-a31 appended after a21 (approved by Lee 7 Oct 2026); final area and Sludgequeen move from a21 to a31; g24 now lists the replicator areas before it. Built on 'WORLD 2 V10 2026-09-24'.",
+  "revision": "WORLD 2 V11 2026-10-07: ten new areas a22-a31 appended after a21 (approved by Lee 7 Oct 2026); final area and Sludgequeen move from a21 to a31; g24 now lists the replicator areas before it. Built on 'WORLD 2 V10 2026-09-24'. MV-1545: added \"rocketCrates\" to a3-a31 (35 crates: one per area, two where an area holds 3+ replicators) via Tools/MV1545/add_world2_rocket_crates.py.",
   "note": "DESIGN v1 2026-09-07 \u2014 authored by the build chat from the World 2 brief; not yet approved",
   "units": "1 world unit = 1 metre",
   "wallHeight": 3,
@@ -485,7 +485,7 @@
       "width": 3,
       "opensWith": "primary[DECK]"
     },
-{
+    {
       "id": "g38",
       "from": {
         "area": "a21",
@@ -904,6 +904,13 @@
         "w": 36,
         "d": 30
       },
+      "rocketCrates": [
+        {
+          "id": "a3_rocketcrate1",
+          "x": 78.5,
+          "z": 100.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "normal",
       "targetThreatBudget": 31.74,
@@ -1092,6 +1099,13 @@
         "w": 22,
         "d": 26
       },
+      "rocketCrates": [
+        {
+          "id": "a4_rocketcrate1",
+          "x": 92.5,
+          "z": 76.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "normal",
       "targetThreatBudget": 23.94,
@@ -1318,6 +1332,13 @@
         "w": 34,
         "d": 18
       },
+      "rocketCrates": [
+        {
+          "id": "a5_rocketcrate1",
+          "x": 124.5,
+          "z": 79.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "normal",
       "targetThreatBudget": 19.53,
@@ -1470,6 +1491,13 @@
         "w": 26,
         "d": 26
       },
+      "rocketCrates": [
+        {
+          "id": "a6_rocketcrate1",
+          "x": 135.5,
+          "z": 75.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "heavy",
       "targetThreatBudget": 38.45,
@@ -1731,6 +1759,13 @@
         "w": 20,
         "d": 20
       },
+      "rocketCrates": [
+        {
+          "id": "a7_rocketcrate1",
+          "x": 161.5,
+          "z": 75.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "normal",
       "targetThreatBudget": 17.31,
@@ -1896,6 +1931,13 @@
         "w": 24,
         "d": 26
       },
+      "rocketCrates": [
+        {
+          "id": "a8_rocketcrate1",
+          "x": 192.5,
+          "z": 75.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "normal",
       "targetThreatBudget": 36.52,
@@ -2127,6 +2169,13 @@
         "w": 22,
         "d": 22
       },
+      "rocketCrates": [
+        {
+          "id": "a9_rocketcrate1",
+          "x": 213.5,
+          "z": 76.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "heavy",
       "targetThreatBudget": 39.43,
@@ -2326,6 +2375,13 @@
         "w": 26,
         "d": 26
       },
+      "rocketCrates": [
+        {
+          "id": "a10_rocketcrate1",
+          "x": 217.5,
+          "z": 114.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "normal",
       "targetThreatBudget": 30.58,
@@ -2914,6 +2970,18 @@
         "w": 26,
         "d": 24
       },
+      "rocketCrates": [
+        {
+          "id": "a11_rocketcrate1",
+          "x": 244.5,
+          "z": 98.5
+        },
+        {
+          "id": "a11_rocketcrate2",
+          "x": 235.5,
+          "z": 114.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "normal",
       "targetThreatBudget": 32.76,
@@ -3458,6 +3526,13 @@
         "w": 24,
         "d": 28
       },
+      "rocketCrates": [
+        {
+          "id": "a12_rocketcrate1",
+          "x": 252.5,
+          "z": 114.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "heavy",
       "targetThreatBudget": 42.89,
@@ -3684,6 +3759,18 @@
         "w": 30,
         "d": 26
       },
+      "rocketCrates": [
+        {
+          "id": "a13_rocketcrate1",
+          "x": 274.5,
+          "z": 112.5
+        },
+        {
+          "id": "a13_rocketcrate2",
+          "x": 293.5,
+          "z": 98.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "heavy",
       "targetThreatBudget": 35.76,
@@ -4430,6 +4517,18 @@
         "w": 34,
         "d": 30
       },
+      "rocketCrates": [
+        {
+          "id": "a14_rocketcrate1",
+          "x": 321.5,
+          "z": 98.5
+        },
+        {
+          "id": "a14_rocketcrate2",
+          "x": 334.5,
+          "z": 101.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "heavy",
       "targetThreatBudget": 82.28,
@@ -4884,6 +4983,13 @@
         "w": 30,
         "d": 26
       },
+      "rocketCrates": [
+        {
+          "id": "a15_rocketcrate1",
+          "x": 296.5,
+          "z": 103.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "normal",
       "targetThreatBudget": 42.35,
@@ -5030,6 +5136,13 @@
         "w": 106,
         "d": 14
       },
+      "rocketCrates": [
+        {
+          "id": "a16_rocketcrate1",
+          "x": 92.5,
+          "z": 109.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "normal",
       "targetThreatBudget": 30.72,
@@ -5796,6 +5909,13 @@
         "w": 36,
         "d": 30
       },
+      "rocketCrates": [
+        {
+          "id": "a17_rocketcrate1",
+          "x": 68.5,
+          "z": 98.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "heavy",
       "targetThreatBudget": 57.39,
@@ -5935,6 +6055,13 @@
         "w": 24,
         "d": 34
       },
+      "rocketCrates": [
+        {
+          "id": "a18_rocketcrate1",
+          "x": 67.5,
+          "z": 79.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "heavy",
       "targetThreatBudget": 72.41,
@@ -6153,6 +6280,18 @@
         "w": 34,
         "d": 40
       },
+      "rocketCrates": [
+        {
+          "id": "a19_rocketcrate1",
+          "x": 41.5,
+          "z": 48.5
+        },
+        {
+          "id": "a19_rocketcrate2",
+          "x": 62.5,
+          "z": 29.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "heavy",
       "targetThreatBudget": 162.15,
@@ -6709,6 +6848,13 @@
         "w": 18,
         "d": 26
       },
+      "rocketCrates": [
+        {
+          "id": "a20_rocketcrate1",
+          "x": 78.5,
+          "z": 47.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "normal",
       "targetThreatBudget": 23.43,
@@ -6844,6 +6990,18 @@
         "w": 76,
         "d": 76
       },
+      "rocketCrates": [
+        {
+          "id": "a21_rocketcrate1",
+          "x": 165.5,
+          "z": -4.5
+        },
+        {
+          "id": "a21_rocketcrate2",
+          "x": 153.5,
+          "z": 27.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "heavy",
       "targetThreatBudget": 16.2,
@@ -7366,7 +7524,7 @@
         }
       ]
     },
-{
+    {
       "id": "a22",
       "index": 22,
       "name": "Screen Chamber",
@@ -7379,6 +7537,13 @@
         "w": 32,
         "d": 32
       },
+      "rocketCrates": [
+        {
+          "id": "a22_rocketcrate1",
+          "x": 194.5,
+          "z": 46.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "normal",
       "targetThreatBudget": 80.56,
@@ -7755,6 +7920,13 @@
         "w": 38,
         "d": 38
       },
+      "rocketCrates": [
+        {
+          "id": "a23_rocketcrate1",
+          "x": 194.5,
+          "z": 0.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "heavy",
       "targetThreatBudget": 126.15,
@@ -8222,6 +8394,13 @@
         "w": 40,
         "d": 32
       },
+      "rocketCrates": [
+        {
+          "id": "a24_rocketcrate1",
+          "x": 239.5,
+          "z": 2.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "heavy",
       "targetThreatBudget": 136.58,
@@ -8785,6 +8964,13 @@
         "w": 34,
         "d": 28
       },
+      "rocketCrates": [
+        {
+          "id": "a25_rocketcrate1",
+          "x": 218.5,
+          "z": 43.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "normal",
       "targetThreatBudget": 65.0,
@@ -9502,6 +9688,13 @@
         "w": 44,
         "d": 20
       },
+      "rocketCrates": [
+        {
+          "id": "a26_rocketcrate1",
+          "x": 242.5,
+          "z": 58.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "heavy",
       "targetThreatBudget": 143.41,
@@ -9945,6 +10138,18 @@
         "w": 40,
         "d": 36
       },
+      "rocketCrates": [
+        {
+          "id": "a27_rocketcrate1",
+          "x": 277.5,
+          "z": 50.5
+        },
+        {
+          "id": "a27_rocketcrate2",
+          "x": 265.5,
+          "z": 75.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "heavy",
       "targetThreatBudget": 217.37,
@@ -10861,6 +11066,13 @@
         "w": 36,
         "d": 32
       },
+      "rocketCrates": [
+        {
+          "id": "a28_rocketcrate1",
+          "x": 264.5,
+          "z": 19.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "heavy",
       "targetThreatBudget": 223.0,
@@ -11467,6 +11679,13 @@
         "w": 46,
         "d": 24
       },
+      "rocketCrates": [
+        {
+          "id": "a29_rocketcrate1",
+          "x": 289.5,
+          "z": -10.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "heavy",
       "targetThreatBudget": 217.14,
@@ -12152,6 +12371,13 @@
         "w": 30,
         "d": 34
       },
+      "rocketCrates": [
+        {
+          "id": "a30_rocketcrate1",
+          "x": 310.5,
+          "z": 17.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "heavy",
       "targetThreatBudget": 235.94,
@@ -12734,6 +12960,13 @@
         "w": 56,
         "d": 52
       },
+      "rocketCrates": [
+        {
+          "id": "a31_rocketcrate1",
+          "x": 302.5,
+          "z": 69.5
+        }
+      ],
       "hasShed": false,
       "garrisonDensity": "heavy",
       "targetThreatBudget": 83.86,

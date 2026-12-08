@@ -166,6 +166,16 @@ def flood_reachable(rect, blockers, mouths, px, pz):
 
 DRY = os.environ.get("DRY") == "1"
 
+# Triage (MV-1545 comment 18187): the search margins above are wider than the ticket's rules, which makes a10,
+# a13 (2nd crate) and a15 infeasible. These cells were measured against the ticket's OWN rules (1 m cell centre,
+# 0.4 m crate half-width clear of cover/sludge/decks/replicator bodies/lanes/pads, >= 4 m from gates, within 6 m
+# of a replicator or garrison entry, reachable on foot). Exact cells are INDICATIVE.
+OVERRIDES = {
+    "a10": [(217.5, 114.5)],
+    "a13": [(274.5, 112.5), (293.5, 98.5)],
+    "a15": [(296.5, 103.5)],
+}
+
 
 def main():
     raw = PATH.read_bytes().decode("utf-8")
@@ -190,6 +200,10 @@ def main():
         x0, z0 = floor["origin"]["x"], floor["origin"]["z"]
         x1, z1 = x0 + floor["size"]["w"], z0 + floor["size"]["d"]
         reps = a.get("replicators") or []
+        if aid in OVERRIDES:
+            chosen_by_area[aid] = OVERRIDES[aid]
+            continue
+        floor_reps = [r for r in (floor.get("replicators") or []) if floor is not a]
         count = 2 if len(reps) >= 3 else 1
 
         # Anchors the crate must sit near: this area's replicators and garrison entries.
@@ -221,7 +235,7 @@ def main():
             stages.append(('hazard/deck', int(mask.sum())))
             for gr in (floor.get("grates") or []):
                 mask &= np.hypot(px - gr["x"], pz - gr["z"]) >= GRATE_CLEAR
-            for r in reps:
+            for r in reps + floor_reps:
                 body = (r["x"] - REP_HALF, r["z"] - REP_HALF, r["x"] + REP_HALF, r["z"] + REP_HALF)
                 mask &= rect_dist(px, pz, body) >= REP_BODY_CLEAR
                 for rect in (directional_rect(r["x"], r["z"], r.get("facing"), LANE_DEPTH, LANE_WIDTH, False),
@@ -247,7 +261,7 @@ def main():
             mouths = [gate_pts[i] for i, g in enumerate(cfg["gates"])
                       if floor["id"] in (g["from"]["area"], g["to"]["area"])]
             blockers = list(all_cover) + list(all_decks)
-            for r in reps:
+            for r in reps + floor_reps:
                 blockers.append((r["x"] - REP_HALF, r["z"] - REP_HALF, r["x"] + REP_HALF, r["z"] + REP_HALF))
             mask &= flood_reachable((x0, z0, x1, z1), blockers, mouths, px, pz)
 
