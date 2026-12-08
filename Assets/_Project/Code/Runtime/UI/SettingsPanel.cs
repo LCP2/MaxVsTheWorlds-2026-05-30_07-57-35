@@ -357,6 +357,9 @@ namespace MaxWorlds.UI
             Add("Damage cap", "%/s", 2f, 50f, PlayerTuning.DefaultCapPercentPerSecond,
                 () => DevTuning.Or(DevTuning.DamageCapPercentPerSecond, PlayerTuning.DefaultCapPercentPerSecond),
                 v => DevTuning.DamageCapPercentPerSecond = v, tab: TabFeel);
+            Add("Sludge damage", "%/s", 0.5f, 15f, MaxWorlds.Arena.MapSludgeDamage.DefaultPercentOfMaxPerSecond,
+                () => MaxWorlds.Arena.MapSludgeDamage.PercentOfMaxPerSecond,
+                v => DevTuning.SludgePercentOfMaxPerSecond = v, tab: TabFeel);
             Add("Last stand threshold", "x", 0.1f, 0.6f, PlayerTuning.DefaultLastStandThreshold,
                 () => DevTuning.Or(DevTuning.LastStandThreshold, PlayerTuning.DefaultLastStandThreshold),
                 v => DevTuning.LastStandThreshold = v, tab: TabFeel);

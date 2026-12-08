@@ -316,6 +316,8 @@ namespace MaxWorlds.Core
 
         /// <summary>MV-1543: the most Max can lose in any rolling 1 s, as a percent of his max HP.</summary>
         public static float? DamageCapPercentPerSecond { get; set; }
+        /// <summary>MV-1568: sludge damage to Max, percent of his current max HP per second (default 4).</summary>
+        public static float? SludgePercentOfMaxPerSecond { get; set; }
         /// <summary>MV-1543: LAST STAND opens when health first falls below this fraction of max.</summary>
         public static float? LastStandThreshold { get; set; }
         /// <summary>MV-1543: damage multiplier while LAST STAND is open.</summary>
@@ -519,7 +521,7 @@ namespace MaxWorlds.Core
             WorldBaseThreat.HasValue || WorldThreatGrowth.HasValue || WorldHeavyFromArea.HasValue ||
             WorldBruteFromArea.HasValue || WorldTankShareEnd.HasValue ||
             ContactDamageCooldown.HasValue || LungeTokenCap.HasValue ||
-            DamageCapPercentPerSecond.HasValue || LastStandThreshold.HasValue || LastStandDamageMultiplier.HasValue ||
+            DamageCapPercentPerSecond.HasValue || SludgePercentOfMaxPerSecond.HasValue || LastStandThreshold.HasValue || LastStandDamageMultiplier.HasValue ||
             LastStandSeconds.HasValue || LastStandRearm.HasValue ||
             MobileRenderScale.HasValue || MobileShadowDistance.HasValue || MobileSoftShadows.HasValue ||
             SfxVolume.HasValue || MusicVolume.HasValue || AmbienceVolume.HasValue ||
@@ -627,6 +629,7 @@ namespace MaxWorlds.Core
             WorldTankShareEnd = null;
             ContactDamageCooldown = null;
             DamageCapPercentPerSecond = null;
+            SludgePercentOfMaxPerSecond = null;
             LastStandThreshold = null;
             LastStandDamageMultiplier = null;
             LastStandSeconds = null;
@@ -755,6 +758,7 @@ namespace MaxWorlds.Core
             (PrefsPrefix + nameof(WorldTankShareEnd), () => WorldTankShareEnd, v => WorldTankShareEnd = v),
             (PrefsPrefix + nameof(ContactDamageCooldown), () => ContactDamageCooldown, v => ContactDamageCooldown = v),
             (PrefsPrefix + nameof(DamageCapPercentPerSecond), () => DamageCapPercentPerSecond, v => DamageCapPercentPerSecond = v),
+            (PrefsPrefix + nameof(SludgePercentOfMaxPerSecond), () => SludgePercentOfMaxPerSecond, v => SludgePercentOfMaxPerSecond = v),
             (PrefsPrefix + nameof(LastStandThreshold), () => LastStandThreshold, v => LastStandThreshold = v),
             (PrefsPrefix + nameof(LastStandDamageMultiplier), () => LastStandDamageMultiplier, v => LastStandDamageMultiplier = v),
             (PrefsPrefix + nameof(LastStandSeconds), () => LastStandSeconds, v => LastStandSeconds = v),

@@ -15,6 +15,15 @@ namespace MaxWorlds.Arena
         /// (+25%, "standing in sludge should feel urgent to leave").</summary>
         public const float DamagePerSecond = 7.5f;
 
+        /// <summary>MV-1568: Max's sludge damage is a percent of his CURRENT max health per second
+        /// (default 4 -> 20 HP/s at 500 HP), tunable in Settings (FEEL tab). The flat
+        /// <see cref="DamagePerSecond"/> now only applies to receivers with no max-health reading
+        /// (the Sentinel ally).</summary>
+        public const float DefaultPercentOfMaxPerSecond = 4f;
+
+        /// <summary>Resolved percent: the Settings override, else <see cref="DefaultPercentOfMaxPerSecond"/>.</summary>
+        public static float PercentOfMaxPerSecond => DevTuning.Or(DevTuning.SludgePercentOfMaxPerSecond, DefaultPercentOfMaxPerSecond);
+
         /// <summary>Same fixed-cadence idiom as every other damage-over-time hazard in this project
         /// (<see cref="SludgePuddle"/>'s own ticker): frame-rate independent and testable for any
         /// dt.</summary>
@@ -43,7 +52,7 @@ namespace MaxWorlds.Arena
         /// <paramref name="isInSludge"/> reads false, so leaving the sludge (or the Force Field going
         /// up, which the caller reports as "not in sludge" for this purpose — MV-838's own "skipped
         /// entirely") never banks a partial tick against the next visit.</summary>
-        public void Tick(float dt, bool isInSludge, IDamageable receiver, Vector3 position)
+        public void Tick(float dt, bool isInSludge, IDamageable receiver, Vector3 position, float maxHealth = 0f)
         {
             if (!isInSludge) { _accumulator = 0f; return; }
             if (dt <= 0f || receiver == null || !receiver.IsAlive) return;
@@ -52,7 +61,10 @@ namespace MaxWorlds.Arena
             while (_accumulator >= MapSludgeDamage.DamageTickInterval)
             {
                 _accumulator -= MapSludgeDamage.DamageTickInterval;
-                float amount = MapSludgeDamage.DamagePerSecond * MapSludgeDamage.DamageTickInterval;
+                float perSecond = maxHealth > 0f
+                    ? MapSludgeDamage.PercentOfMaxPerSecond / 100f * maxHealth
+                    : MapSludgeDamage.DamagePerSecond;
+                float amount = perSecond * MapSludgeDamage.DamageTickInterval;
                 receiver.TakeDamage(new DamageInfo(amount, position, Vector3.up, Team.Neutral, source: DamageSource.Environment));
             }
         }

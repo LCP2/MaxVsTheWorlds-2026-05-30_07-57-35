@@ -50,7 +50,8 @@ namespace MaxWorlds.Arena
             // as it would on stepping out of the sludge — the same "no partial tick banked" guarantee.
             bool forceFieldActive = _targetAbilities != null && _targetAbilities.ForceFieldActive;
             bool inSludge = !forceFieldActive && MapSludgeDamage.IsInFloorSludge(EnemyNavigation.Map, _target.position);
-            _ticker.Tick(dt, inSludge, _targetDamageable, _target.position);
+            float maxHealth = _targetDamageable is MaxWorlds.Player.PlayerHealth ph ? ph.Max : 0f; // MV-1568
+            _ticker.Tick(dt, inSludge, _targetDamageable, _target.position, maxHealth);
         }
     }
 }
