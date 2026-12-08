@@ -21,7 +21,7 @@ namespace MaxWorlds.Tests.EditMode
         public void ReefAndMothership_EveryGarrisonedAreaHasExactlyOneClearReachablePartsCache()
         {
             var failures = new List<string>();
-            foreach (string key in new[] { WorldLibrary.World3, WorldLibrary.Mothership })
+            foreach (string key in new[] { WorldLibrary.Reef, WorldLibrary.Mothership })
             {
                 WorldConfig cfg = WorldLibrary.Load(key);
                 Assert.IsNotNull(cfg, key + " failed to load");

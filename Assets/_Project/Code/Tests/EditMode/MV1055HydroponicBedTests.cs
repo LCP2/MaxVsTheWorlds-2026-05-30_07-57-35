@@ -23,7 +23,7 @@ namespace MaxWorlds.Tests.EditMode
         [Test]
         public void World3HydroponicBeds_AreLowAndColliderFree_AndClearOfCoverGatesAndGarrison()
         {
-            WorldConfig cfg3 = WorldLibrary.Load(WorldLibrary.World3);
+            WorldConfig cfg3 = WorldLibrary.Load(WorldLibrary.Reef);
             Assert.IsNotNull(cfg3, "World 3's own shipped config must load for this test to mean anything");
             Assert.IsTrue(WorldMapLoader.TryLoad(cfg3, out MapData map3, out string reason3), reason3);
 

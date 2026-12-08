@@ -139,7 +139,6 @@ namespace MaxWorlds.Tests.EditMode
                 Check(cat.Id + " panel", _screen.CategoryPanel(cat.Id)?.rectTransform);
             }
             foreach (var ab in RigBoardLayout.PhoneAbilities) Check(ab.Id, _screen.BoardNode(ab.Id));
-            foreach (var fu in RigBoardLayout.PhoneFusions) Check(fu.Id, _screen.BoardNode(fu.Id));
         }
     }
 }

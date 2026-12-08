@@ -44,7 +44,7 @@ namespace MaxWorlds.Tests.EditMode
         {
             WeaponSystemState.Reset();
             RigBoard.ResetForTests();
-            RigFusionState.ResetForTests();
+            
             DevTuning.Reset();
             WorldCatalog.ResetForTests();
         }
@@ -56,7 +56,7 @@ namespace MaxWorlds.Tests.EditMode
             if (_areaGo != null) Object.DestroyImmediate(_areaGo);
             WeaponSystemState.Reset();
             RigBoard.ResetForTests();
-            RigFusionState.ResetForTests();
+            
             DevTuning.Reset();
             WorldCatalog.ResetForTests();
         }
@@ -89,7 +89,6 @@ namespace MaxWorlds.Tests.EditMode
                 CarrySecondaryAcrossMorph = false,
                 SecondaryMysteryLockedOnMorph = true,
                 PrimarySplitSeeded = false,
-                FusionsEnabled = true,
                 PrimarySecondaryCostMultiplier = 3f,
                 UpgradeCostScale = 1f,
                 PartsMultiplier = () => 1.5f,
@@ -123,7 +122,6 @@ namespace MaxWorlds.Tests.EditMode
             Assert.AreEqual("PRIMARY", RigBoard.Category("p_rng"),
                 "probe: the active board must be the one loaded from UI/rig_board (World 1's own file -- p_rng only exists there)");
 
-            Assert.IsTrue(RigFusionState.EnabledInWorld(probeIndex), "probe: FusionsEnabled must read true off the probe row");
 
             Assert.AreEqual(30, CellSpend.UpgradeCostFor("p_dmg", 1),
                 "probe: a PRIMARY node's upgrade cost must scale by the probe row's own 3x multiplier (base 10 * 3)");
@@ -143,21 +141,18 @@ namespace MaxWorlds.Tests.EditMode
             WeaponSystemState.ApplyWorldLoadout(0);
             Assert.AreEqual(WeaponCatalog.PrimaryKind.Rcda, WeaponSystemState.ActivePrimary, "World 1 must still fire the RCDA");
             Assert.AreEqual(SecondaryKind.WaterBalloon, WeaponSystemState.SecondaryKind, "World 1 must still throw the Water Balloon");
-            Assert.IsFalse(RigFusionState.EnabledInWorld(0), "World 1 has FORGE disabled (MV-1533)");
             Assert.AreEqual(1f, CellEconomyTuning.WorldPartsMultiplier(0), 0.0001f, "World 1's Parts multiplier must still be 1x");
 
             int stormdrainIndex = WorldCatalog.IndexOf(WorldIds.Stormdrain);
             WeaponSystemState.ApplyWorldLoadout(stormdrainIndex);
             Assert.AreEqual(WeaponCatalog.PrimaryKind.Lppe, WeaponSystemState.ActivePrimary, "World 2 must still fire the LPPE");
             Assert.AreEqual(SecondaryKind.ShoulderRack, WeaponSystemState.SecondaryKind, "World 2 must still fire the Shoulder Rack");
-            Assert.IsFalse(RigFusionState.EnabledInWorld(stormdrainIndex), "World 2 must still have FORGE disabled");
             Assert.AreEqual(1f, CellEconomyTuning.WorldPartsMultiplier(stormdrainIndex), 0.0001f, "World 2's Parts multiplier must still be 1x");
 
             int reefIndex = WorldCatalog.IndexOf(WorldIds.Reef);
             WeaponSystemState.ApplyWorldLoadout(reefIndex);
             Assert.AreEqual(WeaponCatalog.PrimaryKind.Undertow, WeaponSystemState.ActivePrimary, "World 3 must still fire UNDERTOW");
             Assert.AreEqual(SecondaryKind.ShoulderRack, WeaponSystemState.SecondaryKind, "World 3 must still fire the Shoulder Rack");
-            Assert.IsFalse(RigFusionState.EnabledInWorld(reefIndex), "World 3 must still have FORGE disabled");
             Assert.AreEqual(2f, CellEconomyTuning.WorldPartsMultiplier(reefIndex), 0.0001f,
                 "World 3's Parts multiplier must still default to 2x with the dev knob unset");
 

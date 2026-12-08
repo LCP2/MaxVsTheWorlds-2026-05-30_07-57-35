@@ -18,7 +18,7 @@ namespace MaxWorlds.Tests.EditMode
     /// comment), not a resolved value this engine can read back, so it is not asserted here.
     ///
     /// Fails on 48d926d (the commit this ticket started from): no config authors any "canisters" at
-    /// all and no cover piece anywhere in city_config.json/world3_config.json/mothership_config.json
+    /// all and no cover piece anywhere in city_config.json/reef_config.json/mothership_config.json
     /// carries hp &gt; 0 yet, so both the canister-count and destructible-area-count assertions below
     /// fail outright. See the fix comment for the captured failure output.
     /// </summary>
@@ -30,7 +30,7 @@ namespace MaxWorlds.Tests.EditMode
 
         private static readonly string[] WorldKeys =
         {
-            WorldLibrary.City, WorldLibrary.World3, WorldLibrary.Mothership,
+            WorldLibrary.City, WorldLibrary.Reef, WorldLibrary.Mothership,
         };
 
         [Test]

@@ -20,7 +20,7 @@ namespace MaxWorlds.Tests.EditMode
         [Test]
         public void ReefA1Deck_CoversFloor_SixVariants_FacesUp_NoCaustics_PropsOnlyInWallBand()
         {
-            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.World3);
+            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.Reef);
             Assert.IsNotNull(cfg);
             Assert.IsTrue(WorldMapLoader.TryLoad(cfg, out MapData map, out string reason), reason);
             WorldArea a1 = cfg.areas.First(a => a != null && a.id == "a1");

@@ -61,8 +61,8 @@ namespace MaxWorlds.Tests.EditMode
             GameObject maxGo = null, sentinelGo = null, gunnerGo = null, world1GunnerGo = null;
             try
             {
-                WorldConfig world3 = WorldLibrary.Load(WorldLibrary.World3);
-                Assert.IsNotNull(world3, "world3_config.json failed to load");
+                WorldConfig world3 = WorldLibrary.Load(WorldLibrary.Reef);
+                Assert.IsNotNull(world3, "reef_config.json failed to load");
                 WorldConfig world1 = WorldLibrary.Load(WorldLibrary.World1);
                 Assert.IsNotNull(world1, "world1_config.json failed to load");
 

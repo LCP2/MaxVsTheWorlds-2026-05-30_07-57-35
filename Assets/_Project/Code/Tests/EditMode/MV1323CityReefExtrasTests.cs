@@ -24,7 +24,7 @@ namespace MaxWorlds.Tests.EditMode
     /// entities this ticket's own diff ever writes to, so their position/footprint/shape/dressing are
     /// checked against their pre-existing values too (see <see cref="ExpectedPreExistingSecretFields"/>).
     ///
-    /// Fails on the commit before this ticket: neither city_config.json nor world3_config.json authors
+    /// Fails on the commit before this ticket: neither city_config.json nor reef_config.json authors
     /// a single secret/vault/challenge/repairBay anywhere, so every per-world count assertion below
     /// fails immediately (0 != 6, 0 != 2, 0 != 2, 0 != 1).
     /// </summary>
@@ -40,7 +40,7 @@ namespace MaxWorlds.Tests.EditMode
         {
             // MV-1430: the City's vaults and challenge pads were removed (Lee, 23 Nov: "a bust"); the Reef keeps both.
             CheckWorld(MaxWorlds.Arena.WorldLibrary.City, "City", expectedVaults: 0, expectedPads: 0);
-            CheckWorld(MaxWorlds.Arena.WorldLibrary.World3, "Reef", expectedVaults: 2, expectedPads: 2);
+            CheckWorld(MaxWorlds.Arena.WorldLibrary.Reef, "Reef", expectedVaults: 2, expectedPads: 2);
         }
 
         private static void CheckWorld(string worldKey, string label, int expectedVaults, int expectedPads)

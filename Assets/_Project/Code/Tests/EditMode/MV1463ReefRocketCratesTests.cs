@@ -42,8 +42,8 @@ namespace MaxWorlds.Tests.EditMode
         [Test]
         public void ReefA1ToA30_EachBuildsOneReachableClearRocketCrateInItsStronghold()
         {
-            WorldConfig reef = WorldLibrary.Load(WorldLibrary.World3);
-            Assert.IsNotNull(reef, "world3_config.json failed to load");
+            WorldConfig reef = WorldLibrary.Load(WorldLibrary.Reef);
+            Assert.IsNotNull(reef, "reef_config.json failed to load");
             Assert.IsTrue(WorldMapLoader.TryLoad(reef, out MapData map, out string loadReason), loadReason);
             Assert.IsTrue(MapValidation.Validate(map, out string valReason), valReason);
 

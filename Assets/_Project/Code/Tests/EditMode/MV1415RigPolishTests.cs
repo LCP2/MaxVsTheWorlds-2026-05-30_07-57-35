@@ -22,14 +22,14 @@ namespace MaxWorlds.Tests.EditMode
         [SetUp]
         public void SetUp()
         {
-            WeaponSystemState.Reset(); RigState.Reset(); RigFusionState.Reset(); PickupWallet.Reset();
+            WeaponSystemState.Reset(); RigState.Reset(); PickupWallet.Reset();
             Time.timeScale = 1f;
         }
 
         [TearDown]
         public void TearDown()
         {
-            WeaponSystemState.Reset(); RigState.Reset(); RigFusionState.Reset(); PickupWallet.Reset();
+            WeaponSystemState.Reset(); RigState.Reset(); PickupWallet.Reset();
             Time.timeScale = 1f;
             SaveSystem.ActiveSlot = -1;
             SaveSystem.DirectoryOverride = null;
@@ -114,7 +114,7 @@ namespace MaxWorlds.Tests.EditMode
                 // ---- AC3: tab state. World 0: PRIMARY is partly levelled, MOVE is maxed, a closed category is locked.
                 string locked = null;
                 foreach (var id in screen.RailTabIds)
-                    if (id != "FORGE" && !RigState.IsCategoryUnlocked(id) && id != "MOVE") { locked = id; break; }
+                    if (!RigState.IsCategoryUnlocked(id) && id != "MOVE") { locked = id; break; }
                 Assert.That(locked, Is.Not.Null, "fixture: a category is still locked at run start");
 
                 Assert.That(RigState.UnlockCategory("MOVE") || RigState.IsCategoryUnlocked("MOVE"), Is.True, "fixture: MOVE unlocks");

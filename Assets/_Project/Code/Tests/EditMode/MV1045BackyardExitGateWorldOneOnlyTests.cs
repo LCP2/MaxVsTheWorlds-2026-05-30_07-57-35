@@ -88,7 +88,7 @@ namespace MaxWorlds.Tests.EditMode
             {
                 new Row(WorldLibrary.World1, worldIndex: 0, bossId: "a30_boss1"),
                 new Row(WorldLibrary.World2, worldIndex: WorldCatalog.IndexOf(WorldIds.Stormdrain), bossId: "sludgequeen"),
-                new Row(WorldLibrary.World3, worldIndex: WorldCatalog.IndexOf(WorldIds.Reef), bossId: "anchorhead"),
+                new Row(WorldLibrary.Reef, worldIndex: WorldCatalog.IndexOf(WorldIds.Reef), bossId: "anchorhead"),
             };
 
             foreach (Row row in rows)

@@ -20,14 +20,14 @@ namespace MaxWorlds.Tests.EditMode
         [SetUp]
         public void SetUp()
         {
-            WeaponSystemState.Reset(); RigState.Reset(); RigFusionState.Reset(); PickupWallet.Reset();
+            WeaponSystemState.Reset(); RigState.Reset(); PickupWallet.Reset();
             Time.timeScale = 1f;
         }
 
         [TearDown]
         public void TearDown()
         {
-            WeaponSystemState.Reset(); RigState.Reset(); RigFusionState.Reset(); PickupWallet.Reset();
+            WeaponSystemState.Reset(); RigState.Reset(); PickupWallet.Reset();
             Time.timeScale = 1f;
             RigBoard.UseWorld(0);
             RigBoardLayout.ResetForTests();
@@ -88,7 +88,7 @@ namespace MaxWorlds.Tests.EditMode
                 string lockedTab = null, lockedRoot = null;
                 foreach (var tab in screen.RailTabIds)
                 {
-                    if (tab == "FORGE" || RigState.IsCategoryUnlocked(tab)) continue;
+                    if (RigState.IsCategoryUnlocked(tab)) continue;
                     lockedTab = tab;
                     foreach (var ab in RigBoardLayout.PhoneAbilities)
                         if (ab.Category == tab && string.IsNullOrEmpty(ab.Parent)) { lockedRoot = ab.Id; break; }

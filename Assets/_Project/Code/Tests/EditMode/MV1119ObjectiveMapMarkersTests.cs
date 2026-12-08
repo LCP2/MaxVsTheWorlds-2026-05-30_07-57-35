@@ -158,7 +158,7 @@ namespace MaxWorlds.Tests.EditMode
         {
             // === AC1: for each shipped world, every live shed/Replicator/boss the censuses report
             // blinks red, and nothing reads destroyed before anything has died. ===
-            foreach (string worldKey in new[] { WorldLibrary.World1, WorldLibrary.World2, WorldLibrary.World3 })
+            foreach (string worldKey in new[] { WorldLibrary.World1, WorldLibrary.World2, WorldLibrary.Reef })
             {
                 WorldConfig cfg = WorldLibrary.Load(worldKey);
                 Assert.IsNotNull(cfg, $"{worldKey}'s own shipped config must load for this test to mean anything");

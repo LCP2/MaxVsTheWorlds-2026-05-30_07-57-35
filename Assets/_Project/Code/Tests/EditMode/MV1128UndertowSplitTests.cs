@@ -18,7 +18,7 @@ namespace MaxWorlds.Tests.EditMode
     /// was showing World 1's stale Water Blaster numbers in World 3, now shows UNDERTOW's own.
     ///
     /// Drives the real World 3 loadout (<see cref="WeaponSystemState.ApplyWeaponCoreMorph"/>(2), the
-    /// real <c>rig_board.world3.json</c>) through the real entry points: a live <see cref="Undertow"/>
+    /// real <c>rig_board.reef.json</c>) through the real entry points: a live <see cref="Undertow"/>
     /// ticked via its own explicit-dt <c>Tick</c> (the same reflection-driven idiom every other Undertow
     /// EditMode test already uses), and a live <see cref="WaterBlaster"/> sharing the same
     /// [DisallowMultipleComponent] <see cref="AimReticle"/> instance, exactly as both weapons do on the

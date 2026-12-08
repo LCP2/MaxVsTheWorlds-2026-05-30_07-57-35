@@ -21,7 +21,7 @@ namespace MaxWorlds.Tests.EditMode
     /// re-locking SECONDARY (the Shoulder Rack) for the whole of World 3 even though the player already
     /// earned it in World 2.
     ///
-    /// AC1: every PRIMARY/SECONDARY node on <c>rig_board.world3.json</c> moves a real runtime read when
+    /// AC1: every PRIMARY/SECONDARY node on <c>rig_board.reef.json</c> moves a real runtime read when
     /// levelled up — <see cref="Undertow"/>'s own resolved Range/EffectiveDamagePerTick/ConeHalfAngle for
     /// PRIMARY, the Shoulder Rack's own resolved damage/salvo-count/reload/splash/cluster reads for
     /// SECONDARY — built through the real entry point, <see cref="PlayerController.Awake"/> (invoked via
@@ -98,7 +98,7 @@ namespace MaxWorlds.Tests.EditMode
             Assert.IsNotNull(abilities, "test precondition: PlayerController.Awake must self-attach PlayerAbilities");
 
             // --- AC1: no dead PRIMARY/SECONDARY node on World 3's own board.
-            RigBoard.UseWorld(WorldCatalog.IndexOf(WorldIds.Reef)); // rig_board.world3.json
+            RigBoard.UseWorld(WorldCatalog.IndexOf(WorldIds.Reef)); // rig_board.reef.json
             string[] ids = RigBoard.AllIds
                 .Where(id => RigBoard.Category(id) == "PRIMARY" || RigBoard.Category(id) == "SECONDARY")
                 .ToArray();

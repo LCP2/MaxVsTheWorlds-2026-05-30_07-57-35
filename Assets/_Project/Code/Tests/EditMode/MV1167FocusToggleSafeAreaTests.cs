@@ -73,7 +73,7 @@ namespace MaxWorlds.Tests.EditMode
         {
             WeaponSystemState.Reset();
             RigState.Reset();
-            RigFusionState.Reset();
+            
             PickupWallet.Reset();
 
             // Every control the ticket names visible at once: Sentinel acquired with Move level 1
@@ -168,7 +168,7 @@ namespace MaxWorlds.Tests.EditMode
                 Object.DestroyImmediate(hudGo);
                 WeaponSystemState.Reset();
                 RigState.Reset();
-                RigFusionState.Reset();
+                
                 PickupWallet.Reset();
             }
         }

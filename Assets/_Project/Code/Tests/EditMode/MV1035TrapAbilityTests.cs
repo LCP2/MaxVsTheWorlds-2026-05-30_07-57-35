@@ -23,7 +23,7 @@ namespace MaxWorlds.Tests.EditMode
     /// is — so a test can drive an exact, controlled sequence of frames), and <see cref="RobotEnemy.TakeDamage"/>.
     ///
     /// Fails on baa509c (MV-1033, the commit before MV-1034/MV-1035): none of the RIG nodes p_trp/p_tcap/
-    /// p_trad exist in <c>rig_board.world3.json</c>, and none of <see cref="PlayerAbilities.TryDropTrap"/>,
+    /// p_trad exist in <c>rig_board.reef.json</c>, and none of <see cref="PlayerAbilities.TryDropTrap"/>,
     /// <see cref="RobotTrap"/>, <see cref="RobotEnemy.IsTrapCatchable"/>, <see cref="RobotEnemy.BeginTrapHold"/>,
     /// <see cref="RobotEnemy.BeginTrapConversion"/>, <see cref="RobotEnemy.TickTrapConversion"/>, or
     /// <see cref="CharacterSkin.SetAllyOverrideColor"/> exist, so this file does not compile there.

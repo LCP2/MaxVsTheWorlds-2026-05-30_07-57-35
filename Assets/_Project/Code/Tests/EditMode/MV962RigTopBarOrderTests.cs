@@ -25,7 +25,7 @@ namespace MaxWorlds.Tests.EditMode
         {
             WeaponSystemState.Reset();
             RigState.Reset();
-            RigFusionState.Reset();
+            
             PickupWallet.Reset();
 
             var go = new GameObject("WeaponsScreen");
@@ -53,7 +53,7 @@ namespace MaxWorlds.Tests.EditMode
             {
                 Object.DestroyImmediate(go);
                 PickupWallet.Reset();
-                RigFusionState.Reset();
+                
                 RigState.Reset();
                 WeaponSystemState.Reset();
             }

@@ -103,7 +103,7 @@ namespace MaxWorlds.Tests.EditMode
                 // the Anchorhead fight registers "ANCHORHEAD" (it registered "BIG BERMUDA" before this
                 // ticket — see BigBermudaBoss.cs's own un-overridden BossName, the hypothesis this
                 // ticket's description recorded). ---
-                MapBuild world3 = BuildWorld(WorldLibrary.World3);
+                MapBuild world3 = BuildWorld(WorldLibrary.Reef);
 
                 Assert.IsTrue(world3.Actors.TryGetValue("anchorhead", out GameObject anchorGo) && anchorGo != null,
                     "World 3's 'anchorhead' boss was not built");
@@ -125,7 +125,7 @@ namespace MaxWorlds.Tests.EditMode
 
                 // --- 1c. KIND BEATS ID: a copy of World 3 with 'a15_boss' authoring kind "anchorhead"
                 // must build THAT boss with AnchorheadBoss, even though its id is not "anchorhead". ---
-                WorldConfig world3Copy = WorldLibrary.Load(WorldLibrary.World3);
+                WorldConfig world3Copy = WorldLibrary.Load(WorldLibrary.Reef);
                 WorldBoss a15Boss = FindBoss(world3Copy, "a15_boss");
                 a15Boss.kind = "anchorhead";
 

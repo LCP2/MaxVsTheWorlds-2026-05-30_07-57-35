@@ -27,7 +27,7 @@ namespace MaxWorlds.Tests.EditMode
         {
             PickupWallet.Reset();
             RigState.Reset();
-            RigFusionState.Reset();
+            
             foreach (string id in RigBoard.AllCategoryIds) RigState.UnlockCategory(id);
         }
 

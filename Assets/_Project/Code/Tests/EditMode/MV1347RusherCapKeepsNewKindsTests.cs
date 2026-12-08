@@ -16,8 +16,8 @@ namespace MaxWorlds.Tests.EditMode
         [Test]
         public void World4_AreasEnteredThroughTheDirector_KeepEveryAuthoredOrbitalProjectorAndJammer()
         {
-            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.World3);
-            Assert.IsNotNull(cfg, "the shipped world3_config.json failed to load");
+            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.Reef);
+            Assert.IsNotNull(cfg, "the shipped reef_config.json failed to load");
             Assert.IsTrue(WorldMapLoader.TryLoad(cfg, out MapData map, out string mapReason), mapReason);
 
             DevTuning.Reset();

@@ -55,21 +55,6 @@ namespace MaxWorlds.UI
         public RigCaptureAspect(string name, int w, int h) { Name = name; W = w; H = h; }
     }
 
-    /// <summary>One FORGE fusion node — diamond-shaped, out of scope for MV-423 (5/5 gives it a real
-    /// state machine); this ticket only has to place it and label it correctly.</summary>
-    public sealed class RigFusionLayout
-    {
-        public readonly string Id, Label, ParentA, ParentB, HudSlot;
-        public readonly float X, Y;
-        public readonly int CellCost;
-        public RigFusionLayout(string id, string label, string parentA, string parentB, string hudSlot,
-            float x, float y, int cellCost)
-        {
-            Id = id; Label = label; ParentA = parentA; ParentB = parentB; HudSlot = hudSlot;
-            X = x; Y = y; CellCost = cellCost;
-        }
-    }
-
     /// <summary>
     /// THE RIG board's UI-only geometry/colour/icon data (MV-423) — a second reader of the same
     /// <c>Assets/_Project/Resources/UI/rig_board.json</c> <see cref="MaxWorlds.Weapons.RigBoard"/>
@@ -102,7 +87,6 @@ namespace MaxWorlds.UI
         private static bool s_loaded;
         private static RigCategoryLayout[] s_categories = Array.Empty<RigCategoryLayout>();
         private static RigAbilityLayout[] s_abilities = Array.Empty<RigAbilityLayout>();
-        private static RigFusionLayout[] s_fusions = Array.Empty<RigFusionLayout>();
         private static RigCaptureAspect[] s_captureAspects = Array.Empty<RigCaptureAspect>();
         private static readonly Dictionary<string, string> s_icons = new Dictionary<string, string>();
         private static readonly Dictionary<string, Color> s_colours = new Dictionary<string, Color>();
@@ -114,12 +98,10 @@ namespace MaxWorlds.UI
         // without re-parsing the JSON.
         private static CategoryWire[] s_rawCategories = Array.Empty<CategoryWire>();
         private static AbilityWire[] s_rawAbilities = Array.Empty<AbilityWire>();
-        private static FusionWire[] s_rawFusions = Array.Empty<FusionWire>();
 
         private static bool s_phoneLoaded;
         private static RigCategoryLayout[] s_phoneCategories = Array.Empty<RigCategoryLayout>();
         private static RigAbilityLayout[] s_phoneAbilities = Array.Empty<RigAbilityLayout>();
-        private static RigFusionLayout[] s_phoneFusions = Array.Empty<RigFusionLayout>();
 
         // ------------------------------------------------------------------ wire types (JsonUtility)
 
@@ -181,14 +163,6 @@ namespace MaxWorlds.UI
             public int maxLevel;
         }
 
-        [Serializable]
-        private sealed class FusionWire
-        {
-            public string id, label, parentA, parentB, hudSlot;
-            public float x, y;
-            public int cellCost;
-        }
-
         [Serializable] private sealed class CaptureAspectWire { public string name; public int w, h; }
 
         [Serializable]
@@ -198,7 +172,6 @@ namespace MaxWorlds.UI
             public ColoursWire colours;
             public CategoryWire[] categories = Array.Empty<CategoryWire>();
             public AbilityWire[] abilities = Array.Empty<AbilityWire>();
-            public FusionWire[] fusions = Array.Empty<FusionWire>();
             public CaptureAspectWire[] captureAspects = Array.Empty<CaptureAspectWire>();
         }
 
@@ -229,18 +202,15 @@ namespace MaxWorlds.UI
 
             s_rawCategories = Array.FindAll(wire.categories, c => c != null && !string.IsNullOrEmpty(c.id));
             s_rawAbilities = Array.FindAll(wire.abilities, a => a != null && !string.IsNullOrEmpty(a.id));
-            s_rawFusions = Array.FindAll(wire.fusions, f => f != null && !string.IsNullOrEmpty(f.id));
 
             float categoryY = s_geometry.rowY?.category ?? 0f;
             float[] standardRowY = { categoryY, s_geometry.rowY?.tier1 ?? 0f, s_geometry.rowY?.tier2 ?? 0f, s_geometry.rowY?.tier3 ?? 0f };
             float abR = s_geometry.radius?.ability ?? 50f;
             float catR = s_geometry.radius?.category ?? 72f;
-            var standard = BuildColumnLayout(s_rawCategories, s_rawAbilities, s_rawFusions,
-                abR, catR, 2f * abR + StandardNodeGap, StandardTargetWidth, standardRowY,
-                s_geometry.rowY?.forge ?? 0f);
+            var standard = BuildColumnLayout(s_rawCategories, s_rawAbilities,
+                abR, catR, 2f * abR + StandardNodeGap, StandardTargetWidth, standardRowY);
             s_categories = standard.Categories;
             s_abilities = standard.Abilities;
-            s_fusions = standard.Fusions;
 
             var captureAspects = new List<RigCaptureAspect>(wire.captureAspects.Length);
             foreach (var a in wire.captureAspects)
@@ -279,12 +249,11 @@ namespace MaxWorlds.UI
             s_phoneLoaded = true;
 
             float[] phoneRowY = { CategoryYPhone, Tier1YPhone, Tier2YPhone, Tier3YPhone };
-            var phone = BuildColumnLayout(s_rawCategories, s_rawAbilities, s_rawFusions,
+            var phone = BuildColumnLayout(s_rawCategories, s_rawAbilities,
                 RadiusAbilityPhone, RadiusCategoryPhone, PhoneNodeSpacing, PhoneTargetWidth,
-                phoneRowY, FusionYPhone);
+                phoneRowY);
             s_phoneCategories = phone.Categories;
             s_phoneAbilities = phone.Abilities;
-            s_phoneFusions = phone.Fusions;
         }
 
         // ------------------------------------------------------------------ column layout (MV-472)
@@ -357,12 +326,11 @@ namespace MaxWorlds.UI
         {
             public RigCategoryLayout[] Categories;
             public RigAbilityLayout[] Abilities;
-            public RigFusionLayout[] Fusions;
         }
 
         private static ColumnLayoutResult BuildColumnLayout(CategoryWire[] rawCategories, AbilityWire[] rawAbilities,
-            FusionWire[] rawFusions, float abilityRadius, float categoryRadius, float nodeSpacing, float targetWidth,
-            float[] rowY, float fusionY)
+float abilityRadius, float categoryRadius, float nodeSpacing, float targetWidth,
+            float[] rowY)
         {
             var abilitiesByCategory = new Dictionary<string, List<AbilityWire>>();
             foreach (var cat in rawCategories) abilitiesByCategory[cat.id] = new List<AbilityWire>();
@@ -468,23 +436,13 @@ namespace MaxWorlds.UI
                 abilities[i] = new RigAbilityLayout(a.id, a.category, a.icon, a.label, a.kind, a.parent, x, y, a.maxLevel, a.effect);
             }
 
-            var fusions = new RigFusionLayout[rawFusions.Length];
-            for (int i = 0; i < rawFusions.Length; i++)
-            {
-                var f = rawFusions[i];
-                float x = categoryX.TryGetValue(f.parentA, out var ax) && categoryX.TryGetValue(f.parentB, out var bx)
-                    ? (ax + bx) * 0.5f : f.x;
-                fusions[i] = new RigFusionLayout(f.id, f.label, f.parentA, f.parentB, f.hudSlot, x, fusionY, f.cellCost);
-            }
-
-            return new ColumnLayoutResult { Categories = categories, Abilities = abilities, Fusions = fusions };
+            return new ColumnLayoutResult { Categories = categories, Abilities = abilities };
         }
 
         // ------------------------------------------------------------------ public reads
 
         public static IReadOnlyList<RigCategoryLayout> Categories { get { EnsureLoaded(); return s_categories; } }
         public static IReadOnlyList<RigAbilityLayout> Abilities { get { EnsureLoaded(); return s_abilities; } }
-        public static IReadOnlyList<RigFusionLayout> Fusions { get { EnsureLoaded(); return s_fusions; } }
 
         // ------------------------------------------------------------------ phone layout (MV-472)
         //
@@ -500,7 +458,6 @@ namespace MaxWorlds.UI
         //    builds phone-mode nodes inside a ScrollRect for exactly that reason.
         public static IReadOnlyList<RigCategoryLayout> PhoneCategories { get { EnsurePhoneLoaded(); return s_phoneCategories; } }
         public static IReadOnlyList<RigAbilityLayout> PhoneAbilities { get { EnsurePhoneLoaded(); return s_phoneAbilities; } }
-        public static IReadOnlyList<RigFusionLayout> PhoneFusions { get { EnsurePhoneLoaded(); return s_phoneFusions; } }
 
         /// <summary>MV-472: big enough that a node's own 2r x 2r hit rect (the actual tap target —
         /// <see cref="WeaponsScreen"/>'s <c>BuildNodeShell</c> sizes the Hit image to the root's own
@@ -509,7 +466,6 @@ namespace MaxWorlds.UI
         /// standard 72 — 2*72*(393/1080) = 52.4pt already clears the floor unchanged.</summary>
         public static float RadiusAbilityPhone => 64f;
         public static float RadiusCategoryPhone => 72f;
-        public static float RadiusFusionPhone => 64f;   // standard's 40 -> 2*40*(393/1080) = 29.1pt, under floor
 
         /// <summary>16px labelFontSize -> 5.82pt at a real iPhone's physical scale (16*393/1080), well
         /// under Apple's 11pt floor. 32 clears it with margin (11.6pt) without needing a per-field
@@ -521,8 +477,6 @@ namespace MaxWorlds.UI
         public static float LevelPillFontSizePhone => 28f;
         public static float LevelPillWPhone => 100f;
         public static float LevelPillHPhone => 44f;
-        public static float FusionSubFontSizePhone => 22f;
-        public static float ForgeCaptionFontSizePhone => 32f;
 
         /// <summary>MV-620: the node cost tag (icon + number) was the one label on the board never
         /// routed through this ladder — hardcoded at 14 in <c>WeaponsScreen.BuildAbilityNode</c>, which
@@ -568,8 +522,6 @@ namespace MaxWorlds.UI
         public static float Tier1YPhone => 320f;
         public static float Tier2YPhone => 530f;
         public static float Tier3YPhone => 740f;
-        public static float ForgeDividerYPhone => 900f;
-        public static float FusionYPhone => 1030f;
 
         /// <summary>MV-516: the tinted region panel's own top, phone equivalent of <see cref="RegionRectY"/>
         /// — shifted by the SAME -150 delta as the row schedule above. The panel is each family's own
@@ -583,7 +535,7 @@ namespace MaxWorlds.UI
         public static float RegionRectYPhone => 0f;
 
         /// <summary>The scrollable content rect's own height — tall enough to clear
-        /// <see cref="FusionYPhone"/> plus the fusion node's own radius and sub-label, with a bottom
+        /// the phone row schedule plus a bottom
         /// margin. A pure constant (not derived) so a future row-schedule tweak has to update it
         /// deliberately rather than silently clipping the last row. MV-516: shifted by the same -150 as
         /// the row schedule above, so the margin below the FORGE section is unchanged.</summary>
@@ -633,9 +585,7 @@ namespace MaxWorlds.UI
 
         public static float RadiusCategory { get { EnsureLoaded(); return s_geometry.radius?.category ?? 72f; } }
         public static float RadiusAbility { get { EnsureLoaded(); return s_geometry.radius?.ability ?? 50f; } }
-        public static float RadiusFusion { get { EnsureLoaded(); return s_geometry.radius?.fusion ?? 40f; } }
 
-        public static float ForgeDividerY { get { EnsureLoaded(); return s_geometry.forgeDivider?.y ?? 866f; } }
 
         public static float StrokeOwned { get { EnsureLoaded(); return s_geometry.strokeOwned; } }
         public static float StrokeActive { get { EnsureLoaded(); return s_geometry.strokeActive; } }
@@ -782,7 +732,6 @@ namespace MaxWorlds.UI
 
         public static float IconScaleAbility { get { EnsureLoaded(); return s_geometry.iconScaleAbility; } }
         public static float IconScaleCategory { get { EnsureLoaded(); return s_geometry.iconScaleCategory; } }
-        public static float IconScaleFusion { get { EnsureLoaded(); return s_geometry.iconScaleFusion; } }
         public static float IconOffsetY { get { EnsureLoaded(); return s_geometry.iconOffsetY; } }
 
         // ------------------------------------------------------------------ connector (MV-443)
@@ -792,15 +741,6 @@ namespace MaxWorlds.UI
         public static float ConnectorStartOffsetCategory { get { EnsureLoaded(); return s_geometry.connector?.startOffsetCategory ?? 88f; } }
         public static float ConnectorAlphaLive { get { EnsureLoaded(); return s_geometry.connector?.alphaLive ?? 0.45f; } }
         public static float ConnectorAlphaDim { get { EnsureLoaded(); return s_geometry.connector?.alphaDim ?? 0.14f; } }
-        public static float ConnectorFusionWidth { get { EnsureLoaded(); return s_geometry.connector?.fusionWidth ?? 2.0f; } }
-        public static float ConnectorFusionAlpha { get { EnsureLoaded(); return s_geometry.connector?.fusionAlpha ?? 0.014f; } }
-        public static float ConnectorFusionAlphaLocked { get { EnsureLoaded(); return s_geometry.connector?.fusionAlphaLocked ?? 0.004f; } }
-        public static float ConnectorFusionControlBias { get { EnsureLoaded(); return s_geometry.connector?.fusionControlBias ?? 0.62f; } }
-
-        // ------------------------------------------------------------------ locked fusion diamond (MV-445 defect 5)
-
-        public static float LockedFusionBorderAlpha { get { EnsureLoaded(); return s_geometry.lockedFusion?.borderAlpha ?? 0.031f; } }
-        public static float LockedFusionIconAlpha { get { EnsureLoaded(); return s_geometry.lockedFusion?.iconAlpha ?? 0.057f; } }
 
         // ------------------------------------------------------------------ node glow (MV-446)
 
@@ -817,8 +757,6 @@ namespace MaxWorlds.UI
         /// 1920x1080 reference canvas (matches <see cref="LabelFontSize"/>, already used at that size for
         /// every node's own caption) — MV-446 defect 3 found the FORGE caption and fusion sub-captions
         /// sitting well under it (10-13px), muddy on a downscaled 6-inch screen.</summary>
-        public static float ForgeCaptionFontSize { get { EnsureLoaded(); return s_geometry.forgeCaptionFontSize > 0f ? s_geometry.forgeCaptionFontSize : 18f; } }
-        public static float FusionSubFontSize { get { EnsureLoaded(); return s_geometry.fusionSubFontSize > 0f ? s_geometry.fusionSubFontSize : 16f; } }
 
         // ------------------------------------------------------------------ family dim (MV-462 defect 3)
 

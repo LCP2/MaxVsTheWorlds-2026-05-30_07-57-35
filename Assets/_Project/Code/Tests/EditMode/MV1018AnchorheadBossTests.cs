@@ -46,7 +46,7 @@ namespace MaxWorlds.Tests.EditMode
             GameObject root = null, playerGo = null;
             try
             {
-                WorldConfig cfg = WorldLibrary.Load(WorldLibrary.World3);
+                WorldConfig cfg = WorldLibrary.Load(WorldLibrary.Reef);
                 Assert.IsNotNull(cfg, "World 3 failed to load — see the error log above.");
                 Assert.IsTrue(WorldMapLoader.TryLoad(cfg, out MapData map, out string reason), reason);
 

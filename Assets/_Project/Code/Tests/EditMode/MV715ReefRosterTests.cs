@@ -13,14 +13,14 @@ namespace MaxWorlds.Tests.EditMode
     /// factory. The ONE new test this ticket adds (testing policy v2, MV-465) — one method covering
     /// every EditMode-testable AC rather than five separate files, same compression
     /// <c>MV713ReefKitTests</c> already used for an analogous "one ticket, several ACs" shape.
-    /// Fails on 8bca3d8 (the commit before this ticket): <c>world3_config.json</c> ships with no
+    /// Fails on 8bca3d8 (the commit before this ticket): <c>reef_config.json</c> ships with no
     /// <c>enemyOverrides</c> block at all, so every kind below resolves the base table's name/skin
     /// instead of its Reef reskin, <c>WorldEnemyOverride.telegraphTime</c> does not exist,
     /// <c>RobotEnemy.ApplyReefStealthVisibility</c>/the Brute front-arc armour do not exist, and
     /// <c>MowerHutch.OnDestroyed</c> never touches the core's emissive.
     ///
     /// AC1 note: the ticket's own wording is "THVs equal the World 1 values". World 3's own
-    /// <c>enemyTypes</c> THV table (world3_config.json) already diverges from World 1's — authored by
+    /// <c>enemyTypes</c> THV table (reef_config.json) already diverges from World 1's — authored by
     /// MV-712, before this ticket, as World 3's own difficulty curve — so a literal THV-table equality
     /// assertion would fail regardless of this ticket's changes and could never be evidence of
     /// anything. What this ticket actually owns and must not move (the ticket's own "do not re-raise:
@@ -35,8 +35,8 @@ namespace MaxWorlds.Tests.EditMode
         [Test]
         public void ReefRoster_MatchesTicketAcceptanceCriteria()
         {
-            WorldConfig world3 = WorldLibrary.Load(WorldLibrary.World3);
-            Assert.IsNotNull(world3, "world3_config.json failed to load");
+            WorldConfig world3 = WorldLibrary.Load(WorldLibrary.Reef);
+            Assert.IsNotNull(world3, "reef_config.json failed to load");
 
             // --- AC1: all eight kinds resolve through EnemyArchetype, wearing their Reef name/skin,
             // with combat stats identical to the base table (== World 1's own resolution, since World 1

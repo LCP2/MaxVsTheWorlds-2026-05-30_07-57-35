@@ -30,7 +30,7 @@ namespace MaxWorlds.Tests.EditMode
             return false;
         }
 
-        [TestCase(WorldLibrary.World3, 101)]
+        [TestCase(WorldLibrary.Reef, 101)]
         [TestCase(WorldLibrary.Mothership, 63)]
         public void DestructibleCoverIsInTwoMetreSections(string key, int expectedBoxes)
         {

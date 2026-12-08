@@ -23,7 +23,7 @@ namespace MaxWorlds.Tests.EditMode
         [Test]
         public void ReefWalls_RibsTrayPortholesAndDressing()
         {
-            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.World3);
+            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.Reef);
             Assert.IsNotNull(cfg);
             Assert.IsTrue(WorldMapLoader.TryLoad(cfg, out MapData map, out string reason), reason);
             WorldArea a1 = cfg.areas.First(a => a != null && a.id == "a1");

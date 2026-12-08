@@ -30,7 +30,7 @@ namespace MaxWorlds.Tests.EditMode
 
         private static void Reset()
         {
-            WeaponSystemState.Reset(); RigState.Reset(); RigFusionState.Reset(); PickupWallet.Reset();
+            WeaponSystemState.Reset(); RigState.Reset(); PickupWallet.Reset();
             PendingMorphingModule.Reset();
             Time.timeScale = 1f;
         }
@@ -80,7 +80,7 @@ namespace MaxWorlds.Tests.EditMode
                     var screen = g2.AddComponent<WeaponsScreen>();
                     PickupWallet.SetPowerCells(500);
                     screen.Open();
-                    foreach (var tab in new[] { "SUPPORT", "FORGE" })
+                    foreach (var tab in new[] { "SUPPORT" })
                     {
                         screen.ApplyBoardScale((float)w / h, h);
                         screen.SelectCategory(tab);
@@ -110,7 +110,6 @@ namespace MaxWorlds.Tests.EditMode
                     screen.ApplyBoardScale(852f / 393f, 393);
                     var expected = new List<string>();
                     foreach (var c in RigBoardLayout.PhoneCategories) expected.Add(c.Id);
-                    if (RigFusionState.EnabledInWorld(world)) expected.Add("FORGE");
                     Assert.That(screen.RailTabIds, Is.EqualTo(expected), $"world {world}: the rail lists that world's categories");
                     if (expected.Contains("SECONDARY"))
                         Assert.That(screen.SelectedCategoryId, Is.EqualTo("SECONDARY"), $"world {world}: a rebuild keeps the selected tab");
@@ -148,7 +147,7 @@ namespace MaxWorlds.Tests.EditMode
             }
             foreach (var id in screen.VisibleTreeNodeIds())
             {
-                foreach (var t in new Graphic[] { screen.NodePillBg(id), screen.NodePillText(id), screen.NodeSentinelPriceText(id), screen.FusionNodeSub(id), screen.FusionNodeLabel(id) })
+                foreach (var t in new Graphic[] { screen.NodePillBg(id), screen.NodePillText(id), screen.NodeSentinelPriceText(id) })
                 {
                     if (t == null || !t.gameObject.activeInHierarchy) continue;
                     var r = LocalRect(root, t.rectTransform);

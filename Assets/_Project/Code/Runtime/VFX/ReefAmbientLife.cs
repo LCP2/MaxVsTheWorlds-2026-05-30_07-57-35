@@ -231,7 +231,7 @@ namespace MaxWorlds.VFX
     /// One shared <see cref="VfxBurst"/> firing periodic puffs from a list of world positions (MV-1257,
     /// Change item 5: steam from "some manifold banks", sparks from "about 1 in 6 consoles"). One
     /// ParticleSystem per EFFECT KIND, not one per prop — the Reef's own hull-fill piece count (66
-    /// manifolds, 35 consoles authored in <c>world3_config.json</c>) makes "one system per prop"
+    /// manifolds, 35 consoles authored in <c>reef_config.json</c>) makes "one system per prop"
     /// exactly the per-object allocation pattern <see cref="VfxBurst"/>'s own doc comment says it
     /// replaces. Each point fires once per lap of its own seeded cycle, not on a per-frame threshold
     /// check (a threshold re-fires every frame it stays true; a tracked lap index fires exactly once).

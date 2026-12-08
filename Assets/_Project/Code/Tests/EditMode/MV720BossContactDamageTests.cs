@@ -24,7 +24,7 @@ namespace MaxWorlds.Tests.EditMode
     /// (the first assertion below) never moves within the 1.2 s window and the test fails there.
     ///
     /// Built through the REAL production route (<see cref="MapRuntime.Build"/> off world1_config's
-    /// "a12_boss1" and world3_config's "anchorhead", so each boss carries its own authored size and
+    /// "a12_boss1" and reef_config's "anchorhead", so each boss carries its own authored size and
     /// rig) with a real Max (<see cref="CharacterController"/> + <see cref="PlayerController"/> +
     /// <see cref="PlayerHealth"/>) and a real deployed <see cref="Sentinel"/>, both driven into the
     /// boss by their own real <see cref="CharacterController.Move"/> (via <see cref="CharacterControllerMotion.SafeMove"/>)
@@ -212,7 +212,7 @@ namespace MaxWorlds.Tests.EditMode
         public void BossContactDamage_ScalesReachToTheBossRealWorldSize_AcrossWorlds()
         {
             RunScenario(WorldLibrary.World1, "a12_boss1");
-            RunScenario(WorldLibrary.World3, "anchorhead");
+            RunScenario(WorldLibrary.Reef, "anchorhead");
         }
     }
 }

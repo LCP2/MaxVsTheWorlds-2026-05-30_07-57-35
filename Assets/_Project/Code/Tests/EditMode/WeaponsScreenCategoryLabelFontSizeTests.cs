@@ -37,7 +37,7 @@ namespace MaxWorlds.Tests.EditMode
         {
             WeaponSystemState.Reset();
             RigState.Reset();
-            RigFusionState.Reset();
+            
             PickupWallet.Reset();
             Time.timeScale = 1f;
             _go = new GameObject("WeaponsScreen");
@@ -50,7 +50,7 @@ namespace MaxWorlds.Tests.EditMode
             if (_go != null) Object.DestroyImmediate(_go);
             WeaponSystemState.Reset();
             RigState.Reset();
-            RigFusionState.Reset();
+            
             PickupWallet.Reset();
             // MV-506: Open() (called below to reach the resolved font size) pauses via Time.timeScale
             // = 0 and is never Close()d in this suite — destroying the GameObject skips WeaponsScreen's

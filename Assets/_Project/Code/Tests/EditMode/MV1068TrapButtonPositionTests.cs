@@ -51,7 +51,7 @@ namespace MaxWorlds.Tests.EditMode
             SaveSystem.ActiveSlot = -1;
             WeaponSystemState.Reset();
             RigState.Reset();
-            RigFusionState.Reset();
+            
             PickupWallet.Reset();
         }
 
@@ -61,7 +61,7 @@ namespace MaxWorlds.Tests.EditMode
             SaveSystem.ResetForTests();
             WeaponSystemState.Reset();
             RigBoard.ResetForTests();
-            RigFusionState.Reset();
+            
             PickupWallet.Reset();
             if (Directory.Exists(_dir)) Directory.Delete(_dir, recursive: true);
         }
@@ -198,7 +198,7 @@ namespace MaxWorlds.Tests.EditMode
                 if (hudGo != null) Object.DestroyImmediate(hudGo);
                 WeaponSystemState.Reset();
                 RigState.Reset();
-                RigFusionState.Reset();
+                
                 PickupWallet.Reset();
             }
         }

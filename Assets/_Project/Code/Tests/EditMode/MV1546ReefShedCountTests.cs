@@ -5,15 +5,15 @@ using MaxWorlds.Arena;
 namespace MaxWorlds.Tests.EditMode
 {
     /// <summary>MV-1546: the Reef carried 13 robot-making sheds against 34/57/58/47 in the other
-    /// worlds. Seven more were added; the shipped world3_config.json must carry at least 20, every
+    /// worlds. Seven more were added; the shipped reef_config.json must carry at least 20, every
     /// one valid, with no more than 3 areas between shed areas in play order.</summary>
     public sealed class MV1546ReefShedCountTests
     {
         [Test]
         public void Reef_HasAtLeastTwentyValidShedsWithNoGapOverThreeAreas()
         {
-            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.World3);
-            Assert.IsNotNull(cfg, "the shipped world3_config.json failed to load");
+            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.Reef);
+            Assert.IsNotNull(cfg, "the shipped reef_config.json failed to load");
 
             var shedIndices = new List<int>();
             int sheds = 0;

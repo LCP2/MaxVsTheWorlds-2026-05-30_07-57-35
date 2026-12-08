@@ -33,7 +33,7 @@ namespace MaxWorlds.Tests.EditMode
         public void Clear()
         {
             RigState.Reset();
-            RigFusionState.Reset();
+            
             WeaponSystemState.Reset();
             PickupWallet.Reset();
         }

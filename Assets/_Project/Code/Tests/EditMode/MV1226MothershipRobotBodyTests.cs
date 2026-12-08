@@ -59,8 +59,8 @@ namespace MaxWorlds.Tests.EditMode
 
             // --- AC1: in the Reef, the same two kinds still build the Reef's own bodies (untouched by
             // this ticket) rather than falling through to the new Mothership dispatch. ---
-            WorldConfig reefConfig = WorldLibrary.Load(WorldLibrary.World3);
-            Assert.IsNotNull(reefConfig, "world3_config.json (the Reef) failed to load");
+            WorldConfig reefConfig = WorldLibrary.Load(WorldLibrary.Reef);
+            Assert.IsNotNull(reefConfig, "reef_config.json (the Reef) failed to load");
 
             EnemyArchetype reefRusher = EnemyArchetype.For(EnemyKind.Rusher, reefConfig);
             Assert.AreEqual("reef", reefRusher.Skin, "the Reef's Rusher override must still carry the reef skin tag");

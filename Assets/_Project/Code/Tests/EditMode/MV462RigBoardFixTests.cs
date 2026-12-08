@@ -24,7 +24,7 @@ namespace MaxWorlds.Tests.EditMode
         {
             WeaponSystemState.Reset();
             RigState.Reset();
-            RigFusionState.Reset();
+            
             PickupWallet.Reset();
             Time.timeScale = 1f;
             _go = new GameObject("WeaponsScreen");
@@ -37,7 +37,7 @@ namespace MaxWorlds.Tests.EditMode
             if (_go != null) Object.DestroyImmediate(_go);
             WeaponSystemState.Reset();
             RigState.Reset();
-            RigFusionState.Reset();
+            
             PickupWallet.Reset();
             // MV-506: OpenScreen() pauses via Time.timeScale = 0 and most of this suite never Close()s
             // — destroying the GameObject skips WeaponsScreen's own restore path, so this must reset it
@@ -100,42 +100,6 @@ namespace MaxWorlds.Tests.EditMode
             Assert.That(topRowWidth, Is.LessThan(measuredW * 0.5f),
                 $"top row is {topRowWidth}px wide, {measuredW}px total — a flat-top hex's top row spans nearly the whole width, a pointy-top's is a single narrow vertex");
             Assert.That(topRowCentre, Is.EqualTo(texW * 0.5f).Within(2f), "the top vertex must sit on the shape's own centre x (cx, cy - r)");
-        }
-
-        /// <summary>MV-433's diamond (FORGE fusion nodes) must stay a diamond — vertex up/down/left/right
-        /// — once the hex's own vertex math is fixed. <c>FusionRotationDeg</c> used to rely on the same
-        /// bug's half-segment offset to land the diamond correctly; fixing the bug without also
-        /// re-tuning that constant would have quietly rotated every FORGE node 45 degrees into an
-        /// axis-aligned square.</summary>
-        [Test]
-        public void FusionDiamondStaysADiamond_VertexAtTopAndBottom_SquareBoundingBox()
-        {
-            float r = RigBoardLayout.RadiusFusion;
-            int size = Mathf.CeilToInt(r * 2f);
-            var sprite = HudTextures.Polygon(4, 0f, size, size);
-            var tex = sprite.texture;
-            var px = tex.GetPixels32();
-
-            int minX = size, maxX = -1, minY = size, maxY = -1;
-            for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                if (px[y * size + x].a <= 128) continue;
-                if (x < minX) minX = x;
-                if (x > maxX) maxX = x;
-                if (y < minY) minY = y;
-                if (y > maxY) maxY = y;
-            }
-
-            int topMinX = size, topMaxX = -1;
-            for (int x = 0; x < size; x++)
-            {
-                if (px[minY * size + x].a <= 128) continue;
-                if (x < topMinX) topMinX = x;
-                if (x > topMaxX) topMaxX = x;
-            }
-            float topRowWidth = topMaxX - topMinX + 1;
-            Assert.That(topRowWidth, Is.LessThan((maxX - minX + 1) * 0.5f), "the diamond's top row must be a narrow vertex point, not a flat edge");
         }
 
         // ------------------------------------------------------------------ defect 2: 16:9 identity scale

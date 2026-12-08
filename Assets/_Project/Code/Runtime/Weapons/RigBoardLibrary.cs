@@ -7,7 +7,7 @@ namespace MaxWorlds.Weapons
     /// <see cref="MaxWorlds.Arena.WorldLibrary"/> counterpart for THE RIG's own data file. World 1
     /// plays the RCDA/Water Balloon board (<see cref="World1ResourcePath"/>); World 2 plays the
     /// LPPE/Shoulder Rack board (<see cref="World2ResourcePath"/>) once the Weapon Core morph has run;
-    /// World 3 plays its own UNDERTOW/Shoulder Rack board (<see cref="World3ResourcePath"/>) — MV-1017
+    /// World 3 plays its own UNDERTOW/Shoulder Rack board (<see cref="ReefResourcePath"/>) — MV-1017
     /// gave World 3 its own file rather than reusing World 2's, since UNDERTOW doesn't read World 2's
     /// LPPE-only tracks (p_rof/p_frk/p_cap). <see cref="RigBoard"/> (model) and
     /// <see cref="MaxWorlds.UI.RigBoardLayout"/> (UI) are the only two readers of <c>rig_board*.json</c>
@@ -17,7 +17,7 @@ namespace MaxWorlds.Weapons
     {
         public const string World1ResourcePath = "UI/rig_board";
         public const string World2ResourcePath = "UI/rig_board.world2";
-        public const string World3ResourcePath = "UI/rig_board.world3";
+        public const string ReefResourcePath = "UI/rig_board.reef";
 
         /// <summary>MV-1195: the City's own board — RICOCHET's PRIMARY family (p_ric/p_aim/p_dmg/p_rof)
         /// in place of UNDERTOW's; every other family is byte-for-byte World 3's own file.</summary>

@@ -20,7 +20,7 @@ namespace MaxWorlds.Tests.EditMode
         [SetUp]
         public void SetUp()
         {
-            WeaponSystemState.Reset(); RigState.Reset(); RigFusionState.Reset(); PickupWallet.Reset();
+            WeaponSystemState.Reset(); RigState.Reset(); PickupWallet.Reset();
             Time.timeScale = 1f;
         }
 
@@ -28,7 +28,7 @@ namespace MaxWorlds.Tests.EditMode
         public void TearDown()
         {
             if (_go != null) Object.DestroyImmediate(_go);
-            WeaponSystemState.Reset(); RigState.Reset(); RigFusionState.Reset(); PickupWallet.Reset();
+            WeaponSystemState.Reset(); RigState.Reset(); PickupWallet.Reset();
             Time.timeScale = 1f;
             RigBoard.UseWorld(0);
             RigBoardLayout.ResetForTests();

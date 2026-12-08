@@ -209,10 +209,6 @@ namespace MaxWorlds.Arena
         /// world whose PRIMARY is already a multi-beam weapon (today, the Reef's UNDERTOW).</summary>
         public bool PrimarySplitSeeded;
 
-        /// <summary>Whether FORGE fusions are playable in this world — see
-        /// <see cref="MaxWorlds.Weapons.RigFusionState.EnabledInWorld"/>.</summary>
-        public bool FusionsEnabled;
-
         /// <summary>The cell-cost multiplier applied to this world's own PRIMARY/SECONDARY nodes — see
         /// <see cref="MaxWorlds.Weapons.CellSpend"/>. ENERGY/MOVE/SUPPORT are never scaled by this.</summary>
         public float PrimarySecondaryCostMultiplier;
@@ -227,7 +223,7 @@ namespace MaxWorlds.Arena
         /// <summary>This world's per-area Parts budget multiplier — see
         /// <see cref="MaxWorlds.Pickups.CellEconomyTuning.WorldPartsMultiplier"/>. A delegate rather
         /// than a plain float because the Reef's row stays live-tunable via the Settings panel's "W3
-        /// parts x" knob (<see cref="MaxWorlds.Core.DevTuning.World3PartsMultiplier"/>) for the life of
+        /// parts x" knob (<see cref="MaxWorlds.Core.DevTuning.ReefPartsMultiplier"/>) for the life of
         /// the process, not just at <see cref="WorldCatalog.BuildShippedRows"/> time.</summary>
         public Func<float> PartsMultiplier;
 
@@ -353,13 +349,13 @@ namespace MaxWorlds.Arena
         private static readonly Color EyeColorWorld2 = new Color(1.0f, 0.86f, 0.62f);
 
         /// <summary>MV-1069: World 3's own body/accent/bolt. Hex #1FA84A/#6DFF8A/#4DFF6A.</summary>
-        private static readonly Color BodyColorWorld3 = new Color(0.1216f, 0.6588f, 0.2902f);
-        private static readonly Color BodyAccentWorld3 = new Color(0.4275f, 1.0f, 0.5412f);
-        private static readonly Color BoltColorWorld3 = new Color(0.3020f, 1.0f, 0.4157f);
+        private static readonly Color BodyColorReef = new Color(0.1216f, 0.6588f, 0.2902f);
+        private static readonly Color BodyAccentReef = new Color(0.4275f, 1.0f, 0.5412f);
+        private static readonly Color BoltColorReef = new Color(0.3020f, 1.0f, 0.4157f);
 
         /// <summary>MV-1069: pale gold again — a green eye vanishes on World 3's own green body. Hex
         /// #FFDB9E.</summary>
-        private static readonly Color EyeColorWorld3 = new Color(1.0f, 0.8588f, 0.6196f);
+        private static readonly Color EyeColorReef = new Color(1.0f, 0.8588f, 0.6196f);
 
         /// <summary>MV-782: how far a pickup's ground ring alpha is scaled back on the Stormdrain's dark
         /// floor, moved here from <c>PickupArtDirector</c>'s own constant.</summary>
@@ -631,7 +627,6 @@ namespace MaxWorlds.Arena
                 CarrySecondaryAcrossMorph = false,
                 SecondaryMysteryLockedOnMorph = true,
                 PrimarySplitSeeded = false,
-                FusionsEnabled = false, // MV-1533: FORGE removed from World 1 too (Lee, 2026-12-07) -- dormant everywhere
                 PrimarySecondaryCostMultiplier = 1f,
                 UpgradeCostScale = 1f,
                 PartsMultiplier = () => 1f,
@@ -679,7 +674,6 @@ namespace MaxWorlds.Arena
                 CarrySecondaryAcrossMorph = false,
                 SecondaryMysteryLockedOnMorph = true,
                 PrimarySplitSeeded = false,
-                FusionsEnabled = false,
                 PrimarySecondaryCostMultiplier = PrimarySecondaryCostMultiplierWorld2Plus,
                 UpgradeCostScale = UpgradeCostScaleWorld2,
                 PartsMultiplier = () => 1f,
@@ -738,7 +732,6 @@ namespace MaxWorlds.Arena
                 SecondaryMysteryLockedOnMorph = false,
                 // RICOCHET has no SPLIT-style seeded track (rig_board.city.json carries no p_spr).
                 PrimarySplitSeeded = false,
-                FusionsEnabled = false,
                 PrimarySecondaryCostMultiplier = PrimarySecondaryCostMultiplierWorld2Plus,
                 UpgradeCostScale = 1f,
                 PartsMultiplier = () => 1f,
@@ -776,7 +769,7 @@ namespace MaxWorlds.Arena
             new WorldDefinition
             {
                 Id = WorldIds.Reef,
-                ConfigKey = WorldLibrary.World3,
+                ConfigKey = WorldLibrary.Reef,
                 Palette = BiomePalette.Reef,
                 // MV-1250: the Reef's own dark look — navy hull, cyan/magenta accents, dense teal fog.
                 // Replaces the Backyard's Default look it shipped with since MV-713 (MV-745/MV-1141's
@@ -784,8 +777,8 @@ namespace MaxWorlds.Arena
                 Look = BackyardLook.Reef,
                 Kit = WorldKit.Reef,
                 GateSkin = WorldGateSkin.Reef,
-                Style = new SentinelStyle(BodyColorWorld3, BodyAccentWorld3, EyeColorWorld3, emissionFactor: 0.35f,
-                    boltColor: BoltColorWorld3, boltThicknessScale: 1.6f),
+                Style = new SentinelStyle(BodyColorReef, BodyAccentReef, EyeColorReef, emissionFactor: 0.35f,
+                    boltColor: BoltColorReef, boltThicknessScale: 1.6f),
                 FiresWaterBeam = false,
                 Music = MusicWorld.Reef,
                 RingAlphaScale = 1f,
@@ -794,18 +787,17 @@ namespace MaxWorlds.Arena
                 // HDR-boosted emission the way World 5's ShipKit does (MV-1341) -- LDR, like every
                 // other non-Mothership row.
                 UsesHdr = false,
-                RigBoardResourcePath = RigBoardLibrary.World3ResourcePath,
+                RigBoardResourcePath = RigBoardLibrary.ReefResourcePath,
                 PrimaryWeapon = WeaponCatalog.PrimaryKind.Undertow,
                 SecondaryWeapon = SecondaryKind.ShoulderRack,
                 CarrySecondaryAcrossMorph = true,
                 SecondaryMysteryLockedOnMorph = false,
                 PrimarySplitSeeded = true,
-                FusionsEnabled = false,
                 PrimarySecondaryCostMultiplier = PrimarySecondaryCostMultiplierWorld2Plus,
                 UpgradeCostScale = 1f,
                 // MV-1029/MV-1142: the Reef's row stays live-tunable via the Settings panel's "W3
                 // parts x" knob -- see PartsMultiplier's own doc comment.
-                PartsMultiplier = () => DevTuning.Or(DevTuning.World3PartsMultiplier, CellEconomyTuning.DefaultWorld3PartsMultiplier),
+                PartsMultiplier = () => DevTuning.Or(DevTuning.ReefPartsMultiplier, CellEconomyTuning.DefaultReefPartsMultiplier),
                 SupercellCadenceAreas = 2,
                 // MV-1462 (Lee, 25 Nov): one flat rate per robot instead of the back-loaded per-area budget,
                 // set so the world's Parts max every RIG node by a30 (MV1462ReefEconomyTests).
@@ -819,7 +811,7 @@ namespace MaxWorlds.Arena
                 // MV-1013/MV-1229: a30's E wall (34x34, origin 586,0) -- same "exit runs east" convention
                 // every other row already follows. NOT the wall's exact centre (0.5, z 17): Anchorhead sits
                 // there too (603, 17, dead centre of the room) with a flanking cover pair on every wall at
-                // its own centreline (a30_c17..c20 in world3_config.json) -- a door cut through the centre
+                // its own centreline (a30_c17..c20 in reef_config.json) -- a door cut through the centre
                 // would open right behind a solid cover box. 0.3 (z 10.2) clears that piece, the south
                 // corner cluster (c5-c8, z up to 5.8) and both wall ends, with margin to spare against
                 // WorldTransitionCoverageTests' own clearances (2m from cover, 1.9m from a wall end).
@@ -879,7 +871,6 @@ namespace MaxWorlds.Arena
                 CarrySecondaryAcrossMorph = false,
                 SecondaryMysteryLockedOnMorph = true,
                 PrimarySplitSeeded = false,
-                FusionsEnabled = false,
                 // Economy multipliers copy the Reef row's values (ticket's own instruction).
                 PrimarySecondaryCostMultiplier = PrimarySecondaryCostMultiplierWorld2Plus,
                 UpgradeCostScale = 1f,

@@ -14,7 +14,7 @@ namespace MaxWorlds.Tests.EditMode
     /// <see cref="WorldJoinSequence.InitializeArrival"/> entry points (the same idiom
     /// MV965/MV967CorridorDressingTests already establish), exit side from the Stormdrain, arrival side
     /// into the City's own config -- unlike MV967CorridorDressingTests, which (pre-MV-1176's world
-    /// reorder) loaded the Reef's own world3_config for its arrival side.
+    /// reorder) loaded the Reef's own reef_config for its arrival side.
     ///
     /// Fails to compile on the MV-1176 merge commit (f559a56 plus MV-1175/MV-1176): CS0103 "The name
     /// 'DressExitCity' does not exist in the current context" / "The name 'ExitCity' does not exist in

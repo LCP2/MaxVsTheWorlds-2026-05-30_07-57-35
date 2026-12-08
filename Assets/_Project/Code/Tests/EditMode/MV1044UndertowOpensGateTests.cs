@@ -72,7 +72,7 @@ namespace MaxWorlds.Tests.EditMode
         {
             if (!CoverLayer.Exists) Assert.Ignore("no Cover layer in this project");
 
-            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.World3);
+            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.Reef);
             Assert.IsNotNull(cfg, "World 3's own shipped config must load for this test to mean anything");
             Assert.IsTrue(WorldMapLoader.TryLoad(cfg, out MapData map, out string reason), reason);
 
@@ -83,7 +83,7 @@ namespace MaxWorlds.Tests.EditMode
                 Physics.SyncTransforms(); // autoSyncTransforms is off project-wide (DynamicsManager.asset)
 
                 Assert.IsTrue(built.Actors.TryGetValue("g1", out GameObject gateGo) && gateGo != null,
-                    "world3_config's gate 'g1' was not built");
+                    "reef_config's gate 'g1' was not built");
                 var gate = gateGo.GetComponent<AreaGate>();
                 Assert.IsNotNull(gate, "g1 built no AreaGate component");
                 // AddComponent never fires Awake in this project's synchronous EditMode harness

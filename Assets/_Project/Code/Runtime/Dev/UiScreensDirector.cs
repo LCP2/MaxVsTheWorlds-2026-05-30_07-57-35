@@ -1340,10 +1340,8 @@ namespace MaxWorlds.Dev
             var weapons = FindFirstObjectByType<WeaponsScreen>();
             var categories = (IReadOnlyList<RigCategoryLayout>)System.Array.Empty<RigCategoryLayout>();
             var abilities = (IReadOnlyList<RigAbilityLayout>)(weapons != null ? weapons.TreeAbilityLayouts() : new List<RigAbilityLayout>());
-            var fusions = (IReadOnlyList<RigFusionLayout>)System.Array.Empty<RigFusionLayout>();
             float radiusCategory = RigBoardLayout.RadiusCategoryPhone;
             float radiusAbility = WeaponsScreen.TreeChildRadiusValue;
-            float radiusFusion = RigBoardLayout.RadiusFusionPhone;
             float categoryLabelFontSize = RigBoardLayout.CategoryLabelFontSizePhone;
             s_treePanelBackground = null;
             if (weapons != null)
@@ -1485,7 +1483,7 @@ namespace MaxWorlds.Dev
             // since scrolled-out content is reachable, not clipped — the same exception
             // RigBoardChromeTests' own Y term now encodes. Pure geometry, no pixel sampling — mirrors
             // that EditMode test's own math for this one capture's aspect instead of every tested one.
-            CheckYBoundsContainment(phoneMode, transform.Scale, categories, abilities, fusions, radiusCategory, radiusAbility, radiusFusion,
+            CheckYBoundsContainment(phoneMode, transform.Scale, categories, abilities, radiusCategory, radiusAbility,
                 out int yChecked, out var yFails);
             float yMax = phoneMode ? RigBoardLayout.PhoneContentHeight : RigBoardLayout.StandardContentHeight;
             Emit("y-bounds-containment", yFails.Count == 0,
@@ -1726,8 +1724,8 @@ namespace MaxWorlds.Dev
         /// frame; phone mode's is the scrollable CONTENT rect (<see cref="RigBoardLayout.PhoneContentHeight"/>),
         /// not the shorter viewport — scrolled-out content is reachable, not clipped.</summary>
         private static void CheckYBoundsContainment(bool phoneMode, float scale,
-            IReadOnlyList<RigCategoryLayout> categories, IReadOnlyList<RigAbilityLayout> abilities, IReadOnlyList<RigFusionLayout> fusions,
-            float radiusCategory, float radiusAbility, float radiusFusion, out int checkedCount, out List<string> fails)
+            IReadOnlyList<RigCategoryLayout> categories, IReadOnlyList<RigAbilityLayout> abilities,
+            float radiusCategory, float radiusAbility, out int checkedCount, out List<string> fails)
         {
             float yMax = phoneMode ? RigBoardLayout.PhoneContentHeight : RigBoardLayout.StandardContentHeight;
             var localFails = new List<string>();
@@ -1747,7 +1745,6 @@ namespace MaxWorlds.Dev
 
             foreach (var cat in categories) Check(cat.Id, cat.Y, radiusCategory);
             foreach (var ab in abilities) Check(ab.Id, ab.Y, radiusAbility);
-            foreach (var fu in fusions) Check(fu.Id, fu.Y, radiusFusion);
 
             checkedCount = localChecked;
             fails = localFails;
@@ -1830,7 +1827,7 @@ namespace MaxWorlds.Dev
         /// <see cref="RunConformanceChecks"/> actually measures (rig-16x10 is captured but never
         /// conformance-checked either, same precedent). Pure geometry (no capture/render needed), so this
         /// drives <see cref="RigBoard"/>/<see cref="RigBoardLayout"/>'s own world switch directly instead
-        /// of threading through the screenshot pipeline — there is no rig-world3-* capture at all (World
+        /// of threading through the screenshot pipeline — there is no rig-reef-* capture at all (World
         /// 3's own board has never been screenshotted by this harness; World 2's only capture is
         /// rig-world2-16x9, see <see cref="ApplyRigFixtureWorld2Morph"/>), so a capture-gated check could
         /// never reach World 3. Restores whichever world was active before it ran.</summary>

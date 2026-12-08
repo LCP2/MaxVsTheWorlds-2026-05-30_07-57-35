@@ -47,7 +47,7 @@ namespace MaxWorlds.Tests.EditMode
             SaveSystem.ActiveSlot = -1;
             DevTuning.Reset();
             WeaponSystemState.Reset();   // also resets RigState and RigBoard back to World 1
-            RigFusionState.Reset();
+            
             // Same reset set MV1057DevFinalAreaTests uses before it builds a real world — this test
             // builds the City's own map too, so the static census registries must start clean or a
             // later test in the same batch run (a13's garrison count, MV-1027/MV-1066) sees doubled
@@ -64,7 +64,7 @@ namespace MaxWorlds.Tests.EditMode
             SaveSystem.ResetForTests();
             WeaponSystemState.Reset();
             RigBoard.ResetForTests();
-            RigFusionState.Reset();
+            
             DevTuning.Reset();
             GameObject bodies = GameObject.Find("Area Robots");
             if (bodies != null) Object.DestroyImmediate(bodies);

@@ -41,7 +41,7 @@ namespace MaxWorlds.Tests.EditMode
             SaveSystem.DirectoryOverride = _dir;
             SaveSystem.ActiveSlot = -1;
             WeaponSystemState.Reset();   // also resets RigState and RigBoard back to World 1
-            RigFusionState.Reset();
+            
         }
 
         [TearDown]
@@ -50,7 +50,7 @@ namespace MaxWorlds.Tests.EditMode
             SaveSystem.ResetForTests();
             WeaponSystemState.Reset();
             RigBoard.ResetForTests();
-            RigFusionState.Reset();
+            
             if (Directory.Exists(_dir)) Directory.Delete(_dir, recursive: true);
         }
 

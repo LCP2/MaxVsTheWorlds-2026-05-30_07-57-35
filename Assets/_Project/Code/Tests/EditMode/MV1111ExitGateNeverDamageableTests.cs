@@ -227,7 +227,7 @@ namespace MaxWorlds.Tests.EditMode
             {
                 new Row(WorldLibrary.World1, worldIndex: 0, bossId: "a30_boss1"),
                 new Row(WorldLibrary.World2, worldIndex: WorldCatalog.IndexOf(WorldIds.Stormdrain), bossId: "sludgequeen"),
-                new Row(WorldLibrary.World3, worldIndex: WorldCatalog.IndexOf(WorldIds.Reef), bossId: "anchorhead"),
+                new Row(WorldLibrary.Reef, worldIndex: WorldCatalog.IndexOf(WorldIds.Reef), bossId: "anchorhead"),
             };
 
             foreach (Row row in rows)
@@ -273,7 +273,7 @@ namespace MaxWorlds.Tests.EditMode
                     {
                         case WorldLibrary.World1: FireWaterBlasterAt(origin, aim); break;
                         case WorldLibrary.World2: FireLppePulseAt(origin, approach); break;
-                        case WorldLibrary.World3: FireUndertowAt(origin, aim); break;
+                        case WorldLibrary.Reef: FireUndertowAt(origin, aim); break;
                         default: Assert.Fail($"no primary-weapon fixture wired for world '{row.WorldKey}'"); break;
                     }
 

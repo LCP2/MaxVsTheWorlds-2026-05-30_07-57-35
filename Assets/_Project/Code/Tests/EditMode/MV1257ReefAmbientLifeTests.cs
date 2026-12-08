@@ -28,7 +28,7 @@ namespace MaxWorlds.Tests.EditMode
         [Test]
         public void World3Map_ResolvesAmbientEmitterCountWithinBudget()
         {
-            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.World3);
+            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.Reef);
             Assert.IsNotNull(cfg, "World 3's own shipped config must load for this test to mean anything");
             Assert.IsTrue(WorldMapLoader.TryLoad(cfg, out MapData map, out string reason), reason);
 

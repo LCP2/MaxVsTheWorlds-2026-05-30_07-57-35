@@ -48,7 +48,7 @@ namespace MaxWorlds.Tests.EditMode
             {
                 (WorldLibrary.World1, "World 1"),
                 (WorldLibrary.World2, "World 2"),
-                (WorldLibrary.World3, "World 3"),
+                (WorldLibrary.Reef, "World 3"),
             };
 
             bool checkedA8Cover3 = false;

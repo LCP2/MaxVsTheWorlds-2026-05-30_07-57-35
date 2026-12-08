@@ -34,7 +34,7 @@ namespace MaxWorlds.Tests.EditMode
         public void World3Build_WearsTheNamedHullMaterials_AndHasNoSky_WhileWorld1IsUnchanged()
         {
             // --- World 3: floor, walls, circuit spine, no skybox. ---
-            WorldConfig cfg3 = WorldLibrary.Load(WorldLibrary.World3);
+            WorldConfig cfg3 = WorldLibrary.Load(WorldLibrary.Reef);
             Assert.IsNotNull(cfg3, "World 3's own shipped config must load for this test to mean anything");
             Assert.IsTrue(WorldMapLoader.TryLoad(cfg3, out MapData map3, out string reason3), reason3);
 

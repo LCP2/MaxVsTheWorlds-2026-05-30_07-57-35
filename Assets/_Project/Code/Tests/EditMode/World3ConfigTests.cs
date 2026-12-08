@@ -7,7 +7,7 @@ using MaxWorlds.Enemies;
 namespace MaxWorlds.Tests.EditMode
 {
     /// <summary>
-    /// MV-712: the shipped <c>world3_config.json</c> loads through the real engines and satisfies the
+    /// MV-712: the shipped <c>reef_config.json</c> loads through the real engines and satisfies the
     /// ticket's shape (30 areas, a branching gate graph, 4+ bridges). Loads the real resource file
     /// directly, same reason <see cref="World1RuntimeTests"/> does, so this test cannot drift out of
     /// sync with what actually ships.
@@ -25,8 +25,8 @@ namespace MaxWorlds.Tests.EditMode
         public void World3Config_LoadsRouteBranchesBridgesAndThreatBudgetWithinBand()
         {
             // --- AC1: the shipped file loads through the full WorldConfigLoader with zero errors ---
-            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.World3);
-            Assert.IsNotNull(cfg, "the shipped world3_config.json failed to load — see the error log above");
+            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.Reef);
+            Assert.IsNotNull(cfg, "the shipped reef_config.json failed to load — see the error log above");
 
             // --- AC2 (MV-1014): route[] has 30 visits, each of the 30 areas exactly once, all level 0; ---
             // --- and no garrison entry anywhere in the config carries a non-zero level (the mid-air ---
@@ -95,12 +95,12 @@ namespace MaxWorlds.Tests.EditMode
         [Test]
         public void World3Area7_EnteredViaTheNormalAreaEntryPath_EveryGarrisonRobotStandsOnTheFloorOutsideCover()
         {
-            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.World3);
-            Assert.IsNotNull(cfg, "the shipped world3_config.json failed to load — see the error log above");
+            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.Reef);
+            Assert.IsNotNull(cfg, "the shipped reef_config.json failed to load — see the error log above");
             Assert.IsTrue(WorldMapLoader.TryLoad(cfg, out MapData map, out string mapReason), mapReason);
 
             WorldArea a7 = cfg.Area("a7");
-            Assert.IsNotNull(a7, "world3_config.json has no area 'a7'");
+            Assert.IsNotNull(a7, "reef_config.json has no area 'a7'");
 
             DevTuning.Reset();
             RobotEnemy.ResetRegistry();

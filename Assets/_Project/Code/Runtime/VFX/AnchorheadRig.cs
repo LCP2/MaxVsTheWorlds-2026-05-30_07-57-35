@@ -56,7 +56,7 @@ namespace MaxWorlds.VFX
 
         // ---------------------------------------------------------------- dimensions
         //
-        // Authored for the boss's own real footprint (world3_config.json's a30 boss, 4.5 x 4.5) — this
+        // Authored for the boss's own real footprint (reef_config.json's a30 boss, 4.5 x 4.5) — this
         // boss is only ever built once, by id, so there is no cross-world reuse to normalise against the
         // way BigBermudaRig's LegacyAuthoredBodyWidth has to.
         private const float AuthoredBodyWidth = 4.5f;

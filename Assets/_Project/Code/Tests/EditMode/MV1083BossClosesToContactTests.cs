@@ -39,7 +39,7 @@ namespace MaxWorlds.Tests.EditMode
     /// <see cref="BigBermudaBoss"/> and <see cref="AnchorheadBoss"/> (a companion on the SAME
     /// <see cref="BigBermudaBoss"/> instance — MV-1018's own class doc: "the brood volley and contact
     /// damage are still entirely BigBermudaBoss's, unmodified") are built through the REAL production
-    /// route (<see cref="MapRuntime.Build"/> off world1_config's "a12_boss1" and world3_config's
+    /// route (<see cref="MapRuntime.Build"/> off world1_config's "a12_boss1" and reef_config's
     /// "anchorhead", so each carries its own authored world-space size) with a real, stationary Max
     /// (<see cref="CharacterController"/> + <see cref="PlayerController"/> + <see cref="PlayerHealth"/>)
     /// and a real deployed <see cref="Sentinel"/> (<see cref="Sentinel.Init"/>, the real deploy path) —
@@ -92,7 +92,7 @@ namespace MaxWorlds.Tests.EditMode
         public void BossesCloseToContactAndHurtMaxAndASentinel_AcrossEveryBossClass()
         {
             RunMapLoaderScenarios(WorldLibrary.World1, "a12_boss1");
-            RunMapLoaderScenarios(WorldLibrary.World3, "anchorhead");
+            RunMapLoaderScenarios(WorldLibrary.Reef, "anchorhead");
             RunSludgequeenScenarios();
         }
 
@@ -116,7 +116,7 @@ namespace MaxWorlds.Tests.EditMode
         }
 
         /// <summary>Built through the real map loader — world1_config's "a12_boss1" is a plain
-        /// <see cref="BigBermudaBoss"/>; world3_config's "anchorhead" is the SAME component with an
+        /// <see cref="BigBermudaBoss"/>; reef_config's "anchorhead" is the SAME component with an
         /// <see cref="AnchorheadBoss"/> companion riding alongside it (<see cref="MapRuntime.BuildBoss"/>),
         /// so driving the <see cref="BigBermudaBoss"/> this way exercises both.
         ///
@@ -143,7 +143,7 @@ namespace MaxWorlds.Tests.EditMode
                 Vector3 bossPos = bossGo.transform.position;
 
                 // A stationary target 8m away with nothing between (verified against world1_config/
-                // world3_config's own authored cover: a12/a30 both have a clear +X corridor from the
+                // reef_config's own authored cover: a12/a30 both have a clear +X corridor from the
                 // boss's authored position out to +8m).
                 maxGo = NewMax(bossPos + new Vector3(ApproachDistance, 0f, 0f));
                 var maxHealth = maxGo.GetComponent<PlayerHealth>();

@@ -20,7 +20,7 @@ namespace MaxWorlds.Tests.EditMode
     /// proof that every OTHER kind's resolved count in every touched area is unchanged from the base
     /// commit. City/Mothership touched areas were already fully authored, exclusive compositions
     /// (no dial involved), so the baseline there is the literal per-kind counts captured from the
-    /// base commit's JSON. Every Reef (world3_config.json) touched area is dial-blended — either it
+    /// base commit's JSON. Every Reef (reef_config.json) touched area is dial-blended — either it
     /// had no composition authored at all before this ticket, or (a6/a24) it already blended one
     /// authored-only extra kind (Dreadnought) onto the dial solve — so there the base-7 kinds are
     /// checked by re-deriving the dial solve independently (the same inputs
@@ -43,7 +43,7 @@ namespace MaxWorlds.Tests.EditMode
         public void ProjectorAndJammerPlacement_MeetsEveryRule_AcrossReefAndMothership()
         {
             // MV-1430: the City no longer authors a Projector or Jammer (Lee, 23 Nov) - it is not checked here.
-            CheckWorld(WorldLibrary.World3);
+            CheckWorld(WorldLibrary.Reef);
             CheckWorld(WorldLibrary.Mothership);
         }
 

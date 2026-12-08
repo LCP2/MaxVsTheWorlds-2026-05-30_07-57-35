@@ -29,7 +29,7 @@ namespace MaxWorlds.Tests.EditMode
         {
             WorldConfig w1cfg = WorldLibrary.Load(WorldLibrary.World1);
             WorldConfig w2cfg = WorldLibrary.Load(WorldLibrary.World2);
-            WorldConfig w3cfg = WorldLibrary.Load(WorldLibrary.World3);
+            WorldConfig w3cfg = WorldLibrary.Load(WorldLibrary.Reef);
             Assert.IsNotNull(w1cfg, "World 1's own shipped config must load for this test to mean anything");
             Assert.IsNotNull(w2cfg, "World 2's own shipped config must load for this test to mean anything");
             Assert.IsNotNull(w3cfg, "World 3's own shipped config must load for this test to mean anything");
