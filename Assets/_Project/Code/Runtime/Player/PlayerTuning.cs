@@ -26,6 +26,17 @@ namespace MaxWorlds.Player
         /// something that happens while you're getting hit.</summary>
         public const float RegenDelay = 5f;
 
+        /// <summary>MV-1543: Max cannot lose more than this percent of his max HP in any rolling 1 s.</summary>
+        public const float DefaultCapPercentPerSecond = 12f;
+        /// <summary>MV-1543: LAST STAND opens when health first crosses below this fraction of max.</summary>
+        public const float DefaultLastStandThreshold = 0.35f;
+        /// <summary>MV-1543: damage multiplier while LAST STAND is open.</summary>
+        public const float DefaultLastStandDamageMultiplier = 0.5f;
+        /// <summary>MV-1543: seconds LAST STAND stays open.</summary>
+        public const float DefaultLastStandSeconds = 1.5f;
+        /// <summary>MV-1543: health fraction Max must be back at or above before LAST STAND re-arms.</summary>
+        public const float DefaultLastStandRearm = 0.5f;
+
         /// <summary>Seconds of peace to undo one rusher's hit (12 HP). Sanity-checkable feel number.</summary>
         public static float SecondsToUndoARusherHit => RegenPerSec > 0f ? 12f / RegenPerSec : 0f;
     }

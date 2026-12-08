@@ -173,6 +173,9 @@ namespace MaxWorlds.Player
         {
             _health = Max;
             _lastMax = Max;
+            _capStarted = false;
+            _lastStandUntil = float.NegativeInfinity;
+            _lastStandArmed = true;
             RigState.Changed -= OnRigChanged;
             RigState.Changed += OnRigChanged;
 
@@ -280,12 +283,25 @@ namespace MaxWorlds.Player
             float amount = Abilities != null ? Abilities.AbsorbForceFieldDamage(rawAmount) : rawAmount;
             if (amount <= 0f) return;
 
+            // MV-1543: LAST STAND halves the hit (before the cap - both stack), then the intake cap
+            // discards whatever the 1 s budget cannot pay for. Neither grants invulnerability.
+            float now = Governed ? TimeSource() : 0f;
+            if (Governed)
+            {
+                RearmLastStandIfRecovered();
+                if (now < _lastStandUntil)
+                    amount *= DevTuning.Or(DevTuning.LastStandDamageMultiplier, PlayerTuning.DefaultLastStandDamageMultiplier);
+                amount = TakeFromCapBudget(amount, now);
+            }
+
             // MV-722: read the gap since the PREVIOUS hit before it resets below, so CombatVfx can
             // raise a small directional spark for an isolated hit or a subtler, continuous-feeling
             // read for one arriving on the heels of the last — feedback the health bar alone never gave.
             HudSignals.EmitPlayerHit(info.Point, info.Direction, IsContactHit(_timeSinceDamage));
 
+            float healthBefore = _health;
             _health = Mathf.Max(0f, _health - amount);
+            if (Governed) MaybeOpenLastStand(healthBefore, now);
             // MV-1005: red flash/sparks — adds to, doesn't replace, the EmitPlayerHit above; runs after
             // the HP write so its low-HP smoke gate reads the POST-hit value. Not "?." — Unity's
             // fake-null only resolves through its own overloaded == / !=, never the null-conditional
@@ -296,11 +312,78 @@ namespace MaxWorlds.Player
             if (_health <= 0f) Died?.Invoke();
         }
 
+        // ---------- MV-1543: intake cap + LAST STAND ----------
+
+        /// <summary>Clock the cap's token bucket and the LAST STAND window read - <c>Time.time</c> in
+        /// play, replaceable so an EditMode test can step time without a frame loop.</summary>
+        public Func<float> TimeSource
+        {
+            get => _timeSource ?? DefaultClock;
+            set => _timeSource = value;
+        }
+        private Func<float> _timeSource;
+        private static float DefaultClock() => Time.time;
+
+        /// <summary>The rules run in play, or in a test that supplied its own clock. Edit-mode tests
+        /// that stage health with one big hit have no advancing clock, so the bucket would be wrong there.</summary>
+        private bool Governed => Application.isPlaying || _timeSource != null;
+
+        private float _capBudget = float.MaxValue;   // clamped to capacity on first use
+        private float _capLastTime;
+        private bool _capStarted;
+        private float _lastStandUntil = float.NegativeInfinity;
+        private bool _lastStandArmed = true;
+
+        /// <summary>True while the LAST STAND window is open - what the HUD edge warning keys off.</summary>
+        public bool LastStandActive => TimeSource() < _lastStandUntil;
+
+        private float CapCapacity => DevTuning.Or(DevTuning.DamageCapPercentPerSecond, PlayerTuning.DefaultCapPercentPerSecond) / 100f * Max;
+
+        /// <summary>Token bucket: refills continuously at cap x Max per second, stores at most one
+        /// second's worth. Returns what the hit actually costs; the excess is discarded, never deferred.</summary>
+        private float TakeFromCapBudget(float amount, float now)
+        {
+            float cap = CapCapacity;
+            if (!_capStarted) { _capBudget = cap; _capLastTime = now; _capStarted = true; }
+            _capBudget = Mathf.Min(cap, _capBudget + Mathf.Max(0f, now - _capLastTime) * cap);
+            _capLastTime = now;
+            float taken = Mathf.Min(amount, _capBudget);
+            _capBudget -= taken;
+            return taken;
+        }
+
+        private void RearmLastStandIfRecovered()
+        {
+            if (!_lastStandArmed && _health >= DevTuning.Or(DevTuning.LastStandRearm, PlayerTuning.DefaultLastStandRearm) * Max)
+                _lastStandArmed = true;
+        }
+
+        private void MaybeOpenLastStand(float healthBefore, float now)
+        {
+            float threshold = DevTuning.Or(DevTuning.LastStandThreshold, PlayerTuning.DefaultLastStandThreshold) * Max;
+            if (!_lastStandArmed || _health <= 0f || healthBefore < threshold || _health >= threshold) return;
+            _lastStandArmed = false;
+            _lastStandUntil = now + DevTuning.Or(DevTuning.LastStandSeconds, PlayerTuning.DefaultLastStandSeconds);
+            HudSignals.EmitLastStandOpened(transform.position);
+        }
+
+        /// <summary>Set current HP directly (clamped to 0..Max) - a heal/restore path, and what a test
+        /// uses to stage a health value. Re-arms LAST STAND if it lands at or above the re-arm line.</summary>
+        public void SetCurrent(float hp)
+        {
+            _health = Mathf.Clamp(hp, 0f, Max);
+            RearmLastStandIfRecovered();
+            Changed?.Invoke(_health);
+        }
+
         /// <summary>Bring Max back after a death continues the run (MV-427) — full HP, same shape as a
         /// fresh <see cref="Awake"/>. <see cref="IsAlive"/> flips back true the instant this runs, so
         /// ordinary damage/regen resume on the next frame exactly as if he had never fallen.</summary>
         public void Revive()
         {
+            _capStarted = false;
+            _lastStandUntil = float.NegativeInfinity;
+            _lastStandArmed = true;
             _health = Max;
             _timeSinceDamage = 0f;
             Changed?.Invoke(_health);
@@ -331,6 +414,7 @@ namespace MaxWorlds.Player
             float before = _health;
             _health = Regenerate(_health, Max, _timeSinceDamage,
                                  PlayerTuning.RegenDelay, PlayerTuning.RegenPerSec, dt);
+            RearmLastStandIfRecovered();
             if (!Mathf.Approximately(before, _health)) Changed?.Invoke(_health);
         }
     }

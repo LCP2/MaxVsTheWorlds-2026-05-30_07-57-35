@@ -265,9 +265,15 @@ namespace MaxWorlds.UI
             }
 
             // Vignette: enabled only while Critical; alpha 0 -> 0.35 -> 0 sine at 1.5 Hz.
+            // MV-1543: LAST STAND plays the same warning at full strength (steady 0.6 alpha) for its window.
+            bool lastStand = health != null && health.LastStandActive;
             bool crit = State == MaxStatusState.Critical;
-            _vignette.enabled = crit;
-            if (crit)
+            _vignette.enabled = crit || lastStand;
+            if (lastStand)
+            {
+                _vignette.color = new Color(VignetteRed.r, VignetteRed.g, VignetteRed.b, 0.6f);
+            }
+            else if (crit)
             {
                 float a = 0.35f * (0.5f - 0.5f * Mathf.Cos(time * 2f * Mathf.PI * 1.5f));
                 _vignette.color = new Color(VignetteRed.r, VignetteRed.g, VignetteRed.b, a);

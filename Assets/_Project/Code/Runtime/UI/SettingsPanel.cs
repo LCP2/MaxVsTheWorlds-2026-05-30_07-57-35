@@ -353,6 +353,23 @@ namespace MaxWorlds.UI
                 () => DevTuning.Or(DevTuning.ContactDamageCooldown, RobotCompositionTuning.DefaultContactCooldown),
                 v => DevTuning.ContactDamageCooldown = v, tab: TabFeel);
 
+            // MV-1543: Max's damage intake cap and LAST STAND window.
+            Add("Damage cap", "%/s", 2f, 50f, PlayerTuning.DefaultCapPercentPerSecond,
+                () => DevTuning.Or(DevTuning.DamageCapPercentPerSecond, PlayerTuning.DefaultCapPercentPerSecond),
+                v => DevTuning.DamageCapPercentPerSecond = v, tab: TabFeel);
+            Add("Last stand threshold", "x", 0.1f, 0.6f, PlayerTuning.DefaultLastStandThreshold,
+                () => DevTuning.Or(DevTuning.LastStandThreshold, PlayerTuning.DefaultLastStandThreshold),
+                v => DevTuning.LastStandThreshold = v, tab: TabFeel);
+            Add("Last stand damage", "x", 0.1f, 1f, PlayerTuning.DefaultLastStandDamageMultiplier,
+                () => DevTuning.Or(DevTuning.LastStandDamageMultiplier, PlayerTuning.DefaultLastStandDamageMultiplier),
+                v => DevTuning.LastStandDamageMultiplier = v, tab: TabFeel);
+            Add("Last stand time", "s", 0.5f, 4f, PlayerTuning.DefaultLastStandSeconds,
+                () => DevTuning.Or(DevTuning.LastStandSeconds, PlayerTuning.DefaultLastStandSeconds),
+                v => DevTuning.LastStandSeconds = v, tab: TabFeel);
+            Add("Last stand re-arm", "x", 0.3f, 1f, PlayerTuning.DefaultLastStandRearm,
+                () => DevTuning.Or(DevTuning.LastStandRearm, PlayerTuning.DefaultLastStandRearm),
+                v => DevTuning.LastStandRearm = v, tab: TabFeel);
+
             // Force Field shimmer (MV-455) — mirrors ForceFieldShield.shader's Properties block
             // 1:1 (see that shader's file header for the maths each one feeds), so Lee dials the
             // provisional defaults by eye rather than this ticket guessing them. Every setter

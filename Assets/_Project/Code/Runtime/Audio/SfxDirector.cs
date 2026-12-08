@@ -160,6 +160,7 @@ namespace MaxWorlds.Audio
             HudSignals.LppePulseFired += OnLppePulseFired;
             HudSignals.ForceFieldRaised += OnForceFieldRaised;
             HudSignals.ForceFieldPopped += OnForceFieldPopped;
+            HudSignals.LastStandOpened += OnLastStandOpened;
             HudSignals.ShieldDeflected += OnShieldDeflected;   // MV-1380
             HudSignals.DomeBlocked += OnDomeBlocked;           // MV-1380
             HudSignals.CanisterDetonated += OnCanisterDetonated; // MV-1421
@@ -195,6 +196,7 @@ namespace MaxWorlds.Audio
             HudSignals.LppePulseFired -= OnLppePulseFired;
             HudSignals.ForceFieldRaised -= OnForceFieldRaised;
             HudSignals.ForceFieldPopped -= OnForceFieldPopped;
+            HudSignals.LastStandOpened -= OnLastStandOpened;
             HudSignals.ShieldDeflected -= OnShieldDeflected;
             HudSignals.DomeBlocked -= OnDomeBlocked;
             HudSignals.CanisterDetonated -= OnCanisterDetonated;
@@ -241,6 +243,8 @@ namespace MaxWorlds.Audio
         private void OnLppePulseFired(Vector3 pos, Vector3 forward) => PlayCue(Cue.LppePulseFired, pos);
         private void OnForceFieldRaised(Vector3 pos) => PlayCue(Cue.ForceFieldUp, pos);
         private void OnForceFieldPopped(Vector3 pos) => PlayCue(Cue.ForceFieldPop, pos);
+        // MV-1543: one short warning from the existing library (no new cue/asset).
+        private void OnLastStandOpened(Vector3 pos) => PlayCue(Cue.ForceFieldPop, pos);
         private void OnShieldDeflected(Vector3 pos, Vector3 dir) => PlayCue(Cue.ShieldBlocked, pos);   // MV-1380
         private void OnDomeBlocked(Vector3 pos) => PlayCue(Cue.ShieldBlocked, pos);                  // MV-1380
         private void OnCanisterDetonated(Vector3 pos) => PlayCue(Cue.CanisterExplosion, pos);   // MV-1421

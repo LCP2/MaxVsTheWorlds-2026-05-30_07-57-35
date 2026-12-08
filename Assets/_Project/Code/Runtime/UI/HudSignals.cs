@@ -206,6 +206,10 @@ namespace MaxWorlds.UI
         /// (MV-1007). (worldPos)</summary>
         public static event Action<Vector3> ForceFieldPopped;
 
+        /// <summary>MV-1543: Max's LAST STAND window just opened (one short warning sound).</summary>
+        public static event Action<Vector3> LastStandOpened;
+        public static void EmitLastStandOpened(Vector3 worldPos) => LastStandOpened?.Invoke(worldPos);
+
         /// <summary>A mobile shed (MV-548, shed roadmap stage 3) began its lift-off. (worldPos) — the
         /// hook a future VFX/audio pass hangs the dust-burst and rumble on, same decoupling as
         /// <see cref="FactoryDestroyed"/>; this greybox slice fires it and drives the body's own tint
