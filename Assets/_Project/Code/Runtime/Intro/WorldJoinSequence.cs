@@ -689,13 +689,28 @@ namespace MaxWorlds.Intro
             bool alongX = wall == Wall.N || wall == Wall.S;
             var probe = new Vector3(doorMouth.x, wallHeight * 0.5f, doorMouth.y);
 
+            // MV-1558: the door mouth sits ON the wall's outer face line (World 2's stub wall spans
+            // x 1.6-2.0 and the mouth is x = 2.00), so a strict Bounds.Contains missed it on a float
+            // tie and the wall was left solid. Pad the probe bounds by a hand-width so the face line
+            // counts as inside.
+            Physics.SyncTransforms();   // collider.bounds is stale for geometry built since the last physics step
             StructuralWall found = null;
             foreach (StructuralWall w in FindObjectsByType<StructuralWall>(FindObjectsSortMode.None))
             {
                 var col = w.GetComponent<Collider>();
-                if (col != null && col.bounds.Contains(probe)) { found = w; break; }
+                if (col == null) continue;
+                Bounds padded = col.bounds;
+                padded.Expand(0.1f);
+                if (padded.Contains(probe)) { found = w; break; }
             }
-            if (found == null) return;
+            if (found == null)
+            {
+                // An EditMode fixture with no real map geometry legitimately has no wall; a real map
+                // reaching here has a sealed arrival, so say so loudly instead of failing silently.
+                if (FindObjectsByType<StructuralWall>(FindObjectsSortMode.None).Length > 0)
+                    Debug.LogError($"[WorldJoinSequence] CutWallGap: no structural wall at door mouth ({doorMouth.x:F2}, {doorMouth.y:F2}) on wall {wall}; the arrival is sealed.");
+                return;
+            }
 
             GameObject wallGo = found.gameObject;
             var wallCollider = wallGo.GetComponent<BoxCollider>();
