@@ -2132,8 +2132,33 @@ namespace MaxWorlds.Enemies
             ResetState(); // reset for pooling reuse
         }
 
+        private BlinkerLandingWarning _landingWarning;   // MV-1542
+
+        /// <summary>MV-1542: the landing-warning object while a Blinker is winding up a teleport; null otherwise.</summary>
+        public BlinkerLandingWarning LandingWarning => _landingWarning != null && _landingWarning.Visible ? _landingWarning : null;
+
+        private void ReleaseLandingWarning()
+        {
+            if (_landingWarning == null) return;
+            BlinkerLandingWarning.Release(_landingWarning);
+            _landingWarning = null;
+        }
+
+        /// <summary>MV-1542: the warning shows exactly while a live, un-captured, un-held Blinker is in its
+        /// teleport wind-up (stun/halt freeze the wind-up timer, so they hide it until it resumes).</summary>
+        private void SyncLandingWarning()
+        {
+            if (Kind != EnemyKind.Blinker && _landingWarning == null) return;
+            bool want = Kind == EnemyKind.Blinker && Current == State.Teleport && IsAlive
+                && Team == Team.Enemy && !_trapHeld && _haltTimer <= 0f && _stunTimer <= 0f;
+            if (!want) { ReleaseLandingWarning(); return; }
+            _landingWarning ??= BlinkerLandingWarning.Acquire();
+            _landingWarning.Show(_teleportTarget, _stateTimer, telegraphTime);
+        }
+
         private void OnDisable()
         {
+            ReleaseLandingWarning();
             _active.Remove(this);
             _separationGrid.Remove(Uid);   // MV-611: else a dead/pooled robot stays a phantom neighbour forever
         }
@@ -2512,6 +2537,7 @@ namespace MaxWorlds.Enemies
         /// reflection — instead of hand-picking which private Tick* method to invoke.</summary>
         public void Tick(float dt)
         {
+            SyncLandingWarning();   // MV-1542: before any early return, so a held/frozen/dead Blinker drops its ring
             if (Current == State.Dead) return;
             TickHitHold(dt);   // MV-1480
 
@@ -3597,9 +3623,11 @@ namespace MaxWorlds.Enemies
                             _cc != null ? _cc.radius : 0.5f)   // MV-1427: land 2.5 m behind Max
                         : BlinkerTeleport.FlankPoint(
                         target.position, transform.position, lungeRange * 0.85f, sign);
+                    _teleportTarget = RobotProofCover.ClampDestination(_cc, _teleportTarget);   // MV-1542: resolve once, warn + land at the same point
                     Current = State.Teleport;
                     _stateTimer = 0f;
                     SetTell(windupTell);
+                    SyncLandingWarning();   // MV-1542
                     return;
                 }
             }
@@ -5377,10 +5405,11 @@ namespace MaxWorlds.Enemies
         {
             if (Kind != EnemyKind.Blinker || Current != State.Chase) return false;
 
-            _teleportTarget = destination;
+            _teleportTarget = RobotProofCover.ClampDestination(_cc, destination);   // MV-1542: resolve once, warn + land at the same point
             Current = State.Teleport;
             _stateTimer = 0f;
             SetTell(windupTell);
+            SyncLandingWarning();   // MV-1542
             return true;
         }
 
@@ -5400,7 +5429,11 @@ namespace MaxWorlds.Enemies
             // while it's enabled fights that on the next Move(). Disable around the jump so the
             // controller re-reads the new spot instead of resisting it. MV-1021: routed through the
             // guard — a refused jump leaves this robot at `from` rather than feeding PhysX a bad desc.
-            CharacterControllerSafety.SafeReposition(_cc, RobotProofCover.ClampDestination(_cc, _teleportTarget), "RobotEnemy.TickTeleport");   // MV-1501: never lands inside robot-proof cover
+            ReleaseLandingWarning();   // MV-1542: gone on the frame the Blinker appears
+            // MV-1501: never lands inside robot-proof cover. A Blinker's target was already clamped when the
+            // wind-up began (MV-1542) so the warning and the landing are the same point.
+            Vector3 landAt = Kind == EnemyKind.Blinker ? _teleportTarget : RobotProofCover.ClampDestination(_cc, _teleportTarget);
+            CharacterControllerSafety.SafeReposition(_cc, landAt, "RobotEnemy.TickTeleport");
 
             // The reposition above is instant with nothing to see (MV-330) — HudSignals carries both
             // points so the VFX layer (CombatVfx) can play the surge/vanish/reappear beat without this
@@ -5805,6 +5838,7 @@ namespace MaxWorlds.Enemies
                 LinkedPartner.BeginLinkRevengeCountdown();
             BreakLink();
             Current = State.Dead;
+            ReleaseLandingWarning();   // MV-1542
             // Kill → HUD converts to XP + a SPARKS pickup and advances arena/boss (YT-30).
             // The death VFX also hangs off this signal (CombatVfx, YT-48).
             HudSignals.EmitEnemyKilled(transform.position);
@@ -5939,6 +5973,7 @@ namespace MaxWorlds.Enemies
             if (!IsAlive) return;
             if (_holdsAttackToken) { LungeTokenPool.Release(); _holdsAttackToken = false; } // MV-428
             Current = State.Dead;
+            ReleaseLandingWarning();   // MV-1542
             _health = 0f;
             _orbital?.PopAll();   // MV-1344
             // MV-1321: see Die's own identical comment — a KEY elite's key must drop even through the
