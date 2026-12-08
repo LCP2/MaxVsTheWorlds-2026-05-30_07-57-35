@@ -321,8 +321,14 @@ namespace MaxWorlds.Combat
             // the floor, not the robot.
             if (_vfx != null) _vfx.Impact(target.transform.position + Vector3.up * 0.6f, damage, isShockHit);
 
+            PushHit(target, target.transform.position - transform.position);   // MV-1544
             TryArc(target, damage);
         }
+
+        /// <summary>MV-1544: the all-weapons hit-hold + tiny push (MV-1476/MV-1480), at the laser's own real
+        /// hits per second so sustained displacement per second matches the other primaries.</summary>
+        private void PushHit(RobotEnemy target, Vector3 direction) =>
+            WeaponPush.Apply(target, direction, 1f / Mathf.Max(0.01f, PulseInterval));
 
         /// <summary>MV-858 ARC (<c>p_frk</c>, relabelled from FORK): every pulse hit that lands on a
         /// robot — kill or not — arcs once to the nearest OTHER alive robot within <see cref="ArcRange"/>
@@ -348,6 +354,7 @@ namespace MaxWorlds.Combat
             next.TakeDamage(new DamageInfo(hitDamage * ArcDamageFraction, targetPoint,
                 (targetPoint - hitPoint).normalized, Team.Player, source: DamageSource.PrimaryWeapon));
 
+            PushHit(next, targetPoint - hitPoint);   // MV-1544: the arc target is hit too
             if (_vfx != null) _vfx.Arc(hitPoint, targetPoint);
         }
 
