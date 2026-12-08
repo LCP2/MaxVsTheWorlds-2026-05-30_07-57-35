@@ -34,11 +34,6 @@ namespace MaxWorlds.UI
     [MaxWorlds.Core.PerfSection("hud")]
     public sealed class RunTracker : MonoBehaviour
     {
-        /// <summary>MV-698: how long a dropped Weapon Core waits for a walk-over collect before it is
-        /// auto-collected — the soft-lock guard the ticket asks for, so a player who never notices (or
-        /// never can reach) the drop can't stall the world's finale forever.</summary>
-        private const float WeaponCoreAutoCollectTimeout = 60f;
-
         private readonly RunStats _stats = new RunStats();
 
         private bool _sealed;              // outcome decided; the clock stops and nothing may override it
@@ -53,7 +48,6 @@ namespace MaxWorlds.UI
         // a mid-run boss's own _weaponCoreAwaited stays false and this gate is a no-op.
         private bool _weaponCoreAwaited;
         private bool _weaponCoreCollected;
-        private float _weaponCoreDropRealtime;
 
         // MV-915: a THIRD condition, riding the same "live only for the run that actually dropped a
         // Weapon Core" latch as the second — _payoffFinished (BossVictoryPayoff's own walk-out beat) is
@@ -108,14 +102,7 @@ namespace MaxWorlds.UI
             _stats.Tick(Time.deltaTime);
             RunProgressState.Sync(_stats.Elapsed, _stats.Kills);
             _stats.RecordDifficultyPeak(DifficultyDirector.Normalized);
-
-            // MV-698: a dropped core nobody ever walks over must not stall Victory forever.
-            if (_weaponCoreAwaited && !_weaponCoreCollected
-                && Time.unscaledTime - _weaponCoreDropRealtime >= WeaponCoreAutoCollectTimeout)
-            {
-                MaxWorlds.Weapons.PendingMorphingModule.SetWeaponCore();
-                HudSignals.EmitWeaponCoreCollected();
-            }
+            // MV-1556: no auto-collect. Only a real pickup banks the core / opens the corridor.
         }
 
         private void OnKill(Vector3 _)
@@ -131,14 +118,13 @@ namespace MaxWorlds.UI
         private void OnCheckpointRestored() =>
             _stats.RestoreFactoriesDestroyed(FactoryCensus.Destroyed + FactoryCensus.ReplicatorsDestroyed);
 
-        // MV-698: a Weapon Core landed on the ground — Victory must wait for it (walk-over or the
-        // auto-collect timeout above), the same "necessary but not sufficient on its own" shape
+        // MV-698: a Weapon Core landed on the ground — Victory must wait for it (walk-over only; MV-1556 removed the
+        // auto-collect), the same "necessary but not sufficient on its own" shape
         // _payoffFinished already has.
         private void OnWeaponCoreDropped()
         {
             _weaponCoreAwaited = true;
             _weaponCoreCollected = false;
-            _weaponCoreDropRealtime = Time.unscaledTime;
             _finaleGateAwaited = true;   // MV-915: this run is the real finale — it must be walked out of
         }
 
@@ -170,7 +156,7 @@ namespace MaxWorlds.UI
         /// <summary>MV-591: the payoff beat alone used to seal the run, so any boss dying anywhere
         /// ended the game. Victory now needs the run's own finale AS WELL, not just any payoff beat
         /// finishing. MV-698 adds that finale's own condition: if this run's finale dropped a Weapon
-        /// Core, it must be collected too (walk-over or the auto-collect timeout) before Victory seals.
+        /// Core, it must be collected too (real pickup only; MV-1556) before Victory seals.
         /// MV-915 adds a second, riding the same latch: that same run must also have crossed
         /// <c>WorldFinaleGate</c> once it opened — <see cref="_payoffFinished"/> is scoped to whichever
         /// boss area clears FIRST in the run (a12, mid-run) and is long since true by the time the real

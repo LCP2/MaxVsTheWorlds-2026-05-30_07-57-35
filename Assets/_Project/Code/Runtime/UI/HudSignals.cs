@@ -79,12 +79,12 @@ namespace MaxWorlds.UI
         /// <summary>World 1's finale Weapon Core (MV-698) was just placed on the ground — the run-seal
         /// counterpart to <see cref="RunComplete"/>: <c>RunTracker</c> must not show results while a
         /// dropped core is still uncollected, so it starts waiting the moment this fires (and stops
-        /// waiting once <see cref="WeaponCoreCollected"/> answers it, walk-over or the auto-collect
-        /// timeout alike).</summary>
+        /// waiting once <see cref="WeaponCoreCollected"/> answers it, a real walk-over only
+        /// (MV-1556: no auto-collect).</summary>
         public static event Action WeaponCoreDropped;
 
         /// <summary>The dropped Weapon Core was collected — a real walk-over
-        /// (<c>PickupDirector.Collect</c>) or the grace-timeout auto-collect (<c>RunTracker</c>) alike,
+        /// (<c>PickupDirector.Collect</c>) only (MV-1556: never auto-collected),
         /// so a listener never has to care which.</summary>
         public static event Action WeaponCoreCollected;
 
