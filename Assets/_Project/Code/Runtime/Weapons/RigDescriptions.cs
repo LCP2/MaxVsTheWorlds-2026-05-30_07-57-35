@@ -53,8 +53,8 @@ namespace MaxWorlds.Weapons
             { "LightMissile.p_rof", new Entry("Volleys per second. More volleys, more hits.") },
             { "LightMissile.p_cap", new Entry("How long you can fire before recharging.") },
             // Water balloon.
-            { "WaterBalloon.s_bal", new Entry("Throws a water balloon that splashes robots.") },
-            { "WaterBalloon.s_spl", new Entry("How big the balloon splash is.") },
+            { "WaterBalloon.s_bal", new Entry("Throws a water bomb that splashes robots.") },
+            { "WaterBalloon.s_spl", new Entry("How big the bomb splash is.") },
             { "WaterBalloon.s_lob", new Entry("How far you can throw it.") },
             { "WaterBalloon.s_rte", new Entry("How soon you can throw again.") },
             // Shoulder rack.

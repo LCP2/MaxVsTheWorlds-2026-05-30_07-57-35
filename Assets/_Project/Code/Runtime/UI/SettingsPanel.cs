@@ -738,7 +738,7 @@ namespace MaxWorlds.UI
                 () => DevTuning.Or(DevTuning.AccelSpeed, UpgradeCatalog.AccelSpeedMultiplier),
                 v => DevTuning.AccelSpeed = v, tab: TabWeapons);
 
-            Add("Balloon cooldown", "s", 0.5f, 15f, WeaponCatalog.DefaultWaterBalloonCooldownSeconds,
+            Add("Bomb cooldown", "s", 0.5f, 15f, WeaponCatalog.DefaultWaterBalloonCooldownSeconds,
                 () => DevTuning.Or(DevTuning.WaterBalloonCooldownSeconds, WeaponCatalog.DefaultWaterBalloonCooldownSeconds),
                 v => DevTuning.WaterBalloonCooldownSeconds = v, tab: TabWeapons);
 
@@ -746,31 +746,31 @@ namespace MaxWorlds.UI
                 () => DevTuning.Or(DevTuning.TeleportCooldownSeconds, WeaponCatalog.DefaultTeleportCooldownSeconds),
                 v => DevTuning.TeleportCooldownSeconds = v, tab: TabWeapons);
 
-            Add("Balloon base dist", "m", 1f, 15f, AbilityTuning.DefaultWaterBalloonBaseDistance,
+            Add("Bomb base dist", "m", 1f, 15f, AbilityTuning.DefaultWaterBalloonBaseDistance,
                 () => DevTuning.Or(DevTuning.WaterBalloonBaseDistance, AbilityTuning.DefaultWaterBalloonBaseDistance),
                 v => DevTuning.WaterBalloonBaseDistance = v, tab: TabWeapons);
 
-            Add("Balloon dist/lvl", "m", 0f, 5f, AbilityTuning.DefaultWaterBalloonDistancePerLevel,
+            Add("Bomb dist/lvl", "m", 0f, 5f, AbilityTuning.DefaultWaterBalloonDistancePerLevel,
                 () => DevTuning.Or(DevTuning.WaterBalloonDistancePerLevel, AbilityTuning.DefaultWaterBalloonDistancePerLevel),
                 v => DevTuning.WaterBalloonDistancePerLevel = v, tab: TabWeapons);
 
-            Add("Balloon splash", "x", 0.5f, 5f, AbilityTuning.DefaultWaterBalloonSplashMult,
+            Add("Bomb splash", "x", 0.5f, 5f, AbilityTuning.DefaultWaterBalloonSplashMult,
                 () => DevTuning.Or(DevTuning.WaterBalloonSplashMult, AbilityTuning.DefaultWaterBalloonSplashMult),
                 v => DevTuning.WaterBalloonSplashMult = v, tab: TabWeapons);
 
-            Add("Balloon splash/lvl", "x", 0f, 1f, AbilityTuning.DefaultWaterBalloonSplashAreaPerLevel,
+            Add("Bomb splash/lvl", "x", 0f, 1f, AbilityTuning.DefaultWaterBalloonSplashAreaPerLevel,
                 () => DevTuning.Or(DevTuning.WaterBalloonSplashAreaPerLevel, AbilityTuning.DefaultWaterBalloonSplashAreaPerLevel),
                 v => DevTuning.WaterBalloonSplashAreaPerLevel = v, tab: TabWeapons);
 
-            Add("Balloon repeat/lvl", "x", 0f, 0.5f, AbilityTuning.DefaultWaterBalloonRepeatFirePerLevel,
+            Add("Bomb repeat/lvl", "x", 0f, 0.5f, AbilityTuning.DefaultWaterBalloonRepeatFirePerLevel,
                 () => DevTuning.Or(DevTuning.WaterBalloonRepeatFirePerLevel, AbilityTuning.DefaultWaterBalloonRepeatFirePerLevel),
                 v => DevTuning.WaterBalloonRepeatFirePerLevel = v, tab: TabWeapons);
 
-            Add("Balloon damage %", "%", 0f, 100f, AbilityTuning.DefaultWaterBalloonDamagePct,
+            Add("Bomb damage %", "%", 0f, 100f, AbilityTuning.DefaultWaterBalloonDamagePct,
                 () => DevTuning.Or(DevTuning.WaterBalloonDamagePct, AbilityTuning.DefaultWaterBalloonDamagePct),
                 v => DevTuning.WaterBalloonDamagePct = v, tab: TabWeapons);
 
-            Add("Balloon stop", "s", 0f, 5f, AbilityTuning.DefaultWaterBalloonStopDurationSeconds,
+            Add("Bomb stop", "s", 0f, 5f, AbilityTuning.DefaultWaterBalloonStopDurationSeconds,
                 () => DevTuning.Or(DevTuning.WaterBalloonStopDurationSeconds, AbilityTuning.DefaultWaterBalloonStopDurationSeconds),
                 v => DevTuning.WaterBalloonStopDurationSeconds = v, tab: TabWeapons);
 

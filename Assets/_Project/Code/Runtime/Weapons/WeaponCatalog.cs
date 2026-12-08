@@ -392,7 +392,7 @@ namespace MaxWorlds.Weapons
         /// own PRIMARY pair.</summary>
         public static string DisplayName(SecondaryKind kind) => kind switch
         {
-            SecondaryKind.WaterBalloon => "WATER BALLOON",
+            SecondaryKind.WaterBalloon => "WATER BOMB",
             SecondaryKind.ShoulderRack => "SHOULDER RACK",
             SecondaryKind.Orbitals => "ORBITALS",
             _ => kind.ToString(),
@@ -408,7 +408,7 @@ namespace MaxWorlds.Weapons
             {
                 case AbilityKind.Speed: return "SPEED";
                 case AbilityKind.Teleport: return "TELEPORT";
-                case AbilityKind.WaterBalloon: return "WATER BALLOON";
+                case AbilityKind.WaterBalloon: return "WATER BOMB";
                 case AbilityKind.ForceField: return "FORCE FIELD";
                 case AbilityKind.Sentinels: return "SENTINELS";
                 default: return kind.ToString();
@@ -466,7 +466,7 @@ namespace MaxWorlds.Weapons
             {
                 case AbilityKind.Speed: return "Passive move-speed boost.";
                 case AbilityKind.Teleport: return "Blink to a nearby spot, dodging in an instant.";
-                case AbilityKind.WaterBalloon: return "Unlocks the Water Balloon throw — splash damage that halts robots.";
+                case AbilityKind.WaterBalloon: return "Unlocks the Water Bomb throw — splash damage that halts robots.";
                 case AbilityKind.ForceField: return "A bubble that absorbs incoming damage and blocks robots — Max can still move and fire out of it.";
                 case AbilityKind.Sentinels: return "Deploy a sentinel turret — robots attack it instead of you.";
                 default: return string.Empty;

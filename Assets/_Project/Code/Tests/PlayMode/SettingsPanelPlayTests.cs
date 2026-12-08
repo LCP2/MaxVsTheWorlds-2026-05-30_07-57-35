@@ -278,9 +278,9 @@ namespace MaxWorlds.Tests.PlayMode
             var sliders = canvas.GetComponentsInChildren<Slider>(true);
 
             var baseThreat = System.Array.Find(sliders, s => s.transform.parent.name == "Base threat");
-            var balloonDist = System.Array.Find(sliders, s => s.transform.parent.name == "Balloon base dist");
+            var balloonDist = System.Array.Find(sliders, s => s.transform.parent.name == "Bomb base dist");
             Assert.That(baseThreat, Is.Not.Null, "no Base threat slider (World & Difficulty Framework)");
-            Assert.That(balloonDist, Is.Not.Null, "no Balloon base dist slider (spec §6a/§9)");
+            Assert.That(balloonDist, Is.Not.Null, "no Bomb base dist slider (spec §6a/§9)");
 
             SetSliderToValue(baseThreat, 20f);
             SetSliderToValue(balloonDist, 6f);
