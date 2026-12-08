@@ -369,6 +369,10 @@ namespace MaxWorlds.Arena
             DressStatusLamps(arrivalRoot, doorMouth, wall, lamps.ToArray());
         }
 
+        // MV-1557: floor dressing layers must each sit >= 0.01 m clear of the one below, or they z-fight
+        // when the camera moves. Floor top 0 < bay top +0.012 < trickle top +0.024 < lips top +0.036 < chevron top +0.05.
+        private const float BayCenterY = -0.038f;   // 0.1 m box -> top +0.012
+
         private static void DressBaysAndJoints(Transform parent, Vector2 doorMouth, Wall wall, float dStart, float dEnd)
         {
             const float pitch = 2f;
@@ -379,7 +383,7 @@ namespace MaxWorlds.Arena
                 float bayMid = d - pitch * 0.5f;
                 Color tone = (i % 3 == 0) ? StormdrainKit.GroundDry : (i % 3 == 1) ? StormdrainKit.GroundAccent : StormdrainKit.GroundBase;
                 Bar(parent, $"Bay{i}", doorMouth, wall, bayMid - (pitch - inset) * 0.5f, bayMid + (pitch - inset) * 0.5f,
-                    0f, 3f - inset, 0.1f, -0.05f, tone);
+                    0f, 3f - inset, 0.1f, BayCenterY, tone);
                 Bar(parent, $"Joint{i}", doorMouth, wall, d - 0.035f, d + 0.035f, 0f, 3f,
                     0.05f, -0.06f, StormdrainKit.PanelJoint);
             }
@@ -391,9 +395,9 @@ namespace MaxWorlds.Arena
         {
             if (dEnd - dStart < 0.5f) return;
 
-            Bar(parent, "Sludge Trickle", doorMouth, wall, dStart, dEnd, 0f, 0.5f, 0.05f, -0.02f, StormdrainKit.Sludge, SurfaceKind.Foliage);
-            Bar(parent, "Sludge Lip A", doorMouth, wall, dStart, dEnd, 0.27f, 0.06f, 0.05f, 0f, StormdrainKit.SludgeBright, SurfaceKind.Foliage);
-            Bar(parent, "Sludge Lip B", doorMouth, wall, dStart, dEnd, -0.27f, 0.06f, 0.05f, 0f, StormdrainKit.SludgeBright, SurfaceKind.Foliage);
+            Bar(parent, "Sludge Trickle", doorMouth, wall, dStart, dEnd, 0f, 0.5f, 0.05f, -0.001f, StormdrainKit.Sludge, SurfaceKind.Foliage);
+            Bar(parent, "Sludge Lip A", doorMouth, wall, dStart, dEnd, 0.27f, 0.06f, 0.05f, 0.011f, StormdrainKit.SludgeBright, SurfaceKind.Foliage);
+            Bar(parent, "Sludge Lip B", doorMouth, wall, dStart, dEnd, -0.27f, 0.06f, 0.05f, 0.011f, StormdrainKit.SludgeBright, SurfaceKind.Foliage);
 
             int i = 0;
             for (float d = dStart + 2f; d < dEnd; d += 2f, i++)
