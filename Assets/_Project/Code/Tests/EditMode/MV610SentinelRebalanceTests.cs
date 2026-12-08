@@ -43,8 +43,6 @@ namespace MaxWorlds.Tests.EditMode
 
             // ---------------------------------------------------------------- AC5: fire interval 0.35, halved to 0.175 under OVERCHARGE
             Assert.That(AbilityTuning.DefaultSentinelFireInterval, Is.EqualTo(0.35f).Within(1e-4f));
-            Assert.That(AbilityTuning.SentinelFireInterval(AbilityTuning.DefaultSentinelFireInterval, overchargeActive: true),
-                Is.EqualTo(0.175f).Within(1e-4f));
 
             // ---------------------------------------------------------------- AC6: deployment slots, range and the SentinelMaxHp/SentinelDamagePerShot shapes are unchanged
             // MV-623 changed SentinelDeploymentSlots' own formula (1 + level, no dead level) — updated

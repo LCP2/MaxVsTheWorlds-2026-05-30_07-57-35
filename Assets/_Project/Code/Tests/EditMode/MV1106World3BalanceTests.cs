@@ -23,7 +23,7 @@ namespace MaxWorlds.Tests.EditMode
     /// for the real garrison path, and <see cref="RobotEnemy.TakeDamage"/> (public) for the kill itself.
     ///
     /// Fails on base commit d30d293: UNDERTOW still deals 4/tick (borrowed from <see cref="WaterBlaster.DefaultDamagePerTick"/>),
-    /// the Shoulder Rack deals a flat 30 in every world, world3_config.json's Brute override carries no
+    /// the Shoulder Rack deals a flat 30 in every world, reef_config.json's Brute override carries no
     /// <c>maxHealth</c> (so a Dredge Hulk still reads the base archetype's 420), and nothing guarantees a
     /// Dredge Hulk kill drops parts.
     /// </summary>
@@ -99,7 +99,7 @@ namespace MaxWorlds.Tests.EditMode
 
             // AC1(a)/(b): the Shoulder Rack's rocket is weaker in World 3 only — World 2 untouched.
             AssertRocketDamage(worldIndex: WorldCatalog.IndexOf(WorldIds.Stormdrain), expectedDamage: AbilityTuning.DefaultShoulderRackBaseDamage);
-            AssertRocketDamage(worldIndex: WorldCatalog.IndexOf(WorldIds.Reef), expectedDamage: AbilityTuning.DefaultShoulderRackBaseDamageWorld3);
+            AssertRocketDamage(worldIndex: WorldCatalog.IndexOf(WorldIds.Reef), expectedDamage: AbilityTuning.DefaultShoulderRackBaseDamageFromCity);
 
             // AC3/AC4: a Dredge Hulk spawned through the real World 3 garrison path.
             AssertDredgeHulkHealthAndGuaranteedDrops();
@@ -243,7 +243,7 @@ namespace MaxWorlds.Tests.EditMode
                 foreach (RobotEnemy hulk in dredgeHulks)
                 {
                     Assert.AreEqual(expectedHealth, hulk.HealthCurrent, 0.5f,
-                        "a Dredge Hulk's resolved health must be 300 (world3_config.json's brute override) " +
+                        "a Dredge Hulk's resolved health must be 300 (reef_config.json's brute override) " +
                         "x 1.26 (the Robot-health multiplier), at Invasion level 0 (toughness x1)");
                 }
 
@@ -279,7 +279,7 @@ namespace MaxWorlds.Tests.EditMode
         }
 
         /// <summary>Minimal synthetic World 3: stub -> a1 -> a2 (5 authored Dredge Hulk garrison slots,
-        /// the real <c>world3_config.json</c> brute override mirrored here) -> boss. Same shape as
+        /// the real <c>reef_config.json</c> brute override mirrored here) -> boss. Same shape as
         /// MV514GarrisonHeadStartTests.TwoAreaWorld, carrying the Dredge Hulk override this ticket adds.</summary>
         private static WorldConfig TwoAreaWorld3()
         {

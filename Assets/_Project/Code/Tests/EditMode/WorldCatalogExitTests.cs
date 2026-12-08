@@ -41,7 +41,6 @@ namespace MaxWorlds.Tests.EditMode
             CarrySecondaryAcrossMorph = source.CarrySecondaryAcrossMorph,
             SecondaryMysteryLockedOnMorph = source.SecondaryMysteryLockedOnMorph,
             PrimarySplitSeeded = source.PrimarySplitSeeded,
-            FusionsEnabled = source.FusionsEnabled,
             PrimarySecondaryCostMultiplier = source.PrimarySecondaryCostMultiplier,
             UpgradeCostScale = source.UpgradeCostScale,
             PartsMultiplier = source.PartsMultiplier,
@@ -67,8 +66,8 @@ namespace MaxWorlds.Tests.EditMode
             WorldDefinition stormdrain = WorldCatalog.Get(1);
             WorldDefinition realReef = WorldCatalog.Get(WorldCatalog.IndexOf(WorldIds.Reef));
 
-            WorldConfig world3Cfg = WorldLibrary.Load(WorldLibrary.World3);
-            Assert.IsNotNull(world3Cfg, "world3_config failed to load — see the error log above.");
+            WorldConfig world3Cfg = WorldLibrary.Load(WorldLibrary.Reef);
+            Assert.IsNotNull(world3Cfg, "reef_config failed to load — see the error log above.");
 
             // Not named worlds -- these two are deliberately raw structural positions: "one past
             // the shipped catalog's end" and "where the probe row below lands" in the synthetic

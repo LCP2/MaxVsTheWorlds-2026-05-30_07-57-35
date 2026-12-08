@@ -11,7 +11,7 @@ namespace MaxWorlds.Core
     /// collider thick enough that a stall-inflated <see cref="MaxWorlds.Core.CharacterControllerMotion"/>
     /// sub-step can never clear it) — a 2 m-thick slab no longer LOOKS flat, so the shape heuristic
     /// started dressing it in wall material instead of floor material (MV742StormdrainPaletteTests,
-    /// MV745World3HullDressingTests). Same fix <see cref="StructuralWall"/> already applies to walls
+    /// the MV-745 hull-dressing test). Same fix <see cref="StructuralWall"/> already applies to walls
     /// for the same reason (MV-742): the one place that knows for certain what a box is
     /// (<c>MapRuntime.Build</c>) says so once, here, instead of leaving shape to guess. <c>KindOf</c>
     /// checks for this marker before it ever falls back to the height heuristic.

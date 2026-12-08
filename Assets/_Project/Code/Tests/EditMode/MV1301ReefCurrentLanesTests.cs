@@ -13,7 +13,7 @@ namespace MaxWorlds.Tests.EditMode
     /// 4 m of its clam. Every assertion reads a RESOLVED <see cref="MapEntity"/> position out of the
     /// built <see cref="MapData"/> (MV-465 Tier 2) — never an authored constant.
     ///
-    /// Fails on the commit before this ticket: <c>world3_config.json</c> authors zero
+    /// Fails on the commit before this ticket: <c>reef_config.json</c> authors zero
     /// <c>currents[]</c> anywhere, so every area's expected-count assertion below fails immediately.
     /// </summary>
     public sealed class MV1301ReefCurrentLanesTests
@@ -21,13 +21,13 @@ namespace MaxWorlds.Tests.EditMode
         [Test]
         public void ReefConfig_CurrentLaneCountsOverlapGateClearanceAndClamProximity()
         {
-            var asset = Resources.Load<TextAsset>($"{WorldLibrary.ResourceRoot}/{WorldLibrary.World3}");
-            Assert.IsNotNull(asset, "world3_config.json missing from Resources");
+            var asset = Resources.Load<TextAsset>($"{WorldLibrary.ResourceRoot}/{WorldLibrary.Reef}");
+            Assert.IsNotNull(asset, "reef_config.json missing from Resources");
             Assert.IsTrue(WorldMapLoader.TryLoadJson(asset.text, out MapData map, out string reason),
-                $"world3_config.json failed to load: {reason}");
+                $"reef_config.json failed to load: {reason}");
 
-            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.World3);
-            Assert.IsNotNull(cfg, "world3_config.json failed to load through WorldLibrary");
+            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.Reef);
+            Assert.IsNotNull(cfg, "reef_config.json failed to load through WorldLibrary");
 
             // --- expected lane counts per the ticket's own table ---
             var expectedCount = new Dictionary<string, int>();

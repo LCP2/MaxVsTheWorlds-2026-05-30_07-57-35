@@ -11,7 +11,7 @@ namespace MaxWorlds.Tests.EditMode
     /// <see cref="CoverDressing"/> member, so <see cref="MapEnums.Dressing"/> silently fell every one
     /// of those pieces back to <see cref="CoverDressing.None"/> (MapData.cs:349, 371-376). Fails on the
     /// MV-755 merge commit (a63619c) — world2_config.json authors "pipe" on 21 cover pieces and
-    /// world3_config.json authors "crate" on 41, so every one of those resolves to None and World 2's
+    /// reef_config.json authors "crate" on 41, so every one of those resolves to None and World 2's
     /// cover reads as a single repeated silt-sack prop.
     /// </summary>
     public sealed class MV764CoverVocabularyTests

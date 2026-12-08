@@ -37,7 +37,7 @@ namespace MaxWorlds.Tests.EditMode
         public void EveryMachinePastFirstTenPercent_CarriesLiveFittingsOfTheCurveTier()
         {
             var problems = new List<string>();
-            string[] worlds = { WorldLibrary.World2, WorldLibrary.City, WorldLibrary.World3 };
+            string[] worlds = { WorldLibrary.World2, WorldLibrary.City, WorldLibrary.Reef };
             foreach (string world in worlds)
             {
                 WorldConfig cfg = WorldLibrary.Load(world);

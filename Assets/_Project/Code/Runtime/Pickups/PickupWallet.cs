@@ -279,7 +279,6 @@ namespace MaxWorlds.Pickups
             PowerCellsSecondary = 0;
             RocketCapacity = int.MaxValue;   // MV-1448: re-set by the next world start
             RigState.Reset();
-            RigFusionState.Reset();
             PowerCellsChanged?.Invoke(0);
             PowerCellsSecondaryChanged?.Invoke(0);
             CapacityChanged?.Invoke(Capacity);

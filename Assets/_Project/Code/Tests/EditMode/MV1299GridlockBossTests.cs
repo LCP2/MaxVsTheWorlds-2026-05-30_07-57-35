@@ -46,8 +46,8 @@ namespace MaxWorlds.Tests.EditMode
             GameObject root = null, playerGo = null;
             try
             {
-                WorldConfig cfg = WorldLibrary.Load(WorldLibrary.World3);
-                Assert.IsNotNull(cfg, $"'{WorldLibrary.World3}' failed to load — see the error log above.");
+                WorldConfig cfg = WorldLibrary.Load(WorldLibrary.Reef);
+                Assert.IsNotNull(cfg, $"'{WorldLibrary.Reef}' failed to load — see the error log above.");
 
                 // --- AC1: a config area authoring boss: { kind: "gridlock" } ---
                 WorldBoss a15Boss = FindBoss(cfg, "a15_boss");

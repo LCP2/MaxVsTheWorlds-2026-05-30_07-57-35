@@ -22,14 +22,14 @@ namespace MaxWorlds.Tests.EditMode
         [SetUp]
         public void SetUp()
         {
-            WeaponSystemState.Reset(); RigState.Reset(); RigFusionState.Reset(); PickupWallet.Reset();
+            WeaponSystemState.Reset(); RigState.Reset(); PickupWallet.Reset();
             Time.timeScale = 1f;
         }
 
         [TearDown]
         public void TearDown()
         {
-            WeaponSystemState.Reset(); RigState.Reset(); RigFusionState.Reset(); PickupWallet.Reset();
+            WeaponSystemState.Reset(); RigState.Reset(); PickupWallet.Reset();
             Time.timeScale = 1f;
             RigBoard.UseWorld(0);
             RigBoardLayout.UseWorld(0);

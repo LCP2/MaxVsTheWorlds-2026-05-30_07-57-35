@@ -40,7 +40,7 @@ namespace MaxWorlds.Tests.EditMode
         {
             AssertWorld(WorldLibrary.World1, worldIndex: 0);
             AssertWorld(WorldLibrary.World2, worldIndex: WorldCatalog.IndexOf(WorldIds.Stormdrain));
-            AssertWorld(WorldLibrary.World3, worldIndex: WorldCatalog.IndexOf(WorldIds.Reef));
+            AssertWorld(WorldLibrary.Reef, worldIndex: WorldCatalog.IndexOf(WorldIds.Reef));
         }
 
         private static void AssertWorld(string worldKey, int worldIndex)

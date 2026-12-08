@@ -21,14 +21,14 @@ namespace MaxWorlds.Tests.EditMode
         [SetUp]
         public void SetUp()
         {
-            WeaponSystemState.Reset(); RigState.Reset(); RigFusionState.Reset(); PickupWallet.Reset();
+            WeaponSystemState.Reset(); RigState.Reset(); PickupWallet.Reset();
             Time.timeScale = 1f;
         }
 
         [TearDown]
         public void TearDown()
         {
-            WeaponSystemState.Reset(); RigState.Reset(); RigFusionState.Reset(); PickupWallet.Reset();
+            WeaponSystemState.Reset(); RigState.Reset(); PickupWallet.Reset();
             Time.timeScale = 1f;
             RigBoard.UseWorld(0);
             RigBoardLayout.ResetForTests();
@@ -67,7 +67,6 @@ namespace MaxWorlds.Tests.EditMode
                     Assert.That(tabs.Count, Is.GreaterThan(0), $"world {world} rail has tabs");
                     var expected = new System.Collections.Generic.List<string>();
                     foreach (var c in RigBoardLayout.PhoneCategories) expected.Add(c.Id);
-                    if (RigFusionState.EnabledInWorld(world)) expected.Add("FORGE");
                     Assert.That(new System.Collections.Generic.List<string>(tabs), Is.EqualTo(expected), $"world {world}: rail tabs in board order");
                     foreach (var id in tabs)
                     {

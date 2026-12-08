@@ -399,10 +399,8 @@ namespace MaxWorlds.UI
         /// every node id <see cref="RigBoard.AllIds"/> lists raised to its own
         /// <see cref="RigBoard.MaxLevel"/>, through <see cref="RigState.RestoreSnapshot"/> (the same
         /// shape a mid-run checkpoint restore already uses, so this needs no parallel state-setting
-        /// path), then an attempt at every FORGE fusion through <see cref="RigFusionState.TryForge"/>
-        /// (both parent categories are lit by construction once every node is owned). The id/fusion
-        /// lists are read from the loaded board each time, never hard-coded, so this keeps working
-        /// unmodified if a node or fusion is ever added to the board.
+        /// path), read from the loaded board each time, never hard-coded, so this keeps working
+        /// unmodified if a node is ever added to the board.
         ///
         /// MV-1328: PRIMARY and SECONDARY are the one exception — they are left exactly where the
         /// caller's own <see cref="WeaponSystemState.ApplyWeaponCoreMorph"/> call just put them (the
@@ -412,12 +410,7 @@ namespace MaxWorlds.UI
         /// unlocked (that flag is just "mystery armed AND s_rkt owned", and the floor seed already
         /// grants <c>s_rkt</c> at least level 1 whenever the category is unlocked) — no special case
         /// needed here either.
-        ///
-        /// MV-850: for World 2+ (every world this method's own caller can reach — see
-        /// <see cref="StartSlotWorld"/>'s <c>worldIndex &gt;= 2</c> WORLD 3 button), the
-        /// <see cref="RigFusionState.TryForge"/> calls below are a no-op — FORGE is World 1 only until
-        /// the four fusions are redesigned for World 2's kit, so a "fully maxed" World 3 rig correctly
-        /// leaves FORGE untouched rather than forging fusions the board no longer even shows.</summary>
+        /// </summary>
         private static void MaxOutRig()
         {
             var levels = new Dictionary<string, int>();
@@ -436,8 +429,6 @@ namespace MaxWorlds.UI
             RigState.RestoreSnapshot(levels, RigBoard.AllCategoryIds);
             WeaponSystemState.RebuildAcquiredFromRigState();
 
-            foreach (RigFusionDef fusion in RigBoard.Fusions)
-                RigFusionState.TryForge(fusion.Id);
         }
 
         /// <summary>MV-737: unlocks <paramref name="category"/> and raises every one of its nodes up to

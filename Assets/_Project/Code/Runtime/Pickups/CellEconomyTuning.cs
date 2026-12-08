@@ -50,8 +50,8 @@ namespace MaxWorlds.Pickups
         /// World 3 threw more robots at Max than World 1/2 without a matching faucet raise — prices
         /// stay comparable across worlds (the lever is supply, not cost), so this doubles World 3's
         /// per-area budget alone. Tunable on device via the Settings panel's "W3 parts x" knob
-        /// (<see cref="MaxWorlds.Core.DevTuning.World3PartsMultiplier"/>).</summary>
-        public const float DefaultWorld3PartsMultiplier = 2f;
+        /// (<see cref="MaxWorlds.Core.DevTuning.ReefPartsMultiplier"/>).</summary>
+        public const float DefaultReefPartsMultiplier = 2f;
 
         /// <summary>MV-1359: World 5's robot Parts-drop multiplier (<see cref="MaxWorlds.Arena.WorldDefinition.PartsMultiplier"/>).</summary>
         public const float DefaultWorld5PartsMultiplier = 0.7f;
@@ -75,7 +75,7 @@ namespace MaxWorlds.Pickups
 
         /// <summary>The per-area cell budget's world-scale multiplier (MV-1029) — read off
         /// <see cref="MaxWorlds.Arena.WorldCatalog"/>'s own row (MV-1142): 1.0 for World 1 and World 2
-        /// (untouched: "Worlds 1 and 2 must not change"), <see cref="DefaultWorld3PartsMultiplier"/> (or
+        /// (untouched: "Worlds 1 and 2 must not change"), <see cref="DefaultReefPartsMultiplier"/> (or
         /// its dev-tuning override) for the Reef's row. <paramref name="worldIndex"/> is 0-based, the
         /// same convention <see cref="MaxWorlds.Enemies.AreaAccumulationDirector.ActiveWorldIndex"/>
         /// reports (World 1 = 0, World 2 = 1, World 3 = 2).</summary>

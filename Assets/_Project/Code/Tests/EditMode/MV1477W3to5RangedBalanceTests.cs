@@ -66,7 +66,7 @@ namespace MaxWorlds.Tests.EditMode
             var worlds = new (string key, string label, int lo, int hi)[]
             {
                 (WorldLibrary.City, "City", 620, 690),
-                (WorldLibrary.World3, "Reef", 840, 900),
+                (WorldLibrary.Reef, "Reef", 840, 900),
                 (WorldLibrary.Mothership, "Mothership", 630, 680),
             };
 
@@ -90,7 +90,7 @@ namespace MaxWorlds.Tests.EditMode
                     }
                 }
 
-                if (key != WorldLibrary.World3 && key != WorldLibrary.Mothership) continue;
+                if (key != WorldLibrary.Reef && key != WorldLibrary.Mothership) continue;
                 Assert.IsTrue(cfg.EnemyOverrideFor(EnemyKind.Bolter)?.marksman == true, $"{label}: Bolter is not a marksman");
             }
 

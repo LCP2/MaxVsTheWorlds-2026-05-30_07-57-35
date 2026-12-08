@@ -68,7 +68,7 @@ namespace MaxWorlds.Combat
         public const int MinBeamCount = 1;
 
         /// <summary>MV-1128: the hard ceiling on simultaneous beams <see cref="_branches"/> actually
-        /// allocates — matches World 3's own board cap on <c>p_spr</c> (<c>rig_board.world3.json</c>'s
+        /// allocates — matches World 3's own board cap on <c>p_spr</c> (<c>rig_board.reef.json</c>'s
         /// <c>maxLevel</c>), duplicated here so a stale level above the board's current cap can never ask
         /// for more branches than this class holds.</summary>
         public const int MaxBeamCount = 3;
@@ -124,7 +124,7 @@ namespace MaxWorlds.Combat
 
         /// <summary>The spring is integrated in fixed sub-steps no matter how large <c>dt</c> is handed
         /// to <see cref="Tick"/> — an EditMode test drives this with one large explicit <c>dt</c> rather
-        /// than many small per-frame ones (see <c>MV1036UndertowGatedOutsideWorld3Tests</c>'s own 1.2s
+        /// than many small per-frame ones (see <c>the MV-1036 Undertow-gating test</c>'s own 1.2s
         /// single tick), and a single large semi-implicit-Euler step at ~22 rad/s would be numerically
         /// unstable. Sub-stepping at a fixed, small interval keeps every call — real per-frame or one
         /// big EditMode tick — physically identical.</summary>

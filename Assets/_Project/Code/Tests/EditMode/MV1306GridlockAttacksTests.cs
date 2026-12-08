@@ -75,8 +75,8 @@ namespace MaxWorlds.Tests.EditMode
             GridlockBoss boss = null;
             try
             {
-                WorldConfig cfg = WorldLibrary.Load(WorldLibrary.World3);
-                Assert.IsNotNull(cfg, $"'{WorldLibrary.World3}' failed to load — see the error log above.");
+                WorldConfig cfg = WorldLibrary.Load(WorldLibrary.Reef);
+                Assert.IsNotNull(cfg, $"'{WorldLibrary.Reef}' failed to load — see the error log above.");
 
                 WorldBoss a15Boss = FindBoss(cfg, "a15_boss");
                 a15Boss.kind = "gridlock";

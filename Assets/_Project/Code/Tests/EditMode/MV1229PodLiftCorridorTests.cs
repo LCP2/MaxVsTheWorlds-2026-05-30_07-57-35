@@ -12,7 +12,7 @@ namespace MaxWorlds.Tests.EditMode
     /// MV-1229 (the one new test, per CC_AUTONOMY's testing policy): the Reef's own finale exit becomes a
     /// real corridor into the Mothership for the first time. Built through the real
     /// <see cref="WorldJoinSequence.Initialize"/>/<see cref="WorldJoinSequence.InitializeArrival"/> entry
-    /// points (<c>ClimbCorridorTests</c>' own idiom), exit side from the Reef's own world3_config, arrival
+    /// points (<c>ClimbCorridorTests</c>' own idiom), exit side from the Reef's own reef_config, arrival
     /// side into the Mothership's own one-area placeholder config.
     ///
     /// Asserts only RESOLVED geometry (Testing Policy v2, Tier 2 -- never an authored constant re-read
@@ -129,8 +129,8 @@ namespace MaxWorlds.Tests.EditMode
             int reefIndex = WorldCatalog.IndexOf(WorldIds.Reef);
 
             // ---- exit side: the Reef's own row ----
-            WorldConfig fromCfg = WorldLibrary.Load(WorldLibrary.World3);
-            Assert.IsNotNull(fromCfg, "world3_config failed to load — see the error log above.");
+            WorldConfig fromCfg = WorldLibrary.Load(WorldLibrary.Reef);
+            Assert.IsNotNull(fromCfg, "reef_config failed to load — see the error log above.");
             Assert.IsTrue(WorldMapLoader.TryLoad(fromCfg, out MapData fromMap, out string fromReason), fromReason);
 
             WorldTransitionEntry entry = WorldTransitions.For(reefIndex);

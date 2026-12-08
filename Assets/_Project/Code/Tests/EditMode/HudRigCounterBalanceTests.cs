@@ -23,7 +23,7 @@ namespace MaxWorlds.Tests.EditMode
         {
             PickupWallet.Reset();
             RigState.Reset();
-            RigFusionState.Reset();
+            
 
             var hudGo = new GameObject("HUD");
             var hud = hudGo.AddComponent<HudController>();
@@ -58,7 +58,7 @@ namespace MaxWorlds.Tests.EditMode
                 Object.DestroyImmediate(hudGo);
                 PickupWallet.Reset();
                 RigState.Reset();
-                RigFusionState.Reset();
+                
             }
         }
 

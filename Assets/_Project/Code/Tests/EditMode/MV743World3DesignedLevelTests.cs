@@ -6,21 +6,21 @@ using MaxWorlds.Arena;
 namespace MaxWorlds.Tests.EditMode
 {
     /// <summary>
-    /// MV-743: <c>world3_config.json</c> was a skeleton that satisfied MV-712's counting acceptance
+    /// MV-743: <c>reef_config.json</c> was a skeleton that satisfied MV-712's counting acceptance
     /// criteria (36 visits, 30 areas, 4 bridges, band compliance) while authoring zero cover, four
     /// sheds and near-identical rooms. This re-authors the file as a designed level; the ONE new test
     /// this ticket adds (testing policy v2, MV-465) — six RESOLVED-value checks in one method, reading
     /// the shipped file directly (same reason <see cref="World3ConfigTests"/> does) so it cannot drift
     /// out of sync with what actually ships. Fails on 5d57354 (the commit before this ticket): that
-    /// world3_config.json authors 0 cover entries, 4 sheds and 24 identical 20x20 rooms.
+    /// reef_config.json authors 0 cover entries, 4 sheds and 24 identical 20x20 rooms.
     /// </summary>
     public sealed class MV743World3DesignedLevelTests
     {
         [Test]
         public void World3Config_IsADesignedLevelNotASkeleton()
         {
-            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.World3);
-            Assert.IsNotNull(cfg, "the shipped world3_config.json failed to load — see the error log above");
+            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.Reef);
+            Assert.IsNotNull(cfg, "the shipped reef_config.json failed to load — see the error log above");
 
             var numbered = new List<WorldArea>();
             foreach (WorldArea a in cfg.areas)

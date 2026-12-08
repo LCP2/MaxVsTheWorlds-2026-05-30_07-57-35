@@ -15,7 +15,7 @@ namespace MaxWorlds.Tests.EditMode
     /// <c>maxRig: true</c> path (the plain, EditMode-testable method behind the WORLD 3 button) drops
     /// the tester in with a completely maxed rig on <paramref name="worldIndex"/>'s own board
     /// (<see cref="RigBoardLibrary.ForWorld"/>'s own rule — MV-1017: World 3 now resolves its own
-    /// <c>rig_board.world3.json</c> rather than reusing World 2's file): every node at its own
+    /// <c>rig_board.reef.json</c> rather than reusing World 2's file): every node at its own
     /// board-authored <see cref="RigBoard.MaxLevel"/>, every category unlocked, and SECONDARY's mystery
     /// flag cleared by <c>s_rkt</c> being owned rather than a special case.
     ///
@@ -52,7 +52,7 @@ namespace MaxWorlds.Tests.EditMode
             SaveSystem.DirectoryOverride = _dir;
             SaveSystem.ActiveSlot = -1;
             WeaponSystemState.Reset();   // also resets RigState and RigBoard back to World 1
-            RigFusionState.Reset();
+            
         }
 
         [TearDown]
@@ -61,7 +61,7 @@ namespace MaxWorlds.Tests.EditMode
             SaveSystem.ResetForTests();
             WeaponSystemState.Reset();
             RigBoard.ResetForTests();
-            RigFusionState.Reset();
+            
             if (Directory.Exists(_dir)) Directory.Delete(_dir, recursive: true);
         }
 
@@ -127,12 +127,6 @@ namespace MaxWorlds.Tests.EditMode
             foreach (string category in new[] { "PRIMARY", "SECONDARY", "ENERGY", "MOVE", "SUPPORT" })
                 Assert.IsTrue(RigState.IsCategoryUnlocked(category), $"{category} must be unlocked");
             Assert.IsFalse(RigState.SecondaryLocked, "SECONDARY must no longer read as mystery-locked");
-
-            // AC4 (MV-850): FORGE is World 1 only now — a "fully maxed" World 3 rig must NOT read any
-            // fusion as forged, even though MaxOutRig still attempts every TryForge (a no-op outside
-            // World 1).
-            foreach (string fusionId in new[] { "f_del", "f_bgd", "f_ovc", "f_skr" })
-                Assert.IsFalse(RigFusionState.IsForged(fusionId), $"{fusionId} must not be forged — FORGE is World 1 only (MV-850)");
         }
     }
 }

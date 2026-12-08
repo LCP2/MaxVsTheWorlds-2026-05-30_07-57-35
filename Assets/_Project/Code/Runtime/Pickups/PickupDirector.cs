@@ -67,7 +67,7 @@ namespace MaxWorlds.Pickups
         private const float ScatterRadius = 0.9f;
 
         /// <summary>MV-1106 (Lee, 2026-10-06): "these Dredge Hulk robots ... don't drop anything" —
-        /// every World 3 Brute (the Dredge Hulk skin, world3_config.json) killed drops this many parts
+        /// every World 3 Brute (the Dredge Hulk skin, reef_config.json) killed drops this many parts
         /// ALWAYS, on top of whatever the per-area roll (<see cref="ResolveCellDrop"/>) already gives —
         /// a floor independent of that roll's own fractional accumulator, which can land a given kill's
         /// share at zero. See <see cref="OnRobotDied"/>.</summary>

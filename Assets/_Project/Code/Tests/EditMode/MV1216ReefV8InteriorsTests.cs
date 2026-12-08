@@ -5,7 +5,7 @@ using MaxWorlds.Arena;
 namespace MaxWorlds.Tests.EditMode
 {
     /// <summary>
-    /// MV-1216: the Reef's own <c>world3_config.json</c> is replaced byte-for-byte with Lee's approved
+    /// MV-1216: the Reef's own <c>reef_config.json</c> is replaced byte-for-byte with Lee's approved
     /// V8 layout (17 Oct 2026) — the Reef kit (MV-1215) dressing, the raised 3 m walls (MV-1213) and the
     /// new per-area <c>decor</c>/<c>windows</c>/<c>wallDressing</c> fields, with every footprint, route,
     /// gate, garrison, shed and hull-fill piece left untouched. Fails on the base commit (3aa277f): the

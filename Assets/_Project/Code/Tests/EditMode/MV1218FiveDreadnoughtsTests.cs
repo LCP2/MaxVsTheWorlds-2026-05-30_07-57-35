@@ -26,7 +26,7 @@ namespace MaxWorlds.Tests.EditMode
             Assert.AreNotEqual(-1, worldIndex, "the Reef must be a registered world");
 
             WorldConfig cfg = WorldLibrary.Load(WorldLibrary.KeyForIndex(worldIndex));
-            Assert.IsNotNull(cfg, "world3_config.json must load cleanly through the production loader");
+            Assert.IsNotNull(cfg, "reef_config.json must load cleanly through the production loader");
 
             WorldArea a6 = cfg.Area("a6");
             Assert.IsNotNull(a6, "area a6 must exist in the Reef");

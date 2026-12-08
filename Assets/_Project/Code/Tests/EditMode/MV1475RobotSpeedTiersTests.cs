@@ -44,7 +44,7 @@ namespace MaxWorlds.Tests.EditMode
                 Assert.AreEqual(0.5f, cityBruiser / marksman, 0.05f, "City Bruiser : Marksman");
 
                 // Worlds 4 (Reef) and 5 (Mothership): Rusher : Laser : Bruiser skins.
-                foreach (string key in new[] { WorldLibrary.World3, WorldLibrary.Mothership })
+                foreach (string key in new[] { WorldLibrary.Reef, WorldLibrary.Mothership })
                 {
                     WorldConfig w = WorldLibrary.Load(key);
                     float ru = Speed(root, EnemyArchetype.For(EnemyKind.Rusher, w));

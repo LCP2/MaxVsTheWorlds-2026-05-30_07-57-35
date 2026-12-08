@@ -28,7 +28,7 @@ namespace MaxWorlds.Tests.EditMode
         [Test]
         public void World3Map_BuildsOneLaneVisualPerCurrentEntityMatchingItsRectAndDir_AndA16Cur1FlipsOnSchedule()
         {
-            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.World3);
+            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.Reef);
             Assert.IsNotNull(cfg, "World 3's own shipped config must load for this test to mean anything");
             Assert.IsTrue(WorldMapLoader.TryLoad(cfg, out MapData map, out string reason), reason);
 
@@ -41,7 +41,7 @@ namespace MaxWorlds.Tests.EditMode
                 // --- AC1: exactly one lane visual per authored current entity, matching its rect/dir ---
                 MapEntity[] currents = map.CurrentEntities();
                 Assert.AreEqual(51, currents.Length,
-                    "World 4's (world3_config.json) own authored current-lane count changed -- update " +
+                    "World 4's (reef_config.json) own authored current-lane count changed -- update " +
                     "this expectation deliberately if that was intended, not incidentally");
 
                 MapCurrentLaneVisual[] visuals = host.GetComponentsInChildren<MapCurrentLaneVisual>(true);
@@ -74,7 +74,7 @@ namespace MaxWorlds.Tests.EditMode
                 }
 
                 // --- AC2: a16_cur1 (dir "S", reverseEvery 10) flips on schedule ---
-                Assert.IsNotNull(a16Cur1, "world3_config.json's own a16_cur1 (dir S, reverseEvery 10) must resolve a lane visual");
+                Assert.IsNotNull(a16Cur1, "reef_config.json's own a16_cur1 (dir S, reverseEvery 10) must resolve a lane visual");
                 Assert.AreEqual(10f, a16Cur1.ReverseEverySec, 0.01f, "a16_cur1: expected reverseEvery 10s");
 
                 runnerGo = new GameObject("MV1335-current-reversal-runner");

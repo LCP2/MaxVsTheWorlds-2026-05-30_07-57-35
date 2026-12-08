@@ -52,7 +52,7 @@ namespace MaxWorlds.Tests.EditMode
             SaveSystem.DirectoryOverride = _dir;
             SaveSystem.ActiveSlot = -1;
             WeaponSystemState.Reset();   // also resets RigState and RigBoard back to World 1
-            RigFusionState.Reset();
+            
             PickupWallet.Reset();
         }
 
@@ -62,7 +62,7 @@ namespace MaxWorlds.Tests.EditMode
             SaveSystem.ResetForTests();
             WeaponSystemState.Reset();
             RigBoard.ResetForTests();
-            RigFusionState.Reset();
+            
             PickupWallet.Reset();
             if (Directory.Exists(_dir)) Directory.Delete(_dir, recursive: true);
         }
@@ -121,10 +121,6 @@ namespace MaxWorlds.Tests.EditMode
                 if (RigBoard.Category(id) != "SECONDARY") continue;
                 Assert.IsFalse(RigState.IsOwned(id), $"{id} (SECONDARY) must be unowned");
             }
-
-            // FORGE — every fusion unforged.
-            foreach (RigFusionDef fusion in RigBoard.Fusions)
-                Assert.IsFalse(RigFusionState.IsForged(fusion.Id), $"{fusion.Id} must be unforged");
 
             // MV-1185 supersedes this test's own original empty-wallet assertions: a DEV world start
             // now floors the wallet to the Stormdrain's own authored DevStartParts/DevStartCells (Lee,

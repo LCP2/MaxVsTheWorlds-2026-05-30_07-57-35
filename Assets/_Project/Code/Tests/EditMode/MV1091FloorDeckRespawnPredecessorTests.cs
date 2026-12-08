@@ -147,7 +147,7 @@ namespace MaxWorlds.Tests.EditMode
             // the new level filter must be a complete no-op here — PredecessorOf(idx, false) must agree
             // with the pre-fix, level-less answer at every sample.
             AssertLinearWorldUnaffected(WorldLibrary.World1, new[] { 3, 6, 9 });
-            AssertLinearWorldUnaffected(WorldLibrary.World3, new[] { 3, 6, 9 });
+            AssertLinearWorldUnaffected(WorldLibrary.Reef, new[] { 3, 6, 9 });
         }
 
         /// <summary>Builds a fresh World 2 scene, runs <paramref name="walk"/> against its director, then

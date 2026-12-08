@@ -84,12 +84,6 @@ namespace MaxWorlds.Weapons
         /// authored placeholder, same as the cooldowns above until Lee tunes it).</summary>
         public const float DefaultWaterBalloonStopDurationSeconds = 1.5f;
 
-        /// <summary>DELUGE (MV-426 fusion <c>f_del</c>, Primary+Secondary, HUD slot B): "Balloon splash
-        /// leaves a puddle" — seconds a <see cref="WaterPuddle"/> lingers at the splash point before
-        /// popping, authored placeholder same status as <see cref="DefaultWaterBalloonStopDurationSeconds"/>
-        /// until Lee tunes it on device.</summary>
-        public const float DefaultPuddleDurationSeconds = 4f;
-
         // ---------------------------------------------------------------- Shoulder Rack (MV-694)
 
         /// <summary>Per-rocket damage at Rocket Damage (<c>s_rkt</c>) Level 1 — the AC's own pinned
@@ -107,10 +101,10 @@ namespace MaxWorlds.Weapons
         /// <summary>MV-1106 (Lee, 2026-10-06): "rockets are too powerful... Review damage" — originally
         /// "World 3" (the Reef) only, 20 + 4/level (was 30 + 6). MV-1329: the City was inserted at index
         /// 2 later, so the lower rate now applies from the City on; World 1/2 (Stormdrain) is untouched.</summary>
-        public const float DefaultShoulderRackBaseDamageWorld3 = 20f;
+        public const float DefaultShoulderRackBaseDamageFromCity = 20f;
 
-        /// <summary>MV-1106 counterpart to <see cref="DefaultShoulderRackBaseDamageWorld3"/>.</summary>
-        public const float DefaultShoulderRackDamagePerLevelWorld3 = 4f;
+        /// <summary>MV-1106 counterpart to <see cref="DefaultShoulderRackBaseDamageFromCity"/>.</summary>
+        public const float DefaultShoulderRackDamagePerLevelFromCity = 4f;
 
         /// <summary>The Shoulder Rack's base rocket damage for <paramref name="worldIndex"/> (0-based,
         /// same convention as <see cref="MaxWorlds.Pickups.CellEconomyTuning.WorldPartsMultiplier"/>) —
@@ -118,12 +112,12 @@ namespace MaxWorlds.Weapons
         /// MV-1329 once the City was inserted at index 2); Stormdrain keeps
         /// <see cref="DefaultShoulderRackBaseDamage"/>.</summary>
         public static float ShoulderRackBaseDamageForWorld(int worldIndex) =>
-            worldIndex >= WorldCatalog.IndexOf(WorldIds.City) ? DefaultShoulderRackBaseDamageWorld3 : DefaultShoulderRackBaseDamage;
+            worldIndex >= WorldCatalog.IndexOf(WorldIds.City) ? DefaultShoulderRackBaseDamageFromCity : DefaultShoulderRackBaseDamage;
 
         /// <summary>The Shoulder Rack's per-level rocket damage step for <paramref name="worldIndex"/> —
         /// see <see cref="ShoulderRackBaseDamageForWorld"/>.</summary>
         public static float ShoulderRackDamagePerLevelForWorld(int worldIndex) =>
-            worldIndex >= WorldCatalog.IndexOf(WorldIds.City) ? DefaultShoulderRackDamagePerLevelWorld3 : DefaultShoulderRackDamagePerLevel;
+            worldIndex >= WorldCatalog.IndexOf(WorldIds.City) ? DefaultShoulderRackDamagePerLevelFromCity : DefaultShoulderRackDamagePerLevel;
 
         /// <summary>MV-1492: the last ROCKETS level on the old 20 + 4/level curve (City on).</summary>
         public const int CityRocketLateLevelsFrom = 4;
@@ -204,23 +198,6 @@ namespace MaxWorlds.Weapons
         public static float TeleportDistance(int level, float baseDistance, float perLevel) =>
             baseDistance + perLevel * Mathf.Max(0, level - 1);
 
-        /// <summary>SKIRMISH (MV-426 fusion <c>f_skr</c>, Move+Support, HUD slot U): "Teleport snaps to
-        /// a live [Sentinel] at any range" — once forged, a blink with a deployed sentinel nearby lands
-        /// beside it instead of the normal short aimed hop. Returns a point offset from
-        /// <paramref name="sentinelPosition"/> toward <paramref name="from"/> by <paramref name="standoff"/>
-        /// metres, so Max lands next to the turret rather than inside its collider. Pure so the landing
-        /// point is unit-testable without a live <see cref="MaxWorlds.Arena.Sentinel"/>.</summary>
-        public static Vector3 SkirmishSnapPoint(Vector3 sentinelPosition, Vector3 from, float standoff)
-        {
-            Vector3 delta = from - sentinelPosition; delta.y = 0f;
-            Vector3 dir = delta.sqrMagnitude > 1e-4f ? delta.normalized : Vector3.forward;
-            return sentinelPosition + dir * standoff;
-        }
-
-        /// <summary>How far beside the sentinel a SKIRMISH snap-teleport lands, metres — clear of its
-        /// own collider without reading as "landed somewhere else".</summary>
-        public const float DefaultSkirmishSnapStandoff = 2f;
-
         /// <summary>Max's walk-speed multiplier at a given Speed level — 1x at level 0 (not owned).</summary>
         public static float SpeedMultiplier(int level, float perLevel) =>
             1f + Mathf.Max(0, level) * Mathf.Max(0f, perLevel);
@@ -238,7 +215,7 @@ namespace MaxWorlds.Weapons
         /// power needs to be about 50% stronger than current full power") — unchanged by MV-1156
         /// ("57 per level addition is fine"). Real top levels: World 1 L8 = 100 + 57.5*7 = 502.5;
         /// Worlds 2 and 3 L10 = 100 + 57.5*9 = 617.5 (<c>e_ff</c>'s maxLevel is 8 in
-        /// <c>rig_board.json</c>, 10 in <c>rig_board.world2.json</c> and <c>rig_board.world3.json</c>).</summary>
+        /// <c>rig_board.json</c>, 10 in <c>rig_board.world2.json</c> and <c>rig_board.reef.json</c>).</summary>
         public const float DefaultForceFieldAbsorbCapPerLevel = 57.5f;
 
         /// <summary>MV-1536: each HEALTH (<c>e_hp</c>, ENERGY) level raises Max's maximum health by this
@@ -335,12 +312,6 @@ namespace MaxWorlds.Weapons
             float t = (clampedLevel - 1) / (float)(clampedMax - 1);
             return Mathf.Lerp(baselineAtLevel1, ceiling, t);
         }
-
-        /// <summary>BLINKGUARD (MV-426 fusion <c>f_bgd</c>, Energy+Move, HUD slot B): "Teleport leaves
-        /// the Force Field behind you, and it pops where you left" — seconds the stationary bubble left
-        /// at the departure point survives before popping on its own, since (unlike Max's own bubble)
-        /// nothing ever pops it early by absorbing damage down to zero on this slice.</summary>
-        public const float DefaultBlinkguardBubbleDurationSeconds = 5f;
 
         /// <summary>
         /// Applies <paramref name="incoming"/> damage against the bubble's remaining absorb budget.
@@ -440,14 +411,6 @@ namespace MaxWorlds.Weapons
 
         /// <summary>Seconds between sentinel shots — fixed, not one of the six leveled axes.</summary>
         public const float DefaultSentinelFireInterval = 0.35f;
-
-        /// <summary>OVERCHARGE (MV-426 fusion <c>f_ovc</c>, Energy+Support, HUD slot U): "the Sentinel
-        /// runs off your cells: double rate of fire while you have charge to spend" — half the normal
-        /// interval between shots while forged AND at least one power cell is banked, the ordinary
-        /// interval otherwise. Pure so the halving rule is unit-testable without a live
-        /// <see cref="MaxWorlds.Arena.Sentinel"/>.</summary>
-        public static float SentinelFireInterval(float baseInterval, bool overchargeActive) =>
-            overchargeActive ? baseInterval * 0.5f : baseInterval;
 
         /// <summary>How fast the sentinel follows Max at a given Move (u_mov, RIG label "SPEED")
         /// level, m/s — per-level rate above the level-1 floor (MV-675: "let's have them move to

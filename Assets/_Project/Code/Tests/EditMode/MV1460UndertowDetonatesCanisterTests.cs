@@ -40,7 +40,7 @@ namespace MaxWorlds.Tests.EditMode
             if (!CoverLayer.Exists) Assert.Ignore("no Cover layer in this project");
             LogAssert_Ignore();
 
-            string key = worldKey == "world3" ? WorldLibrary.World3 : WorldLibrary.Mothership;
+            string key = worldKey == "world3" ? WorldLibrary.Reef : WorldLibrary.Mothership;
             WorldConfig cfg = WorldLibrary.Load(key);
             Assert.IsNotNull(cfg, $"'{key}' must load");
             Assert.IsTrue(WorldMapLoader.TryLoad(cfg, out MapData map, out string reason), reason);

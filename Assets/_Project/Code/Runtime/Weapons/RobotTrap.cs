@@ -263,7 +263,7 @@ namespace MaxWorlds.Weapons
         /// is a visual, not a physical obstacle. <see cref="Object.Destroy(Object)"/> logs an error when
         /// called outside Play mode (an EditMode test builds this same trap for real, per this class's
         /// own doc comment), so this picks the right call for whichever mode is actually running, the
-        /// same guard <see cref="PlayerAbilities.SpawnBlinkguardBubble"/> already uses.</summary>
+        /// same guard the Force Field bubble already uses.</summary>
         private static void DestroyCollider(GameObject go)
         {
             var collider = go.GetComponent<Collider>();

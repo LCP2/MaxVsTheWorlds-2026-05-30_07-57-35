@@ -23,7 +23,7 @@ namespace MaxWorlds.Tests.EditMode
         [Test]
         public void ReefMap_HasNoLightShafts_CausticsPerArea_AndFixedOrderedQueues()
         {
-            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.World3);
+            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.Reef);
             Assert.IsNotNull(cfg);
             Assert.IsTrue(WorldMapLoader.TryLoad(cfg, out MapData map, out string reason), reason);
 

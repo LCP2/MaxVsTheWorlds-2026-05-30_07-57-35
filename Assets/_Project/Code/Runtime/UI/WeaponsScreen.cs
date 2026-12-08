@@ -101,33 +101,18 @@ namespace MaxWorlds.UI
         private const float CanvasRefW = 852f, CanvasRefH = 393f;
         private const float StandardViewportTop = 100f;   // frame y where standard mode's content starts (nothing above it)
         private const float PhoneViewportTop = 140f;      // frame y where phone mode's content starts
-        private const float PhoneBoardBottomPad = 200f;   // phone FORGE captions hang below PhoneContentHeight
+        private const float PhoneBoardBottomPad = 200f;   // phone captions hang below PhoneContentHeight
 
         // ------------------------------------------------------------------ THE RIG board (MV-423)
 
         private const int HexSides = 6;
-        private const int FusionSides = 4;
         private const float HexRotationDeg = -90f;   // pointy-top: vertex angles 60*i-90
-        // MV-433: diamond (vertex up/down/left/right), not the hex's pointy-top rotation. MV-462: was 45
-        // to compensate for HudTextures.PolygonEdge's old off-by-half-segment vertex math (fixed there
-        // now) — 0 is what actually puts a vertex at 0/90/180/270 under the corrected formula.
-        private const float FusionRotationDeg = 0f;
         private const float Sqrt3 = 1.7320508f;
 
         // MV-1117: u_slt's own enlarged pill floors — "never smaller than 28 px"/"at least 22 px at
         // the reference resolution" — see BuildAbilityNode's u_slt special-case.
         private const float SentinelSlotsPillMinFontSize = 28f;
         private const float SentinelPriceLineMinFontSize = 22f;
-
-        // MV-731: the sub-label box under a FORGE fusion diamond used to be a flat 280px regardless of
-        // how close the column-layout pass (RigBoardLayout.BuildColumnLayout) happened to place that
-        // fusion's neighbours — measured as close as ~139px apart at standard aspect, so two 280px boxes
-        // overlapped by ~141px. FusionSubLabelWidth below shrinks the box to clear the resolved gap to
-        // the nearest neighbouring fusion, with GapMargin as clear space between adjacent boxes and
-        // MinWidth as a sanity floor (not expected to bind against real rig_board.json data).
-        private const float FusionSubLabelMaxWidth = 280f;
-        private const float FusionSubLabelGapMargin = 16f;
-        private const float FusionSubLabelMinWidth = 96f;
 
         // MV-433: owned/lit-category halo canvas size as a multiple of the node's own hex bounds.
         // MV-446 defect 2 AC: must not exceed 1.25 (the halo's rect vs. the node radius) — headroom for
@@ -182,7 +167,7 @@ namespace MaxWorlds.UI
         /// _boardRoot itself, so _boardRoot (and every ancestor above it) never has to be re-created.</summary>
         private RectTransform _boardContentHost;
 
-        /// <summary>Where every category/ability/fusion node, panel and connector actually parents to —
+        /// <summary>Where every category/ability node, panel and connector actually parents to —
         /// <see cref="_boardContentHost"/> itself in standard mode, or its scroll Content child in phone
         /// mode. <see cref="BoardNode"/> searches this, not <see cref="_boardRoot"/>, so it keeps working
         /// after a phone-mode rebuild moves nodes a level deeper.</summary>
@@ -195,7 +180,6 @@ namespace MaxWorlds.UI
 
         private readonly Dictionary<string, RigNodeVisual> _abilityNodes = new Dictionary<string, RigNodeVisual>();
         private readonly Dictionary<string, RigNodeVisual> _categoryNodes = new Dictionary<string, RigNodeVisual>();
-        private readonly Dictionary<string, RigNodeVisual> _fusionNodes = new Dictionary<string, RigNodeVisual>();
         private readonly Dictionary<string, Image> _categoryPanels = new Dictionary<string, Image>();
         private readonly Dictionary<string, Image> _categoryPanelBorders = new Dictionary<string, Image>();
         private readonly Dictionary<string, Image> _connectors = new Dictionary<string, Image>();
@@ -323,7 +307,7 @@ namespace MaxWorlds.UI
         public Image CategoryPanelBorder(string id) => _categoryPanelBorders.TryGetValue(id, out var p) ? p : null;
 
         /// <summary>MV-443: one tree connector by its own build-time id (<c>"conn:cat:ID>ID"</c>,
-        /// <c>"conn:ab:ID>ID"</c> or <c>"conn:fusion:ID>ID"</c>) — test-only access, same idiom as
+        /// <c>"conn:ab:ID>ID"</c>) — test-only access, same idiom as
         /// <see cref="BoardNode"/>.</summary>
         public Image Connector(string id) => _connectors.TryGetValue(id, out var c) ? c : null;
 
@@ -382,16 +366,6 @@ namespace MaxWorlds.UI
         /// <see cref="NodeSentinelPriceText"/>.</summary>
         public Image NodeSentinelPriceIcon(string id) => _abilityNodes.TryGetValue(id, out var v) ? v.SentinelPriceIcon : null;
 
-        /// <summary>MV-729: a FORGE fusion node's own name label — test-only access, same idiom as
-        /// <see cref="NodeLabel"/>, so a test can confirm the real fusion name is shown even while
-        /// locked, never the old "? ? ?" placeholder.</summary>
-        public TextMeshProUGUI FusionNodeLabel(string id) => _fusionNodes.TryGetValue(id, out var v) ? v.Label : null;
-
-        /// <summary>MV-729: a FORGE fusion node's own sub-label — test-only access, same idiom as
-        /// <see cref="FusionNodeLabel"/>, so a test can read the RESOLVED unlock-requirement/cost/slot
-        /// text rather than re-deriving it from the refresh formulas independently.</summary>
-        public TextMeshProUGUI FusionNodeSub(string id) => _fusionNodes.TryGetValue(id, out var v) ? v.Sub : null;
-
         /// <summary>MV-433: the board's own scale-to-fit wrapper (never the same object as
         /// <see cref="BoardNode"/>'s parent frame, which stays fixed at 1920x1080 in its own local
         /// space regardless of this wrapper's scale) — test-only access to confirm the clamp applied.</summary>
@@ -402,7 +376,6 @@ namespace MaxWorlds.UI
         private void OnEnable()
         {
             RigState.Changed += Refresh;
-            RigFusionState.Changed += Refresh;
             PickupWallet.PowerCellsChanged += OnCellsChanged;
             PickupWallet.CapacityChanged += OnCellsChanged;
         }
@@ -410,7 +383,6 @@ namespace MaxWorlds.UI
         private void OnDisable()
         {
             RigState.Changed -= Refresh;
-            RigFusionState.Changed -= Refresh;
             PickupWallet.PowerCellsChanged -= OnCellsChanged;
             PickupWallet.CapacityChanged -= OnCellsChanged;
         }
@@ -690,7 +662,7 @@ namespace MaxWorlds.UI
         /// shell's radii, fonts and pill sizes all are) and drawn at half size, so a 60-radius child is a
         /// 60-canvas-unit tap rect.</summary>
         public const float TreeScale = 0.5f;
-        private const float RootRadius = 72f, ChildRadius = 60f, FusionTreeRadius = 72f;   // frame units: rects 144 / 120 / 144
+        private const float RootRadius = 72f, ChildRadius = 60f;   // frame units: rects 144 / 120 / 144
         private const float TreeMargin = 8f, TreeGap = 6f, RailWidth = 440f, DetailReserve = 360f, TreeHeaderH = 100f;
         private const float TreeLabelHang = 56f, TreeMaxGapY = 110f, TreeMaxPitchX = 240f;
         // MV-1415: node labels hang UNDER the hex (name, then the level / price line) and are never wider than
@@ -700,7 +672,6 @@ namespace MaxWorlds.UI
         private static readonly Color GoldColor = new Color32(0xFF, 0xC0, 0x4A, 0xFF);
         private static readonly Color SubGrey = new Color(0.62f, 0.65f, 0.72f, 1f);
         private const float ViewHeight = 1400f, ViewLeft = -240f, ViewWidth = 2400f;
-        private const string ForgeTabId = "FORGE";
         // MV-1410: a padlock in the same 30-unit centred stroke style as rig_board.json's icons.
         private const string PadlockSvg = "<path d=\"M-10,-1 L10,-1 L10,14 L-10,14 Z\" fill=\"none\" stroke=\"#ICON#\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M-6,-1 L-6,-7 L-3,-12 L3,-12 L6,-7 L6,-1\" fill=\"none\" stroke=\"#ICON#\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>";
 
@@ -756,12 +727,11 @@ namespace MaxWorlds.UI
         private string _selectedCategory;
         private string _selectedNodeId;
 
-        /// <summary>The category ids that get a rail tab, in board order (FORGE last, only when the world has fusions).</summary>
+        /// <summary>The category ids that get a rail tab, in board order .</summary>
         private List<string> RailIds()
         {
             var ids = new List<string>();
             foreach (var c in Categories) ids.Add(c.Id);
-            if (Fusions.Count > 0) ids.Add(ForgeTabId);
             return ids;
         }
 
@@ -787,14 +757,6 @@ namespace MaxWorlds.UI
                     _treeSpots[p.Id] = spot;
                     _treeLabelRects[p.Id] = ComputeLabelRect(spot, p.Id);
                 }
-            }
-            if (Fusions.Count > 0)
-            {
-                var pairs = new List<(string, string)>();
-                foreach (var fu in Fusions) pairs.Add((fu.Id, null));
-                var placed = RigTreeLayout.Compute(pairs, area.width, area.height, FusionTreeRadius * 2f, FusionTreeRadius * 2f, null, TreeLabelHang, TreeMaxGapY, TreeMaxPitchX);
-                foreach (var p in placed)
-                    _treeSpots[p.Id] = new TreeSpot { X = area.x + p.X, Y = area.y + p.Y, R = p.Size * 0.5f, HasChildren = false, Category = ForgeTabId };
             }
             // MV-1411: keep the selected node only while it is still in the selected category's tree.
             if (_selectedNodeId == null || !_treeSpots.TryGetValue(_selectedNodeId, out var keep) || keep.Category != _selectedCategory)
@@ -841,26 +803,15 @@ namespace MaxWorlds.UI
 
         private IReadOnlyList<RigCategoryLayout> Categories => _phoneMode ? RigBoardLayout.PhoneCategories : RigBoardLayout.Categories;
         private IReadOnlyList<RigAbilityLayout> Abilities => _phoneMode ? RigBoardLayout.PhoneAbilities : RigBoardLayout.Abilities;
-        /// <summary>MV-850: empty in World 2+ — FORGE is World 1 only until the four fusions are
-        /// redesigned for the LPPE/Shoulder Rack kit. Every reader of this property (node building,
-        /// connector building, live refresh) goes through it rather than <see cref="RigBoardLayout"/>
-        /// directly, so gating it here is the one switch that hides the whole row.</summary>
-        private IReadOnlyList<RigFusionLayout> Fusions =>
-            !RigFusionState.EnabledInWorld(RigBoard.ActiveWorldIndex) ? Array.Empty<RigFusionLayout>() :
-            _phoneMode ? RigBoardLayout.PhoneFusions : RigBoardLayout.Fusions;
         private float RadiusCategory => _phoneMode ? RigBoardLayout.RadiusCategoryPhone : RigBoardLayout.RadiusCategory;
         private float RadiusAbility => _phoneMode ? RigBoardLayout.RadiusAbilityPhone : RigBoardLayout.RadiusAbility;
-        private float RadiusFusion => _phoneMode ? RigBoardLayout.RadiusFusionPhone : RigBoardLayout.RadiusFusion;
         private float LabelFontSize => _phoneMode ? RigBoardLayout.LabelFontSizePhone : RigBoardLayout.LabelFontSize;
         private float CategoryLabelFontSize => _phoneMode ? RigBoardLayout.CategoryLabelFontSizePhone : RigBoardLayout.CategoryLabelFontSize;
         private float LevelPillFontSize => _phoneMode ? RigBoardLayout.LevelPillFontSizePhone : RigBoardLayout.LevelPillFontSize;
         private float LevelPillW => _phoneMode ? RigBoardLayout.LevelPillWPhone : RigBoardLayout.LevelPillW;
         private float LevelPillH => _phoneMode ? RigBoardLayout.LevelPillHPhone : RigBoardLayout.LevelPillH;
-        private float FusionSubFontSize => _phoneMode ? RigBoardLayout.FusionSubFontSizePhone : RigBoardLayout.FusionSubFontSize;
-        private float ForgeCaptionFontSize => _phoneMode ? RigBoardLayout.ForgeCaptionFontSizePhone : RigBoardLayout.ForgeCaptionFontSize;
         private float CostFontSize => _phoneMode ? RigBoardLayout.CostFontSizePhone : RigBoardLayout.CostFontSize;
         private float CostIconSize => _phoneMode ? RigBoardLayout.CostIconSizePhone : RigBoardLayout.CostIconSize;
-        private float ForgeDividerY => _phoneMode ? RigBoardLayout.ForgeDividerYPhone : RigBoardLayout.ForgeDividerY;
 
         private int _lastScreenWidth, _lastScreenHeight;
 
@@ -1238,10 +1189,8 @@ namespace MaxWorlds.UI
         /// is the same loop that already paints it in every other Refresh() call.</summary>
         private void RefreshBoardState()
         {
-            int cellsBanked = PickupWallet.PowerCells;
             foreach (var cat in Categories) RefreshCategoryNode(cat);
             foreach (var ab in Abilities) RefreshAbilityNode(ab);
-            foreach (var fusion in Fusions) RefreshFusionNode(fusion, cellsBanked);
             RefreshConnectors();
             RefreshRail();
             RefreshDetail();
@@ -1250,9 +1199,7 @@ namespace MaxWorlds.UI
         }
 
         /// <summary>MV-443/MV-445: all three live-state connector families — ability connectors (family
-        /// colour, alphaLive/alphaDim) and fusion connectors (defect 3: supercell/amber colour, gated by
-        /// <see cref="RigFusionState.IsEligible"/> between fusionAlpha and the dimmer fusionAlphaLocked,
-        /// no longer a static tint set once at build time).</summary>
+        /// colour, alphaLive/alphaDim).</summary>
         private void RefreshConnectors()
         {
             Color module = RigBoardLayout.Colour("module");
@@ -1299,17 +1246,6 @@ namespace MaxWorlds.UI
                 }
             }
 
-            Color supercell = RigBoardLayout.Colour("supercell");
-            foreach (var fusion in RigBoardLayout.Fusions)
-            {
-                bool reachable = RigFusionState.IsEligible(fusion.Id);
-                float alpha = reachable ? RigBoardLayout.ConnectorFusionAlpha : RigBoardLayout.ConnectorFusionAlphaLocked;
-                foreach (var parentCategoryId in new[] { fusion.ParentA, fusion.ParentB })
-                {
-                    if (!_connectors.TryGetValue($"conn:fusion:{fusion.Id}>{parentCategoryId}", out var img)) continue;
-                    img.color = new Color(supercell.r, supercell.g, supercell.b, alpha);
-                }
-            }
             SyncConnectorExtras();
         }
 
@@ -1704,112 +1640,6 @@ namespace MaxWorlds.UI
             v.SentinelPriceText.color = priceColor;
         }
 
-        /// <summary>A FORGE fusion diamond: faint, but always naming the real fusion and stating its
-        /// two required categories (flagging whichever the player already has) and its part cost
-        /// while locked (MV-729 — the four bare <c>? ? ?</c> diamonds read as broken furniture, not a
-        /// legible goal), then amber with its real name and cost/slot once eligible — independent of
-        /// the currently-banked CELLS count (MV-423.png vs -noparts.png) — and a stronger solid amber
-        /// once actually forged, matching an owned ability's own "solid, no longer a prospect" read.
-        /// MV-515: cost converted from parts to cells.</summary>
-        private void RefreshFusionNode(RigFusionLayout fusion, int cellsBanked)
-        {
-            if (!_fusionNodes.TryGetValue(fusion.Id, out var v)) return;
-
-            bool forged = RigFusionState.IsForged(fusion.Id);
-            bool eligible = RigFusionState.IsEligible(fusion.Id);
-            Color amber = SupercellColor;
-
-            if (forged)
-            {
-                v.HexOutline.sprite = SolidPolygonOutlineSprite(FusionSides, v.Radius);
-                v.HexFill.color = new Color(amber.r, amber.g, amber.b, 0.28f);
-                v.HexOutline.color = amber;
-                v.Icon.color = TextColor;
-                v.Label.text = fusion.Label;
-                v.Label.color = TextColor;
-                v.Sub.text = $"FORGED · SLOT {fusion.HudSlot}";
-                v.Sub.color = amber;
-                v.Sub.fontSize = Mathf.RoundToInt(FusionSubFontSize);
-                v.Button.interactable = false;
-            }
-            else if (eligible)
-            {
-                v.HexOutline.sprite = SolidPolygonOutlineSprite(FusionSides, v.Radius);
-                v.HexFill.color = new Color(amber.r, amber.g, amber.b, 0.14f);
-                v.HexOutline.color = amber;
-                v.Icon.color = amber;
-                v.Label.text = fusion.Label;
-                v.Label.color = TextColor;
-                v.Sub.text = $"{fusion.CellCost} PARTS · SLOT {fusion.HudSlot}";
-                v.Sub.color = amber;
-                v.Sub.fontSize = Mathf.RoundToInt(FusionSubFontSize);
-                v.Button.interactable = cellsBanked >= fusion.CellCost;
-            }
-            else   // MV-443 defect 8, MV-445 defect 5: locked fusion diamond
-            {
-                v.HexOutline.sprite = LockedFusionOutlineSprite(v.Radius);
-                v.HexFill.color = new Color(amber.r, amber.g, amber.b, 0.045f);
-                v.HexOutline.color = new Color(amber.r, amber.g, amber.b, RigBoardLayout.LockedFusionBorderAlpha);
-                v.Icon.color = new Color(amber.r, amber.g, amber.b, RigBoardLayout.LockedFusionIconAlpha);
-                // MV-729: the real name, not "? ? ?" — a player who hasn't met the unlock condition
-                // still deserves to know what they're working toward, same as the requirement/cost below.
-                v.Label.text = fusion.Label;
-                v.Label.color = Dim;
-                v.Sub.text = LockedFusionRequirementText(fusion);
-                var ink = RigBoardLayout.Colour("ink");
-                v.Sub.color = new Color(ink.r, ink.g, ink.b, 0.22f);
-                v.Sub.fontSize = Mathf.RoundToInt(FusionSubFontSize);
-                v.Button.interactable = false;
-            }
-        }
-
-        /// <summary>MV-729: a locked fusion's plain-words unlock requirement — which two categories
-        /// must be lit (flagging whichever the player already has, per <see cref="RigFusionState.CategoryLit"/>)
-        /// and the part cost — replacing the old bare "PARENTA + PARENTB" line that named the
-        /// categories but never said which was already met or what forging would cost. Two lines,
-        /// not one: the worst-case category pairing (PRIMARY + SECONDARY) plus a HAVE flag and the
-        /// cost measured 344px against the sub-label's 280px box on a single line, bleeding into the
-        /// neighbouring diamond's own text — categories and cost read separately instead.</summary>
-        private static string LockedFusionRequirementText(RigFusionLayout fusion)
-        {
-            string a = RigFusionState.CategoryLit(fusion.ParentA) ? $"{fusion.ParentA} (HAVE)" : fusion.ParentA;
-            string b = RigFusionState.CategoryLit(fusion.ParentB) ? $"{fusion.ParentB} (HAVE)" : fusion.ParentB;
-            return $"{a} + {b}\n{fusion.CellCost} PARTS";
-        }
-
-        /// <summary>MV-731: <see cref="RigBoardLayout"/>'s column-layout pass places each fusion at the
-        /// midpoint of its two parent categories, which can land two adjacent fusions' X far closer
-        /// together than <c>rig_board.json</c>'s raw authored x values suggest (their raw x is only a
-        /// fallback for a fusion with an unrecognised parent — see <c>BuildColumnLayout</c>). Root cause:
-        /// the sub-label box was a flat <see cref="FusionSubLabelMaxWidth"/> regardless of that resolved
-        /// spacing. This clamps the box to the resolved nearest-neighbour gap (minus <see
-        /// cref="FusionSubLabelGapMargin"/> of clear space) whenever that is tighter than the design
-        /// width, so two adjacent boxes can never overlap no matter how the layout pass happens to space
-        /// that particular pair. <paramref name="allFusions"/> must be the same aspect-correct list
-        /// (<see cref="Fusions"/>) the caller is iterating, not the unconditional standard-aspect one.</summary>
-        private float FusionSubLabelWidth(RigFusionLayout fusion, IReadOnlyList<RigFusionLayout> allFusions)
-        {
-            // MV-1410: gaps are read off the tree layout's real positions, not the board JSON's x.
-            if (!_treeSpots.TryGetValue(fusion.Id, out var me)) return FusionSubLabelMaxWidth;
-            float nearestGap = float.MaxValue;
-            foreach (var other in allFusions)
-            {
-                if (other.Id == fusion.Id || !_treeSpots.TryGetValue(other.Id, out var o)) continue;
-                float dx = Mathf.Abs(o.X - me.X);
-                if (dx < nearestGap) nearestGap = dx;
-            }
-            if (nearestGap == float.MaxValue) return FusionSubLabelMaxWidth;
-            return Mathf.Clamp(nearestGap - FusionSubLabelGapMargin, FusionSubLabelMinWidth, FusionSubLabelMaxWidth);
-        }
-
-        /// <summary>MV-443 defect 8: locked fusion diamond border, 2px — distinct from the eligible/
-        /// forged states' shared <see cref="SolidPolygonOutlineSprite"/> (strokeOwned, 4px).</summary>
-        private Sprite LockedFusionOutlineSprite(float r)
-        {
-            float w = r * 2f, h = r * 2f;
-            return CrispUi.PolygonOutline(FusionSides, FusionRotationDeg, Mathf.CeilToInt(w), Mathf.CeilToInt(h), 2f);
-        }
-
         /// <summary>A Morphing Module draft candidate (MV-424): lit in its family colour with a strong
         /// glow, numbered 1-3 in a badge above the hex, and <c>TAKE</c> in the level pill in place of
         /// the usual level/SHED/LOCK reading. Always tappable — draft candidates ignore the CELLS/
@@ -1872,9 +1702,7 @@ namespace MaxWorlds.UI
         }
 
         /// <summary>MV-515: an owned node tries <see cref="CellSpend.TryUpgradeNode"/>; an unowned node
-        /// tries <see cref="CellSpend.TryUnlockNode"/> — both cells-only now. A fusion tries
-        /// <see cref="PartSpend.TrySpendOnFusion"/>, also cells (converted from parts by this
-        /// ticket).</summary>
+        /// tries <see cref="CellSpend.TryUnlockNode"/> — both cells-only now.</summary>
         private void OnRigNodeTapped(string id)
         {
             if (_draftActive)
@@ -1882,8 +1710,6 @@ namespace MaxWorlds.UI
                 if (_draftCandidateIds.Contains(id)) ResolveDraftPick(id);
                 return;   // the scrim already blocks non-candidate taps; belt-and-suspenders here
             }
-            if (RigBoard.FusionExists(id)) { PartSpend.TrySpendOnFusion(id); return; }
-
             if (RigState.IsOwned(id)) CellSpend.TryUpgradeNode(id);
             else CellSpend.TryUnlockNode(id);
         }
@@ -2219,7 +2045,7 @@ namespace MaxWorlds.UI
         }
 
         /// <summary>MV-472: builds everything under <see cref="_boardContentHost"/> — the category
-        /// panels/connectors/FORGE section/nodes/draft chrome, off whichever geometry <see cref="_phoneMode"/>
+        /// panels/connectors/nodes/draft chrome, off whichever geometry <see cref="_phoneMode"/>
         /// currently selects. Called once from <see cref="Build"/> and again from
         /// <see cref="ApplyBoardScale(float)"/> whenever the phone/standard verdict changes.</summary>
         private void BuildBoardContent()
@@ -2230,7 +2056,6 @@ namespace MaxWorlds.UI
             ComputeTreeLayouts();                // MV-1410: every category's tree, laid out from parent links
             BuildTreePanel(_nodeParent);         // the tree panel, its header and the category rail
             BuildConnectors(_nodeParent);
-            BuildForgeSection(_nodeParent);
             foreach (var cat in Categories) _categoryNodes[cat.Id] = BuildCategoryNode(_nodeParent, cat);
             foreach (var ab in Abilities) _abilityNodes[ab.Id] = BuildAbilityNode(_nodeParent, ab);
             BuildSelectionRing(_nodeParent);     // MV-1411: above the nodes, below the draft chrome
@@ -2271,7 +2096,7 @@ namespace MaxWorlds.UI
         }
 
         /// <summary>Tears down whatever <see cref="BuildBoardContent"/> built last pass — the whole
-        /// <see cref="_boardContentHost"/> subtree (nodes, panels, connectors, FORGE section, draft
+        /// <see cref="_boardContentHost"/> subtree (nodes, panels, connectors, draft
         /// chrome, and in phone mode the scroll viewport itself) — and clears every dictionary that
         /// indexed into it, so a rebuild starts from the same clean state <see cref="Build"/> does.
         /// <c>DestroyImmediate</c> outside Play mode, same idiom as every other rebuild-in-place in this
@@ -2289,7 +2114,6 @@ namespace MaxWorlds.UI
 
             _categoryNodes.Clear();
             _abilityNodes.Clear();
-            _fusionNodes.Clear();
             _categoryPanels.Clear();
             _categoryPanelBorders.Clear();
             _connectors.Clear();
@@ -2349,14 +2173,8 @@ namespace MaxWorlds.UI
         /// <summary>MV-1415: the state a rail tab is showing for <paramref name="id"/>.</summary>
         public RailTabState ComputeRailTabState(string id)
         {
-            bool forge = id == ForgeTabId;
             int owned = 0, total = 0;
             bool allMax = true;
-            if (forge)
-            {
-                foreach (var fu in Fusions) { total++; if (RigFusionState.IsForged(fu.Id)) owned++; else allMax = false; }
-            }
-            else
             {
                 foreach (var ab in Abilities)
                 {
@@ -2367,7 +2185,7 @@ namespace MaxWorlds.UI
                     if (RigState.Level(ab.Id) < max) allMax = false;
                 }
             }
-            bool locked = !forge && !RigState.IsCategoryUnlocked(id);
+            bool locked = !RigState.IsCategoryUnlocked(id);
             bool maxed = !locked && total > 0 && allMax;
             return new RailTabState(locked, maxed, total > 0 ? Mathf.Clamp01((float)owned / total) : 0f, owned, total);
         }
@@ -2390,7 +2208,7 @@ namespace MaxWorlds.UI
         /// <summary>MV-1410: the tree panel's rect in board frame units - test/conformance access.</summary>
         public Rect TreePanelRect => _treeFrame.Panel;
 
-        /// <summary>MV-1410: the category currently shown in the tree panel (a rail tab id, or FORGE).</summary>
+        /// <summary>MV-1410: the category currently shown in the tree panel (a rail tab id).</summary>
         public string SelectedCategoryId => _selectedCategory;
 
         /// <summary>MV-1410: the rail's tab ids, in board order.</summary>
@@ -2406,7 +2224,7 @@ namespace MaxWorlds.UI
         /// <summary>MV-1410: a rail tab's tap button.</summary>
         public Button RailTabButton(string id) => _railTabs.TryGetValue(id, out var t) ? t.Button : null;
 
-        /// <summary>MV-1410: the ability/fusion ids shown in the tree right now (the selected category's nodes).</summary>
+        /// <summary>MV-1410: the ability ids shown in the tree right now (the selected category's nodes).</summary>
         public List<string> VisibleTreeNodeIds()
         {
             var ids = new List<string>();
@@ -2414,7 +2232,7 @@ namespace MaxWorlds.UI
             return ids;
         }
 
-        /// <summary>MV-1410: an ability's parent id in its tree (null for a root, and for a fusion).</summary>
+        /// <summary>MV-1410: an ability's parent id in its tree (null for a root).</summary>
         public string NodeParentId(string id)
         {
             foreach (var ab in Abilities) if (ab.Id == id) return ab.Parent;
@@ -2453,12 +2271,10 @@ namespace MaxWorlds.UI
             RefreshDetail();
         }
 
-        /// <summary>MV-1411: the first parentless node of <paramref name="categoryId"/>'s tree (its root),
-        /// or the first fusion for FORGE; null if the tree is empty.</summary>
+        /// <summary>MV-1411: the first parentless node of <paramref name="categoryId"/>'s tree (its root), or null if the tree is empty.</summary>
         private string RootNodeOf(string categoryId)
         {
             if (categoryId == null) return null;
-            if (categoryId == ForgeTabId) { foreach (var fu in Fusions) return fu.Id; return null; }
             foreach (var ab in Abilities) if (ab.Category == categoryId && string.IsNullOrEmpty(ab.Parent)) return ab.Id;
             return null;
         }
@@ -2981,13 +2797,12 @@ namespace MaxWorlds.UI
         {
             if (_detailPanel == null) return;
             string id = _selectedNodeId;
-            RigAbilityLayout node = null; RigFusionLayout fusion = null;
+            RigAbilityLayout node = null;
             if (id != null)
             {
                 foreach (var ab in Abilities) if (ab.Id == id) node = ab;
-                foreach (var fu in Fusions) if (fu.Id == id) fusion = fu;
             }
-            bool has = node != null || fusion != null;
+            bool has = node != null;
             _detailPath.gameObject.SetActive(has); _detailName.gameObject.SetActive(has);
             _detailLevel.gameObject.SetActive(has); _detailUpgradeBg.gameObject.SetActive(has); _detailEffect.gameObject.SetActive(has); _detailValue.gameObject.SetActive(has);
             if (_selectionRing != null) _selectionRing.gameObject.SetActive(has);
@@ -3000,16 +2815,16 @@ namespace MaxWorlds.UI
             }
             if (!has) return;
 
-            string category = node != null ? node.Category : ForgeTabId;
-            string family = category == ForgeTabId ? "supercell" : RigBoardLayout.CategoryFamily(category);
+            string category = node.Category;
+            string family = RigBoardLayout.CategoryFamily(category);
             Color fam = RigBoardLayout.Colour(family);
-            string slot = category == ForgeTabId ? "FORGE" : category == "PRIMARY" ? "PRIMARY" : category == "SECONDARY" ? "SECONDARY" : "SYSTEM";
-            string catName = category == ForgeTabId ? "FUSIONS" : CategoryHeaderText(category, out _);
+            string slot = category == "PRIMARY" ? "PRIMARY" : category == "SECONDARY" ? "SECONDARY" : "SYSTEM";
+            string catName = CategoryHeaderText(category, out _);
             _detailPath.text = (slot == catName ? slot : slot + " · " + catName).ToUpperInvariant();
             _detailPath.color = fam;
-            _detailName.text = node != null ? node.Label : fusion.Label;
-            SetDetailEffect(node != null ? DetailEffectLine(node) : "");   // MV-1400 / MV-1415
-            if (node != null && RigDescriptions.TryGet(WeaponSystemState.ActivePrimary, WeaponSystemState.SecondaryKind, id, out var desc))
+            _detailName.text = node.Label;
+            SetDetailEffect(DetailEffectLine(node));   // MV-1400 / MV-1415
+            if (RigDescriptions.TryGet(WeaponSystemState.ActivePrimary, WeaponSystemState.SecondaryKind, id, out var desc))
             {
                 _detailDesc.text = desc.Text; _detailDesc.gameObject.SetActive(true);
                 _detailKeyChip.gameObject.SetActive(desc.Key); _detailKeyNote.gameObject.SetActive(desc.Key);
@@ -3017,7 +2832,6 @@ namespace MaxWorlds.UI
 
             string buttonText; bool live;
             int costShown = -1;   // MV-1424: the price the cost block shows (-1 = no block: maxed / forged)
-            if (node != null)
             {
                 int max = Mathf.Max(1, RigBoard.Exists(id) ? RigBoard.MaxLevel(id) : node.MaxLevel), level = RigState.Level(id);
                 _detailLevel.text = (RigState.IsOwned(id) && !RigState.CanSpendPart(id)) ? "MAXED" : $"Level {level} of {max} \u00B7 {Mathf.Max(0, max - level)} more to MAX";
@@ -3042,19 +2856,6 @@ namespace MaxWorlds.UI
                     live = !_draftActive && !IsCeremonySuppressingAbility(id) && CellSpend.IsCellActionAffordable(id, PickupWallet.PowerCells);
                     int short_ = price - PickupWallet.PowerCells;
                     buttonText = !live && short_ > 0 ? $"NEED {short_} MORE PARTS" : (RigState.IsOwned(id) ? "UPGRADE   " : "UNLOCK   ") + price;
-                }
-            }
-            else
-            {
-                bool forged = RigFusionState.IsForged(id);
-                _detailLevel.text = forged ? "Forged" : "Not forged";
-                if (forged) { buttonText = "FORGED"; live = false; }
-                else
-                {
-                    costShown = fusion.CellCost;
-                    live = !_draftActive && PickupWallet.PowerCells >= fusion.CellCost;
-                    int short_ = fusion.CellCost - PickupWallet.PowerCells;
-                    buttonText = !live && short_ > 0 ? $"NEED {short_} MORE PARTS" : "FORGE   " + fusion.CellCost;
                 }
             }
             _detailLevel.color = Dim;
@@ -3112,9 +2913,9 @@ namespace MaxWorlds.UI
 
         private RailTab BuildRailTab(RectTransform parent, string id, Rect rect)
         {
-            string family = id == ForgeTabId ? "supercell" : RigBoardLayout.CategoryFamily(id);
-            string iconKey = id == ForgeTabId ? "fuse" : null;
-            if (iconKey == null) foreach (var c in Categories) if (c.Id == id) iconKey = c.Icon;
+            string family = RigBoardLayout.CategoryFamily(id);
+            string iconKey = null;
+            foreach (var c in Categories) if (c.Id == id) iconKey = c.Icon;
             var tab = new RailTab { Id = id, Family = family };
 
             float corner = Mathf.Clamp(24f / (rect.height * 0.5f), 0.05f, 0.5f);
@@ -3203,9 +3004,8 @@ namespace MaxWorlds.UI
             foreach (var kv in _railTabs)
             {
                 var tab = kv.Value;
-                bool forge = tab.Id == ForgeTabId;
                 bool selected = tab.Id == _selectedCategory;
-                bool unlocked = forge || RigState.IsCategoryUnlocked(tab.Id);
+                bool unlocked = RigState.IsCategoryUnlocked(tab.Id);
                 Color fam = RigBoardLayout.Colour(tab.Family);
                 Color ink = RigBoardLayout.Colour("ink");
                 float dim = 1f;   // MV-1415: a locked tab is dimmed as a whole (CanvasGroup), not element by element
@@ -3215,13 +3015,8 @@ namespace MaxWorlds.UI
                 tab.Hex.color = new Color(fam.r, fam.g, fam.b, unlocked ? 1f : 0.5f);   // a locked hex sits a step below the tab's own 45% (the project is in linear colour space, where 45% alpha reads brighter than in the mock)
                 tab.Icon.color = new Color(ink.r, ink.g, ink.b, dim);
 
-                string name, top;
-                if (forge) { name = "FORGE"; top = "FUSIONS"; }
-                else
-                {
-                    name = CategoryHeaderText(tab.Id, out _);
-                    top = !unlocked ? "LOCKED" : (tab.Id == "PRIMARY" || tab.Id == "SECONDARY") ? tab.Id : "SYSTEMS";
-                }
+                string name = CategoryHeaderText(tab.Id, out _);
+                string top = !unlocked ? "LOCKED" : (tab.Id == "PRIMARY" || tab.Id == "SECONDARY") ? tab.Id : "SYSTEMS";
                 tab.Top.text = top;
                 tab.Top.color = new Color(fam.r, fam.g, fam.b, 0.95f);
                 tab.Name.text = name;
@@ -3244,10 +3039,9 @@ namespace MaxWorlds.UI
             Color f = RigBoardLayout.Colour(sel.Family);
             _treePanel.color = new Color(f.r * 0.16f, f.g * 0.16f, f.b * 0.16f, 0.55f);
             _treePanelBorder.color = new Color(f.r, f.g, f.b, 0.55f);
-            bool isForge = _selectedCategory == ForgeTabId;
-            _treeSlotText.text = isForge ? "FUSIONS" : _selectedCategory == "PRIMARY" ? "PRIMARY WEAPON" : _selectedCategory == "SECONDARY" ? "SECONDARY WEAPON" : "SYSTEM";
+            _treeSlotText.text = _selectedCategory == "PRIMARY" ? "PRIMARY WEAPON" : _selectedCategory == "SECONDARY" ? "SECONDARY WEAPON" : "SYSTEM";
             _treeSlotText.color = f;
-            _treeNameText.text = isForge ? "FORGE" : CategoryHeaderText(_selectedCategory, out _);
+            _treeNameText.text = CategoryHeaderText(_selectedCategory, out _);
         }
 
         /// <summary>Shows only the selected category's nodes and connectors. The others stay built (just
@@ -3256,8 +3050,6 @@ namespace MaxWorlds.UI
         {
             foreach (var kv in _abilityNodes)
                 kv.Value.Root.gameObject.SetActive(_treeSpots.TryGetValue(kv.Key, out var s) && s.Category == _selectedCategory);
-            foreach (var kv in _fusionNodes)
-                kv.Value.Root.gameObject.SetActive(_selectedCategory == ForgeTabId);
             foreach (var kv in _categoryNodes) kv.Value.Root.gameObject.SetActive(false);   // the rail tab IS the category now
             foreach (var kv in _connectors)
             {
@@ -3432,71 +3224,6 @@ namespace MaxWorlds.UI
             skipButton.onClick.AddListener(EndCeremony);
             skip.gameObject.SetActive(false);
             _ceremonySkipCatcher = skipButton;
-        }
-
-        /// <summary>FORGE row — divider, caption, and the four fusion diamonds. MV-423 (2/5) placed and
-        /// labelled these (RigBoardLayoutTests covers position/size); MV-426 (5/5) gives them their
-        /// real state machine via <see cref="RefreshFusionNode"/>, called once by <see cref="Refresh"/>
-        /// right after <see cref="Build"/> — this method only builds the static shell each starts
-        /// from.</summary>
-        private void BuildForgeSection(RectTransform boardRoot)
-        {
-            // MV-850: no divider, no "FORGE" label, no caption, no diamonds — the whole row is gone in
-            // World 2+, not just the un-buildable nodes (Fusions is already empty there, but the header
-            // furniture above it isn't gated by that property).
-            if (!RigFusionState.EnabledInWorld(RigBoard.ActiveWorldIndex)) return;
-
-            // MV-1410: FORGE is a rail tab now - no divider, label or caption on the board.
-            foreach (var fusion in Fusions) _fusionNodes[fusion.Id] = BuildFusionNode(boardRoot, fusion);
-        }
-
-        private RigNodeVisual BuildFusionNode(RectTransform boardRoot, RigFusionLayout fusion)
-        {
-            var spot = _treeSpots.TryGetValue(fusion.Id, out var fs) ? fs : new TreeSpot { X = fusion.X, Y = fusion.Y, R = RadiusFusion };
-            float r = spot.R;
-            var node = BuildNodeShell(boardRoot, fusion.Id, spot.X, spot.Y, r, FusionSides, out var shell);
-
-            Color amber = SupercellColor;
-            shell.HexFill.color = new Color(amber.r, amber.g, amber.b, 0.03f);
-            shell.HexOutline.sprite = SolidPolygonOutlineSprite(FusionSides, r);
-            shell.HexOutline.color = new Color(1f, 1f, 1f, 0.14f);
-
-            int fuseIconSize = Mathf.RoundToInt(r * RigBoardLayout.IconScaleFusion);
-            shell.Icon.sprite = CrispUi.VectorIcon(RigBoardLayout.Icon("fuse"), fuseIconSize);
-            shell.Icon.rectTransform.sizeDelta = new Vector2(fuseIconSize, fuseIconSize);
-            shell.Icon.color = Dim;
-
-            shell.Label.text = "? ? ?";
-            shell.Label.color = Dim;
-
-            // MV-446 defect 3: fontSize off rig_board.json (was a hardcoded 13, dropping to 12 in the
-            // locked state — both under the 16px readability floor); box grown to match. MV-729: height
-            // grown again (24 -> 44) for the locked state's two-line requirement text — measured
-            // preferredWidth showed the worst-case category pairing (PRIMARY + SECONDARY, plus a HAVE
-            // flag and the cost) overflows the 280px box on one line (344px) and bleeds into the
-            // neighbouring diamond's own sub-label, so categories and cost now sit on separate lines.
-            var sub = AddText(node, Mathf.RoundToInt(FusionSubFontSize), Dim, TextAnchor.UpperCenter);
-            Anchor(sub.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f));
-            // MV-731: AddText defaults to Overflow, so the box width alone never actually clamped the
-            // rendered text — Wrap makes FusionSubLabelWidth's shrunk box a real clip boundary instead of
-            // just a number a different test happened to check preferredWidth against.
-            sub.textWrappingMode = TextWrappingModes.Normal;
-            sub.rectTransform.sizeDelta = new Vector2(FusionSubLabelWidth(fusion, Fusions), 70f);   // MV-1410: wraps to up to three lines
-            sub.rectTransform.anchoredPosition = new Vector2(0f, -(RigBoardLayout.LabelOffsetY(r) + 22f));
-            sub.lineSpacing = 10f;   // TMP: additive percent (legacy multiplier 1.1)
-            sub.text = $"{fusion.ParentA} + {fusion.ParentB}";
-            shell.Sub = sub;
-
-            shell.PillBg.gameObject.SetActive(false);   // fusions carry no level pill
-            shell.PillBorder.gameObject.SetActive(false);
-            shell.OuterRing.gameObject.SetActive(false);
-            shell.CapMarker.gameObject.SetActive(false);
-            shell.Button.interactable = false;   // RefreshFusionNode (MV-426) turns this on once eligible
-
-            string id = fusion.Id;   // capture by value, not the loop variable
-            shell.Button.onClick.AddListener(() => OnNodeTapped(id));
-            AddSelectHit(shell, id);
-            return shell;
         }
 
         private RigNodeVisual BuildCategoryNode(RectTransform boardRoot, RigCategoryLayout cat)
@@ -3872,7 +3599,7 @@ namespace MaxWorlds.UI
 
             var capMarker = AddImage(root, CrispUi.Disc(32), Color.clear, "Cap Marker");
             Anchor(capMarker.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            // MV-1408: the real size, not the 100x100 default — category/fusion markers never get one
+            // MV-1408: the real size, not the 100x100 default — category markers never get one
             // (they are always inactive), and at the fitted board scale that default outgrew its 64px texture.
             capMarker.rectTransform.sizeDelta = new Vector2(RigBoardLayout.CapMarkerRadius * 2f, RigBoardLayout.CapMarkerRadius * 2f);
             capMarker.raycastTarget = false;
@@ -3956,11 +3683,7 @@ namespace MaxWorlds.UI
             return root;
         }
 
-        // MV-433: FORGE's fusion nodes (sides == FusionSides) render as diamonds — Polygon(4, 45) per
-        // geometry.radius.fusion — not squares; every other caller (hex nodes, the supercell tray's hex
-        // sockets) keeps the pointy-top hex rotation. A single shared rotation constant for both shapes
-        // was the bug (fusion squares in MV-423's build).
-        private static float RotationFor(int sides) => sides == FusionSides ? FusionRotationDeg : HexRotationDeg;
+        private static float RotationFor(int sides) => HexRotationDeg;
 
         private static Sprite PolygonFillSprite(int sides, int w, int h) => CrispUi.Polygon(sides, RotationFor(sides), w, h);
 
@@ -4072,11 +3795,6 @@ namespace MaxWorlds.UI
         /// <summary>MV-1440: true when any node of <paramref name="categoryId"/>'s tree is available/owned and payable now.</summary>
         private bool CategoryHasAffordableNode(string categoryId)
         {
-            if (categoryId == ForgeTabId)
-            {
-                foreach (var fu in Fusions) if (!RigFusionState.IsForged(fu.Id) && PickupWallet.PowerCells >= fu.CellCost) return true;
-                return false;
-            }
             foreach (var ab in Abilities)
                 if (ab.Category == categoryId && NodeAffordable(ab.Id)) return true;
             return false;
@@ -4101,7 +3819,7 @@ namespace MaxWorlds.UI
         }
 
         /// <summary>The refs a built node hands back to <see cref="Refresh"/> — one shared shape for
-        /// categories, abilities and fusions so all three can only ever drift apart in DATA (their
+        /// categories and abilities so they can only ever drift apart in DATA (their
         /// json entry), never in code structure.</summary>
         private sealed class RigNodeVisual
         {
@@ -4128,12 +3846,7 @@ namespace MaxWorlds.UI
             /// out of sync with whatever RefreshAbilityNode's own branch decided this state looks like.</summary>
             public float FillBaseAlpha, OutlineBaseAlpha;
 
-            /// <summary>Fusion nodes only (MV-426): the sub-label beneath the name — parent category
-            /// names while unforgeable, "<c>N CELLS · SLOT B</c>" once eligible (MV-515: was parts),
-            /// "<c>FORGED · SLOT B</c>" once forged. Null for category/ability nodes.</summary>
-            public TextMeshProUGUI Sub;
-
-            /// <summary>MV-470: ability nodes only (null for category/fusion) — the accumulation ring
+            /// <summary>MV-470: ability nodes only (null for category) — the accumulation ring
             /// (<see cref="Image.Type.Filled"/>/<see cref="Image.FillMethod.Radial360"/>, fillAmount =
             /// cells-banked / cost) and the small cost-tag icon+number pair sitting between the level
             /// pill and the label, where THE RIG's row spacing leaves real clearance. MV-538 adds

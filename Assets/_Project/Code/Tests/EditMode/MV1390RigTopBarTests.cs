@@ -24,7 +24,7 @@ namespace MaxWorlds.Tests.EditMode
             if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
             SaveSystem.DirectoryOverride = dir;
             SaveSystem.ActiveSlot = -1;
-            WeaponSystemState.Reset(); RigState.Reset(); RigFusionState.Reset(); PickupWallet.Reset();
+            WeaponSystemState.Reset(); RigState.Reset(); PickupWallet.Reset();
 
             var go = new GameObject("WeaponsScreen");
             var settingsGo = new GameObject("SettingsPanel");
@@ -79,7 +79,7 @@ namespace MaxWorlds.Tests.EditMode
                 Object.DestroyImmediate(go);
                 SaveSystem.ResetForTests();
                 if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
-                PickupWallet.Reset(); RigFusionState.Reset(); RigState.Reset(); WeaponSystemState.Reset();
+                PickupWallet.Reset(); RigState.Reset(); WeaponSystemState.Reset();
                 Time.timeScale = 1f;
             }
         }

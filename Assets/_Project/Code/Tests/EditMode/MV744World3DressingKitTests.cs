@@ -12,7 +12,7 @@ namespace MaxWorlds.Tests.EditMode
     /// ship deck. MV-750 already fenced <c>BackyardDressingSet</c> off from every world but World 1
     /// (<c>BackyardDressingTests.OnlyTheGardenWorldGetsTheGardenDressing</c> covers that half). What was
     /// still missing is the OTHER half of a real per-world kit: World 3's own cover category —
-    /// "machinery", authored 424 times across <c>world3_config.json</c> — had nowhere to go.
+    /// "machinery", authored 424 times across <c>reef_config.json</c> — had nowhere to go.
     /// <see cref="ReefKit.BuildCoolantTurret"/> existed since MV-713 but nothing ever called it, so a
     /// machinery cover piece stayed a bare box wearing the ordinary swept Reef Prop material — a
     /// different <see cref="Material"/> instance from any of <see cref="WorldMaterials"/>' eight named

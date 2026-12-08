@@ -156,7 +156,7 @@ namespace MaxWorlds.Tests.EditMode
             Assert.IsFalse(IsEngaged(boss2), "sub-check: World 2's Sludgequeen must stay Dormant after 20 s at the area entrance, beyond 16 m");
 
             // ================================================================= World 3, Anchorhead's area
-            MapData world3 = LoadMap(WorldLibrary.World3);
+            MapData world3 = LoadMap(WorldLibrary.Reef);
             Component boss3 = BuildBoss(world3, "anchorhead");
             Vector3 w3Entrance = GatePosition(world3, "g29");
             Assert.That(Vector3.Distance(w3Entrance, boss3.transform.position), Is.GreaterThan(BossTuning.WakeRadius),

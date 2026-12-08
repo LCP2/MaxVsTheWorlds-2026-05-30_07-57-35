@@ -45,7 +45,7 @@ namespace MaxWorlds.Tests.EditMode
         {
             WeaponSystemState.Reset();
             RigState.Reset();
-            RigFusionState.Reset();
+            
             PickupWallet.Reset();
 
             // Force Field + Water Balloon acquired, u_mov unlocked so the Focus toggle shows.
@@ -153,7 +153,7 @@ namespace MaxWorlds.Tests.EditMode
                 Object.DestroyImmediate(hudGo);
                 WeaponSystemState.Reset();
                 RigState.Reset();
-                RigFusionState.Reset();
+                
                 PickupWallet.Reset();
             }
         }

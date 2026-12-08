@@ -60,8 +60,8 @@ namespace MaxWorlds.Tests.EditMode
             // RobotRig.EnsureBuilt), the same technique MV535RobotBodyOrderingTests uses, so materials
             // come from the real RobotRig.BuildMaterials and colliders from the real sizing in
             // EnemySpawner.CreateInstance rather than a hand-rolled stand-in. ---
-            WorldConfig world3Config = WorldLibrary.Load(WorldLibrary.World3);
-            Assert.IsNotNull(world3Config, "world3_config.json failed to load");
+            WorldConfig world3Config = WorldLibrary.Load(WorldLibrary.Reef);
+            Assert.IsNotNull(world3Config, "reef_config.json failed to load");
 
             Color[] reefColours =
             {

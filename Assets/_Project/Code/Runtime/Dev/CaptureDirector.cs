@@ -5027,7 +5027,7 @@ namespace MaxWorlds.Dev
         /// pieces (pillar, manifold, drum, console, planter, floor pipe, crate — the ticket's own
         /// table), spawned in a row on the Reef floor via the SAME <see cref="ReefKit"/> builders
         /// <see cref="ReefDressing.DressCover"/> calls in production, then framed at the fixed rig's own
-        /// angle — same boot/frame idiom as <see cref="BuildMv1019ReefFloorCheck"/>. world3_config.json
+        /// angle — same boot/frame idiom as <see cref="BuildMv1019ReefFloorCheck"/>. reef_config.json
         /// authors none of these yet (the ticket's own "changes no area data"), so the row is built here,
         /// not loaded off the map. ONE capture only, per the ticket's own "compare once" instruction.
         /// </summary>
@@ -5266,7 +5266,7 @@ namespace MaxWorlds.Dev
         /// as <see cref="BuildMv1019ReefFloorCheck"/> one world over) rather than a synthetic probe —
         /// the ticket's own defect (MV-1054's observation-glass swap reading as a missing wall on a
         /// phone) is specifically about how a REAL built area reads, not a standalone material check.
-        /// Area 10's own authored rect (world3_config.json: origin (172,106), size 28x36) puts its east
+        /// Area 10's own authored rect (reef_config.json: origin (172,106), size 28x36) puts its east
         /// wall at x=200, z in [106,142] — Max is teleported there directly (same collider-disable/
         /// teleport/re-enable shape <see cref="BuildIntroHandoffFrame"/> already uses) rather than
         /// walked there, with a settle window long enough for the gate self-heal (MV-925/972, throttled
@@ -9944,7 +9944,7 @@ namespace MaxWorlds.Dev
                 MapData map = EnemyNavigation.Map;
                 MapEntity lane = map?.Entity("a16_cur1");
                 if (lane == null)
-                    throw new CaptureAbortException("world3_config.json's own a16_cur1 did not resolve after the area jump");
+                    throw new CaptureAbortException("reef_config.json's own a16_cur1 did not resolve after the area jump");
 
                 GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
                 if (playerObj == null)
@@ -10252,7 +10252,7 @@ namespace MaxWorlds.Dev
                 MapData map = EnemyNavigation.Map;
                 MapEntity lane = map?.Entity("a16_cur1");
                 if (lane == null)
-                    throw new CaptureAbortException("world3_config.json's own a16_cur1 did not resolve after the area jump");
+                    throw new CaptureAbortException("reef_config.json's own a16_cur1 did not resolve after the area jump");
 
                 GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
                 if (playerObj == null)
@@ -11250,11 +11250,11 @@ namespace MaxWorlds.Dev
         /// <summary>MV-1251's own one-shot capture: the real Reef world, the production camera and
         /// look, from the standalone player — same real-world "load the world, frame one zone through
         /// FixedAngleCameraRig" technique as <see cref="BuildMv1250ReefLookCheck"/>. Frames World 3's
-        /// area 4 ("Upper Cable Run", <c>world3_config.json</c> <c>"id": "a4"</c>, <c>"index": 4</c> →
+        /// area 4 ("Upper Cable Run", <c>reef_config.json</c> <c>"id": "a4"</c>, <c>"index": 4</c> →
         /// zone id <c>"area4"</c>) — the only Reef area carrying a manifold, a console, a pillar AND
         /// wall-mounted planters together; no single World 3 area combines all five structure-kit piece
         /// types the ticket names (confirmed by grepping every area's own dressing/wallDressing entries
-        /// in <c>world3_config.json</c> — area4 is the closest at four of five, missing only a drum).
+        /// in <c>reef_config.json</c> — area4 is the closest at four of five, missing only a drum).
         /// No measurement: this AC is a single human-eye comparison against the design frame, not a
         /// numeric target.</summary>
         private static CapturePreset BuildMv1251ReefStructureKitCheck()
@@ -11531,7 +11531,7 @@ namespace MaxWorlds.Dev
         /// specifically BECAUSE of its window wall, so the focus point here is the nearest
         /// <c>ObservationWindow</c> actually inside area2's bounds, not the zone's bare centroid: a
         /// centroid-framed shot of this room (28x28, window set back on its S/W walls per
-        /// <c>world3_config.json</c>) left the window itself outside the frame, which defeats what AC2
+        /// <c>reef_config.json</c>) left the window itself outside the frame, which defeats what AC2
         /// asks for — comparing the window/ocean-backdrop dressing against the design reference. A
         /// single still frame still can't show motion (the ticket says so itself: "Motion can't be
         /// judged from one frame; Lee judges it on staging"), so this shot exists to let a comment
@@ -11625,7 +11625,7 @@ namespace MaxWorlds.Dev
         /// through the production <see cref="FixedAngleCameraRig"/>" technique as
         /// <see cref="BuildMv1250ReefLookCheck"/> — zone a3 is the reactor-bay area whose own hero set
         /// piece (<see cref="MaxWorlds.Arena.ReefSetPieces"/>'s reactor core) stands in its largest
-        /// hull-fill piece's footprint, which <c>world3_config.json</c>'s own "a3 octagon" authors at
+        /// hull-fill piece's footprint, which <c>reef_config.json</c>'s own "a3 octagon" authors at
         /// the area's own centre — so the zone's bare centroid (same focus <see cref="BuildMv1250ReefLookCheck"/>
         /// already uses for this zone) already frames it. No measurement: this AC is a single human-eye
         /// comparison against the ticket's own design frame, not a numeric target.</summary>

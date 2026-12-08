@@ -501,48 +501,6 @@
       "startLevel": 0
     }
   ],
-  "fusions": [
-    {
-      "id": "f_del",
-      "x": 430,
-      "y": 910,
-      "label": "DELUGE",
-      "parentA": "PRIMARY",
-      "parentB": "SECONDARY",
-      "hudSlot": "B",
-      "cellCost": 30
-    },
-    {
-      "id": "f_bgd",
-      "x": 790,
-      "y": 910,
-      "label": "BLINKGUARD",
-      "parentA": "ENERGY",
-      "parentB": "MOVE",
-      "hudSlot": "B",
-      "cellCost": 30
-    },
-    {
-      "id": "f_ovc",
-      "x": 1140,
-      "y": 910,
-      "label": "OVERCHARGE",
-      "parentA": "ENERGY",
-      "parentB": "SUPPORT",
-      "hudSlot": "U",
-      "cellCost": 30
-    },
-    {
-      "id": "f_skr",
-      "x": 1490,
-      "y": 910,
-      "label": "SKIRMISH",
-      "parentA": "MOVE",
-      "parentB": "SUPPORT",
-      "hudSlot": "U",
-      "cellCost": 30
-    }
-  ],
   "icons": {
     "$comment": "Procedural vector icons. Each value is an SVG fragment drawn in a 44x44 box centred on (0,0); '#ICON#' is the stroke/fill colour placeholder. HudFont cannot render symbol glyphs (LegacyRuntime.ttf), so these MUST be drawn as geometry via HudTextures, never as text.",
     "dmg": "<path d=\"M0,-17 L4,-5 16,-3 7,5 10,16 0,10 -10,16 -7,5 -16,-3 -4,-5 Z\" fill=\"#ICON#\" stroke=\"none\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",

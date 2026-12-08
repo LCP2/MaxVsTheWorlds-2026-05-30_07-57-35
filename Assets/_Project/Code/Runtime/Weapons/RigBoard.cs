@@ -30,32 +30,8 @@ namespace MaxWorlds.Weapons
         }
     }
 
-    /// <summary>One FORGE fusion's model-layer shape (MV-426, 5/5) — id, its two parent category ids,
-    /// which HUD slot ("B"/"U") it occupies once forged, and its cell cost (MV-515: converted from
-    /// parts — a Supercell is worth exactly 10 cells, so a fusion's old 3-part cost is now 30 cells).
-    /// The layout twin, <see cref="MaxWorlds.UI.RigFusionLayout"/>, carries the same fields plus
-    /// x/y/label for drawing; kept separate so <see cref="RigFusionState"/> (gameplay gating) never has
-    /// to reach into the UI assembly for data it needs regardless of whether the board is even open.</summary>
-    public sealed class RigFusionDef
-    {
-        public readonly string Id;
-        public readonly string ParentA;
-        public readonly string ParentB;
-        public readonly string HudSlot;
-        public readonly int CellCost;
-
-        public RigFusionDef(string id, string parentA, string parentB, string hudSlot, int cellCost)
-        {
-            Id = id;
-            ParentA = parentA;
-            ParentB = parentB;
-            HudSlot = hudSlot;
-            CellCost = cellCost;
-        }
-    }
-
     // --- JsonUtility wire types — only the "model" fields this ticket's model layer actually
-    // reads; geometry/colours/icons/fusions exist in the JSON for the UI layer (RigBoardLayout)
+    // reads; geometry/colours/icons exist in the JSON for the UI layer (RigBoardLayout)
     // and are simply ignored by JsonUtility (unknown-to-this-type fields are skipped, not an
     // error). Schema 3 (MV-436) moved the run-start level onto each ability itself
     // (<c>startLevel</c>) and dropped both <c>model.startLevels</c> and
@@ -80,23 +56,12 @@ namespace MaxWorlds.Weapons
     }
 
     [Serializable]
-    internal sealed class RigFusionWire
-    {
-        public string id;
-        public string parentA;
-        public string parentB;
-        public string hudSlot;
-        public int cellCost;
-    }
-
-    [Serializable]
     internal sealed class RigBoardWire
     {
         public RigCategoryWire[] categories = Array.Empty<RigCategoryWire>();
         /// <summary>MV-1534: optional shed-unlock sequence of category ids; absent = column order.</summary>
         public string[] unlockOrder = Array.Empty<string>();
         public RigAbilityWire[] abilities = Array.Empty<RigAbilityWire>();
-        public RigFusionWire[] fusions = Array.Empty<RigFusionWire>();
     }
 
     /// <summary>
@@ -134,8 +99,6 @@ namespace MaxWorlds.Weapons
         private static string[] s_allIds;
         private static string[] s_allCategoryIds;
         private static string[] s_unlockOrderCategoryIds;
-        private static Dictionary<string, RigFusionDef> s_fusions;
-        private static RigFusionDef[] s_allFusions;
 
         /// <summary>The world index THE RIG is currently reading from (MV-689) — 0 until
         /// <see cref="UseWorld"/> switches it.</summary>
@@ -214,8 +177,6 @@ namespace MaxWorlds.Weapons
             s_allIds = Array.Empty<string>();
             s_allCategoryIds = Array.Empty<string>();
             s_unlockOrderCategoryIds = Array.Empty<string>();
-            s_fusions = new Dictionary<string, RigFusionDef>();
-            s_allFusions = Array.Empty<RigFusionDef>();
 
             RigBoardWire worldWire = LoadWire(s_worldResourcePath);
             if (worldWire == null) return;
@@ -272,25 +233,6 @@ namespace MaxWorlds.Weapons
                 if (!unlockOrder.Contains(id)) unlockOrder.Add(id);
             s_unlockOrderCategoryIds = unlockOrder.ToArray();
 
-            // MV-1287 AC4: a FORGE fusion whose two parent categories aren't BOTH actually populated on
-            // the composed board is hidden outright, never shown greyed/purchasable — every category on
-            // every shipped board is populated today (so this never trips in practice), but a future
-            // weapon kit whose home board omits a category it doesn't fit (never happens for the
-            // standard ENERGY/MOVE/SUPPORT/PRIMARY/SECONDARY five today) must not leave a fusion offered
-            // against a category with nothing in it.
-            var populatedCategories = new HashSet<string>();
-            foreach (RigNodeDef def in s_nodes.Values) populatedCategories.Add(def.Category);
-
-            var fusions = new List<RigFusionDef>(worldWire.fusions.Length);
-            foreach (RigFusionWire f in worldWire.fusions)
-            {
-                if (f == null || string.IsNullOrEmpty(f.id)) continue;
-                if (!populatedCategories.Contains(f.parentA) || !populatedCategories.Contains(f.parentB)) continue;
-                var def = new RigFusionDef(f.id, f.parentA, f.parentB, f.hudSlot, f.cellCost);
-                s_fusions[f.id] = def;
-                fusions.Add(def);
-            }
-            s_allFusions = fusions.ToArray();
         }
 
         /// <summary>Every ability id in the tree, in the JSON's own authored order — also the full
@@ -334,17 +276,6 @@ namespace MaxWorlds.Weapons
         public static string Parent(string id) => Get(id)?.Parent;
 
         public static string Category(string id) => Get(id)?.Category;
-
-        /// <summary>Every FORGE fusion in the JSON's own authored order (MV-426).</summary>
-        public static IReadOnlyList<RigFusionDef> Fusions { get { EnsureLoaded(); return s_allFusions; } }
-
-        public static bool FusionExists(string id) { EnsureLoaded(); return s_fusions.ContainsKey(id); }
-
-        public static bool TryGetFusion(string id, out RigFusionDef def)
-        {
-            EnsureLoaded();
-            return s_fusions.TryGetValue(id, out def);
-        }
 
         /// <summary>Every node id mapped to its own max level on <paramref name="worldIndex"/>'s board,
         /// snapshotted without disturbing whichever board is currently active (<see cref="UseWorld"/>

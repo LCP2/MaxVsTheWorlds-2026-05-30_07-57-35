@@ -914,12 +914,7 @@ namespace MaxWorlds.Arena
                 targetPosition = target.transform.position;
             }
 
-            // MV-426 OVERCHARGE (f_ovc): "runs off your cells: double rate of fire while you have
-            // charge to spend" — forged AND a power cell banked halves the interval before the next
-            // shot. MV-1016: never applies while hijacked — OVERCHARGE is Max's own RIG fusion, not
-            // something a Sentinel fighting against him should benefit from.
-            bool overchargeActive = !IsHijacked && RigFusionState.IsForged("f_ovc") && PickupWallet.PowerCells > 0;
-            _fireCooldown = AbilityTuning.SentinelFireInterval(_fireInterval, overchargeActive);
+            _fireCooldown = _fireInterval;
 
             int damageLevel = RigState.Level("u_dmg");
             float damage = AbilityTuning.SentinelDamagePerShot(

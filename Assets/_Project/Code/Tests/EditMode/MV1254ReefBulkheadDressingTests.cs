@@ -8,7 +8,7 @@ namespace MaxWorlds.Tests.EditMode
     /// <summary>
     /// MV-1254: World 3's (the Reef's) 281 <c>aN_hM</c> hull-fill cover pieces were authored
     /// <c>"dressing": "none", "height": 1.8</c> — the plain grey slabs Lee called out as the biggest
-    /// bland surfaces in the world. The V9 layout (<c>world3_config.json</c>, this ticket's own byte-
+    /// bland surfaces in the world. The V9 layout (<c>reef_config.json</c>, this ticket's own byte-
     /// for-byte copy) raises every one of them to <c>"dressing": "reef_bulkhead", "height": 3.0</c>.
     ///
     /// <see cref="CoverDressing.ReefBulkhead"/> does not exist before this ticket, so this fails to
@@ -27,7 +27,7 @@ namespace MaxWorlds.Tests.EditMode
         [Test]
         public void A1H1HullFillPiece_ResolvesToReefBulkheadAtWallHeight()
         {
-            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.World3);
+            WorldConfig cfg = WorldLibrary.Load(WorldLibrary.Reef);
             Assert.IsNotNull(cfg, "World 3's own shipped config must load for this test to mean anything");
             Assert.IsTrue(WorldMapLoader.TryLoad(cfg, out MapData map, out string reason), reason);
 
