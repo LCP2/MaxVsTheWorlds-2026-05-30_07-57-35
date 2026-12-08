@@ -25,7 +25,11 @@ namespace MaxWorlds.Combat
     public sealed class PulseLaser : MonoBehaviour, IPrimaryEnergy
     {
         public const float DefaultPulseInterval = 0.22f;
-        public const float DefaultDamagePerPulse = 9f;
+        public const float DefaultDamagePerPulse = 12f;
+
+        /// <summary>MV-1567: the LPPE's own POWER step (+25% of base per level: L1 x1.00 ... L8 x2.75). Deliberately
+        /// NOT <see cref="WeaponCatalog.DefaultRcdaDamagePerLevel"/> (0.2), which stays World 1's / every other weapon's.</summary>
+        public const float DefaultDamagePerLevel = 0.25f;
         public const float DefaultLockRange = 14f;
         public const float DefaultLockHalfAngle = 35f;
 
@@ -78,7 +82,7 @@ namespace MaxWorlds.Combat
 
         /// <summary>Damage one pulse deals right now — scaled by the same Damage track curve as the RCDA.</summary>
         public float EffectiveDamagePerPulse => WeaponCatalog.EffectiveDamagePerTick(
-            damagePerPulse, WeaponSystemState.TrackLevel(WeaponTrackKind.Damage), WeaponCatalog.DefaultRcdaDamagePerLevel) * MaxWorlds.Pickups.BoosterState.PrimaryDamageMultiplier;
+            damagePerPulse, WeaponSystemState.TrackLevel(WeaponTrackKind.Damage), DefaultDamagePerLevel) * MaxWorlds.Pickups.BoosterState.PrimaryDamageMultiplier;
 
         /// <summary>MV-844: POWER's (<c>p_dmg</c>'s) own visual-strength fraction — 0 at L1 (today's
         /// bolt, unchanged) rising to 1 at World 2's own cap. Reads <see cref="RigBoard.MaxLevel"/> live

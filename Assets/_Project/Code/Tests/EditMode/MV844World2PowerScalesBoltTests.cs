@@ -51,14 +51,14 @@ namespace MaxWorlds.Tests.EditMode
                 RigState.RaiseLevel("p_dmg");
                 RigState.RaiseLevel("p_dmg");
                 Assert.That(RigState.Level("p_dmg"), Is.EqualTo(4), "test precondition: p_dmg raised to L4");
-                Assert.That(laser.EffectiveDamagePerPulse, Is.EqualTo(14.4f).Within(0.01f),
-                    "L4's resolved LPPE damage per pulse must stay 9*(1+0.2*3) = 14.4, unchanged by this ticket");
+                Assert.That(laser.EffectiveDamagePerPulse, Is.EqualTo(21f).Within(0.01f),
+                    "L4's resolved LPPE damage per pulse must stay 12*(1+0.25*3) = 21 (MV-1567)");
 
                 // --- raise to the new L8 cap and read the resolved damage/bolt together. ---
                 while (RigState.RaiseLevel("p_dmg")) { }
                 Assert.That(RigState.Level("p_dmg"), Is.EqualTo(8), "p_dmg must reach the new 8-level cap");
-                Assert.That(laser.EffectiveDamagePerPulse, Is.EqualTo(21.6f).Within(0.01f),
-                    "L8's resolved LPPE damage per pulse must be 9*(1+0.2*7) = 21.6");
+                Assert.That(laser.EffectiveDamagePerPulse, Is.EqualTo(33f).Within(0.01f),
+                    "L8's resolved LPPE damage per pulse must be 12*(1+0.25*7) = 33 (MV-1567)");
                 Assert.That(laser.PowerVisualStrength, Is.EqualTo(1f).Within(1e-4f),
                     "test precondition: L8 of an 8-level cap must resolve to a full 1.0 power fraction");
 

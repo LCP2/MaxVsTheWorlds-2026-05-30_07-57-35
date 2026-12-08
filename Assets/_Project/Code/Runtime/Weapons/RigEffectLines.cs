@@ -52,7 +52,7 @@ namespace MaxWorlds.Weapons
                 case WeaponCatalog.PrimaryKind.Lppe:
                     switch (id)
                     {
-                        case "p_dmg": v = WeaponCatalog.EffectiveDamagePerTick(PulseLaser.DefaultDamagePerPulse, l, WeaponCatalog.DefaultRcdaDamagePerLevel); return true;
+                        case "p_dmg": v = WeaponCatalog.EffectiveDamagePerTick(PulseLaser.DefaultDamagePerPulse, l, PulseLaser.DefaultDamagePerLevel); return true;
                         case "p_rng": v = WeaponCatalog.EffectiveRange(PulseLaser.DefaultLockRange, l, WeaponCatalog.DefaultRcdaRangePerLevel); u = "m"; return true;
                         case "p_rof": v = 1f / WeaponCatalog.EffectivePulseInterval(PulseLaser.DefaultPulseInterval, l, PulseLaser.DefaultRateFloorInterval, WeaponCatalog.MaxLevel(LppeTrackKind.Rate)); u = "/s"; return true;
                         case "p_cap": v = WeaponCatalog.EffectiveMaxEnergy(BlasterTuning.MaxEnergy, l, WeaponCatalog.DefaultLppeCapacityPerLevel); return true;
