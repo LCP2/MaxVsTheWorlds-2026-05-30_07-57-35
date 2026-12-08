@@ -204,7 +204,7 @@ namespace MaxWorlds.Weapons
 
                 float d = (robot.transform.position - transform.position).sqrMagnitude;
                 if (d > rangeSq) continue;
-                if (HomingSteering.BlockedByGeometry(origin, robot.transform.position, out _)) continue;
+                if (PlayerRocket.CruisePathBlocked(origin, robot.transform.position)) continue; // MV-1562
                 if (d < bestSq) { bestSq = d; best = robot; }
             }
             return best;

@@ -72,7 +72,7 @@ namespace MaxWorlds.Tests.EditMode
             RobotEnemy rusher = NewEnemy(EnemyArchetype.Rusher, new Vector3(0f, 0f, 6f));
 
             var gate = new GameObject("MV1048-gate");
-            gate.transform.position = new Vector3(0f, 0f, 3f);
+            gate.transform.position = new Vector3(0f, 1.5f, 3f); // MV-1562: stands on the ground, 3 m tall (was centred at y=0, only 1.5 m high)
             gate.transform.localScale = new Vector3(4f, 3f, 0.6f);
             gate.AddComponent<BoxCollider>();
             CoverLayer.Assign(gate);

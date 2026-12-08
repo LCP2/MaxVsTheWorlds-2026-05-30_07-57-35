@@ -32,6 +32,11 @@ namespace MaxWorlds.Tests.EditMode
     /// running it with the OLD (pre-MV-1025) 4.35m +/- 0.15m band still in place: "expected ~4.35m of
     /// resolved net displacement in 0.5s at the tuned 10 m/s rocket speed ... measured 5.20m. Expected:
     /// 4.3499999f +/- 0.150000006f But was: 5.19784164f" — not a hand-derived estimate.
+    ///
+    /// MV-1562: rockets now hold a 2.1 m cruise height over low cover instead of easing straight down
+    /// to the target's centre height, so the same 0.5 s flight ends higher and measures 5.43m (was
+    /// 5.20m); the band is re-centred on that measured value ("measured 5.43m. Expected: 5.19999981f
+    /// +/- 0.150000006f But was: 5.42687654f").
     /// </summary>
     public sealed class MV1003ShoulderRackRocketSpeedTests
     {
@@ -100,8 +105,8 @@ namespace MaxWorlds.Tests.EditMode
                 Assert.That(rocket, Is.Not.Null, "the rocket must still be in flight 0.5s after launch");
 
                 float distance = Vector3.Distance(origin, rocket.transform.position);
-                Assert.That(distance, Is.EqualTo(5.20f).Within(0.15f),
-                    $"expected ~5.20m of resolved net displacement in 0.5s at the MV-1025-tuned 12 m/s " +
+                Assert.That(distance, Is.EqualTo(5.43f).Within(0.15f),
+                    $"expected ~5.43m of resolved net displacement in 0.5s at the MV-1025-tuned 12 m/s " +
                     $"rocket speed (see class doc for why this isn't the ticket's naive 6.0m), measured {distance:0.00}m");
             }
             finally

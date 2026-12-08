@@ -72,6 +72,26 @@ namespace MaxWorlds.Weapons
 
         private const float FuelBudgetSeconds = 4f;
 
+        /// <summary>MV-1562: after the launch arc a rocket climbs to, and holds, this height above its
+        /// launch point (the muzzle, 0.6 m above Max's feet) = 2.1 m above his feet: 0.5 m clear of the
+        /// tallest low cover (1.6 m) and under the W2 deck undersides (+2.5 m) and walls (3 m). It only
+        /// dives onto the target inside <see cref="DiveDistanceMeters"/> horizontal metres of it.</summary>
+        public const float CruiseHeightAboveMuzzle = 1.5f;
+        public const float DiveDistanceMeters = 2f;
+
+        /// <summary>MV-1562: the rack's target-selection test, the same path the rocket flies: straight
+        /// up from <paramref name="muzzle"/> to cruise height, across to above the target, then down.
+        /// True if tall geometry blocks it (walls, gates, anything above cruise height).</summary>
+        public static bool CruisePathBlocked(Vector3 muzzle, Vector3 targetPos)
+        {
+            float cruiseY = muzzle.y + CruiseHeightAboveMuzzle;
+            Vector3 up = new Vector3(muzzle.x, cruiseY, muzzle.z);
+            Vector3 over = new Vector3(targetPos.x, cruiseY, targetPos.z);
+            return HomingSteering.BlockedByGeometry(muzzle, up, out _)
+                || HomingSteering.BlockedByGeometry(up, over, out _)
+                || HomingSteering.BlockedByGeometry(over, targetPos, out _);
+        }
+
         private const int ClusterBombletCount = 3;
         private const float ClusterRingRadius = 1.5f;
         private const float ClusterBombletDamage = 10f;
@@ -440,7 +460,13 @@ namespace MaxWorlds.Weapons
             // move above, not a replacement for it.
             if (!launching && _target != null)
             {
-                next.y = Mathf.Lerp(next.y, _target.position.y, 1f - Mathf.Exp(-HeightEaseRate * dt));
+                // MV-1562: cruise over low cover, dive only in the final DiveDistanceMeters.
+                Vector3 flat = _target.position - next;
+                flat.y = 0f;
+                float goalY = flat.sqrMagnitude <= DiveDistanceMeters * DiveDistanceMeters
+                    ? _target.position.y
+                    : _origin.y + CruiseHeightAboveMuzzle;
+                next.y = Mathf.Lerp(next.y, goalY, 1f - Mathf.Exp(-HeightEaseRate * dt));
             }
 
             if (HomingSteering.BlockedByGeometry(from, next, out RaycastHit hit))
