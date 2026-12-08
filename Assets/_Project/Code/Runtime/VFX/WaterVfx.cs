@@ -40,11 +40,14 @@ namespace MaxWorlds.VFX
         /// ground trail describing a different weapon than the one firing.</summary>
         private const float GroundTrailAlpha = 0.5f;
 
+        /// <summary>The hose water's body colour (MV-1541: the Water Bomb must never reuse it).</summary>
+        public static readonly Color DefaultWaterColor = new Color(0.31f, 0.76f, 0.97f, 1f);
+
         [Header("Palette")]
         [Tooltip("Core of the jet — near-white, reads as pressurised water.")]
         [SerializeField] private Color coreColor = new Color(0.85f, 0.97f, 1f, 1f);
         [Tooltip("Body of the stream and the droplets.")]
-        [SerializeField] private Color waterColor = new Color(0.31f, 0.76f, 0.97f, 1f);
+        [SerializeField] private Color waterColor = DefaultWaterColor;
         [Tooltip("Tail of the stream as it thins out and falls away.")]
         [SerializeField] private Color deepColor = new Color(0.01f, 0.53f, 0.82f, 0.35f);
 

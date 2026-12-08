@@ -21,7 +21,7 @@ namespace MaxWorlds.VFX
     [MaxWorlds.Core.PerfSection("vfx")]
     public sealed class WaterBalloonThrowVfx : MonoBehaviour
     {
-        private const float BodyDiameter = 0.32f;
+        private const float BodyDiameter = 0.55f;   // MV-1541: ~26 px at the play camera
         private const float WobbleCyclesPerFlight = 4f;
         private const float WobbleAmount = 0.12f;
         private const float TrailParticleLifetime = 0.25f;
@@ -30,8 +30,14 @@ namespace MaxWorlds.VFX
         private const float MotionTrailTime = 0.12f;
         private const float MotionTrailWidth = 0.14f;
 
-        private static readonly Color BodyColor = new Color(0.31f, 0.76f, 0.97f, 0.92f);
-        private static readonly Color KnotColor = new Color(0.16f, 0.42f, 0.58f);
+        // MV-1541: deep navy bomb (RGB 22,44,96), nothing in the projectile uses the hose water colour.
+        private static readonly Color BodyColor = new Color(22f / 255f, 44f / 255f, 96f / 255f, 1f);
+        private static readonly Color TrailColor = new Color(0.88f, 0.92f, 1f, 1f);
+        private static readonly Color FuseColor = new Color(0.12f, 0.1f, 0.08f);
+        private static readonly Color SparkColor = new Color(1f, 0.85f, 0.15f);
+        private static readonly Color HighlightColor = new Color(1f, 1f, 1f);
+        private const float ShadowRadius = 0.3f;
+        private const float TargetRadius = 0.55f;
 
         private Vector3 _origin;
         private Vector3 _direction = Vector3.forward;
@@ -41,6 +47,9 @@ namespace MaxWorlds.VFX
         private Transform _body;
         private ParticleSystem _trail;
         private TrailRenderer _motionTrail;
+        private Transform _spark;
+        private GroundRing _shadow;
+        private GroundRing _target;
 
         /// <summary>Launch a visible balloon from <paramref name="origin"/> toward
         /// <paramref name="landing"/>, arriving after <paramref name="durationSeconds"/> — the same
@@ -66,7 +75,8 @@ namespace MaxWorlds.VFX
             _distance = Mathf.Max(0.01f, distance);
             _duration = durationSeconds;
 
-            _body = BuildBody(transform);
+            _body = BuildBody(transform, out _spark);
+            BuildGroundMarks(origin);
             _motionTrail = BuildMotionTrail(transform);
             _trail = BuildTrail();
             ApplyProgress(0f);
@@ -98,7 +108,23 @@ namespace MaxWorlds.VFX
             t = Mathf.Clamp01(t);
             transform.position = PositionAt(t);
 
+            if (_shadow != null)
+            {
+                // dark ground shadow under the bomb for the whole flight; shrinks and fades with height
+                Vector3 p = transform.position;
+                float h = Mathf.Clamp01(p.y / 2f);
+                _shadow.Show(new Vector3(p.x, _origin.y, p.z), ShadowRadius * (1f - 0.35f * h),
+                    new Color(0f, 0f, 0f, 0.6f * (1f - 0.4f * h)));
+            }
+
             if (_body == null) return;
+
+            if (_spark != null)
+            {
+                // fizzing spark: deterministic flicker from flight progress
+                float f = Mathf.Repeat(t * _duration * 18f, 1f);
+                _spark.localScale = Vector3.one * Mathf.Lerp(0.16f, 0.34f, f);
+            }
 
             // A rubber balloon flexes as it flies — a rigid sphere reads as a thrown ball, not water.
             // Squash along the flight axis, stretch across it.
@@ -133,19 +159,18 @@ namespace MaxWorlds.VFX
                 velocity = Vector3.zero,
                 startSize = BodyDiameter * Random.Range(0.35f, 0.6f),
                 startLifetime = TrailParticleLifetime,
-                startColor = BodyColor,
+                startColor = TrailColor,
             };
             _trail.Emit(ep, 1);
         }
 
-        /// <summary>The visible balloon: a tinted sphere plus a small tied knot at the trailing end —
-        /// the one shape detail that reads "balloon" over "ball" at gameplay zoom, same idea as
-        /// <see cref="MaxWorlds.Enemies.HomingMissile"/>'s own tail fins.</summary>
-        private static Transform BuildBody(Transform parent)
+        /// <summary>The visible bomb: a deep-navy sphere with a white specular highlight, a short fuse
+        /// and a flickering yellow spark at its tip. (The ticket's thin white rim is not built: a rim
+        /// needs a view-dependent shader, and Lee judges the look on Staging.)</summary>
+        private static Transform BuildBody(Transform parent, out Transform spark)
         {
-            // MV-350 audit: same shape as HomingMissile — neither the Body nor the Knot below is
-            // IDamageable, so with nothing marking them RuntimeSurfaceDirector would claim them the
-            // frame after a throw and overwrite this tint with the generic white world-prop material.
+            // MV-350 audit: none of these parts is IDamageable, so with nothing marking them
+            // RuntimeSurfaceDirector would claim them and overwrite the tints.
             parent.gameObject.AddComponent<KeepsOwnMaterial>();
 
             var body = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -156,17 +181,57 @@ namespace MaxWorlds.VFX
             var mat = MaterialLibrary.Tinted(SurfaceKind.Metal, BodyColor);
             if (mat != null) body.GetComponent<MeshRenderer>().sharedMaterial = mat;
 
-            var knot = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            knot.name = "Knot";
-            StripCollider(knot);
-            knot.transform.SetParent(body.transform, false);
-            knot.transform.localPosition = new Vector3(0f, 0f, -0.55f);
-            knot.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            knot.transform.localScale = new Vector3(0.18f, 0.12f, 0.18f);
-            var knotMat = MaterialLibrary.Tinted(SurfaceKind.Metal, KnotColor);
-            if (knotMat != null) knot.GetComponent<MeshRenderer>().sharedMaterial = knotMat;
+            Part(body.transform, "Highlight", PrimitiveType.Sphere, HighlightColor,
+                new Vector3(-0.22f, 0.38f, -0.2f), new Vector3(0.22f, 0.16f, 0.22f));
+
+            // Fuse sticks up from the top; the spark sits on its tip.
+            Part(body.transform, "Fuse", PrimitiveType.Cylinder, FuseColor,
+                new Vector3(0f, 0.58f, 0f), new Vector3(0.12f, 0.12f, 0.12f));
+            spark = Part(body.transform, "Spark", PrimitiveType.Sphere, SparkColor,
+                new Vector3(0f, 0.78f, 0f), Vector3.one * 0.25f);
 
             return body.transform;
+        }
+
+        private static Transform Part(Transform parent, string name, PrimitiveType type, Color tone,
+            Vector3 localPos, Vector3 localScale)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            StripCollider(go);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = localScale;
+            var m = MaterialLibrary.Tinted(SurfaceKind.Metal, tone);
+            if (m != null) go.GetComponent<MeshRenderer>().sharedMaterial = m;
+            return go.transform;
+        }
+
+        /// <summary>Soft ground shadow under the flight, plus a white ring-and-cross target marker at
+        /// the landing point from throw to impact (the landing is origin + direction * distance).</summary>
+        private void BuildGroundMarks(Vector3 origin)
+        {
+            _shadow = GroundRing.Create("WaterBombShadow", VfxMaterials.Glow());
+            _shadow.Lift = GroundRing.GroundLift * 0.5f;
+
+            _target = GroundRing.Create("WaterBombTarget");
+            Vector3 landing = origin + _direction * _distance;
+            _target.Show(new Vector3(landing.x, origin.y, landing.z), TargetRadius, new Color(1f, 1f, 1f, 0.95f));
+            var crossMat = VfxMaterials.AlphaBlendTinted(VfxMaterials.Solid(), Color.white);
+            foreach (var scale in new[] { new Vector3(0.5f, 0.06f, 1f), new Vector3(0.06f, 0.5f, 1f) })
+            {
+                var arm = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                arm.name = "TargetCross";
+                StripCollider(arm);
+                arm.transform.SetParent(_target.transform, false);
+                arm.transform.localPosition = new Vector3(0f, 0f, -0.002f);
+                arm.transform.localScale = scale;
+                var r = arm.GetComponent<MeshRenderer>();
+                if (crossMat != null) r.sharedMaterial = crossMat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                arm.AddComponent<KeepsOwnMaterial>();
+            }
         }
 
         /// <summary>MV-508: same "connect one frame's position to the next" fix as
@@ -185,11 +250,11 @@ namespace MaxWorlds.VFX
             trail.minVertexDistance = 0.03f;
             trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             trail.receiveShadows = false;
-            trail.sharedMaterial = MaterialLibrary.Tinted(SurfaceKind.Metal, BodyColor);
+            trail.sharedMaterial = MaterialLibrary.Tinted(SurfaceKind.Metal, TrailColor);
 
             var gradient = new Gradient();
             gradient.SetKeys(
-                new[] { new GradientColorKey(BodyColor, 0f), new GradientColorKey(BodyColor, 1f) },
+                new[] { new GradientColorKey(TrailColor, 0f), new GradientColorKey(TrailColor, 1f) },
                 new[] { new GradientAlphaKey(0.8f, 0f), new GradientAlphaKey(0f, 1f) });
             trail.colorGradient = gradient;
 
@@ -209,7 +274,7 @@ namespace MaxWorlds.VFX
             main.startSpeed = 0f;
             main.startLifetime = TrailParticleLifetime;
             main.startSize = BodyDiameter * 0.5f;
-            main.startColor = BodyColor;
+            main.startColor = TrailColor;
             main.maxParticles = 60;
             main.gravityModifier = 0.8f;
 
@@ -229,7 +294,7 @@ namespace MaxWorlds.VFX
             col.enabled = true;
             var gradient = new Gradient();
             gradient.SetKeys(
-                new[] { new GradientColorKey(BodyColor, 0f), new GradientColorKey(BodyColor, 1f) },
+                new[] { new GradientColorKey(TrailColor, 0f), new GradientColorKey(TrailColor, 1f) },
                 new[] { new GradientAlphaKey(0.7f, 0f), new GradientAlphaKey(0f, 1f) });
             col.color = new ParticleSystem.MinMaxGradient(gradient);
 
@@ -248,8 +313,14 @@ namespace MaxWorlds.VFX
 
         private void OnDestroy()
         {
-            if (_trail == null) return;
-            var go = _trail.gameObject;
+            Dispose(_trail != null ? _trail.gameObject : null);
+            Dispose(_shadow != null ? _shadow.gameObject : null);
+            Dispose(_target != null ? _target.gameObject : null);
+        }
+
+        private static void Dispose(GameObject go)
+        {
+            if (go == null) return;
             if (Application.isPlaying) Destroy(go);
             else DestroyImmediate(go);
         }

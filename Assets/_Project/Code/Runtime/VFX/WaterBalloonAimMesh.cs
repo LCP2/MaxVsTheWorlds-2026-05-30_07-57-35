@@ -23,7 +23,7 @@ namespace MaxWorlds.VFX
     {
         /// <summary>The arc's apex height, as a fraction of the throw distance — a lob has to visibly
         /// rise, not skim the lawn like a direct-fire shot.</summary>
-        public const float ApexHeightFraction = 0.35f;
+        public const float ApexHeightFraction = 0.4f;
 
         /// <summary>Half the ribbon's width, world metres — thin enough to read as a trajectory line,
         /// not a wall.</summary>
