@@ -487,7 +487,7 @@ namespace MaxWorlds.Weapons
         /// actually fired from, not this rocket's own live (possibly already-climbed) position.</summary>
         private void RetargetIfLost()
         {
-            if (_target != null && _targetRobot != null && _targetRobot.IsAlive && !_targetRobot.IsDormant) return;
+            if (_target != null && _targetRobot != null && _targetRobot.IsAlive && !_targetRobot.IsDormant && _targetRobot.IsDamageable) return;
 
             MapData map = EnemyNavigation.Map;
             RobotEnemy replacement = null;
@@ -496,7 +496,7 @@ namespace MaxWorlds.Weapons
             for (int i = 0; i < active.Count; i++)
             {
                 RobotEnemy r = active[i];
-                if (r == null || !r.IsAlive || r.IsDormant) continue;
+                if (r == null || !r.IsAlive || r.IsDormant || !r.IsDamageable) continue; // MV-1559
                 if (!CombatLevel.SameLevel(map, _origin, r.transform.position)) continue;
                 float d = (r.transform.position - transform.position).sqrMagnitude;
                 if (d <= bestSq) { bestSq = d; replacement = r; }

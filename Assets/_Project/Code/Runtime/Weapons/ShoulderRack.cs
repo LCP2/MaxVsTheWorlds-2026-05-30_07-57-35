@@ -193,6 +193,8 @@ namespace MaxWorlds.Weapons
             {
                 RobotEnemy robot = active[i];
                 if (robot == null || !robot.IsAlive || robot.IsDormant) continue;
+                // MV-1559: a hidden (non-damageable) Grate Lurker is invisible to the rack.
+                if (!robot.IsDamageable) continue;
                 // MV-1089: never lock a robot a TRAP is holding or has converted — held is still
                 // Team.Enemy (IsTrapHeld catches it), captured flips to Team.Player (the Team check
                 // catches it), same two-part exclusion WaterBlaster/Undertow already apply.
