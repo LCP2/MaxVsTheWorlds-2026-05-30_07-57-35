@@ -159,7 +159,7 @@ namespace MaxWorlds.Factories
         private enum Phase { Idle, Telegraph, Beam }
 
         private ShedFittingKind _kind;
-        private MowerHutch _hutch;
+        private IDamageable _hutch; // MowerHutch, or (MV-1547) a Replicator
         private DestructibleHealth _health;
         private Transform _target;
         private IDamageable _targetDamageable;
@@ -191,7 +191,7 @@ namespace MaxWorlds.Factories
         /// already built by MV-1227's own gantry housings, so a second <see cref="ShedTurretRig"/> body
         /// on top would double it up — every caller that owns a visual already (the shed case) keeps the
         /// default true.</summary>
-        public void Bind(MowerHutch hutch, ShedFittingKind kind, bool buildVisual = true)
+        public void Bind(IDamageable hutch, ShedFittingKind kind, bool buildVisual = true)
         {
             _hutch = hutch;
             _kind = kind;

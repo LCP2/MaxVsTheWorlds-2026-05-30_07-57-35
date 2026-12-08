@@ -1941,6 +1941,8 @@
    ],
    "name": "Upper Cable Run",
    "role": "normal",
+   "shedFittings": "spiker",
+   "shedFittingCount": 2,
    "origin": {
     "x": 62,
     "z": 0
@@ -3024,6 +3026,8 @@
    ],
    "name": "Coral-Choked Hold",
    "role": "normal",
+   "shedFittings": "spiker",
+   "shedFittingCount": 2,
    "origin": {
     "x": 172,
     "z": 0
@@ -4218,6 +4222,8 @@
    ],
    "name": "Crushed Container Stack",
    "role": "normal",
+   "shedFittings": "spiker",
+   "shedFittingCount": 2,
    "origin": {
     "x": 172,
     "z": 72
@@ -4557,6 +4563,8 @@
    ],
    "name": "Drowned Mess Hall",
    "role": "normal",
+   "shedFittings": "spiker",
+   "shedFittingCount": 2,
    "origin": {
     "x": 172,
     "z": 106
@@ -5095,6 +5103,8 @@
    ],
    "name": "Salvage Winch Room",
    "role": "normal",
+   "shedFittings": "spiker",
+   "shedFittingCount": 2,
    "origin": {
     "x": 130,
     "z": 100
@@ -5479,6 +5489,8 @@
    ],
    "name": "Pressure Lock Antechamber",
    "role": "normal",
+   "shedFittings": "spiker",
+   "shedFittingCount": 2,
    "origin": {
     "x": 88,
     "z": 100
@@ -5861,6 +5873,8 @@
    ],
    "name": "Turbine Junction",
    "role": "normal",
+   "shedFittings": "laser",
+   "shedFittingCount": 2,
    "origin": {
     "x": 28,
     "z": 100
@@ -6382,6 +6396,8 @@
    ],
    "name": "Reactor Core Gallery",
    "role": "normal",
+   "shedFittings": "laser",
+   "shedFittingCount": 2,
    "origin": {
     "x": 56,
     "z": 56
@@ -7412,6 +7428,8 @@
    ],
    "name": "Keel Crawlspace",
    "role": "normal",
+   "shedFittings": "laser",
+   "shedFittingCount": 2,
    "origin": {
     "x": 144,
     "z": 56
@@ -8003,6 +8021,8 @@
    ],
    "name": "Coolant Confluence",
    "role": "normal",
+   "shedFittings": "laser",
+   "shedFittingCount": 2,
    "origin": {
     "x": 138,
     "z": 28
@@ -8479,6 +8499,8 @@
    ],
    "name": "Spare Parts Locker",
    "role": "normal",
+   "shedFittings": "laser",
+   "shedFittingCount": 2,
    "origin": {
     "x": 100,
     "z": 28
@@ -9470,6 +9492,8 @@
    ],
    "name": "Hull Breach Junction",
    "role": "normal",
+   "shedFittings": "laser",
+   "shedFittingCount": 2,
    "origin": {
     "x": 28,
     "z": 28
@@ -10042,6 +10066,8 @@
    ],
    "name": "Sonar Array Deck",
    "role": "normal",
+   "shedFittings": "laser",
+   "shedFittingCount": 2,
    "origin": {
     "x": 28,
     "z": 56
@@ -11110,6 +11136,8 @@
    ],
    "name": "Bulkhead Confluence",
    "role": "normal",
+   "shedFittings": "missile",
+   "shedFittingCount": 2,
    "origin": {
     "x": 0,
     "z": 102
@@ -12369,6 +12397,8 @@
    ],
    "name": "Sealed Escape Trunk",
    "role": "normal",
+   "shedFittings": "missile",
+   "shedFittingCount": 2,
    "origin": {
     "x": 36,
     "z": 142
@@ -13221,6 +13251,8 @@
    ],
    "name": "Barnacle Reactor Bay",
    "role": "normal",
+   "shedFittings": "missile",
+   "shedFittingCount": 2,
    "origin": {
     "x": 132,
     "z": 142
@@ -13906,6 +13938,8 @@
    ],
    "name": "Collapsed Galley",
    "role": "normal",
+   "shedFittings": "missile",
+   "shedFittingCount": 2,
    "origin": {
     "x": 166,
     "z": 142
@@ -14825,6 +14859,8 @@
    ],
    "name": "Final Pressure Lock",
    "role": "normal",
+   "shedFittings": "missile",
+   "shedFittingCount": 2,
    "origin": {
     "x": 200,
     "z": 142

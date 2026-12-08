@@ -262,6 +262,9 @@ namespace MaxWorlds.Arena
             foreach (WorldArea a in cfg.areas)
             {
                 WorldReplicator[] reps = a.replicators ?? Array.Empty<WorldReplicator>();
+                // MV-1547: the same per-area fitting tier a shed carries; count is authored per area.
+                ShedFittingKind repFittingKind = ShedFittingKindEnums.Parse(a.shedFittings);
+                int repFittingCount = repFittingKind == ShedFittingKind.None ? 0 : Mathf.Clamp(a.shedFittingCount, 0, 2);
                 for (int i = 0; i < reps.Length; i++)
                 {
                     WorldReplicator r = reps[i];
@@ -277,6 +280,8 @@ namespace MaxWorlds.Arena
                         depth = ReplicatorFootprint,
                         capacity = r.capacity,
                         facing = string.IsNullOrEmpty(r.facing) ? "S" : r.facing,  // MV-860
+                        fittingKind = repFittingKind.ToString().ToLowerInvariant(),  // MV-1547
+                        fittingCount = repFittingCount,  // MV-1547
                     });
                 }
             }

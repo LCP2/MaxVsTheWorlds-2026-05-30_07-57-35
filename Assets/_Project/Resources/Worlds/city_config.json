@@ -3022,6 +3022,8 @@
    ],
    "name": "Pigeon Square",
    "role": "replicator",
+   "shedFittings": "spiker",
+   "shedFittingCount": 2,
    "origin": {
     "x": 37,
     "z": 61
@@ -3893,6 +3895,8 @@
    ],
    "name": "Back Alleys",
    "role": "replicator",
+   "shedFittings": "spiker",
+   "shedFittingCount": 2,
    "origin": {
     "x": -5,
     "z": 76
@@ -4586,6 +4590,8 @@
    ],
    "name": "Arcade Row",
    "role": "replicator",
+   "shedFittings": "spiker",
+   "shedFittingCount": 2,
    "origin": {
     "x": 0,
     "z": 104
@@ -5424,6 +5430,8 @@
    ],
    "name": "Taxi Rank",
    "role": "replicator",
+   "shedFittings": "spiker",
+   "shedFittingCount": 2,
    "origin": {
     "x": 31,
     "z": 111
@@ -5899,6 +5907,8 @@
    ],
    "name": "Multistorey Car Park",
    "role": "replicator",
+   "shedFittings": "spiker",
+   "shedFittingCount": 2,
    "origin": {
     "x": 38,
     "z": 135
@@ -7504,6 +7514,8 @@
    ],
    "name": "Loading Bays",
    "role": "replicator",
+   "shedFittings": "spiker",
+   "shedFittingCount": 2,
    "origin": {
     "x": 92,
     "z": 143
@@ -8028,6 +8040,8 @@
    ],
    "name": "Cinema Steps",
    "role": "replicator",
+   "shedFittings": "spiker",
+   "shedFittingCount": 2,
    "origin": {
     "x": 94,
     "z": 172
@@ -8686,6 +8700,8 @@
    ],
    "name": "Service Road",
    "role": "replicator",
+   "shedFittings": "spiker",
+   "shedFittingCount": 2,
    "origin": {
     "x": 66,
     "z": 180
@@ -10335,6 +10351,8 @@
    ],
    "name": "Flower Market",
    "role": "replicator",
+   "shedFittings": "spiker",
+   "shedFittingCount": 2,
    "origin": {
     "x": 58,
     "z": 222
@@ -10978,6 +10996,8 @@
    ],
    "name": "Five Ways",
    "role": "replicator",
+   "shedFittings": "laser",
+   "shedFittingCount": 2,
    "origin": {
     "x": 96,
     "z": 217
@@ -11735,6 +11755,8 @@
    ],
    "name": "Tram Stop",
    "role": "replicator",
+   "shedFittings": "laser",
+   "shedFittingCount": 2,
    "origin": {
     "x": 104,
     "z": 257
@@ -12115,6 +12137,8 @@
    ],
    "name": "The Roundabout",
    "role": "replicator",
+   "shedFittings": "laser",
+   "shedFittingCount": 1,
    "origin": {
     "x": 129,
     "z": 264
@@ -13106,6 +13130,8 @@
    ],
    "name": "Scaffold Yard",
    "role": "replicator",
+   "shedFittings": "laser",
+   "shedFittingCount": 2,
    "origin": {
     "x": 138,
     "z": 315
@@ -13556,6 +13582,8 @@
    ],
    "name": "Courier Depot",
    "role": "replicator",
+   "shedFittings": "laser",
+   "shedFittingCount": 2,
    "origin": {
     "x": 91,
     "z": 322
@@ -15185,6 +15213,8 @@
    ],
    "name": "Library Gardens",
    "role": "replicator",
+   "shedFittings": "laser",
+   "shedFittingCount": 2,
    "origin": {
     "x": 95,
     "z": 351
@@ -15760,6 +15790,8 @@
    ],
    "name": "Bin Store Alley",
    "role": "replicator",
+   "shedFittings": "laser",
+   "shedFittingCount": 2,
    "origin": {
     "x": 129,
     "z": 356
@@ -17125,6 +17157,8 @@
    ],
    "name": "High Street",
    "role": "replicator",
+   "shedFittings": "laser",
+   "shedFittingCount": 2,
    "origin": {
     "x": 132,
     "z": 385
@@ -17636,6 +17670,8 @@
    ],
    "name": "Pawn Shop Corner",
    "role": "replicator",
+   "shedFittings": "laser",
+   "shedFittingCount": 2,
    "origin": {
     "x": 159,
     "z": 390
@@ -18265,6 +18301,8 @@
    ],
    "name": "Night Market",
    "role": "replicator",
+   "shedFittings": "missile",
+   "shedFittingCount": 1,
    "origin": {
     "x": 162,
     "z": 428
@@ -19471,6 +19509,8 @@
    ],
    "name": "Underpass Ramp",
    "role": "replicator",
+   "shedFittings": "missile",
+   "shedFittingCount": 2,
    "origin": {
     "x": 214,
     "z": 437
@@ -19885,6 +19925,8 @@
    ],
    "name": "Builders Merchant",
    "role": "replicator",
+   "shedFittings": "missile",
+   "shedFittingCount": 2,
    "origin": {
     "x": 218,
     "z": 462
@@ -20421,6 +20463,8 @@
    ],
    "name": "Ticket Office Lane",
    "role": "replicator",
+   "shedFittings": "missile",
+   "shedFittingCount": 2,
    "origin": {
     "x": 176,
     "z": 473
@@ -21922,6 +21966,8 @@
    ],
    "name": "Bike Hire Plaza",
    "role": "replicator",
+   "shedFittings": "missile",
+   "shedFittingCount": 2,
    "origin": {
     "x": 179,
     "z": 502
@@ -22492,6 +22538,8 @@
    ],
    "name": "Parcel Sorting Yard",
    "role": "replicator",
+   "shedFittings": "missile",
+   "shedFittingCount": 2,
    "origin": {
     "x": 215,
     "z": 503
@@ -23205,6 +23253,8 @@
    ],
    "name": "Station Road",
    "role": "replicator",
+   "shedFittings": "missile",
+   "shedFittingCount": 2,
    "origin": {
     "x": 224,
     "z": 537
@@ -23833,6 +23883,8 @@
    ],
    "name": "Concourse Gates",
    "role": "replicator",
+   "shedFittings": "missile",
+   "shedFittingCount": 2,
    "origin": {
     "x": 250,
     "z": 541
