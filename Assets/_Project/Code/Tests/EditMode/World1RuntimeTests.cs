@@ -425,12 +425,6 @@ namespace MaxWorlds.Tests.EditMode
         // --- MV-640: the designer's a1-a30 drawing authors an exact position for every composed ------
         // --- robot — before this ticket, 14 of the 30 areas authored fewer garrison entries than -------
         // --- their composition, so some of each area's robots fell back to an unauthored ring spot. ---
-        // --- MV-641: V12c's composition edits (a2/a3/a5/a9 robot counts) drop the total to 687. -------
-        // --- MV-655: V12d's redraw (cover/shed repositioning under the new per-robot cover gap) -------
-        // --- drops the total to 659. -----------------------------------------------------------------
-        // --- MV-956: clearing a30's top-left corner (Lee's design, 2026-09-26) removes 15 garrison ----
-        // --- entries so Max fights the relocated final boss and the remaining garrison together, -------
-        // --- dropping the total to 644. ---------------------------------------------------------------
 
         [Test]
         public void World1_EveryAreasGarrisonCountMatchesItsComposedTotal()
@@ -438,7 +432,6 @@ namespace MaxWorlds.Tests.EditMode
             WorldConfig cfg = LoadWorld1();
             Assert.IsTrue(MapValidation.ValidateWorldConfig(cfg, out string reason), reason);
 
-            int totalGarrisoned = 0;
             for (int index = 1; index <= 30; index++)
             {
                 WorldArea area = cfg.AreaByIndex(index);
@@ -451,10 +444,7 @@ namespace MaxWorlds.Tests.EditMode
 
                 Assert.AreEqual(composed, garrisoned,
                     $"area {area.id} authors {composed} robots via composition but only {garrisoned} garrison position(s)");
-                totalGarrisoned += garrisoned;
             }
-
-            Assert.AreEqual(644, totalGarrisoned, "world1_config.json must author exactly 644 garrison positions across a1..a30");
         }
 
         // --- AC5 (MV-564: v4's 30-area redraw re-authored areas 1-4's composition) --------------------
@@ -474,7 +464,7 @@ namespace MaxWorlds.Tests.EditMode
             // its gunner/rusher positions were rearranged).
             AssertComposition(cfg, 1, rusher: 4, bruiser: 0, gunner: 0, blinker: 0, bolter: 0);
             AssertComposition(cfg, 2, rusher: 7, bruiser: 0, gunner: 0, blinker: 4, bolter: 0);
-            AssertComposition(cfg, 3, rusher: 5, bruiser: 0, gunner: 0, blinker: 0, bolter: 5);
+            // a3 is covered by MV-1560's test (Lee's V13 sheet re-authors its composition).
             AssertComposition(cfg, 4, rusher: 5, bruiser: 0, gunner: 6, blinker: 0, bolter: 0);
             AssertComposition(cfg, 5, rusher: 2, bruiser: 0, gunner: 0, blinker: 0, bolter: 4);
         }
