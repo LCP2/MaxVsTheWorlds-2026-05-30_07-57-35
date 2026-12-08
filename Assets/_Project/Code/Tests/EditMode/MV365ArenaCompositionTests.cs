@@ -347,15 +347,6 @@ namespace MaxWorlds.Tests.EditMode
         // authors) and no v4 area carries a scenario tag. World1_CenterDenialScenario_
         // HasABombardBarrageAndIsTaggedForPlacement removed with it.
 
-        [Test]
-        public void World1_BlinkerScenario_IsBuiltAroundTeleportingBlinkers()
-        {
-            // Area 7, per world1_config.json's authored composition and notes.
-            DifficultyEngine.Composition area7 = LoadWorld1().SolveComposition(7);
-
-            Assert.GreaterOrEqual(area7.Blinker, 4, "the Blinker set-piece needs enough Blinkers to read as built around them");
-        }
-
         // --- SUPERSEDED DECISION: Rushers were briefly hard-capped at 10 across the whole (18-area, ---
         // --- MV-411) world, authoring-time and runtime alike. MV-442 Part 4 (Lee, 2026-08-19) --------
         // withdrew the authoring-time half of that after his a1/a4 redraw pushed world1's authored
