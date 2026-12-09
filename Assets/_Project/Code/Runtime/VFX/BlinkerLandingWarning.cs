@@ -37,7 +37,15 @@ namespace MaxWorlds.VFX
             while (Pool.Count > 0)
             {
                 var pooled = Pool.Pop();
-                if (pooled != null) return pooled;
+                if (pooled == null) continue;
+                if (!pooled.IsIntact)
+                {
+                    // MV-1570: a child ring was destroyed under the pooled parent (teardown sweep) - discard it.
+                    if (Application.isPlaying) Destroy(pooled.gameObject);
+                    else DestroyImmediate(pooled.gameObject);
+                    continue;
+                }
+                return pooled;
             }
             var go = new GameObject("BlinkerLandingWarning");
             var w = go.AddComponent<BlinkerLandingWarning>();
@@ -66,10 +74,30 @@ namespace MaxWorlds.VFX
             }
         }
 
+        /// <summary>MV-1570: true while every child ring still exists (Unity == null, never ?.).</summary>
+        private bool IsIntact
+        {
+            get
+            {
+                if (_ring == null || _fill == null) return false;
+                for (int i = 0; i < TickCount; i++) if (_ticks[i] == null) return false;
+                return true;
+            }
+        }
+
         public bool Visible => gameObject.activeSelf;
 
         /// <summary>The ground point the warning is centred on (its root position).</summary>
         public Vector3 Point => transform.position;
+
+        private void Rebuild()
+        {
+            if (_ring != null) { if (Application.isPlaying) Destroy(_ring.gameObject); else DestroyImmediate(_ring.gameObject); }
+            if (_fill != null) { if (Application.isPlaying) Destroy(_fill.gameObject); else DestroyImmediate(_fill.gameObject); }
+            for (int i = 0; i < TickCount; i++)
+                if (_ticks[i] != null) { if (Application.isPlaying) Destroy(_ticks[i].gameObject); else DestroyImmediate(_ticks[i].gameObject); }
+            Build();
+        }
 
         private void Build()
         {
@@ -92,6 +120,7 @@ namespace MaxWorlds.VFX
         {
             if (!gameObject.activeSelf) gameObject.SetActive(true);
             transform.position = point;
+            if (!IsIntact) Rebuild();   // MV-1570: children destroyed while we were held by an enemy
 
             float p = totalSeconds > 0f ? Mathf.Clamp01(windupSeconds / totalSeconds) : 1f;
             float r = Radius * Mathf.Lerp(StartRadiusScale, 1f, p);
