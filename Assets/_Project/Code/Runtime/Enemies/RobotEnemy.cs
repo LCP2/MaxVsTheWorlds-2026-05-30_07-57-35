@@ -2842,6 +2842,26 @@ namespace MaxWorlds.Enemies
             if (impulse.sqrMagnitude > _knockback.sqrMagnitude) _knockback = impulse;
         }
 
+        /// <summary>MV-1563: the XZ centre-to-centre distance Max's body may not close inside (the same
+        /// figure <see cref="ClampBodySeparation"/> holds the robot to, so the two never fight).</summary>
+        public float BodyContactDistance => MinBodyDistance;
+
+        /// <summary>MV-1563: can Max shove this robot at all? Dreadnought/Breaker never move; a dead, captured
+        /// (friendly) or fully submerged robot is not part of the contact at all.</summary>
+        public bool IsShovable => Current != State.Dead && Kind != EnemyKind.Dreadnought && Kind != EnemyKind.Breaker;
+
+        /// <summary>MV-1563: Max's shove. Displaces this robot by up to <paramref name="displacement"/> through its
+        /// own CharacterController (so walls/cover stop it) and returns how far it actually moved.</summary>
+        public float Shove(Vector3 displacement)
+        {
+            if (!IsShovable || _cc == null) return 0f;
+            Vector3 before = transform.position;
+            CharacterControllerMotion.SafeMove(_cc, displacement);
+            Vector3 moved = transform.position - before;
+            moved.y = 0f;
+            return moved.magnitude;
+        }
+
         /// <summary>UNDERTOW's cavitation implosion (MV-714): pulls this robot <paramref name="distance"/>
         /// metres toward <paramref name="point"/>, applied instantly rather than decayed like
         /// <see cref="ApplyKnockback(Vector3)"/> — the grouping is the point, so the moved robots need to

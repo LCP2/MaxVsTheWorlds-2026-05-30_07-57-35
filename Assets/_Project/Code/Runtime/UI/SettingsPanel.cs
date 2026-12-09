@@ -360,6 +360,13 @@ namespace MaxWorlds.UI
             Add("Sludge damage", "%/s", 0.5f, 15f, MaxWorlds.Arena.MapSludgeDamage.DefaultPercentOfMaxPerSecond,
                 () => MaxWorlds.Arena.MapSludgeDamage.PercentOfMaxPerSecond,
                 v => DevTuning.SludgePercentOfMaxPerSecond = v, tab: TabFeel);
+            // MV-1563: Max shoving a robot he walks into.
+            Add("Robot push speed", "m/s", 0.1f, 2f, PlayerTuning.DefaultRobotPushSpeed,
+                () => DevTuning.Or(DevTuning.RobotPushSpeed, PlayerTuning.DefaultRobotPushSpeed),
+                v => DevTuning.RobotPushSpeed = v, tab: TabFeel);
+            Add("Robot push cost", "%/s", 0f, 15f, PlayerTuning.DefaultRobotPushDamagePercentPerSecond,
+                () => DevTuning.Or(DevTuning.RobotPushDamagePercentPerSecond, PlayerTuning.DefaultRobotPushDamagePercentPerSecond),
+                v => DevTuning.RobotPushDamagePercentPerSecond = v, tab: TabFeel);
             Add("Last stand threshold", "x", 0.1f, 0.6f, PlayerTuning.DefaultLastStandThreshold,
                 () => DevTuning.Or(DevTuning.LastStandThreshold, PlayerTuning.DefaultLastStandThreshold),
                 v => DevTuning.LastStandThreshold = v, tab: TabFeel);

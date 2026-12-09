@@ -26,6 +26,11 @@ namespace MaxWorlds.Player
         /// something that happens while you're getting hit.</summary>
         public const float RegenDelay = 5f;
 
+        /// <summary>MV-1563: metres/second Max can shove a robot he walks into.</summary>
+        public const float DefaultRobotPushSpeed = 0.6f;
+        /// <summary>MV-1563: percent of max HP per second Max pays while shoving at least one robot.</summary>
+        public const float DefaultRobotPushDamagePercentPerSecond = 3f;
+
         /// <summary>MV-1543: Max cannot lose more than this percent of his max HP in any rolling 1 s.</summary>
         public const float DefaultCapPercentPerSecond = 12f;
         /// <summary>MV-1543: LAST STAND opens when health first crosses below this fraction of max.</summary>

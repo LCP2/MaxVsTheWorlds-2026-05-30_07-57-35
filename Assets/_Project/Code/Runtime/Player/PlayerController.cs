@@ -345,6 +345,7 @@ namespace MaxWorlds.Player
         {
             EnsureForcedMoveClearsOnDeath();
             float dt = Time.deltaTime;
+            Vector3 frameStartPos = transform.position;   // MV-1563
 
             Vector2 moveInput = _move.ReadValue<Vector2>();
             Vector2 aimInput = _aim.ReadValue<Vector2>();
@@ -404,6 +405,9 @@ namespace MaxWorlds.Player
 
             // MV-1305: a blowing airlock panel's pull — same independent SafeMove slot as the two above.
             TickAirlockPull(dt);
+
+            // MV-1563: Max cannot walk through a robot - he shoves it slowly, at a health cost.
+            PlayerRobotPush.Resolve(_cc, GetComponent<PlayerHealth>(), frameStartPos, dt);
 
             if (_facing.sqrMagnitude > 0.001f)
             {
