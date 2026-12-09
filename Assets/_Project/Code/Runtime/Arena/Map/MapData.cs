@@ -450,6 +450,10 @@ namespace MaxWorlds.Arena
         /// authored" idiom as <see cref="pressureNoun"/>.</summary>
         public string replicatorNoun = "";
 
+        /// <summary>MV-1550: this world's <see cref="WorldConfig.deviceAreas"/> as area indices (a3 -> 3). Empty means
+        /// not authored: <see cref="MaxWorlds.Pickups.ShedDeviceTethers.Plan"/> keeps its every-other-shed parity.</summary>
+        public int[] deviceAreas = Array.Empty<int>();
+
         /// <summary>The value <see cref="dressingKit"/> carries for World 1's garden set (MV-750) —
         /// fence panels, hedges, trees, flower beds and the shed clutter <see cref="BackyardDressingSet"/>
         /// builds, plus the standalone <see cref="BackyardHomeShed"/>/<see cref="BackyardBackdrop"/>

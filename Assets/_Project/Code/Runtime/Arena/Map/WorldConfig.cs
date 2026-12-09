@@ -1506,6 +1506,11 @@ namespace MaxWorlds.Arena
         /// exists so a world config can author it.</summary>
         public string dressingKit = "";
 
+        /// <summary>MV-1550: optional list of area ids (e.g. "a3") whose FIRST shed (in area play order) carries a
+        /// tethered ability Device. When a world authors it, only those sheds carry one and MV-1532's every-other-shed
+        /// parity selection is not used; empty (not authored) keeps the parity selection.</summary>
+        public string[] deviceAreas = Array.Empty<string>();
+
         public WorldArea[] areas = Array.Empty<WorldArea>();
         public WorldGate[] gates = Array.Empty<WorldGate>();
 
