@@ -53,11 +53,16 @@ namespace MaxWorlds.UI
         // (>=32 ref-px) at this screen's own 1920x1080-match-by-height reference frame.
         private const float CardWidth = 260f;
         private const float CardHeight = 180f;
+        // MV-1555: PRIMARY cards carry the weapon's FULL name ("RAPID CONDENSATION DIRECTIONAL
+        // ACCELERATOR" wraps to four lines at the 32 ref-px floor), so they are wider and taller than
+        // the SECONDARY cards. 5 x 330 + 4 x CardGap still fits one line at 16:9.
+        private const float PrimaryCardWidth = 330f;
+        private const float PrimaryCardHeight = 210f;
         private const float CardGap = 20f;
         private const float RowLabelHeight = 28f;
-        private const float RowGap = 16f;
+        private const float RowGap = 6f;
         private const float StartButtonWidth = 320f;
-        private const float StartButtonHeight = 180f;
+        private const float StartButtonHeight = 164f;
         private const float SideMargin = 80f;
         // MV-472 phone floor: every card name must resolve to >=11pt (>=32 ref-px) at best-fit — both
         // ends of the resize range sit above that floor so a shrink-to-fit never crosses it.
@@ -111,6 +116,8 @@ namespace MaxWorlds.UI
         public Text PrimaryCardNameText(int index) => _primaryCards[index].Name;
         public Text SecondaryCardNameText(int index) => _secondaryCards[index].Name;
         public RectTransform StartButtonRect => _startButtonRoot;
+        public WeaponCatalog.PrimaryKind PrimaryCardKind(int index) => _primaryKinds[index];
+        public RectTransform PrimaryCardOriginRect(int index) => _primaryCards[index].Origin.rectTransform;
 
         // ------------------------------------------------------------------ eligibility (MV-1290 step 1)
 
@@ -241,7 +248,7 @@ namespace MaxWorlds.UI
                 _primaryKinds[i] = primaries[i];
                 bool isNew = WorldCatalog.HomeWorldIndexForPrimary(primaries[i]) == worldIndex;
                 int origin = WorldCatalog.HomeWorldIndexForPrimary(primaries[i]) + 1;
-                SetCard(_primaryCards[i], WeaponCatalog.ShortName(primaries[i]), $"WORLD {origin}", isNew);
+                SetCard(_primaryCards[i], WeaponCatalog.DisplayName(primaries[i]), $"WORLD {origin}", isNew);
                 if (primaries[i] == world.PrimaryWeapon) _selectedPrimary = i;
             }
             for (int i = _primaryKinds.Length; i < _primaryCards.Count; i++) _primaryCards[i].Root.gameObject.SetActive(false);
@@ -335,31 +342,32 @@ namespace MaxWorlds.UI
         private void LayoutRows(float visibleRefWidth)
         {
             float usableWidth = Mathf.Max(CardWidth, visibleRefWidth - SideMargin * 2f);
+            int primaryColumns = Mathf.Max(1, Mathf.FloorToInt((usableWidth + CardGap) / (PrimaryCardWidth + CardGap)));
             int columns = Mathf.Max(1, Mathf.FloorToInt((usableWidth + CardGap) / (CardWidth + CardGap)));
 
             // Starts just under the header (the subtitle's own bottom edge sits at ref-Y 324 — see
             // Build's "Sub Title" block) and stacks downward; the worst case (5 PRIMARY cards wrapping
             // to 2 lines at the ipad-mini aspect, 3 SECONDARY on 1 line, plus START) still clears the
             // frame's own bottom edge at ref-Y -540 with margin to spare.
-            const float primaryTop = 300f;
-            int primaryLines = LayoutRow(_primaryCards, _primaryKinds.Length, columns, primaryTop, _primaryLabelRoot, "PRIMARY");
+            const float primaryTop = 320f;
+            int primaryLines = LayoutRow(_primaryCards, _primaryKinds.Length, primaryColumns, primaryTop, _primaryLabelRoot, PrimaryCardWidth, PrimaryCardHeight);
 
-            float secondaryTop = primaryTop - RowLabelHeight - RowBlockHeight(primaryLines) - RowGap;
-            int secondaryLines = LayoutRow(_secondaryCards, _secondaryKinds.Length, columns, secondaryTop, _secondaryLabelRoot, "SECONDARY");
+            float secondaryTop = primaryTop - RowLabelHeight - RowBlockHeight(primaryLines, PrimaryCardHeight) - RowGap;
+            int secondaryLines = LayoutRow(_secondaryCards, _secondaryKinds.Length, columns, secondaryTop, _secondaryLabelRoot, CardWidth, CardHeight);
 
-            float startTop = secondaryTop - RowLabelHeight - RowBlockHeight(secondaryLines) - RowGap;
+            float startTop = secondaryTop - RowLabelHeight - RowBlockHeight(secondaryLines, CardHeight) - RowGap;
             _startButtonRoot.anchoredPosition = new Vector2(0f, startTop - StartButtonHeight * 0.5f);
         }
 
         /// <summary>The vertical span <paramref name="lines"/> of cards actually occupy — gaps only
         /// BETWEEN lines, never trailing one after the last.</summary>
-        private static float RowBlockHeight(int lines) =>
-            lines <= 0 ? 0f : lines * CardHeight + (lines - 1) * CardGap;
+        private static float RowBlockHeight(int lines, float cardHeight) =>
+            lines <= 0 ? 0f : lines * cardHeight + (lines - 1) * CardGap;
 
         /// <summary>Positions <paramref name="count"/> active cards out of <paramref name="widgets"/>,
         /// row-major, each line centred independently, and the row's own label above the first line.
         /// Returns how many lines it used, so the caller can stack the next row below it.</summary>
-        private int LayoutRow(List<CardWidgets> widgets, int count, int columns, float topY, RectTransform label, string labelText)
+        private int LayoutRow(List<CardWidgets> widgets, int count, int columns, float topY, RectTransform label, float cardWidth, float cardHeight)
         {
             label.anchoredPosition = new Vector2(0f, topY);
             if (count == 0) return 0;
@@ -370,10 +378,10 @@ namespace MaxWorlds.UI
                 int line = i / columns;
                 int colsThisLine = Mathf.Min(columns, count - line * columns);
                 int colInLine = i % columns;
-                float lineWidth = colsThisLine * CardWidth + (colsThisLine - 1) * CardGap;
-                float startX = -lineWidth * 0.5f + CardWidth * 0.5f;
-                float x = startX + colInLine * (CardWidth + CardGap);
-                float y = topY - RowLabelHeight - line * (CardHeight + CardGap) - CardHeight * 0.5f;
+                float lineWidth = colsThisLine * cardWidth + (colsThisLine - 1) * CardGap;
+                float startX = -lineWidth * 0.5f + cardWidth * 0.5f;
+                float x = startX + colInLine * (cardWidth + CardGap);
+                float y = topY - RowLabelHeight - line * (cardHeight + CardGap) - cardHeight * 0.5f;
                 widgets[i].Root.anchoredPosition = new Vector2(x, y);
             }
             return lines;
@@ -468,7 +476,9 @@ namespace MaxWorlds.UI
             string name = (isPrimary ? "Primary" : "Secondary") + " Card " + index;
             var bg = AddImage(parent, HudTextures.RoundedBox(32, 0.5f), CardColor, name);
             Anchor(bg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            bg.rectTransform.sizeDelta = new Vector2(CardWidth, CardHeight);
+            float cardW = isPrimary ? PrimaryCardWidth : CardWidth;
+            float cardH = isPrimary ? PrimaryCardHeight : CardHeight;
+            bg.rectTransform.sizeDelta = new Vector2(cardW, cardH);
             bg.type = Image.Type.Sliced;
             bg.raycastTarget = true;
 
@@ -484,8 +494,11 @@ namespace MaxWorlds.UI
 
             var nameText = AddText(bg.rectTransform, NameFontSize, PanelTextColor, TextAnchor.MiddleCenter);
             Anchor(nameText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            nameText.rectTransform.sizeDelta = new Vector2(CardWidth - 24f, 84f);
-            nameText.rectTransform.anchoredPosition = new Vector2(0f, 10f);
+            // Name box sits above the origin/NEW line (bottom 46) and never overlaps it (MV-1555).
+            float nameH = isPrimary ? cardH - 46f - 6f : 84f;
+            float nameY = isPrimary ? 46f + nameH * 0.5f - cardH * 0.5f : 10f;
+            nameText.rectTransform.sizeDelta = new Vector2(cardW - 24f, nameH);
+            nameText.rectTransform.anchoredPosition = new Vector2(0f, nameY);
             nameText.fontStyle = FontStyle.Bold;
             nameText.horizontalOverflow = HorizontalWrapMode.Wrap;
             nameText.resizeTextForBestFit = true;
@@ -497,7 +510,7 @@ namespace MaxWorlds.UI
 
             var originText = AddText(bg.rectTransform, 18f, DimTextColor, TextAnchor.MiddleCenter);
             Anchor(originText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f));
-            originText.rectTransform.sizeDelta = new Vector2(CardWidth - 24f, 28f);
+            originText.rectTransform.sizeDelta = new Vector2(cardW - 24f, 28f);
             originText.rectTransform.anchoredPosition = new Vector2(0f, 14f);
 
             var newTagRoot = NewRect("New Tag", bg.rectTransform);

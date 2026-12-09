@@ -679,6 +679,22 @@ namespace MaxWorlds.Dev
                 glyphFails.Count == 0 ? $"{glyphChecked}/{glyphChecked} card names clear the 11pt/32px-at-ref floor"
                                       : $"{glyphFails.Count}/{glyphChecked} under floor — {string.Join("; ", glyphFails)}");
 
+            // MV-1555: every PRIMARY card names its weapon in full (WeaponCatalog.DisplayName, never
+            // ShortName), and the name box never overlaps that card's own "WORLD n" origin line.
+            var nameFails = new List<string>();
+            for (int i = 0; i < loadout.PrimaryCardCount; i++)
+            {
+                string want = WeaponCatalog.DisplayName(loadout.PrimaryCardKind(i));
+                string got = loadout.PrimaryCardNameText(i).text;
+                if (got != want) nameFails.Add($"primary{i} text '{got}' != '{want}'");
+                Rect nameRect = LoadoutScreenRect(loadout.PrimaryCardNameText(i).rectTransform);
+                Rect originRect = LoadoutScreenRect(loadout.PrimaryCardOriginRect(i));
+                if (nameRect.Overlaps(originRect)) nameFails.Add($"primary{i} name box overlaps its origin line");
+            }
+            Emit("primary-full-names", nameFails.Count == 0,
+                nameFails.Count == 0 ? $"{loadout.PrimaryCardCount}/{loadout.PrimaryCardCount} primary cards show WeaponCatalog.DisplayName, no overlap"
+                                     : string.Join("; ", nameFails));
+
             // Y/X bounds containment: no card/START may render outside the captured frame itself.
             var boundsFails = new List<string>();
             foreach (var r in rects)
