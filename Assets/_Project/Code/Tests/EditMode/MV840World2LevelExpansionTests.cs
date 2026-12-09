@@ -79,7 +79,7 @@ namespace MaxWorlds.Tests.EditMode
             int damageLevel = RigState.Level("u_dmg");
             float damage = AbilityTuning.SentinelDamagePerShot(
                 damageLevel, AbilityTuning.DefaultSentinelBaseDamage, AbilityTuning.DefaultSentinelDamagePerLevel);
-            Assert.That(damage, Is.EqualTo(12f).Within(1e-4f), "Sentinel Damage L10's resolved per-shot must be 2 + 1*10 = 12");
+            Assert.That(damage, Is.EqualTo(24f).Within(1e-4f), "Sentinel Damage L10's resolved per-shot must be 4 + 2*10 = 24");
         }
     }
 }

@@ -383,13 +383,14 @@ namespace MaxWorlds.Weapons
         /// structurally, not by a cap that could drift out of date". That rule made the whole u_dmg
         /// track imperceptible once <c>Mathf.RoundToInt</c> display rounded adjacent levels to the same
         /// integer (Lee, device, 2026-09-02: primary reading 4.4, u_dmg maxed 5/5, sentinels still
-        /// landing 3). Sentinel damage is now flat and fully independent of Max's Damage track: 2 at
-        /// level 0 rising by <see cref="DefaultSentinelDamagePerLevel"/> per level to 7 at level 5.</summary>
-        public const float DefaultSentinelBaseDamage = 2f;
+        /// landing 3). Sentinel damage is now flat and fully independent of Max's Damage track: 4 at
+        /// level 0 (MV-1552, was 2) rising by <see cref="DefaultSentinelDamagePerLevel"/> per level to 14
+        /// at level 5.</summary>
+        public const float DefaultSentinelBaseDamage = 4f;
 
-        /// <summary>Extra damage each Damage (u_dmg) level adds (MV-653) — flat integer step, no cap
-        /// against Max's own output; see <see cref="DefaultSentinelBaseDamage"/>.</summary>
-        public const float DefaultSentinelDamagePerLevel = 1f;
+        /// <summary>Extra damage each Damage (u_dmg) level adds (MV-653) — a flat step of 2 (MV-1552,
+        /// was 1), no cap against Max's own output; see <see cref="DefaultSentinelBaseDamage"/>.</summary>
+        public const float DefaultSentinelDamagePerLevel = 2f;
 
         /// <summary>The sentinel's actual per-shot damage right now (MV-653) — flat base plus a flat
         /// per-level step, independent of Max's primary damage. Lands on an integer at every level so

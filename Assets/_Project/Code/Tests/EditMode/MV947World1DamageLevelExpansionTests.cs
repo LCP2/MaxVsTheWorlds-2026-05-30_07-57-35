@@ -74,7 +74,7 @@ namespace MaxWorlds.Tests.EditMode
 
             float damageAtL5 = AbilityTuning.SentinelDamagePerShot(
                 5, AbilityTuning.DefaultSentinelBaseDamage, AbilityTuning.DefaultSentinelDamagePerLevel);
-            Assert.That(damageAtL5, Is.EqualTo(7f).Within(1e-4f), "today's L5 resolved per-shot must stay 2 + 1*5 = 7");
+            Assert.That(damageAtL5, Is.EqualTo(14f).Within(1e-4f), "L5's resolved per-shot must be 4 + 2*5 = 14");
 
             while (RigState.RaiseLevel("u_dmg")) { }
             Assert.That(RigState.Level("u_dmg"), Is.EqualTo(8));
@@ -83,7 +83,7 @@ namespace MaxWorlds.Tests.EditMode
             int damageLevel = RigState.Level("u_dmg");
             float damageAtL8 = AbilityTuning.SentinelDamagePerShot(
                 damageLevel, AbilityTuning.DefaultSentinelBaseDamage, AbilityTuning.DefaultSentinelDamagePerLevel);
-            Assert.That(damageAtL8, Is.EqualTo(10f).Within(1e-4f), "L8's resolved per-shot must be 2 + 1*8 = 10");
+            Assert.That(damageAtL8, Is.EqualTo(20f).Within(1e-4f), "L8's resolved per-shot must be 4 + 2*8 = 20");
             Assert.That(damageAtL8, Is.GreaterThan(damageAtL5), "L8's resolved per-shot must be strictly greater than today's L5 value");
 
             // --- AC3: World 2's own board (rig_board.world2.json) must be untouched by this ticket's

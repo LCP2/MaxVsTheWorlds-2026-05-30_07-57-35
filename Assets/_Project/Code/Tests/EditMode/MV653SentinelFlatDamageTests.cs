@@ -8,8 +8,8 @@ namespace MaxWorlds.Tests.EditMode
     /// only spanned x0.30 to x0.50 across the whole Damage (u_dmg) track — combined with the HUD's
     /// <c>Mathf.RoundToInt</c> display, a fully-maxed track was indistinguishable from an un-leveled
     /// one (Lee, device, 2026-09-02: primary 4.4, u_dmg 5/5, sentinels still landing 3). Sentinel
-    /// damage is now flat and independent of Max's own primary damage: 2 at level 0 rising by 1 per
-    /// level to 7 at level 5.
+    /// damage is now flat and independent of Max's own primary damage: 4 at level 0 rising by 2 per
+    /// level to 14 at level 5 (values raised by MV-1552).
     ///
     /// Proven to fail on the pre-fix commit (415abbe): <c>AbilityTuning.DefaultSentinelBaseDamage</c>
     /// and <c>DefaultSentinelDamagePerLevel</c> did not exist yet, so this failed to compile —
@@ -20,12 +20,12 @@ namespace MaxWorlds.Tests.EditMode
     /// </summary>
     public sealed class MV653SentinelFlatDamageTests
     {
-        [TestCase(0, 2f)]
-        [TestCase(1, 3f)]
-        [TestCase(2, 4f)]
-        [TestCase(3, 5f)]
-        [TestCase(4, 6f)]
-        [TestCase(5, 7f)]
+        [TestCase(0, 4f)]
+        [TestCase(1, 6f)]
+        [TestCase(2, 8f)]
+        [TestCase(3, 10f)]
+        [TestCase(4, 12f)]
+        [TestCase(5, 14f)]
         public void DamagePerShotIsFlatAndIntegerAtEveryLevel(int level, float expectedDamage)
         {
             float damage = AbilityTuning.SentinelDamagePerShot(
