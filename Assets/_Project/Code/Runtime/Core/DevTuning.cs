@@ -31,6 +31,9 @@ namespace MaxWorlds.Core
         /// <summary>Camera pull-back in metres. Shares the knob with the [ / ] nudge keys (YT-82).</summary>
         public static float? CameraDistance { get; set; }
 
+        /// <summary>MV-1566: overrides the CURRENT world's camera-distance multiplier (Feel tab "World zoom").</summary>
+        public static float? WorldZoomScale { get; set; }
+
         /// <summary>Camera pitch, degrees (MV-450). Shares the knob with the ; / ' nudge keys. Unlike
         /// every other knob here, its Settings-panel slider only exists while <see cref="DevMode"/> is
         /// on (<see cref="MaxWorlds.UI.SettingsPanel.ShouldShowPitchKnob"/>) — the shipped 72° is a
@@ -485,7 +488,7 @@ namespace MaxWorlds.Core
 
         /// <summary>True if any knob has been moved this session. Used by the panel's readout.</summary>
         public static bool AnyOverride =>
-            CameraDistance.HasValue || CameraPitch.HasValue || PlayerMoveSpeed.HasValue || RobotMoveSpeedMultiplier.HasValue ||
+            CameraDistance.HasValue || WorldZoomScale.HasValue || CameraPitch.HasValue || PlayerMoveSpeed.HasValue || RobotMoveSpeedMultiplier.HasValue ||
             SpawnInterval.HasValue ||
             BossMoveSpeed.HasValue || PlayerMaxHealth.HasValue ||
             FactoryHealth.HasValue || BossHealth.HasValue ||
@@ -551,6 +554,7 @@ namespace MaxWorlds.Core
         public static void Reset()
         {
             CameraDistance = null;
+            WorldZoomScale = null;
             CameraPitch = null;
             PlayerMoveSpeed = null;
             RobotMoveSpeedMultiplier = null;
@@ -683,6 +687,7 @@ namespace MaxWorlds.Core
         private static readonly (string Key, Func<float?> Get, Action<float?> Set)[] Persisted =
         {
             (PrefsPrefix + nameof(CameraDistance), () => CameraDistance, v => CameraDistance = v),
+            (PrefsPrefix + nameof(WorldZoomScale), () => WorldZoomScale, v => WorldZoomScale = v),
             (PrefsPrefix + nameof(PlayerMoveSpeed), () => PlayerMoveSpeed, v => PlayerMoveSpeed = v),
             (PrefsPrefix + nameof(RobotMoveSpeedMultiplier), () => RobotMoveSpeedMultiplier, v => RobotMoveSpeedMultiplier = v),
             (PrefsPrefix + nameof(SpawnInterval), () => SpawnInterval, v => SpawnInterval = v),

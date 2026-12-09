@@ -164,6 +164,12 @@ namespace MaxWorlds.Arena
         /// <c>PickupArtDirector.ShowRing</c>. 1 = no scaling.</summary>
         public float RingAlphaScale;
 
+        /// <summary>MV-1566: multiplier on the play camera's resting distance for this world. World 1 = 1
+        /// (unchanged); Worlds 2-5 sit at <see cref="OuterWorldCameraDistanceScale"/> because their 3 m
+        /// walls (and World 2's 2.5 m decks) made the same distance read more zoomed in. Applied by
+        /// <c>FixedAngleCameraRig.SetWorld</c>.</summary>
+        public float CameraDistanceScale;
+
         /// <summary>MV-1176: the accent colour a corridor/arrival shell's guide lights point toward when
         /// leading INTO this world — moved here from <c>WorldJoinSequence.GuideLightAccent</c>'s own
         /// literal-index switch, which the City's insertion would otherwise have silently fallen through
@@ -360,6 +366,9 @@ namespace MaxWorlds.Arena
         /// <summary>MV-782: how far a pickup's ground ring alpha is scaled back on the Stormdrain's dark
         /// floor, moved here from <c>PickupArtDirector</c>'s own constant.</summary>
         private const float StormdrainRingAlphaScale = 0.45f;
+
+        /// <summary>MV-1566 (Lee, 2026-12-08): Worlds 2-5 zoom out to 107% of World 1's camera distance.</summary>
+        public const float OuterWorldCameraDistanceScale = 1.07f;
 
         /// <summary>MV-767: World 2+'s own PRIMARY/SECONDARY cell-cost multiplier, moved here from
         /// <c>CellSpend</c>'s own private constant (MV-1142) — both the Stormdrain's and the Reef's row
@@ -618,6 +627,7 @@ namespace MaxWorlds.Arena
                 FiresWaterBeam = true,
                 Music = MusicWorld.Backyard,
                 RingAlphaScale = 1f,
+                CameraDistanceScale = 1f,
                 GuideLightAccent = StormdrainKit.Status,
                 // MV-1343: World 1's look gains nothing from HDR -- render LDR.
                 UsesHdr = false,
@@ -665,6 +675,7 @@ namespace MaxWorlds.Arena
                 FiresWaterBeam = false,
                 Music = MusicWorld.Stormdrain,
                 RingAlphaScale = StormdrainRingAlphaScale,
+                CameraDistanceScale = OuterWorldCameraDistanceScale,
                 GuideLightAccent = StormdrainKit.Status,
                 // MV-1343: unneeded in the Stormdrain's dark, enclosed look -- render LDR.
                 UsesHdr = false,
@@ -718,6 +729,7 @@ namespace MaxWorlds.Arena
                 FiresWaterBeam = false,
                 Music = MusicWorld.City,
                 RingAlphaScale = StormdrainRingAlphaScale,
+                CameraDistanceScale = OuterWorldCameraDistanceScale,
                 GuideLightAccent = CityKit.NeonPink,
                 // MV-1343: the City's neon reads fine LDR -- no HDR headroom needed.
                 UsesHdr = false,
@@ -782,6 +794,7 @@ namespace MaxWorlds.Arena
                 FiresWaterBeam = false,
                 Music = MusicWorld.Reef,
                 RingAlphaScale = 1f,
+                CameraDistanceScale = OuterWorldCameraDistanceScale,
                 GuideLightAccent = WorldMaterials.ReefLampViolet,
                 // MV-1343: the Reef's MV-1342 relight (teal-green, caustics, light shafts) authors no
                 // HDR-boosted emission the way World 5's ShipKit does (MV-1341) -- LDR, like every
@@ -857,6 +870,7 @@ namespace MaxWorlds.Arena
                 FiresWaterBeam = false,
                 Music = MusicWorld.Mothership,
                 RingAlphaScale = 1f,
+                CameraDistanceScale = OuterWorldCameraDistanceScale,
                 GuideLightAccent = WorldMaterials.ReefLampViolet,
                 // MV-1343: the one world whose neon look (MV-1230/MV-1341) actually needs HDR's
                 // headroom -- every other row renders LDR.

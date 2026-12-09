@@ -311,6 +311,17 @@ namespace MaxWorlds.UI
                     if (r != null) r.SetDistance(v);
                 }, tab: TabFeel);
 
+            // MV-1566: per-world zoom multiplier, overriding the CURRENT world's catalog value live.
+            float worldZoomDefault = rig != null ? rig.WorldScale : 1f;
+            Add("World zoom", "x", 0.90f, 1.30f, worldZoomDefault,
+                () => DevTuning.Or(DevTuning.WorldZoomScale, worldZoomDefault),
+                v =>
+                {
+                    DevTuning.WorldZoomScale = v;
+                    var r = FindFirstObjectByType<FixedAngleCameraRig>();
+                    if (r != null) r.SetWorldScale(v);
+                }, tab: TabFeel);
+
             // MV-450: dev-only pitch knob, deliberately NOT built for a normal player session — the
             // shipped 72° is a craft-bible constant, not a feel slider like the ones around it, so the
             // gate matches DevModeController's live [;/'] keys rather than this panel's usual

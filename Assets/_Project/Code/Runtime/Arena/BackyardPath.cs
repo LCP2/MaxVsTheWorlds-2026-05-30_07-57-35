@@ -145,6 +145,9 @@ namespace MaxWorlds.Arena
             _areaDirector = new GameObject("Area Accumulation").AddComponent<AreaAccumulationDirector>();
             _areaDirector.transform.SetParent(transform, false);
             _areaDirector.ConfigureWorld(cfg, worldIndex);
+            // MV-1566: per-world camera distance (Worlds 2-5 sit 7% further out).
+            var camRig = FindFirstObjectByType<MaxWorlds.CameraRig.FixedAngleCameraRig>();
+            if (camRig != null) camRig.SetWorld(worldIndex);
             _areaDirector.Configure(_map, _build.Cover);
 
             // MV-1249: the Mothership's own live per-deck lighting switch, as Max physically crosses

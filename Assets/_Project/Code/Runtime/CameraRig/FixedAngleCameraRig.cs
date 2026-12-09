@@ -174,6 +174,28 @@ namespace MaxWorlds.CameraRig
                 radius, newPitchDegrees, verticalFovDegrees, aspect);
         }
 
+        private float _worldScale = 1f;
+
+        /// <summary>MV-1566: the active world's camera-distance multiplier already folded into
+        /// <see cref="Distance"/> (so "rest" distances captured from <see cref="Distance"/> are scaled).</summary>
+        public float WorldScale => _worldScale;
+
+        /// <summary>MV-1566: adopt <paramref name="worldIndex"/>'s catalog <c>CameraDistanceScale</c>
+        /// (or the live DevTuning "World zoom" override).</summary>
+        public void SetWorld(int worldIndex) =>
+            SetWorldScale(MaxWorlds.Core.DevTuning.Or(MaxWorlds.Core.DevTuning.WorldZoomScale,
+                MaxWorlds.Arena.WorldCatalog.Get(worldIndex).CameraDistanceScale));
+
+        /// <summary>MV-1566: change the world multiplier, rescaling the current distance by the ratio so a
+        /// nudged/slid distance keeps its relative offset. Pitch is untouched.</summary>
+        public void SetWorldScale(float scale)
+        {
+            scale = Mathf.Max(0.01f, scale);
+            cameraDistance = Mathf.Clamp(cameraDistance * scale / _worldScale, MinDistance, MaxDistance);
+            _worldScale = scale;
+            Apply();
+        }
+
         private void Awake() => ApplyDeviceDefault();
 
         /// <summary>
@@ -185,7 +207,7 @@ namespace MaxWorlds.CameraRig
         /// </summary>
         public void ApplyDeviceDefault()
         {
-            if (IsPhoneClass) cameraDistance = PhoneDistance;
+            if (IsPhoneClass) cameraDistance = Mathf.Clamp(PhoneDistance * _worldScale, MinDistance, MaxDistance);
             Apply();
         }
 
