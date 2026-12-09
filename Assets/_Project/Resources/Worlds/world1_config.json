@@ -6,6 +6,7 @@
  "units": "1 world unit = 1 metre = 1 Max-width (Max footprint 1x1)",
  "wallHeight": 1.5,
  "dressingKit": "garden",
+ "deviceAreas": ["a3", "a11", "a15", "a20"],
  "dials": {
   "areaCount": 30,
   "baseThreat": 14.0,

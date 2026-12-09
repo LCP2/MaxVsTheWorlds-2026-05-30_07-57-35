@@ -124,11 +124,16 @@ namespace MaxWorlds.Pickups
 
         /// <summary>Walks the map's sheds (Factory / Replicator / Cradle entities) in area play order - area index, then
         /// authored order - and gives the 1st, 3rd, 5th... a Device spot until <paramref name="deviceBudget"/> are
-        /// assigned (the locked RIG category count at world start).</summary>
+        /// assigned (the locked RIG category count at world start). MV-1550: a map with authored
+        /// <see cref="MapData.deviceAreas"/> instead gets the first shed of every listed area, whatever the budget -
+        /// a rebuild before RESUME can still see the abandoned run's unlocks, which would cut off the later areas.</summary>
         public static List<Assignment> Plan(MapData map, int deviceBudget)
         {
             var result = new List<Assignment>();
-            if (map == null || deviceBudget <= 0 || map.entities == null) return result;
+            if (map == null || map.entities == null) return result;
+            int[] authored = map.deviceAreas;
+            bool isAuthored = authored != null && authored.Length > 0;
+            if (!isAuthored && deviceBudget <= 0) return result;
 
             var sheds = new List<(MapEntity e, int area, int order)>();
             int order = 0;
@@ -143,8 +148,21 @@ namespace MaxWorlds.Pickups
             sheds.Sort((a, b) => a.area != b.area ? a.area.CompareTo(b.area) : a.order.CompareTo(b.order));
 
             var taken = new List<Vector2>();
-            for (int i = 0; i < sheds.Count && result.Count < deviceBudget; i += 2)
+            // MV-1550: an authored deviceAreas list picks the first shed of each listed area instead of the parity walk.
+            var picks = new List<int>();
+            if (isAuthored)
             {
+                foreach (int area in authored)
+                    for (int i = 0; i < sheds.Count; i++)
+                        if (sheds[i].area == area) { if (!picks.Contains(i)) picks.Add(i); break; }
+                picks.Sort();
+            }
+            else
+                for (int i = 0; i < sheds.Count; i += 2) picks.Add(i);
+
+            foreach (int i in picks)
+            {
+                if (!isAuthored && result.Count >= deviceBudget) break;
                 MapEntity shed = sheds[i].e;
                 MapZone zone = map.ZoneAt(shed.x, shed.z);
                 Vector3 spot = FindSpot(map, shed, zone, taken, out bool fallback);

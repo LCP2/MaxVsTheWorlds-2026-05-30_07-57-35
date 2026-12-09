@@ -899,9 +899,21 @@ namespace MaxWorlds.Arena
                 pressureCaption = cfg.pressureCaption ?? "",
                 dressingKit = cfg.dressingKit ?? "",
                 replicatorNoun = cfg.replicatorNoun ?? "",
+                deviceAreas = ParseDeviceAreas(cfg.deviceAreas),
             };
 
             return MapValidation.Validate(map, out reason);
+        }
+
+        /// <summary>MV-1550: "a3" -> 3. Ids that do not parse are dropped.</summary>
+        private static int[] ParseDeviceAreas(string[] ids)
+        {
+            if (ids == null || ids.Length == 0) return Array.Empty<int>();
+            var list = new List<int>();
+            foreach (string id in ids)
+                if (!string.IsNullOrEmpty(id) && id.Length > 1 && (id[0] == 'a' || id[0] == 'A')
+                    && int.TryParse(id.Substring(1), out int n)) list.Add(n);
+            return list.ToArray();
         }
 
         /// <summary>Where a gate's two authored positions (each a fraction along ITS OWN area's wall)
