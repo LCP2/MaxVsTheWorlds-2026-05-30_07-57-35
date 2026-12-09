@@ -178,6 +178,19 @@ namespace MaxWorlds.Tests.EditMode
                     $"a full-deflection drag resolved only {fullTravel:F1}px of knob travel — " +
                     $"must be at least {26f * MinGrowth:F1}px (1.29x the base commit's 26px)");
 
+                // MV-1530: with Capture owned (World 3) all four re-space on the 245 px circle around the move stick.
+                {
+                    Vector2 stickC = move.anchoredPosition;
+                    var four = new (RectTransform rt, float deg)[] { (trap, 112f), (field, 75f), (sentinel, 38f), (teleport, 0f) };
+                    foreach (var (rt, deg) in four)
+                    {
+                        Vector2 d = rt.anchoredPosition - stickC;
+                        Assert.That(Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, deg)), Is.LessThan(1f), $"{rt.name} angle with Capture owned");
+                        Assert.That(d.magnitude, Is.EqualTo(245f).Within(2f), $"{rt.name} radius with Capture owned");
+                        Assert.That(rt.anchoredPosition.x - rt.rect.width * 0.5f, Is.GreaterThanOrEqualTo(0f), $"{rt.name} inside the left edge with Capture owned");
+                    }
+                }
+
                 // ---------------------------------------------------------------- AC: on-screen + no
                 // overlap, at every supported aspect.
                 // 30px is the base commit's own OnScreenStick/joystick touch-pad margin (AddOnScreenStick,
@@ -218,9 +231,15 @@ namespace MaxWorlds.Tests.EditMode
 
                         foreach (var (id, r) in rects)
                         {
-                            Assert.That(r.xMin, Is.GreaterThanOrEqualTo(-1f), $"{id} crops past the safe area's left edge at {name}");
-                            Assert.That(r.xMax, Is.LessThanOrEqualTo(effectiveWidth + 1f), $"{id} crops past the safe area's right edge at {name}");
-                            Assert.That(r.yMin, Is.GreaterThanOrEqualTo(-1f), $"{id} crops past the safe area's bottom edge at {name}");
+                            // MV-1530: the sticks' invisible touch pad may overhang the safe area (the sticks sit 40 px
+                            // further out and 35 px lower); the VISIBLE ring (130 px half) must stay >= 16 px inside the
+                            // side and >= 24 px above the bottom (home indicator).
+                            bool stickPad = id == "MoveStick" || id == "AimStick";
+                            float padGrow = stickPad ? scaledTouchPad : 0f;
+                            float side = stickPad ? 16f : -1f, bottom = stickPad ? 23.5f : -1f; // 0.5 px float slack
+                            Assert.That(r.xMin + padGrow, Is.GreaterThanOrEqualTo(id == "AimStick" ? -1f : side), $"{id} crops past the safe area's left edge at {name}");
+                            Assert.That(r.xMax - padGrow, Is.LessThanOrEqualTo(effectiveWidth - (id == "AimStick" ? side : -1f)), $"{id} crops past the safe area's right edge at {name}");
+                            Assert.That(r.yMin + padGrow, Is.GreaterThanOrEqualTo(bottom), $"{id} crops past the safe area's bottom edge at {name}");
                             Assert.That(r.yMax, Is.LessThanOrEqualTo(effectiveHeight + 1f), $"{id} crops past the safe area's top edge at {name}");
                         }
 
@@ -242,15 +261,16 @@ namespace MaxWorlds.Tests.EditMode
                                 // MV-1525: the arc (radius 230) is fixed by the ticket and overlaps the aim stick's
                                 // invisible 39 px touch margin by design (buttons sit above it and win the tap); what
                                 // must hold is that no button disc touches the stick's VISIBLE ring (radius 130).
-                                bool arcVsStick = (rects[i].id == "AimStick") != (rects[j].id == "AimStick")
-                                    && IsArc(rects[i].id == "AimStick" ? rects[j].id : rects[i].id);
+                                bool IsStick(string id) => id == "AimStick" || id == "MoveStick";
+                                bool arcVsStick = IsStick(rects[i].id) != IsStick(rects[j].id)
+                                    && IsArc(IsStick(rects[i].id) ? rects[j].id : rects[i].id);
                                 if (arcVsStick)
                                 {
-                                    var stickRect = rects[i].id == "AimStick" ? rects[i].rect : rects[j].rect;
-                                    var btnRect = rects[i].id == "AimStick" ? rects[j].rect : rects[i].rect;
+                                    var stickRect = IsStick(rects[i].id) ? rects[i].rect : rects[j].rect;
+                                    var btnRect = IsStick(rects[i].id) ? rects[j].rect : rects[i].rect;
                                     Assert.That(Vector2.Distance(stickRect.center, btnRect.center),
                                         Is.GreaterThanOrEqualTo(130f + btnRect.width * 0.5f),
-                                        $"{rects[i].id}/{rects[j].id}: an ability button touches the fire stick's ring at {name}");
+                                        $"{rects[i].id}/{rects[j].id}: an ability button touches a stick's ring at {name}");
                                     continue;
                                 }
                                 float gap = MinGapPx;

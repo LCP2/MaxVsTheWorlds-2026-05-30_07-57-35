@@ -1185,8 +1185,10 @@ namespace MaxWorlds.UI
             // for the can't-afford state); everything else wears the ability's own green.
             bool red = !slotAvailable || cantAfford;
             Color tone = red ? SentinelStopSignRed : SentinelArcColor;
-            _sentinelLabel.color = tone;
-            if (_sentinelRing != null) _sentinelRing.color = tone;
+            _sentinelLabel.color = new Color(tone.r, tone.g, tone.b, _sentinelLabel.color.a);
+            if (_sentinelRing != null) _sentinelRing.color = new Color(tone.r, tone.g, tone.b, _sentinelRing.color.a);
+            if (_sentinelCaption != null)
+                _sentinelCaption.text = $"SENTINEL  {PlayerAbilities.SentinelDeployedCount}/{PlayerAbilities.SentinelDeploymentCap}";
 
             _sentinelStopSignRoot.gameObject.SetActive(cantAfford);
             _sentinelCountLabel.text = cantAfford
@@ -1550,12 +1552,13 @@ namespace MaxWorlds.UI
         /// </summary>
         private void BuildHydroButton()
         {
-            var shell = BuildArcShell("Hydro Burst Button", HydroColor, "HYDRO");
+            var shell = BuildArcShell("Hydro Burst Button", HydroColor, "HYDRO", null);
             _hydroButtonRoot = shell.Root;
             _hydroGlow = shell.Glow; _hydroRadial = shell.Radial; _hydroRing = shell.Ring; _hydroLabel = shell.Label;
             var button = shell.Disc.gameObject.AddComponent<Button>();
             button.transition = Selectable.Transition.None;
             button.onClick.AddListener(OnHydroButtonTapped);
+            AddPressOpacity(shell.Disc.gameObject, shell);
             shell.Root.gameObject.SetActive(UpgradeState.HydroAssembled);   // hidden until assembled
         }
 
@@ -1566,17 +1569,17 @@ namespace MaxWorlds.UI
         private struct ArcShell
         {
             public RectTransform Root;
-            public Image Glow, Disc, Ring, Radial, Strike;
-            public Text Label;
+            public Image Glow, Disc, Ring, Radial, Strike, Outline;
+            public Text Label, Caption;
         }
 
-        private static readonly Color ArcDiscColor = new Color(0.04f, 0.05f, 0.07f, 0.65f);
-        private static readonly Color ArcOutlineColor = new Color(0.55f, 0.58f, 0.62f, 0.9f);
+        private static readonly Color ArcDiscColor = new Color(0.04f, 0.05f, 0.07f, AbilityArcLayout.DiscAlpha);
+        private static readonly Color ArcOutlineColor = new Color(0.55f, 0.58f, 0.62f, AbilityArcLayout.OutlineAlpha);
 
-        private ArcShell BuildArcShell(string name, Color color, string glyph, float size = AbilityArcLayout.ButtonSize)
+        private ArcShell BuildArcShell(string name, Color color, string glyph, string caption, float size = AbilityArcLayout.ButtonSize)
         {
             var root = NewRect(name, Root);
-            Anchor(root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f));
+            Anchor(root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f));
             root.sizeDelta = new Vector2(size, size);
 
             var glow = AddImage(root, HudTextures.Disc(160), Color.clear, "Glow");
@@ -1597,7 +1600,7 @@ namespace MaxWorlds.UI
             Stretch(track.rectTransform, -AbilityArcLayout.RingWidth * 0.5f);
             track.raycastTarget = false;
 
-            var ring = AddImage(root, HudTextures.Ring(160, 13f), color, "Ring");
+            var ring = AddImage(root, HudTextures.Ring(160, 13f), new Color(color.r, color.g, color.b, AbilityArcLayout.RingAlpha), "Ring");
             Stretch(ring.rectTransform, -AbilityArcLayout.RingWidth * 0.5f);
             ring.type = Image.Type.Filled;
             ring.fillMethod = Image.FillMethod.Radial360;
@@ -1617,14 +1620,14 @@ namespace MaxWorlds.UI
             radial.fillAmount = 0f;
             radial.raycastTarget = false;
 
-            var label = AddText(root, 28f * size / AbilityArcLayout.ButtonSize, color, TextAnchor.MiddleCenter);
+            var label = AddText(root, AbilityArcLayout.GlyphSize, new Color(color.r, color.g, color.b, AbilityArcLayout.GlyphAlpha), TextAnchor.MiddleCenter);
             Stretch(label.rectTransform, -10f);
             label.text = glyph;
             label.fontStyle = FontStyle.Bold;
             label.raycastTarget = false;
             label.resizeTextForBestFit = true;
             label.resizeTextMinSize = 10;
-            label.resizeTextMaxSize = Mathf.RoundToInt(30f * size / AbilityArcLayout.ButtonSize);
+            label.resizeTextMaxSize = Mathf.RoundToInt(AbilityArcLayout.GlyphSize);
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Truncate;
 
@@ -1633,7 +1636,22 @@ namespace MaxWorlds.UI
             strike.raycastTarget = false;
             strike.gameObject.SetActive(false);
 
-            return new ArcShell { Root = root, Glow = glow, Disc = disc, Ring = ring, Radial = radial, Strike = strike, Label = label };
+            Text captionText = null;
+            if (!string.IsNullOrEmpty(caption))
+            {
+                // MV-1530: a 16 px bold white caption under the button, 0.7 alpha, dark outline.
+                captionText = AddText(root, AbilityArcLayout.CaptionSize, new Color(1f, 1f, 1f, AbilityArcLayout.CaptionAlpha), TextAnchor.UpperCenter);
+                Anchor(captionText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 1f));
+                captionText.rectTransform.sizeDelta = new Vector2(260f, 22f);
+                captionText.rectTransform.anchoredPosition = new Vector2(0f, -8f);
+                captionText.fontStyle = FontStyle.Bold;
+                captionText.text = caption;
+                var outlineFx = captionText.gameObject.AddComponent<Outline>();
+                outlineFx.effectColor = new Color(0f, 0f, 0f, 0.85f);
+                outlineFx.effectDistance = new Vector2(1.5f, -1.5f);
+            }
+
+            return new ArcShell { Root = root, Glow = glow, Disc = disc, Ring = ring, Radial = radial, Strike = strike, Label = label, Outline = outline, Caption = captionText };
         }
 
         /// <summary>The coloured ring shows CHARGE: the full ring when ready, draining as the cover
@@ -1647,19 +1665,35 @@ namespace MaxWorlds.UI
         private static readonly Color CaptureArcColor = new Color(0.72f, 0.92f, 0.22f);    // lime
 
         private float _sentinelShakeX;
+        private ArcShell _teleportShell;
+        private Text _sentinelCaption;
 
-        /// <summary>MV-1525: packs every currently-visible ability control onto the arc around the fire
-        /// stick, slot 0 first, no gaps — Force Field, Teleport, Sentinel, Capture, the secondary (Hydro),
-        /// and the Water Balloon no longer has a control at all (MV-1529).</summary>
+        private static void AddPressOpacity(GameObject go, ArcShell shell)
+        {
+            var fx = go.AddComponent<AbilityPressOpacity>();
+            fx.Targets = new Graphic[] { shell.Disc, shell.Outline, shell.Ring, shell.Label };
+        }
+
+        /// <summary>MV-1530: places every currently-visible ability control on the 245 px circle around the
+        /// MOVE stick: Force Field 90, Sentinel 45, Teleport 0 degrees; while Capture is owned all four
+        /// re-space (Capture 112, Force Field 75, Sentinel 38, Teleport 0). Hydro (legacy) stacks above.</summary>
         private void LayoutAbilityArc()
         {
-            var stick = new Vector2(-JoystickCornerOffset, JoystickCornerOffset);
-            int slot = 0;
-            PlaceArcButton(_forceFieldButtonRoot, AbilityArcLayout.ButtonSize, stick, ref slot, 0f);
-            PlaceArcButton(_teleportButtonRoot, AbilityArcLayout.ButtonSize, stick, ref slot, 0f);
-            PlaceArcButton(_sentinelButtonRoot, AbilityArcLayout.ButtonSize, stick, ref slot, _sentinelShakeX);
-            PlaceArcButton(_trapButtonRoot, AbilityArcLayout.ButtonSize, stick, ref slot, 0f);
-            PlaceArcButton(_hydroButtonRoot, AbilityArcLayout.ButtonSize, stick, ref slot, 0f);
+            var stick = MoveStickCentreForTest;
+            bool capture = _trapButtonRoot != null && _trapButtonRoot.gameObject.activeSelf;
+            PlaceArcButton(_forceFieldButtonRoot, AbilityArcLayout.ButtonSize, stick,
+                capture ? AbilityArcLayout.CaptureOwnedForceFieldDeg : AbilityArcLayout.ForceFieldDeg, 0f);
+            PlaceArcButton(_sentinelButtonRoot, AbilityArcLayout.ButtonSize, stick,
+                capture ? AbilityArcLayout.CaptureOwnedSentinelDeg : AbilityArcLayout.SentinelDeg, _sentinelShakeX);
+            PlaceArcButton(_teleportButtonRoot, AbilityArcLayout.TeleportSize, stick, AbilityArcLayout.TeleportDeg, 0f);
+            PlaceArcButton(_trapButtonRoot, AbilityArcLayout.ButtonSize, stick, AbilityArcLayout.CaptureOwnedCaptureDeg, 0f);
+            if (_hydroButtonRoot != null && _hydroButtonRoot.gameObject.activeSelf)
+            {
+                _hydroButtonRoot.anchorMin = _hydroButtonRoot.anchorMax = Vector2.zero;
+                _hydroButtonRoot.pivot = new Vector2(0.5f, 0.5f);
+                _hydroButtonRoot.sizeDelta = new Vector2(AbilityArcLayout.ButtonSize, AbilityArcLayout.ButtonSize);
+                _hydroButtonRoot.anchoredPosition = stick + new Vector2(0f, AbilityArcLayout.Radius + 130f);
+            }
             RaiseArcButtonsAboveStickPads();
         }
 
@@ -1677,19 +1711,21 @@ namespace MaxWorlds.UI
                 if (r != null && r.GetSiblingIndex() < top) r.SetAsLastSibling();
         }
 
-        private static void PlaceArcButton(RectTransform r, float size, Vector2 stick, ref int slot, float extraX)
+        private static void PlaceArcButton(RectTransform r, float size, Vector2 stick, float degrees, float extraX)
         {
             if (r == null || !r.gameObject.activeSelf) return;
-            r.anchorMin = r.anchorMax = new Vector2(1f, 0f);
+            r.anchorMin = r.anchorMax = new Vector2(0f, 0f);
             r.pivot = new Vector2(0.5f, 0.5f);
             r.sizeDelta = new Vector2(size, size);
-            r.anchoredPosition = stick + AbilityArcLayout.SlotOffset(slot) + new Vector2(extraX, 0f);
-            slot++;
+            r.anchoredPosition = stick + AbilityArcLayout.Offset(degrees) + new Vector2(extraX, 0f);
         }
 
-        /// <summary>MV-1525 test hook: the resolved arc slot centre offsets are what
-        /// <see cref="AbilityArcLayout.SlotOffset"/> says — read the live fire-stick centre.</summary>
-        public Vector2 FireStickCentreForTest => new Vector2(-JoystickCornerOffset, JoystickCornerOffset);
+        /// <summary>MV-1530 test hooks: the live stick centres (ref px, from the bottom-left / bottom-right
+        /// safe-area corner respectively). The ability circle is centred on the MOVE stick.</summary>
+        public Vector2 MoveStickCentreForTest => new Vector2(
+            JoystickCornerOffset - AbilityArcLayout.StickShiftX, JoystickCornerOffset - AbilityArcLayout.StickShiftY);
+        public Vector2 FireStickCentreForTest => new Vector2(
+            -(JoystickCornerOffset - AbilityArcLayout.StickShiftX), JoystickCornerOffset - AbilityArcLayout.StickShiftY);
 
         /// <summary>MV-1525 test hook: true while the Teleport aim stick is expanded (pressed).</summary>
         public bool TeleportJoystickExpandedForTest => _teleportRoot != null && _teleportRoot.gameObject.activeSelf;
@@ -1714,13 +1750,14 @@ namespace MaxWorlds.UI
         /// </summary>
         private void BuildForceFieldButton()
         {
-            var shell = BuildArcShell("Force Field Button", ForceFieldColor, "FF");
+            var shell = BuildArcShell("Force Field Button", ForceFieldColor, "FF", "FORCE FIELD");
             _forceFieldButtonRoot = shell.Root;
             _forceFieldGlow = shell.Glow; _forceFieldRadial = shell.Radial; _forceFieldRing = shell.Ring;
             _forceFieldStrike = shell.Strike; _forceFieldLabel = shell.Label;
             var button = shell.Disc.gameObject.AddComponent<Button>();
             button.transition = Selectable.Transition.None;
             button.onClick.AddListener(OnForceFieldButtonTapped);
+            AddPressOpacity(shell.Disc.gameObject, shell);
             shell.Root.gameObject.SetActive(WeaponSystemState.IsAcquired(AbilityKind.ForceField));
         }
 
@@ -1737,13 +1774,14 @@ namespace MaxWorlds.UI
         /// </summary>
         private void BuildTrapButton()
         {
-            var shell = BuildArcShell("Trap Button", CaptureArcColor, "C");
+            var shell = BuildArcShell("Trap Button", CaptureArcColor, "C", "CAPTURE");
             _trapButtonRoot = shell.Root;
             _trapGlow = shell.Glow; _trapRadial = shell.Radial; _trapRing = shell.Ring;
             _trapStrike = shell.Strike; _trapLabel = shell.Label;
             var button = shell.Disc.gameObject.AddComponent<Button>();
             button.transition = Selectable.Transition.None;
             button.onClick.AddListener(OnTrapButtonTapped);
+            AddPressOpacity(shell.Disc.gameObject, shell);
             shell.Root.gameObject.SetActive(RigState.IsOwned("p_trp"));
         }
 
@@ -1800,14 +1838,15 @@ namespace MaxWorlds.UI
         /// </summary>
         private void BuildSentinelButton()
         {
-            var shell = BuildArcShell("Sentinel Button", SentinelArcColor, "S");
+            var shell = BuildArcShell("Sentinel Button", SentinelArcColor, "S", "SENTINEL");
             var root = shell.Root;
             _sentinelButtonRoot = root;
             _sentinelGlow = shell.Glow; _sentinelRadial = shell.Radial; _sentinelRing = shell.Ring;
-            _sentinelStrike = shell.Strike; _sentinelLabel = shell.Label;
+            _sentinelStrike = shell.Strike; _sentinelLabel = shell.Label; _sentinelCaption = shell.Caption;
             var button = shell.Disc.gameObject.AddComponent<Button>();
             button.transition = Selectable.Transition.None;
             button.onClick.AddListener(OnSentinelButtonTapped);
+            AddPressOpacity(shell.Disc.gameObject, shell);
 
             // MV-1158: the can't-afford state — a red stop sign over the upper half and a live have/cost
             // Parts count under it, both strictly inside the button. Hidden by default;
@@ -1879,7 +1918,8 @@ namespace MaxWorlds.UI
         {
             if (_teleportButtonRoot == null)
             {
-                var shell = BuildArcShell("Teleport Button", TeleportColor, "TP");
+                var shell = BuildArcShell("Teleport Button", TeleportColor, "TP", "TELEPORT", AbilityArcLayout.TeleportSize);
+                _teleportShell = shell;
                 _teleportButtonRoot = shell.Root;
                 _teleportRadial = shell.Radial;
                 _teleportRing = shell.Ring;
@@ -1908,6 +1948,7 @@ namespace MaxWorlds.UI
             padImg.color = new Color(0f, 0f, 0f, 0f);
             padImg.raycastTarget = true;
 
+            AddPressOpacity(_teleportPad, _teleportShell);
             var control = _teleportPad.AddComponent<TeleportJoystickControl>();
             control.Init(_teleportVisual.Knob, _player != null ? _player.transform : null, _abilities,
                 _teleportVisual.Rings);
@@ -1941,7 +1982,7 @@ namespace MaxWorlds.UI
             var moveRoot = NewRect("Move Joystick", Root);
             _moveJoystickRoot = moveRoot;
             Anchor(moveRoot, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.5f));
-            moveRoot.anchoredPosition = new Vector2(JoystickCornerOffset, JoystickCornerOffset);
+            moveRoot.anchoredPosition = MoveStickCentreForTest;
             moveRoot.sizeDelta = new Vector2(200f, 200f) * AbilityControlArt.ControlSizeScale;
             _moveRings = AddImage(moveRoot, HudTextures.TechRings(160, 3), TechRingColor, "Rings");
             Stretch(_moveRings.rectTransform); _moveRings.raycastTarget = false;
@@ -1957,7 +1998,7 @@ namespace MaxWorlds.UI
             var aimRoot = NewRect("Aim Joystick", Root);
             _aimJoystickRoot = aimRoot;
             Anchor(aimRoot, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0.5f));
-            aimRoot.anchoredPosition = new Vector2(-JoystickCornerOffset, JoystickCornerOffset);
+            aimRoot.anchoredPosition = FireStickCentreForTest;
             aimRoot.sizeDelta = new Vector2(200f, 200f) * AbilityControlArt.ControlSizeScale;
             _aimRings = AddImage(aimRoot, HudTextures.TechRings(160, 3), TechRingColor, "Rings");
             Stretch(_aimRings.rectTransform); _aimRings.raycastTarget = false;

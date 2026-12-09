@@ -36,8 +36,10 @@ namespace MaxWorlds.Tests.EditMode
             RigBoard.ResetForTests();
         }
 
+        // MV-1530 (HUD v3): the arc moved from the fire stick to the MOVE stick, bigger and spread out.
+        // Fails on 9e0a7b8-era base (ed4c81f): buttons are 80 px on a 230 px arc around the FIRE stick.
         [Test]
-        public void AbilityButtonsSitOnTheArcAndTeleportExpandsOnPress_MV1525()
+        public void AbilityButtonsSitOnTheMoveStickCircleAndTeleportExpandsOnPress_MV1525()
         {
             Assert.That(WeaponSystemState.Acquire(AbilityKind.ForceField), Is.True, "fixture: FF");
             Assert.That(WeaponSystemState.Acquire(AbilityKind.Teleport), Is.True, "fixture: TP");
@@ -56,24 +58,48 @@ namespace MaxWorlds.Tests.EditMode
                 var tp = FindRect(hudGo, "Teleport Button");
                 var sentinel = FindRect(hudGo, "Sentinel Button");
                 var capture = FindRect(hudGo, "Trap Button");
+                var move = FindRect(hudGo, "Move Joystick");
+                var aim = FindRect(hudGo, "Aim Joystick");
                 Assert.That(ff, Is.Not.Null);
                 Assert.That(tp, Is.Not.Null);
                 Assert.That(sentinel, Is.Not.Null);
+                Assert.That(move, Is.Not.Null);
+                Assert.That(aim, Is.Not.Null);
 
-                Vector2 stick = hud.FireStickCentreForTest;
-                var buttons = new[] { ff, tp, sentinel };
-                for (int slot = 0; slot < buttons.Length; slot++)
+                // Sticks: previous centre was (189, 189) from the corner; move goes 40 left / 35 down,
+                // fire 40 right / 35 down. Both rings (260 px) stay >= 16 inside the sides, >= 24 off the bottom.
+                Assert.That(move.anchoredPosition.x, Is.EqualTo(189f - 40f).Within(0.01f), "move stick x");
+                Assert.That(move.anchoredPosition.y, Is.EqualTo(189f - 35f).Within(0.01f), "move stick y");
+                Assert.That(aim.anchoredPosition.x, Is.EqualTo(-(189f - 40f)).Within(0.01f), "fire stick x");
+                Assert.That(aim.anchoredPosition.y, Is.EqualTo(189f - 35f).Within(0.01f), "fire stick y");
+                float ringHalf = move.rect.width * 0.5f;
+                Assert.That(move.anchoredPosition.x - ringHalf, Is.GreaterThanOrEqualTo(16f), "move ring side clearance");
+                Assert.That(-aim.anchoredPosition.x - ringHalf, Is.GreaterThanOrEqualTo(16f), "fire ring side clearance");
+                Assert.That(move.anchoredPosition.y - ringHalf, Is.GreaterThanOrEqualTo(24f - 0.01f), "move ring bottom clearance");
+                Assert.That(aim.anchoredPosition.y - ringHalf, Is.GreaterThanOrEqualTo(24f - 0.01f), "fire ring bottom clearance");
+
+                Vector2 stick = move.anchoredPosition;
+                var buttons = new[] { ff, sentinel, tp };
+                var sizes = new[] { 96f, 96f, 110f };
+                var degs = new[] { 90f, 45f, 0f };
+                for (int i = 0; i < buttons.Length; i++)
                 {
-                    var b = buttons[slot];
-                    Assert.That(b.gameObject.activeInHierarchy, Is.True, $"slot {slot} button must show when unlocked");
-                    Assert.That(b.rect.width, Is.EqualTo(80f).Within(0.01f), $"{b.name} width");
-                    Assert.That(b.rect.height, Is.EqualTo(80f).Within(0.01f), $"{b.name} height");
+                    var b = buttons[i];
+                    Assert.That(b.gameObject.activeInHierarchy, Is.True, $"{b.name} must show when unlocked");
+                    Assert.That(b.rect.width, Is.EqualTo(sizes[i]).Within(0.01f), $"{b.name} width");
+                    Assert.That(b.rect.height, Is.EqualTo(sizes[i]).Within(0.01f), $"{b.name} height");
                     Vector2 fromStick = b.anchoredPosition - stick;
-                    Assert.That(fromStick.magnitude, Is.EqualTo(230f).Within(2f), $"{b.name} distance from the fire-stick centre");
-                    // slot 0 is directly left of the stick; each slot steps 22 degrees clockwise (up).
-                    float expectedDeg = 180f - 22f * slot;
+                    Assert.That(fromStick.magnitude, Is.EqualTo(245f).Within(2f), $"{b.name} distance from the move-stick centre");
                     float actualDeg = Mathf.Atan2(fromStick.y, fromStick.x) * Mathf.Rad2Deg;
-                    Assert.That(Mathf.Abs(Mathf.DeltaAngle(actualDeg, expectedDeg)), Is.LessThan(1f), $"{b.name} arc angle {actualDeg} vs {expectedDeg}");
+                    Assert.That(Mathf.Abs(Mathf.DeltaAngle(actualDeg, degs[i])), Is.LessThan(1f), $"{b.name} angle {actualDeg} vs {degs[i]}");
+                    Assert.That(Vector2.Distance(b.anchoredPosition, stick), Is.GreaterThanOrEqualTo(ringHalf + sizes[i] * 0.5f + 24f), $"{b.name} clear of the move ring");
+                    Vector2 fire = aim.anchoredPosition; // from the right edge; buttons are from the left edge
+                    float canvasW = ((RectTransform)aim.parent).rect.width;
+                    Vector2 fireFromLeft = new Vector2(canvasW + fire.x, fire.y);
+                    Assert.That(Vector2.Distance(b.anchoredPosition, fireFromLeft), Is.GreaterThanOrEqualTo(400f), $"{b.name} stays off the fire stick");
+                    for (int k = i + 1; k < buttons.Length; k++)
+                        Assert.That(Vector2.Distance(b.anchoredPosition, buttons[k].anchoredPosition),
+                            Is.GreaterThanOrEqualTo(sizes[i] * 0.5f + sizes[k] * 0.5f + 24f), $"{b.name}/{buttons[k].name} gap");
                 }
 
                 Assert.That(capture.gameObject.activeSelf, Is.False, "a locked ability (Capture, p_trp unowned) has no button");
