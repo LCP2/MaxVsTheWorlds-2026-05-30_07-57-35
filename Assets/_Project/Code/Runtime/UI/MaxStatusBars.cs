@@ -32,7 +32,6 @@ namespace MaxWorlds.UI
         public const float LowGaugeFraction = 0.20f;
         public const float BadgeBlinkBelow = 0.25f;
         public const float GrowSeconds = 0.3f;                // MV-1537: a frame grows to a new length over this
-        public const float GhostAlpha = 0.15f;                // MV-1537: full-width outline behind each bar
 
         private static readonly Color Silver = new Color(0.843f, 0.855f, 0.882f);          // #D7DAE1
         private static readonly Color Rim = new Color(0.235f, 0.243f, 0.275f, 0.86f);      // #3C3E46
@@ -185,7 +184,7 @@ namespace MaxWorlds.UI
             _vignette.raycastTarget = false;
             _vignette.enabled = false;
 
-            // MV-1537: faint full-width outlines, drawn first so they sit behind the bars.
+            // MV-1577: layout-only full-width extents (the faint outlines are gone).
             _healthGhost = NewGhost("Health Capacity Outline", safeRoot, pillFrame, -(BarCentreOffset + BarWidth));
             _weaponGhost = NewGhost("Weapon Capacity Outline", safeRoot, pillFrame, BarCentreOffset);
 
@@ -468,9 +467,7 @@ namespace MaxWorlds.UI
             var r = NewRect(name, parent);
             TopCentre(r, leftEdge, -(TopEdge + BarHeight * 0.5f), BarWidth, BarHeight);
             r.pivot = new Vector2(0f, 0.5f);
-            var img = NewImage(r, frame, WithAlpha(Silver, GhostAlpha), "Outline");
-            Stretch(img.rectTransform);
-            img.type = Image.Type.Sliced;
+            // MV-1577: no outline Image any more - the rect is only the bar's full-width layout extent.
             return r;
         }
 

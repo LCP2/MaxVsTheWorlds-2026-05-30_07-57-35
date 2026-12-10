@@ -1520,7 +1520,7 @@ namespace MaxWorlds.UI
             _maxStatus.SetForceFieldBadge(_abilities != null && _abilities.ForceFieldActive,
                                           _abilities != null ? _abilities.ForceFieldAbsorbFraction : 0f);
             _maxStatus.SetBarRatios(
-                _health != null ? HudBarScale.HealthFrameRatio(_health.Max, _health.MaxAtTopHealthLevel) : 1f,
+                HudBarScale.LiveHealthFrameRatio(),
                 HudBarScale.LiveWeaponFrameRatio());
             if (_rack == null && _abilities != null) _rack = _abilities.GetComponent<MaxWorlds.Weapons.ShoulderRack>();
             _maxStatus.SetSecondary(SecondaryHudResolver.Resolve(_abilities, _rack));

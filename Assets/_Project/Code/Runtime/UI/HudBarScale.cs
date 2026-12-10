@@ -68,26 +68,31 @@ namespace MaxWorlds.UI
             }
         }
 
-        /// <summary>Weapon bar frame length as a share of W, for a CAPACITY level (1 = full width).</summary>
-        public static float WeaponFrameRatio(WeaponCatalog.PrimaryKind kind, int level)
-        {
-            int top = CapacityTopLevel(kind);
-            if (top < 0) return 1f;
-            float topCap = WeaponCapacity(kind, top);
-            return topCap > 0f ? Mathf.Clamp01(WeaponCapacity(kind, level) / topCap) : 1f;
-        }
+        /// <summary>MV-1577: every bar starts at this share of W at upgrade level 0.</summary>
+        public const float StartRatio = 0.625f;
+
+        /// <summary>MV-1577: frame share of W for an upgrade LEVEL: linear from 0.625 (L0) to 1 (top).</summary>
+        public static float LevelRatio(int level, int topLevel) =>
+            topLevel <= 0 ? StartRatio
+                : StartRatio + (1f - StartRatio) * Mathf.Clamp01((float)Mathf.Max(0, level) / topLevel);
+
+        /// <summary>Weapon bar frame length as a share of W, for a CAPACITY level (no track = 0.625).</summary>
+        public static float WeaponFrameRatio(WeaponCatalog.PrimaryKind kind, int level) =>
+            LevelRatio(level, CapacityTopLevel(kind));
 
         /// <summary>The weapon bar's frame ratio for the equipped primary at its current CAPACITY level.</summary>
         public static float LiveWeaponFrameRatio()
         {
             var kind = WeaponSystemState.ActivePrimary;
-            int level = CapacityLevel(kind);
-            return level < 0 ? 1f : WeaponFrameRatio(kind, level);
+            return WeaponFrameRatio(kind, Mathf.Max(0, CapacityLevel(kind)));
         }
 
-        /// <summary>Health bar frame length as a share of W: current max over the max at the top HEALTH level.</summary>
-        public static float HealthFrameRatio(float currentMax, float topMax) =>
-            topMax > 0f ? Mathf.Clamp01(currentMax / topMax) : 1f;
+        /// <summary>Health bar frame length as a share of W, from the e_hp level and its top level.</summary>
+        public static float HealthFrameRatio(int level, int topLevel) => LevelRatio(level, topLevel);
+
+        /// <summary>Health frame ratio for the live e_hp level.</summary>
+        public static float LiveHealthFrameRatio() =>
+            LevelRatio(RigState.Level(PlayerHealth.HealthNodeId), RigBoard.MaxLevel(PlayerHealth.HealthNodeId));
 
         /// <summary>Frame length in ref px for a ratio (never below the pill's two rounded ends).</summary>
         public static float FrameLength(float ratio) =>
