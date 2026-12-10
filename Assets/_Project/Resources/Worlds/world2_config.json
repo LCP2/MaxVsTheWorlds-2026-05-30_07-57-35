@@ -915,9 +915,9 @@
       "garrisonDensity": "normal",
       "targetThreatBudget": 31.74,
       "composition": {
-        "turret": 3,
+        "turret": 6,
         "rusher": 6,
-        "charger": 6,
+        "charger": 2,
         "lurker": 1,
         "bolter": 1
       },
@@ -1055,33 +1055,27 @@
           "level": 0
         },
         {
-          "kind": "charger",
-          "x": 78.5,
-          "z": 122.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 80.5,
-          "z": 122.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 78.5,
-          "z": 123.5,
-          "level": 0
-        },
-        {
           "kind": "turret",
           "x": 76.5,
           "z": 124.5,
           "level": 0
         },
         {
-          "kind": "charger",
-          "x": 80.5,
-          "z": 124.5,
+          "kind": "turret",
+          "x": 77.5,
+          "z": 122.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 77.5,
+          "z": 120.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 76.5,
+          "z": 118.5,
           "level": 0
         }
       ]
@@ -1114,7 +1108,7 @@
       "composition": {
         "lurker": 4,
         "rusher": 4,
-        "blinker": 8,
+        "blinker": 2,
         "gunner": 1,
         "turret": 1
       },
@@ -1243,43 +1237,7 @@
         },
         {
           "kind": "blinker",
-          "x": 93.5,
-          "z": 78.5,
-          "level": 0
-        },
-        {
-          "kind": "blinker",
-          "x": 94.5,
-          "z": 78.5,
-          "level": 0
-        },
-        {
-          "kind": "blinker",
-          "x": 95.5,
-          "z": 78.5,
-          "level": 0
-        },
-        {
-          "kind": "blinker",
           "x": 92.5,
-          "z": 79.5,
-          "level": 0
-        },
-        {
-          "kind": "blinker",
-          "x": 93.5,
-          "z": 79.5,
-          "level": 0
-        },
-        {
-          "kind": "blinker",
-          "x": 94.5,
-          "z": 79.5,
-          "level": 0
-        },
-        {
-          "kind": "blinker",
-          "x": 95.5,
           "z": 79.5,
           "level": 0
         },
@@ -1507,8 +1465,8 @@
       "targetThreatBudget": 38.45,
       "composition": {
         "rusher": 7,
-        "charger": 7,
-        "sludger": 4,
+        "charger": 3,
+        "sludger": 3,
         "heavy": 3
       },
       "cover": [
@@ -1641,12 +1599,6 @@
           "level": 0
         },
         {
-          "kind": "charger",
-          "x": 136.5,
-          "z": 78.5,
-          "level": 0
-        },
-        {
           "kind": "sludger",
           "x": 140.5,
           "z": 78.5,
@@ -1661,12 +1613,6 @@
         {
           "kind": "charger",
           "x": 134.5,
-          "z": 80.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 136.5,
           "z": 80.5,
           "level": 0
         },
@@ -1689,20 +1635,8 @@
           "level": 0
         },
         {
-          "kind": "charger",
-          "x": 143.5,
-          "z": 85.5,
-          "level": 0
-        },
-        {
           "kind": "rusher",
           "x": 133.5,
-          "z": 87.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 143.5,
           "z": 87.5,
           "level": 0
         },
@@ -1721,12 +1655,6 @@
         {
           "kind": "rusher",
           "x": 135.5,
-          "z": 92.5,
-          "level": 0
-        },
-        {
-          "kind": "sludger",
-          "x": 153.5,
           "z": 92.5,
           "level": 0
         },
@@ -1776,7 +1704,7 @@
       "garrisonDensity": "normal",
       "targetThreatBudget": 17.31,
       "composition": {
-        "bruiser": 8,
+        "bruiser": 3,
         "bolter": 2,
         "charger": 2,
         "blinker": 2
@@ -1840,19 +1768,7 @@
       "garrison": [
         {
           "kind": "bruiser",
-          "x": 173.5,
-          "z": 75.5,
-          "level": 0
-        },
-        {
-          "kind": "bruiser",
           "x": 172.5,
-          "z": 76.5,
-          "level": 0
-        },
-        {
-          "kind": "bruiser",
-          "x": 174.5,
           "z": 76.5,
           "level": 0
         },
@@ -1864,26 +1780,8 @@
         },
         {
           "kind": "bruiser",
-          "x": 173.5,
-          "z": 77.5,
-          "level": 0
-        },
-        {
-          "kind": "bruiser",
           "x": 172.5,
           "z": 78.5,
-          "level": 0
-        },
-        {
-          "kind": "bruiser",
-          "x": 174.5,
-          "z": 78.5,
-          "level": 0
-        },
-        {
-          "kind": "bruiser",
-          "x": 173.5,
-          "z": 79.33,
           "level": 0
         },
         {
@@ -1951,12 +1849,13 @@
       "targetThreatBudget": 36.52,
       "composition": {
         "launcher": 2,
-        "heavy": 4,
+        "heavy": 2,
         "gunner": 2,
         "turret": 4,
         "rusher": 5,
         "lurker": 1,
-        "sludger": 1
+        "sludger": 1,
+        "bruiser": 2
       },
       "cover": [
         {
@@ -2061,13 +1960,13 @@
           "level": 0
         },
         {
-          "kind": "heavy",
+          "kind": "bruiser",
           "x": 198.5,
           "z": 72.5,
           "level": 0
         },
         {
-          "kind": "heavy",
+          "kind": "bruiser",
           "x": 197.5,
           "z": 73.5,
           "level": 0
@@ -2191,8 +2090,9 @@
       "targetThreatBudget": 39.43,
       "composition": {
         "brute": 1,
-        "charger": 6,
-        "rusher": 4
+        "charger": 3,
+        "rusher": 4,
+        "bolter": 2
       },
       "cover": [
         {
@@ -2311,7 +2211,7 @@
           "level": 0
         },
         {
-          "kind": "charger",
+          "kind": "bolter",
           "x": 218.5,
           "z": 76.5,
           "level": 0
@@ -2324,19 +2224,7 @@
         },
         {
           "kind": "charger",
-          "x": 220.5,
-          "z": 78.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
           "x": 204.5,
-          "z": 80.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 213.5,
           "z": 80.5,
           "level": 0
         },
@@ -2368,6 +2256,12 @@
           "kind": "rusher",
           "x": 219.5,
           "z": 92.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 218.5,
+          "z": 78.5,
           "level": 0
         }
       ]
@@ -3795,8 +3689,7 @@
       "composition": {
         "rusher": 4,
         "bruiser": 12,
-        "heavy": 8,
-        "brute": 10,
+        "heavy": 18,
         "blinker": 16,
         "sludger": 11
       },
@@ -4275,13 +4168,13 @@
           "level": 0
         },
         {
-          "kind": "brute",
+          "kind": "heavy",
           "x": 280.72,
           "z": 111.28,
           "level": 0
         },
         {
-          "kind": "brute",
+          "kind": "heavy",
           "x": 281.5,
           "z": 111.28,
           "level": 0
@@ -4299,13 +4192,13 @@
           "level": 0
         },
         {
-          "kind": "brute",
+          "kind": "heavy",
           "x": 280.72,
           "z": 110.5,
           "level": 0
         },
         {
-          "kind": "brute",
+          "kind": "heavy",
           "x": 281.5,
           "z": 110.5,
           "level": 0
@@ -4347,13 +4240,13 @@
           "level": 0
         },
         {
-          "kind": "brute",
+          "kind": "heavy",
           "x": 277.75,
           "z": 106.5,
           "level": 0
         },
         {
-          "kind": "brute",
+          "kind": "heavy",
           "x": 278.25,
           "z": 106.5,
           "level": 0
@@ -4455,13 +4348,13 @@
           "level": 0
         },
         {
-          "kind": "brute",
+          "kind": "heavy",
           "x": 277.72,
           "z": 99.5,
           "level": 0
         },
         {
-          "kind": "brute",
+          "kind": "heavy",
           "x": 278.5,
           "z": 99.5,
           "level": 0
@@ -4485,13 +4378,13 @@
           "level": 0
         },
         {
-          "kind": "brute",
+          "kind": "heavy",
           "x": 277.72,
           "z": 98.72,
           "level": 0
         },
         {
-          "kind": "brute",
+          "kind": "heavy",
           "x": 278.5,
           "z": 98.72,
           "level": 0
@@ -6322,7 +6215,7 @@
       "composition": {
         "turret": 7,
         "lurker": 2,
-        "charger": 38,
+        "charger": 11,
         "sludger": 5,
         "bolter": 2,
         "bruiser": 2,
@@ -6522,30 +6415,6 @@
           "level": 0
         },
         {
-          "kind": "charger",
-          "x": 65.75,
-          "z": 60.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 66.5,
-          "z": 60.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 65.75,
-          "z": 59.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 66.5,
-          "z": 59.5,
-          "level": 0
-        },
-        {
           "kind": "turret",
           "x": 50.5,
           "z": 58.5,
@@ -6564,30 +6433,6 @@
           "level": 0
         },
         {
-          "kind": "charger",
-          "x": 65.75,
-          "z": 58.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 66.5,
-          "z": 58.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 65.75,
-          "z": 57.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 66.5,
-          "z": 57.5,
-          "level": 0
-        },
-        {
           "kind": "bolter",
           "x": 52.5,
           "z": 56.5,
@@ -6596,18 +6441,6 @@
         {
           "kind": "turret",
           "x": 62.5,
-          "z": 56.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 65.75,
-          "z": 56.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 66.5,
           "z": 56.5,
           "level": 0
         },
@@ -6648,12 +6481,6 @@
           "level": 0
         },
         {
-          "kind": "charger",
-          "x": 71.5,
-          "z": 47.5,
-          "level": 0
-        },
-        {
           "kind": "lurker",
           "x": 48.5,
           "z": 46.5,
@@ -6662,24 +6489,6 @@
         {
           "kind": "charger",
           "x": 71.5,
-          "z": 44.25,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 72.5,
-          "z": 44.25,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 71.5,
-          "z": 43.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 72.5,
           "z": 43.5,
           "level": 0
         },
@@ -6693,24 +6502,6 @@
           "kind": "charger",
           "x": 71.5,
           "z": 42.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 72.5,
-          "z": 42.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 71.5,
-          "z": 41.75,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 72.5,
-          "z": 41.75,
           "level": 0
         },
         {
@@ -6756,30 +6547,6 @@
           "level": 0
         },
         {
-          "kind": "charger",
-          "x": 65.75,
-          "z": 29.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 66.5,
-          "z": 29.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 65.75,
-          "z": 28.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 66.5,
-          "z": 28.5,
-          "level": 0
-        },
-        {
           "kind": "bolter",
           "x": 52.5,
           "z": 27.5,
@@ -6789,30 +6556,6 @@
           "kind": "turret",
           "x": 62.5,
           "z": 27.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 65.75,
-          "z": 27.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 66.5,
-          "z": 27.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 65.75,
-          "z": 26.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 66.5,
-          "z": 26.5,
           "level": 0
         },
         {
@@ -6830,18 +6573,6 @@
         {
           "kind": "sludger",
           "x": 58.5,
-          "z": 25.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 65.75,
-          "z": 25.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 66.5,
           "z": 25.5,
           "level": 0
         },
@@ -9740,7 +9471,7 @@
         "bolter": 3,
         "turret": 2,
         "sludger": 11,
-        "charger": 8
+        "charger": 3
       },
       "cover": [
         {
@@ -9874,24 +9605,6 @@
           "level": 0
         },
         {
-          "kind": "charger",
-          "x": 226.5,
-          "z": 68.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 229.5,
-          "z": 68.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 232.5,
-          "z": 68.5,
-          "level": 0
-        },
-        {
           "kind": "launcher",
           "x": 242.5,
           "z": 68.5,
@@ -9954,18 +9667,6 @@
         {
           "kind": "blinker",
           "x": 213.5,
-          "z": 62.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 222.5,
-          "z": 62.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 224.5,
           "z": 62.5,
           "level": 0
         },

@@ -67,7 +67,7 @@ namespace MaxWorlds.Tests.EditMode
     {
         // Recomputed against the real config after MV-1140's ten-area append — still a guard against an
         // UNRELATED drift, not an authored constant: derived from the real config, not hand-picked.
-        private const uint ExpectedCoordinateHash = 1580584786u;
+        private const uint ExpectedCoordinateHash = 1922657265u; // MV-1569: recomputed after Lee's V12 add/remove edits (checked entry-by-entry by MV1569World2V12RobotEditsTests)
 
         [Test]
         public void WorldTwoRoster_MatchesTheMV772Conversion()
@@ -91,7 +91,7 @@ namespace MaxWorlds.Tests.EditMode
                 }
             }
 
-            Assert.AreEqual(1167, total, "World 2's total garrison placement count (post-MV-1140 ten-area append)");
+            Assert.AreEqual(1117, total, "World 2's total garrison placement count (post-MV-1569 V12 robot edits: 1167 - 54 removed + 4 added)");
 
             int Count(string kind) => counts.TryGetValue(kind, out int n) ? n : 0;
             int worldTwoKinds = Count("sludger") + Count("charger") + Count("turret") + Count("lurker");
@@ -101,9 +101,10 @@ namespace MaxWorlds.Tests.EditMode
             // 49.3% (203/412). MV-875's edits move it again, to 47.7% (194/407). MV-942 converts a16's
             // 43 turret/sludger entries to bolter, dropping it again to 41.3% (236/572). The floor is
             // widened each time to still comfortably catch the thing this AC actually guards (a reverted
-            // conversion, at ~37%), not loosened to the point of catching nothing.
-            Assert.That(share, Is.InRange(0.40, 0.64),
-                $"World 2's own kinds (sludger/charger/turret/lurker) must land between 40% and 64% of all " +
+            // conversion, at ~37%), not loosened to the point of catching nothing. MV-1569 (Lee's V12 robot edits,
+            // 27 a19 chargers etc. out) lands it at 39.7% (444/1117), so the floor is 39%.
+            Assert.That(share, Is.InRange(0.39, 0.64),
+                $"World 2's own kinds (sludger/charger/turret/lurker) must land between 39% and 64% of all " +
                 $"placements after the re-authoring, got {share:P1} ({worldTwoKinds}/{total})");
 
             double turretShare = (double)Count("turret") / total;
