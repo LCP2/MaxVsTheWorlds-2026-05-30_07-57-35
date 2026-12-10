@@ -1560,11 +1560,18 @@ namespace MaxWorlds.Arena
         /// <summary>MV-1532: decides which sheds grant a Device (every other shed in play order, up to the number of RIG
         /// categories still locked at world start), pre-places each Device sealed in its shed's own area under a green
         /// shield, and ties it to the shed with a green line. See <see cref="ShedDeviceTethers"/>.</summary>
+        /// <summary>MV-1584: families locked at the start of the world being built (set by BackyardPath before Build);
+        /// -1 = unset, read live RigState (hand-built fixtures).</summary>
+        public static int WorldStartLockedFamilies = -1;
+
         private static void BuildShedDeviceTethers(MapData map, MapBuild built,
             Dictionary<Renderer, List<string>> rendererZones)
         {
+            // MV-1584: a world entered through BackyardPath plans from the families locked at ITS start, not from
+            // whatever RigState holds while the map builds (a RESUME restores its checkpoint only after the build).
             int locked = 0;
-            foreach (string _ in MaxWorlds.Weapons.RigState.LockedCategoryIds()) locked++;
+            if (WorldStartLockedFamilies >= 0) locked = WorldStartLockedFamilies;
+            else foreach (string _ in MaxWorlds.Weapons.RigState.LockedCategoryIds()) locked++;
             List<ShedDeviceTethers.Assignment> plan = ShedDeviceTethers.Plan(map, locked, allSheds: true);   // MV-1573: every machine gets a booster
             if (plan.Count == 0) return;
 

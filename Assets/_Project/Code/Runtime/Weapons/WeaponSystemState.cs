@@ -518,6 +518,24 @@ namespace MaxWorlds.Weapons
             RebuildAcquiredFromRigState();   // fires Changed
         }
 
+        /// <summary>MV-1584: how many ability families a player arrives in <paramref name="worldIndex"/> with LOCKED -
+        /// the same set <see cref="ApplyWeaponCoreMorph"/> leaves locked (everything but PRIMARY, ENERGY/MOVE, and
+        /// SECONDARY when that world carries it). Derived from the world row, never from live <see cref="RigState"/>,
+        /// so a map built BEFORE a RESUME restores its checkpoint (or on top of a previous run's stale unlocks) still
+        /// plans the right number of Device machines.</summary>
+        public static int FamiliesLockedAtWorldStart(int worldIndex)
+        {
+            WorldDefinition world = WorldCatalog.Get(worldIndex);
+            int locked = 0;
+            foreach (string category in RigBoard.UnlockOrderCategoryIds)
+            {
+                if (category == "PRIMARY" || category == "ENERGY" || category == "MOVE") continue;
+                if (category == "SECONDARY" && world.CarrySecondaryAcrossMorph) continue;
+                locked++;
+            }
+            return locked;
+        }
+
         /// <summary>THE RIG's "next open plays the morph" ceremony trigger (MV-689) — applies a banked
         /// Weapon Core (<see cref="PendingMorphingModule.SetWeaponCore"/>) the moment THE RIG opens.
         /// Idempotent: a no-op, returning false, if nothing is pending. MV-1074: also a no-op, leaving
