@@ -73,6 +73,18 @@ namespace MaxWorlds.Pickups
         /// Lee tunes after playing.</summary>
         public const float DefaultCityRocketsPerLargeKill = 0.8f;
 
+        /// <summary>MV-1587: World 2's kill budget for 1-based <paramref name="area"/> - a gentle ramp DOWN from
+        /// <see cref="World2KillBudgetStart"/> by <see cref="World2KillBudgetSlope"/> per area through a21 (the shed/cradle/vault
+        /// sources are back-loaded, so the kills carry the early world), then flat at a21's value (no a22+ area pays more than a21). Calibrated against <see cref="WorldEconomyModel"/>.</summary>
+        public static float World2KillBudget(int area)
+        {
+            int a = Mathf.Clamp(area, 1, 21);
+            return World2KillBudgetStart + World2KillBudgetSlope * (a - 1);
+        }
+
+        public const float World2KillBudgetStart = 40f;
+        public const float World2KillBudgetSlope = -0.4f;
+
         /// <summary>The per-area cell budget's world-scale multiplier (MV-1029) — read off
         /// <see cref="MaxWorlds.Arena.WorldCatalog"/>'s own row (MV-1142): 1.0 for World 1 and World 2
         /// (untouched: "Worlds 1 and 2 must not change"), <see cref="DefaultReefPartsMultiplier"/> (or

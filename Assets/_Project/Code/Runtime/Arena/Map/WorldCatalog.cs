@@ -330,6 +330,12 @@ namespace MaxWorlds.Arena
         /// <summary>MV-1585: how many machines carry a tethered booster, per area band. Null (every world but the Stormdrain)
         /// = every machine carries one (MV-1573). See <see cref="BoosterThinning"/>.</summary>
         public BoosterThinning BoosterThinning;
+
+        /// <summary>MV-1587: this world's own per-area kill budget (Parts a full clear of 1-based area n pays), as a curve.
+        /// When set, kills in an area stop paying once that budget is paid (replicator twins included) and
+        /// <see cref="MaxWorlds.Pickups.WorldEconomyModel"/> books exactly this per area. Null (every world but the
+        /// Stormdrain) = the legacy uncapped <c>CellsForArea x PartsMultiplier</c> roll.</summary>
+        public Func<int, float> KillBudget;
     }
 
     /// <summary>MV-1585: World-level booster placement data. Within each band of areas, of every <c>Of</c> machines in an area (in play
@@ -750,6 +756,8 @@ namespace MaxWorlds.Arena
                     Bands = new[] { new BoosterThinning.Band(1, 21, 3, 4), new BoosterThinning.Band(22, 31, 1, 2) },
                     MaxPerArea = 3,
                 },
+                // MV-1587 (Lee, 10 Dec): the Stormdrain's kills pay a capped, evenly shaped per-area budget.
+                KillBudget = CellEconomyTuning.World2KillBudget,
             },
             new WorldDefinition
             {

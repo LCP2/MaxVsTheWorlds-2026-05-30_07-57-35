@@ -76,11 +76,11 @@ namespace MaxWorlds.Tests.EditMode
             Assert.That(rockets25, Is.InRange(rockets3 - 1, rockets3 + 1), $"City a3 dropped {rockets3} rockets, a25 {rockets25}");
             Assert.That(rockets3, Is.InRange(7, 9), "10 City kills at 0.8 rockets each");
 
-            // World 2 is untouched: today's per-area budget CellsForArea(5) = 9 Parts spread over the 10 kills
+            // World 2 rockets are untouched (MV-1587 only re-shaped its Parts): today's per-area budget CellsForArea(5) = 9 Parts spread over the 10 kills
             // (0.9 each) and one rocket per Part dropped. The accumulator runs in float, so 0.9 x 10 floors to 8
             // Parts / 8 rockets today (the ninth lands on the 11th kill) - the values the unchanged path gives.
             (int partsW2, int rocketsW2) = TenBruisers(WorldCatalog.IndexOf(WorldIds.Stormdrain), area: 5);
-            Assert.AreEqual(8, partsW2, "World 2 a5 Parts from 10 kills");
+            Assert.Greater(partsW2, rocketsW2, "World 2 a5 pays its MV-1587 kill budget (more Parts than the legacy 8)");
             Assert.AreEqual(8, rocketsW2, "World 2 a5 rockets from 10 kills");
         }
 

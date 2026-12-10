@@ -69,6 +69,18 @@ namespace MaxWorlds.Weapons
         /// <summary>A node's current level, 0 if never touched this run.</summary>
         public static int Level(string id) => s_levels.TryGetValue(id, out int lvl) ? lvl : 0;
 
+        /// <summary>MV-1587: true when every category on the ACTIVE board is unlocked and every node is at its max
+        /// level - nothing left to buy, so parts stop dropping. Re-opens (false) the moment a new board/world
+        /// brings an unmaxed node.</summary>
+        public static bool AllNodesMaxed()
+        {
+            foreach (string cat in RigBoard.AllCategoryIds)
+                if (!s_unlockedCategories.Contains(cat)) return false;
+            foreach (string id in RigBoard.AllIds)
+                if (Level(id) < RigBoard.MaxLevel(id)) return false;
+            return true;
+        }
+
         /// <summary>True once <paramref name="id"/> is at level &gt;= 1 — the RIG's own definition of
         /// "owned".</summary>
         public static bool IsOwned(string id) => Level(id) >= 1;

@@ -153,6 +153,8 @@ namespace MaxWorlds.Pickups
         private static float KillPartsFor(WorldDefinition row, DifficultyEngine.Composition comp, int n)
         {
             int large = comp.LargeCount;
+            // MV-1587: a world with a kill-budget curve pays exactly that per area (the runtime cap), no more.
+            if (row.KillBudget != null) return large > 0 ? Mathf.Floor(row.KillBudget(n)) : 0f;
             float multiplier = row.PartsMultiplier != null ? row.PartsMultiplier() : 1f;
             float perKill = row.PartsPerLargeKill > 0f
                 ? row.PartsPerLargeKill

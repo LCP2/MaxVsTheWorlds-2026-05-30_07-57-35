@@ -229,6 +229,9 @@ namespace MaxWorlds.Pickups
             // bonuses below, which are a FIXED top-up on top of the ordinary roll); a Breaker's own kill
             // just drops twice as many Power Cells as the same roll would for any other large kind.
             if (kind == EnemyKind.Breaker) cells *= 2;
+            // MV-1587: rockets stay linked to the UNCAPPED legacy roll - only the Parts a kill pays are budgeted.
+            int rocketLinkedCells = cells;
+            cells = ClaimKillParts(ResolveBudgetedKillParts(kind == EnemyKind.Breaker), cells);
             for (int i = 0; i < cells && !cachesWorld; i++)
             {
                 float ang = i * (Mathf.PI * 2f / cells);
@@ -261,7 +264,8 @@ namespace MaxWorlds.Pickups
             // that somehow satisfied both kind checks.
             if (kind == EnemyKind.Dreadnought && !cachesWorld)
             {
-                for (int i = 0; i < DreadnoughtGuaranteedPowerCellDrops; i++)
+                int dreadDrops = ClaimKillParts(DreadnoughtGuaranteedPowerCellDrops, DreadnoughtGuaranteedPowerCellDrops);
+                for (int i = 0; i < dreadDrops; i++)
                 {
                     float ang = i * (Mathf.PI * 2f / DreadnoughtGuaranteedPowerCellDrops) + 0.25f;
                     Vector3 off = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * ScatterRadius * 1.5f;
@@ -280,7 +284,7 @@ namespace MaxWorlds.Pickups
             float rocketsPerKill = WorldCatalog.Get(ResolvePlayedWorldIndex()).RocketsPerLargeKill;
             _powerCellSecondaryAccum += rocketsPerKill >= 0f && !DevTuning.PowerCellDropRatio.HasValue
                 ? rocketsPerKill
-                : cells * DevTuning.Or(DevTuning.PowerCellDropRatio, CellEconomyTuning.DefaultPowerCellDropRatio);
+                : rocketLinkedCells * DevTuning.Or(DevTuning.PowerCellDropRatio, CellEconomyTuning.DefaultPowerCellDropRatio);
             int powerCellSecondaries = Mathf.FloorToInt(_powerCellSecondaryAccum);
             _powerCellSecondaryAccum -= powerCellSecondaries;
             for (int i = 0; i < powerCellSecondaries; i++)
@@ -390,6 +394,43 @@ namespace MaxWorlds.Pickups
             int cells = Mathf.FloorToInt(_cellAccum);
             _cellAccum -= cells;
             return cells;
+        }
+
+        /// <summary>MV-1587: Parts already paid by kills in each area (run-scoped, not reset by a death - a restored area
+        /// does not pay twice), and the fractional carry of the budget curve's per-kill rate.</summary>
+        private readonly Dictionary<int, int> _areaKillPaid = new Dictionary<int, int>();
+        private int _killBudgetAccumArea = -1;
+        private float _killBudgetAccum;
+
+        /// <summary>MV-1587: Parts this large kill is worth under the world's own <see cref="WorldDefinition.KillBudget"/>
+        /// curve (area budget spread over the solved large count; a Breaker pays twice). -1 = no curve / no area context.</summary>
+        private int ResolveBudgetedKillParts(bool doubled)
+        {
+            WorldDefinition row = WorldCatalog.Get(ResolvePlayedWorldIndex());
+            int area = ResolveCurrentArea();
+            if (row.KillBudget == null || area <= 0) return -1;
+            int large = ResolveLargeCountForArea(area);
+            if (large <= 0) return -1;   // no solved kill count to spread the budget over (a test scene): the legacy roll stands
+            if (area != _killBudgetAccumArea) { _killBudgetAccumArea = area; _killBudgetAccum = 0f; }
+            _killBudgetAccum += row.KillBudget(area) / large;
+            int whole = Mathf.FloorToInt(_killBudgetAccum);
+            _killBudgetAccum -= whole;
+            return doubled ? whole * 2 : whole;
+        }
+
+        /// <summary>MV-1587: clamps a kill payout to what is left of the area's kill budget (extra kills - replicator twins
+        /// included - drop nothing once it is paid). A world without a <see cref="WorldDefinition.KillBudget"/> curve keeps
+        /// <paramref name="legacyWant"/> untouched.</summary>
+        private int ClaimKillParts(int budgetedWant, int legacyWant)
+        {
+            WorldDefinition row = WorldCatalog.Get(ResolvePlayedWorldIndex());
+            if (row.KillBudget == null || budgetedWant < 0) return legacyWant;
+            int area = ResolveCurrentArea();
+            if (area <= 0) return legacyWant;
+            _areaKillPaid.TryGetValue(area, out int paid);
+            int n = Mathf.Max(0, Mathf.Min(budgetedWant, Mathf.FloorToInt(row.KillBudget(area)) - paid));
+            _areaKillPaid[area] = paid + n;
+            return n;
         }
 
         /// <summary>True exactly once per arena: the moment the area's last Bruiser (per its solved
@@ -824,6 +865,9 @@ namespace MaxWorlds.Pickups
         private Pickup SpawnDrop(PickupKind kind, Vector3 pos, MaxWorlds.Upgrades.PartKind part = default,
                                AbilityKind ability = default, string secretId = null, string vaultId = null)
         {
+            // MV-1587: a fully upgraded RIG (every category open, every node maxed) has nothing to buy - no Parts drop at all.
+            if ((kind == PickupKind.PowerCell || kind == PickupKind.Supercell) && RigState.AllNodesMaxed()) return null;
+
             if (kind == PickupKind.PowerCell)
             {
                 // MV-1553: a Part now ALWAYS spawns, even into a full wallet (supersedes MV-626 change 1's
