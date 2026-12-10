@@ -67,7 +67,7 @@ namespace MaxWorlds.Tests.EditMode
     {
         // Recomputed against the real config after MV-1140's ten-area append — still a guard against an
         // UNRELATED drift, not an authored constant: derived from the real config, not hand-picked.
-        private const uint ExpectedCoordinateHash = 1922657265u; // MV-1569: recomputed after Lee's V12 add/remove edits (checked entry-by-entry by MV1569World2V12RobotEditsTests)
+        private const uint ExpectedCoordinateHash = 1470596140u; // MV-1593: recomputed after the 207 a21 sheet adds (was 1922657265u, MV-1569; recomputed after Lee's V12 add/remove edits (checked entry-by-entry by MV1569World2V12RobotEditsTests)
 
         [Test]
         public void WorldTwoRoster_MatchesTheMV772Conversion()
@@ -91,7 +91,7 @@ namespace MaxWorlds.Tests.EditMode
                 }
             }
 
-            Assert.AreEqual(1117, total, "World 2's total garrison placement count (post-MV-1569 V12 robot edits: 1167 - 54 removed + 4 added)");
+            Assert.AreEqual(1324, total, "World 2's total garrison placement count (post-MV-1593: 1117 + 207 a21 sheet adds)");
 
             int Count(string kind) => counts.TryGetValue(kind, out int n) ? n : 0;
             int worldTwoKinds = Count("sludger") + Count("charger") + Count("turret") + Count("lurker");

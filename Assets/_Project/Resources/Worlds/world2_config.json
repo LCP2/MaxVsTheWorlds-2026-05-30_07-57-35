@@ -6767,11 +6767,12 @@
       "targetThreatBudget": 16.2,
       "composition": {
         "rusher": 8,
-        "bruiser": 8,
-        "bolter": 9,
-        "turret": 2,
+        "bruiser": 34,
+        "bolter": 24,
+        "turret": 160,
         "sludger": 8,
-        "charger": 15
+        "charger": 15,
+        "launcher": 8
       },
       "cover": [
         {
@@ -7280,6 +7281,1248 @@
           "kind": "turret",
           "x": 159.1,
           "z": 15,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 165.5,
+          "z": 62.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 100.5,
+          "z": 60.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 96.5,
+          "z": 59.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 96.5,
+          "z": 57.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 104.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 105.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 106.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 107.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 108.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 109.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 110.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 111.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 112.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 113.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 114.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 115.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 116.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 117.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 118.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 119.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 120.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 121.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 122.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 123.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 124.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 126.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 127.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 56.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 96.5,
+          "z": 55.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 102.5,
+          "z": 55.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 55.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 55.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 104.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 105.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 106.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 107.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 108.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 109.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 110.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 111.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 112.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 113.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 114.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 115.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 116.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 117.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 118.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 119.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 120.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 121.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 122.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 123.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 124.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 54.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 96.5,
+          "z": 53.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 98.5,
+          "z": 53.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 100.5,
+          "z": 53.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 102.5,
+          "z": 53.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 53.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 53.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 52.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 52.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 51.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 51.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 50.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 50.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 48.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 48.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 46.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 46.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 45.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 45.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 44.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 44.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 43.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 43.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 42.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 42.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 41.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 41.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 40.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 40.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 39.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 39.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 38.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 38.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 37.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 37.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 36.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 36.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 35.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 35.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 34.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 34.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 33.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 33.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 32.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 32.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 31.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 31.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 30.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 30.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 99.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 100.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 101.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 102.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 103.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 104.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 105.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 106.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 107.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 108.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 109.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 110.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 111.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 112.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 113.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 114.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 115.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 116.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 117.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 118.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 119.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 120.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 121.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 122.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 123.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 124.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 28.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 28.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 99.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 100.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 101.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 102.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 103.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 104.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 105.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 106.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 107.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 108.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 109.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 110.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 111.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 112.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 113.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 114.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 115.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 116.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 117.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 118.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 119.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 120.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 121.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 122.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 123.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 124.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 125.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 126.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 127.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "turret",
+          "x": 128.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 112.5,
+          "z": 14.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 118.5,
+          "z": 14.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 114.5,
+          "z": 12.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 116.5,
+          "z": 12.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 114.5,
+          "z": 10.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 116.5,
+          "z": 10.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 112.5,
+          "z": 8.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 118.5,
+          "z": 8.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 94.5,
+          "z": -3.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 96.5,
+          "z": -3.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 97.5,
+          "z": -3.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 98.5,
+          "z": -3.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 99.5,
+          "z": -3.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 157.5,
+          "z": -3.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 160.5,
+          "z": -3.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 162.5,
+          "z": -3.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 164.5,
+          "z": -3.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 166.5,
+          "z": -3.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 93.5,
+          "z": -5.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 99.5,
+          "z": -5.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 157.5,
+          "z": -5.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 160.5,
+          "z": -5.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 165.5,
+          "z": -5.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 99.5,
+          "z": -6.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 101.5,
+          "z": -6.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 93.5,
+          "z": -7.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 99.5,
+          "z": -7.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 101.5,
+          "z": -7.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 159.5,
+          "z": -7.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 165.5,
+          "z": -7.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 99.5,
+          "z": -8.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 93.5,
+          "z": -9.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 159.5,
+          "z": -9.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 161.5,
+          "z": -9.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 163.5,
+          "z": -9.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 165.5,
+          "z": -9.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 95.5,
+          "z": -10.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 97.5,
+          "z": -10.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 99.5,
+          "z": -10.5,
           "level": 0
         }
       ]
