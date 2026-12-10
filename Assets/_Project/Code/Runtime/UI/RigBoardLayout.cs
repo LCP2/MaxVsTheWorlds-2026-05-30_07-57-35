@@ -170,6 +170,7 @@ namespace MaxWorlds.UI
         {
             public GeometryWire geometry;
             public ColoursWire colours;
+            public string[] unlockOrder = Array.Empty<string>();
             public CategoryWire[] categories = Array.Empty<CategoryWire>();
             public AbilityWire[] abilities = Array.Empty<AbilityWire>();
             public CaptureAspectWire[] captureAspects = Array.Empty<CaptureAspectWire>();
@@ -202,6 +203,7 @@ namespace MaxWorlds.UI
 
             s_rawCategories = Array.FindAll(wire.categories, c => c != null && !string.IsNullOrEmpty(c.id));
             s_rawAbilities = Array.FindAll(wire.abilities, a => a != null && !string.IsNullOrEmpty(a.id));
+            s_rawCategories = OrderByUnlockOrder(s_rawCategories, wire.unlockOrder);
 
             float categoryY = s_geometry.rowY?.category ?? 0f;
             float[] standardRowY = { categoryY, s_geometry.rowY?.tier1 ?? 0f, s_geometry.rowY?.tier2 ?? 0f, s_geometry.rowY?.tier3 ?? 0f };
@@ -234,6 +236,22 @@ namespace MaxWorlds.UI
 
             s_icons.Clear();
             foreach (var kv in ParseIcons(asset.text)) s_icons[kv.Key] = kv.Value;
+        }
+
+        /// <summary>MV-1578: categories listed in the board's optional <c>unlockOrder</c> come first, in that
+        /// order; any omitted category keeps its authored relative order after them. Absent = unchanged.</summary>
+        private static CategoryWire[] OrderByUnlockOrder(CategoryWire[] categories, string[] unlockOrder)
+        {
+            if (unlockOrder == null || unlockOrder.Length == 0) return categories;
+            var result = new List<CategoryWire>(categories.Length);
+            foreach (string id in unlockOrder)
+            {
+                CategoryWire c = Array.Find(categories, x => x.id == id);
+                if (c != null && !result.Contains(c)) result.Add(c);
+            }
+            foreach (var c in categories)
+                if (!result.Contains(c)) result.Add(c);
+            return result.ToArray();
         }
 
         private static void AddColour(string key, ColourEntryWire entry)
