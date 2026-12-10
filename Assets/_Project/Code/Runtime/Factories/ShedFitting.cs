@@ -26,7 +26,14 @@ namespace MaxWorlds.Factories
     /// uses for the same reason.
     /// </summary>
     /// <summary>MV-1548: a machine that carries fittings and shields its body while any is alive.</summary>
-    public interface IFittingHost { System.Collections.Generic.List<ShedFitting> Fittings { get; } }
+    public interface IFittingHost
+    {
+        System.Collections.Generic.List<ShedFitting> Fittings { get; }
+        /// <summary>MV-1592: true while the host's own protection (a live feeding pylon's dome) blocks all damage to it AND its guns.</summary>
+        bool IsShielded { get; }
+        /// <summary>MV-1592: blocked-hit feedback (dome flash) at the hit point.</summary>
+        void OnShieldBlocked(Vector3 point);
+    }
 
     [MaxWorlds.Core.PerfSection("factories")]
     public sealed class ShedFitting : MonoBehaviour, IDamageable
@@ -253,6 +260,13 @@ namespace MaxWorlds.Factories
         {
             if (!IsAlive) return;
             if (!DamageRules.Applies(info.Attacker, Team)) return; // robots can't wreck a fitting either
+            // MV-1592: a shielded host's guns are shielded too — one shared check (IFittingHost.IsShielded).
+            if (_hutch is IFittingHost host && host.IsShielded)
+            {
+                HudSignals.EmitDomeBlocked(info.Point);
+                host.OnShieldBlocked(info.Point);
+                return;
+            }
             if (recordDirect) { _lastDirectFrame = Time.frameCount; _lastDirectAmount = info.Amount; _lastDirectPoint = info.Point; }
             HudSignals.EmitDamage(transform.position + Vector3.up * 0.4f, info.Amount);
             _health.TakeDamage(info.Amount);

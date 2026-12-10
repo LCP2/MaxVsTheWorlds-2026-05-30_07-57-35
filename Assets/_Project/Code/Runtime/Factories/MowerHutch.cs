@@ -635,6 +635,10 @@ namespace MaxWorlds.Factories
         /// than to count a kill.</summary>
         private void OnDestroy() => FactoryCensus.Forget(this);
 
+        /// <summary>MV-1592: sheds carry no pylon dome.</summary>
+        public bool IsShielded => false;
+        public void OnShieldBlocked(Vector3 point) { }
+
         /// <summary>MV-1548: the fittings riding this shed (registered by <see cref="ShedFitting.Bind"/>).</summary>
         public System.Collections.Generic.List<ShedFitting> Fittings { get; } = new System.Collections.Generic.List<ShedFitting>();
 

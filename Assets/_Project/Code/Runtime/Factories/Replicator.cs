@@ -844,21 +844,26 @@ namespace MaxWorlds.Factories
         /// <summary>MV-1548: the fittings riding this machine (registered by <see cref="ShedFitting.Bind"/>).</summary>
         public System.Collections.Generic.List<ShedFitting> Fittings { get; } = new System.Collections.Generic.List<ShedFitting>();
 
+        /// <summary>MV-1592: fed by at least one live pylon (MV-1304) — body and guns are both immune.</summary>
+        public bool IsShielded => Pylon.LiveFeedersOf(Id) > 0;
+
+        public void OnShieldBlocked(Vector3 point) => _relayDome?.FlashBlocked();
+
         public void TakeDamage(in DamageInfo info)
         {
             if (!IsAlive) return;
             if (!DamageRules.Applies(info.Attacker, Team)) return; // robots can't wreck their own box
-            // MV-1548: guns first — body is shielded while any fitting lives.
-            if (ShedFitting.AbsorbBodyHit(Fittings, info, transform.position)) return;
-            // MV-1304: a relay fed by at least one live pylon takes no damage at all — a player hit
-            // and a Team.Neutral hit (an exploding canister, MV-1296) are both blocked alike, since
-            // either already had to clear DamageRules.Applies above to reach here.
-            if (Pylon.LiveFeedersOf(Id) > 0)
+            // MV-1592: the pylon dome comes FIRST and covers the guns too — nothing takes damage.
+            // MV-1304: a relay fed by at least one live pylon takes no damage at all (player hit and
+            // Team.Neutral hit alike, both already cleared DamageRules.Applies above).
+            if (IsShielded)
             {
                 HudSignals.EmitDomeBlocked(info.Point);
-                _relayDome?.FlashBlocked();
+                OnShieldBlocked(info.Point);
                 return;
             }
+            // MV-1548: guns first — body is shielded while any fitting lives.
+            if (ShedFitting.AbsorbBodyHit(Fittings, info, transform.position)) return;
             HudSignals.EmitDamage(transform.position + Vector3.up * 1.2f, info.Amount);
             _health.TakeDamage(info.Amount);
         }
@@ -1482,7 +1487,15 @@ namespace MaxWorlds.Factories
                 if (live <= 0) return;
                 float footprintRadius = Mathf.Max(transform.lossyScale.x, transform.lossyScale.z) * 0.5f;
                 Vector3 groundCenter = new Vector3(transform.position.x, GroundY, transform.position.z);
-                _relayDome = RelayDome.Spawn(groundCenter, footprintRadius + 1f, footprintRadius, live);
+                // MV-1592: the dome must visibly enclose the guns riding the relay.
+                float domeRadius = footprintRadius + 1f;
+                foreach (var f in Fittings)
+                {
+                    if (f == null) continue;
+                    Vector3 d = f.transform.position - transform.position; d.y = 0f;
+                    domeRadius = Mathf.Max(domeRadius, d.magnitude + 0.75f);
+                }
+                _relayDome = RelayDome.Spawn(groundCenter, domeRadius, footprintRadius, live);
                 return;
             }
 
