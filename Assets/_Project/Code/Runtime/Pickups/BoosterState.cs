@@ -65,8 +65,8 @@ namespace MaxWorlds.Pickups
 
         public static void Register(BoosterKind kind) => Implemented.Add(kind);
 
-        /// <summary>MV-1526: the most of one kind Max can hold; extras stay on the ground.</summary>
-        public const int MaxHeld = 3;
+        /// <summary>MV-1526: the most of one kind Max can hold (5, MV-1585); extras stay on the ground.</summary>
+        public const int MaxHeld = 5;   // MV-1585: was 3
 
         private static readonly int[] HeldCounts = new int[Enum.GetValues(typeof(BoosterKind)).Length];
 

@@ -8,7 +8,7 @@ using MaxWorlds.UI;
 
 namespace MaxWorlds.Tests.EditMode
 {
-    /// <summary>MV-1526: boosters are HELD (max 3 per kind) and used on demand.</summary>
+    /// <summary>MV-1526: boosters are HELD (max 5 per kind) and used on demand.</summary>
     public sealed class MV1526HeldBoosterTests
     {
         [TearDown]
@@ -43,10 +43,8 @@ namespace MaxWorlds.Tests.EditMode
                 Assert.That(activated, Is.EqualTo(2), "Activated fires exactly once per successful Use");
 
                 BoosterState.Tick(31f);
-                BoosterState.Collect(BoosterKind.Overdrive);
-                BoosterState.Collect(BoosterKind.Overdrive);
-                BoosterState.Collect(BoosterKind.Overdrive);
-                Assert.That(BoosterState.Collect(BoosterKind.Overdrive), Is.False, "at the cap of 3 the pickup is refused");
+                for (int n = 0; n < BoosterState.MaxHeld; n++) BoosterState.Collect(BoosterKind.Overdrive);
+                Assert.That(BoosterState.Collect(BoosterKind.Overdrive), Is.False, "at the cap the pickup is refused");
 
                 BoosterState.Clear();
                 foreach (BoosterKind k in System.Enum.GetValues(typeof(BoosterKind)))

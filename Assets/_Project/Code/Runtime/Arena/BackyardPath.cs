@@ -134,6 +134,7 @@ namespace MaxWorlds.Arena
             PrepareDeviceBudget(worldIndex);   // MV-1584
             _build = MapRuntime.Build(_map, transform);
             MapRuntime.WorldStartLockedFamilies = -1;
+            MapRuntime.WorldStartBoosterThinning = null;
 
             // After the geometry exists, not before (MV-690): this is what actually sweeps the floor/
             // walls/props MapRuntime just built into this world's own biome — WorldMaterials.Install()'s
@@ -187,8 +188,11 @@ namespace MaxWorlds.Arena
 
         /// <summary>MV-1584: tells the map build how many ability families are locked at the START of
         /// <paramref name="worldIndex"/> (World 1 authors its own Device areas and ignores it).</summary>
-        public static void PrepareDeviceBudget(int worldIndex) =>
+        public static void PrepareDeviceBudget(int worldIndex)
+        {
             MapRuntime.WorldStartLockedFamilies = WeaponSystemState.FamiliesLockedAtWorldStart(worldIndex);
+            MapRuntime.WorldStartBoosterThinning = WorldCatalog.Get(worldIndex).BoosterThinning;   // MV-1585
+        }
 
         /// <summary>Which world the active save is up to (MV-687) — 0 with no active profile (tests,
         /// captures, a scene with no Home screen involved), matching the pre-MV-687 always-World-1

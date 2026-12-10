@@ -1193,7 +1193,7 @@ namespace MaxWorlds.Pickups
                 case PickupKind.Booster:
                     // MV-1510: a timed booster - replaces any active one and restarts its 30 s. Never pulled
                     // by Magneto (MagnetoShouldPull has no Booster case); walk-over only.
-                    // MV-1526: it is HELD (max 3 per kind), not run - at the cap it stays on the ground.
+                    // MV-1526: it is HELD (max 5 per kind), not run - at the cap it stays on the ground.
                     if (p.IsSealed) return;   // MV-1573: a shielded booster does nothing until its machine dies
                     if (!BoosterState.Collect(p.Booster))
                     {

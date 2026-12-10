@@ -1564,6 +1564,10 @@ namespace MaxWorlds.Arena
         /// -1 = unset, read live RigState (hand-built fixtures).</summary>
         public static int WorldStartLockedFamilies = -1;
 
+        /// <summary>MV-1585: the world being built's booster placement thinning (set by BackyardPath before Build);
+        /// null = every machine carries a booster (other worlds, hand-built fixtures).</summary>
+        public static BoosterThinning WorldStartBoosterThinning;
+
         private static void BuildShedDeviceTethers(MapData map, MapBuild built,
             Dictionary<Renderer, List<string>> rendererZones)
         {
@@ -1572,7 +1576,7 @@ namespace MaxWorlds.Arena
             int locked = 0;
             if (WorldStartLockedFamilies >= 0) locked = WorldStartLockedFamilies;
             else foreach (string _ in MaxWorlds.Weapons.RigState.LockedCategoryIds()) locked++;
-            List<ShedDeviceTethers.Assignment> plan = ShedDeviceTethers.Plan(map, locked, allSheds: true);   // MV-1573: every machine gets a booster
+            List<ShedDeviceTethers.Assignment> plan = ShedDeviceTethers.Plan(map, locked, allSheds: true, thinning: WorldStartBoosterThinning);   // MV-1573: every machine gets a booster
             if (plan.Count == 0) return;
 
             PickupDirector director = PickupDirector.EnsureInstalled();
@@ -1600,6 +1604,9 @@ namespace MaxWorlds.Arena
                     GrantsDevice = a.GrantsDevice,
                     SeenAlive = alive(),
                 };
+                // MV-1585: a machine without a booster still registers a tether (so its death takes the normal path and a Device
+                // machine still drops its Device) but places and draws nothing.
+                if (!a.HasBooster) { ShedDeviceTethers.Register(tether); continue; }
                 Pickup device = director.PlaceTetheredBooster(a.Spot, tether);
                 if (device == null) continue;
                 ShedDeviceTethers.BuildVisuals(tether);

@@ -7,7 +7,7 @@ namespace MaxWorlds.UI
 {
     /// <summary>
     /// MV-1526 (HUD v2): the bottom-centre BOOSTER TRAY - four hexagon slots (Overshield, EMP, Overdrive,
-    /// Bottomless) showing what Max HOLDS (<see cref="BoosterState.Held"/>, max 3). A tap on a lit slot calls
+    /// Bottomless) showing what Max HOLDS (<see cref="BoosterState.Held"/>, max 5). A tap on a lit slot calls
     /// <see cref="BoosterState.Use"/>. While any booster runs every slot dims to 0.35 and ignores taps.
     /// All sizes are 1920x1080 reference px. Owned and ticked by <see cref="HudController"/>; plain class.
     /// </summary>

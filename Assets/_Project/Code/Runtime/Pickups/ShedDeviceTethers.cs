@@ -65,6 +65,9 @@ namespace MaxWorlds.Pickups
             public bool Fallback;
             /// <summary>MV-1573: this machine is one of the planned ability-Device machines (the Device drops at the shed).</summary>
             public bool GrantsDevice;
+            /// <summary>MV-1585: this machine carries a tethered booster. False = the machine is still planned (a Device machine
+            /// still drops its Device) but nothing is placed or tethered for a booster.</summary>
+            public bool HasBooster;
         }
 
         private static readonly List<ShedDeviceTether> _all = new List<ShedDeviceTether>();
@@ -144,7 +147,7 @@ namespace MaxWorlds.Pickups
         /// assigned (the locked RIG category count at world start). MV-1550: a map with authored
         /// <see cref="MapData.deviceAreas"/> instead gets the first shed of every listed area, whatever the budget -
         /// a rebuild before RESUME can still see the abandoned run's unlocks, which would cut off the later areas.</summary>
-        public static List<Assignment> Plan(MapData map, int deviceBudget, bool allSheds = false)
+        public static List<Assignment> Plan(MapData map, int deviceBudget, bool allSheds = false, BoosterThinning thinning = null)
         {
             var result = new List<Assignment>();
             if (map == null || map.entities == null) return result;
@@ -185,13 +188,32 @@ namespace MaxWorlds.Pickups
                 for (int i = 0; i < sheds.Count; i++) picks.Add(i);
             }
 
+            // MV-1585: machine play order within each AREA (a27's 4 machines under "1 of every 2" = 2 boosters).
+            var seenInArea = new Dictionary<int, int>();
+            var perArea = new Dictionary<int, int>();
             foreach (int i in picks)
             {
                 MapEntity shed = sheds[i].e;
-                MapZone zone = map.ZoneAt(shed.x, shed.z);
-                Vector3 spot = FindSpot(map, shed, zone, taken, out bool fallback);
-                taken.Add(new Vector2(spot.x, spot.z));
-                result.Add(new Assignment { Shed = shed, Area = sheds[i].area, Spot = spot, Fallback = fallback, GrantsDevice = deviceSet.Contains(i) });
+                int area = sheds[i].area;
+                bool hasBooster = true;
+                if (thinning != null && allSheds)
+                {
+                    seenInArea.TryGetValue(area, out int ord);
+                    seenInArea[area] = ord + 1;
+                    hasBooster = thinning.Carries(area, ord);
+                    perArea.TryGetValue(area, out int inArea);
+                    if (hasBooster && thinning.MaxPerArea > 0 && inArea >= thinning.MaxPerArea) hasBooster = false;
+                    if (hasBooster) perArea[area] = inArea + 1;
+                }
+                Vector3 spot = default;
+                bool fallback = false;
+                if (hasBooster)
+                {
+                    MapZone zone = map.ZoneAt(shed.x, shed.z);
+                    spot = FindSpot(map, shed, zone, taken, out fallback);
+                    taken.Add(new Vector2(spot.x, spot.z));
+                }
+                result.Add(new Assignment { Shed = shed, Area = area, Spot = spot, Fallback = fallback, GrantsDevice = deviceSet.Contains(i), HasBooster = hasBooster });
             }
             return result;
         }
