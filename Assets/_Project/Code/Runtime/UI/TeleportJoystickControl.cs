@@ -11,11 +11,10 @@ namespace MaxWorlds.UI
     /// Balloon — a direction and distance joystick"). Mirrors
     /// <see cref="WaterBalloonJoystickControl"/> beat for beat — press-and-hold shows a destination
     /// reticle, the drag aims it, release blinks — except there is no arc to draw: a blink isn't
-    /// thrown, so only a landing circle marks where Max will land. The reticle previews toward the
-    /// ability's REAL blink distance (<see cref="AbilityTuning.TeleportDistance"/>) as the drag comes
-    /// out, but same as Water Balloon's own throw, the actual blink in
-    /// <see cref="PlayerAbilities.TryTeleport"/> always goes the ability's full distance for the
-    /// level — the drag aims a DIRECTION, it doesn't shorten the blink.
+    /// thrown, so only a landing circle marks where Max will land. MV-1589: the drag sets direction AND
+    /// distance (drag fraction x the level's max reach, min 2 m); the reticle shows the resolved landing
+    /// from <see cref="PlayerAbilities.ResolveTeleportLanding"/>, the same function
+    /// <see cref="PlayerAbilities.TryTeleport"/> blinks with.
     ///
     /// The press/drag/release input and the arm/disarm abort (MV-372) live in
     /// <see cref="AbilityJoystickControlBase"/>, the same shared layer Water Balloon uses.
@@ -82,7 +81,10 @@ namespace MaxWorlds.UI
 
         protected override bool AbilityReady => _abilities != null && _abilities.TeleportReady;
 
-        protected override void Fire(Vector3 direction) => _abilities?.TryTeleport(direction);
+        // MV-1589: direction x drag fraction — the same aim vector RebuildAimVisual resolves the reticle from.
+        protected override void Fire(Vector3 direction) => _abilities?.TryTeleport(direction * DistanceFraction);
+
+        private float _lastZoomRange = -1f;
 
         private void OnDestroy()
         {
@@ -95,7 +97,8 @@ namespace MaxWorlds.UI
             _circleGo.SetActive(true);
             // MV-371: announce the ability's full blink range so the camera can zoom out to fit it,
             // if it doesn't already. Decoupled hand-off — see HudSignals.TeleportAimStarted.
-            HudSignals.EmitTeleportAimStarted(CurrentMaxDistance());
+            _lastZoomRange = PlayerAbilities.TeleportDistanceFor(DistanceFraction);
+            HudSignals.EmitTeleportAimStarted(_lastZoomRange);
         }
 
         protected override void HideAimVisuals()
@@ -126,14 +129,6 @@ namespace MaxWorlds.UI
         /// <summary>The ability's REAL blink distance at the current level — what both the reticle
         /// preview (scaled by drag) and the MV-371 camera-zoom signal (unscaled, the ability's full
         /// reach) size themselves from.</summary>
-        private static float CurrentMaxDistance()
-        {
-            int level = Mathf.Max(1, WeaponSystemState.AbilityLevel(AbilityKind.Teleport));
-            float baseDistance = DevTuning.Or(DevTuning.TeleportBaseDistance, AbilityTuning.DefaultTeleportBaseDistance);
-            float perLevel = DevTuning.Or(DevTuning.TeleportDistancePerLevel, AbilityTuning.DefaultTeleportDistancePerLevel);
-            return AbilityTuning.TeleportDistance(level, baseDistance, perLevel);
-        }
-
         /// <summary>Rebuilds the landing reticle for the current drag — distance previews toward the
         /// ability's REAL blink distance at the current level, scaled by how far the drag has come, so
         /// the picture never promises a blink further than the ability actually goes. Also tints the
@@ -142,10 +137,18 @@ namespace MaxWorlds.UI
         {
             if (_origin == null || _circleGo == null) return;
 
-            float maxDistance = CurrentMaxDistance();
-            float distance = Mathf.Max(0.15f, maxDistance * DistanceFraction);
+            // MV-1589: one shared resolver (PlayerAbilities.ResolveTeleportLanding) for reticle AND blink.
+            float distance = PlayerAbilities.TeleportDistanceFor(DistanceFraction);
+            Vector3 landing = _abilities != null
+                ? _abilities.ResolveTeleportLanding(Direction * DistanceFraction)
+                : _origin.position + Direction * distance;
 
-            Vector3 landing = _origin.position + Direction * distance;
+            // MV-1589: camera zoom follows the current drag distance (re-signalled when it moves ~0.5 m).
+            if (IsAiming && Mathf.Abs(distance - _lastZoomRange) > 0.5f)
+            {
+                _lastZoomRange = distance;
+                HudSignals.EmitTeleportAimStarted(distance);
+            }
             // MV-1100: drawn on the surface the landing point itself sits on — the deck top when it's
             // over one, the area floor otherwise — not a fixed y=0.01, which used to draw the circle
             // on the floor below a raised World 2 deck Max was aiming from.

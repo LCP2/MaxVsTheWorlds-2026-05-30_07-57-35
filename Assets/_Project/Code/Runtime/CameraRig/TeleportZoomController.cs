@@ -81,7 +81,12 @@ namespace MaxWorlds.CameraRig
             // a range that just grazes the edge of frame would zoom for a barely-there sliver.
             float restSafeRadius = TeleportZoomFraming.SafeVisibleRadius(
                 rest, rig.Pitch, cam.fieldOfView, cam.aspect);
-            if (maxRangeMetres <= restSafeRadius) return; // already fits — no zoom at all
+            if (maxRangeMetres <= restSafeRadius)
+            {
+                // MV-1589: the range is re-signalled as the drag changes — if it now fits, ease back in.
+                if (_restDistance >= 0f) StartLerp(rig, _restDistance, isReturning: true);
+                return; // already fits — no zoom at all
+            }
 
             float desiredRadius = maxRangeMetres * (1f + MarginFraction);
             float target = TeleportZoomFraming.DistanceForVisibleRadius(

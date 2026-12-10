@@ -349,6 +349,8 @@ namespace MaxWorlds.Weapons
         /// actually fits AT the destination once he gets there.</summary>
         public bool TryTeleport(Vector3 aimDirection)
         {
+            // MV-1589: the aim vector's MAGNITUDE (0..1, clamped) is the drag fraction — the blink goes
+            // where the reticle shows. A unit vector (every pre-existing caller) is a full-range blink.
             if (!WeaponSystemState.IsAcquired(AbilityKind.Teleport)) return false;
             if (_teleportCooldown > 0f) return false;
             if (AbilityJam.IsJammedAt(transform.position)) return false;
@@ -358,19 +360,10 @@ namespace MaxWorlds.Weapons
             // the wall that was holding one would be exactly that in effect.
             _playerController?.ClearForcedMove();
 
-            Vector3 aimed = new Vector3(aimDirection.x, 0f, aimDirection.z);
-            Vector3 dir = aimed.sqrMagnitude > 1e-4f ? aimed.normalized : transform.forward;
-
             _teleportCooldown = WeaponSystemState.EffectiveCooldownSeconds(AbilityKind.Teleport);
 
-            int level = WeaponSystemState.AbilityLevel(AbilityKind.Teleport);
-            float baseDistance = DevTuning.Or(DevTuning.TeleportBaseDistance, AbilityTuning.DefaultTeleportBaseDistance);
-            float perLevel = DevTuning.Or(DevTuning.TeleportDistancePerLevel, AbilityTuning.DefaultTeleportDistancePerLevel);
-            float distance = AbilityTuning.TeleportDistance(level, baseDistance, perLevel);
-
             Vector3 from = transform.position;
-            Vector3 target = from + dir * distance;
-
+            Vector3 target = TeleportRawTarget(from, aimDirection, transform.forward);
             Vector3 offset = target - from;
 
             if (CanWarpAcrossAreas(EnemyNavigation.Map, from, target, EnemyNavigation.IsGateOpen))
@@ -402,6 +395,46 @@ namespace MaxWorlds.Weapons
             // PlayerAbilities needing to know either exists.
             HudSignals.EmitMaxTeleported(from, transform.position);
             return true;
+        }
+
+        /// <summary>MV-1589: shortest blink a tiny (but armed) drag still makes, metres.</summary>
+        public const float TeleportMinDistance = 2f;
+
+        /// <summary>MV-1589: the level's MAX blink reach, metres (8 at L1 up to 20 at L4).</summary>
+        public static float TeleportMaxDistance()
+        {
+            int level = Mathf.Max(1, WeaponSystemState.AbilityLevel(AbilityKind.Teleport));
+            float baseDistance = DevTuning.Or(DevTuning.TeleportBaseDistance, AbilityTuning.DefaultTeleportBaseDistance);
+            float perLevel = DevTuning.Or(DevTuning.TeleportDistancePerLevel, AbilityTuning.DefaultTeleportDistancePerLevel);
+            return AbilityTuning.TeleportDistance(level, baseDistance, perLevel);
+        }
+
+        /// <summary>MV-1589: blink distance for a drag fraction — clamp01(fraction) x max, never below
+        /// <see cref="TeleportMinDistance"/> (nor above the max itself).</summary>
+        public static float TeleportDistanceFor(float dragFraction)
+        {
+            float max = TeleportMaxDistance();
+            return Mathf.Min(max, Mathf.Max(TeleportMinDistance, Mathf.Clamp01(dragFraction) * max));
+        }
+
+        private static Vector3 TeleportRawTarget(Vector3 from, Vector3 aimVector, Vector3? fallbackForward = null)
+        {
+            Vector3 aimed = new Vector3(aimVector.x, 0f, aimVector.z);
+            Vector3 dir = aimed.sqrMagnitude > 1e-4f ? aimed.normalized
+                : (fallbackForward ?? Vector3.forward);
+            return from + dir * TeleportDistanceFor(aimed.magnitude);
+        }
+
+        /// <summary>MV-1589: the RESOLVED landing point for <paramref name="aimVector"/> (direction x
+        /// drag fraction) — after the cross-area warp / <see cref="ResolveSameRoomLanding"/> rules.
+        /// The single function both <see cref="TryTeleport"/> and the joystick's reticle use, so the
+        /// preview and the blink can never diverge.</summary>
+        public Vector3 ResolveTeleportLanding(Vector3 aimVector)
+        {
+            Vector3 from = transform.position;
+            Vector3 target = TeleportRawTarget(from, aimVector, transform.forward);
+            if (CanWarpAcrossAreas(EnemyNavigation.Map, from, target, EnemyNavigation.IsGateOpen)) return target;
+            return _cc != null ? ResolveSameRoomLanding(from, target) : target;
         }
 
         /// <summary>MV-847: where a same-room blink actually lands. A teleport is a dematerialise/
