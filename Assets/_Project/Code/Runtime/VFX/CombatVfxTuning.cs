@@ -193,8 +193,13 @@ namespace MaxWorlds.VFX
             public readonly float CrackleRerandomizeInterval;
             public readonly float FlickerInterval;
             public readonly float FlickerAmount;
-            /// <summary>MV-1561: 0 below L3, else the core's brightness pulse depth (brightness, never size).</summary>
-            public readonly float CorePulseAmount;
+            /// <summary>MV-1583: 0 below L3, else the SHEATH's alpha-and-size pulse depth (+/- fraction, at
+            /// <see cref="SheathPulseHz"/>). Never the core's brightness -- it is already white-hot.</summary>
+            public readonly float SheathPulseAmount;
+            public readonly float SheathPulseHz;
+            /// <summary>MV-1583: twin ribbon helix radius / line width (metres), meaningful when <see cref="HasRibbon"/>.</summary>
+            public readonly float RibbonRadius;
+            public readonly float RibbonWidth;
             /// <summary>MV-1561: true from L6 -- a twin spiral ribbon (red + pale gold) wraps the trail.</summary>
             public readonly bool HasRibbon;
             public readonly float TrailLength;
@@ -207,10 +212,14 @@ namespace MaxWorlds.VFX
                 float sheathExtension, float sheathAlpha, float trailWidth, float trailLifetime,
                 float groundGlowDiameter, int crackleFilamentCount, int crackleVertexCount,
                 float crackleWidth, float crackleMaxOffset, float crackleRerandomizeInterval,
-                float flickerInterval, float flickerAmount, float corePulseAmount = 0f,
-                bool hasRibbon = false, float trailLength = 0f)
+                float flickerInterval, float flickerAmount, float sheathPulseAmount = 0f,
+                bool hasRibbon = false, float trailLength = 0f, float sheathPulseHz = 0f,
+                float ribbonRadius = 0f, float ribbonWidth = 0f)
             {
-                CorePulseAmount = corePulseAmount;
+                SheathPulseAmount = sheathPulseAmount;
+                SheathPulseHz = sheathPulseHz;
+                RibbonRadius = ribbonRadius;
+                RibbonWidth = ribbonWidth;
                 HasRibbon = hasRibbon;
                 TrailLength = trailLength;
                 CoreLength = coreLength;
@@ -250,16 +259,18 @@ namespace MaxWorlds.VFX
         {
             float s = Mathf.Clamp01(powerLevelFraction);
             float trailLength = Mathf.Lerp(1.2f, 3.0f, s);
+            bool hasRibbon = s >= RibbonFromFraction - 1e-4f;
             return new LppeBoltTuning(
                 coreLength: 1.4f, coreDiameter: Mathf.Lerp(0.14f, 0.15f, s),
-                sheathDiameter: Mathf.Lerp(0.30f, 0.35f, s), sheathExtension: 0.1f, sheathAlpha: 0.75f,
-                trailWidth: Mathf.Lerp(0.14f, 0.17f, s), trailLifetime: trailLength / LppeBoltSpeed,
+                sheathDiameter: Mathf.Lerp(0.30f, 0.35f, s), sheathExtension: 0.1f, sheathAlpha: Mathf.Lerp(0.75f, 0.95f, s),
+                trailWidth: Mathf.Lerp(0.14f, 0.22f, s), trailLifetime: trailLength / LppeBoltSpeed,
                 groundGlowDiameter: 0.9f,
-                crackleFilamentCount: 2 + Mathf.RoundToInt(s * 4f), crackleVertexCount: 7, crackleWidth: 0.025f,
-                crackleMaxOffset: 0.09f, crackleRerandomizeInterval: 0.04f,
+                crackleFilamentCount: 2 + Mathf.RoundToInt(s * 4f), crackleVertexCount: 7, crackleWidth: Mathf.Lerp(0.05f, 0.07f, s),
+                crackleMaxOffset: Mathf.Lerp(0.20f, 0.45f, s), crackleRerandomizeInterval: 0.04f,
                 flickerInterval: 0.03f, flickerAmount: 0.2f,
-                corePulseAmount: s >= CorePulseFromFraction - 1e-4f ? Mathf.Lerp(0.12f, 0.30f, s) : 0f,
-                hasRibbon: s >= RibbonFromFraction - 1e-4f, trailLength: trailLength);
+                sheathPulseAmount: s >= CorePulseFromFraction - 1e-4f ? 0.15f : 0f,
+                hasRibbon: hasRibbon, trailLength: trailLength, sheathPulseHz: 8f,
+                ribbonRadius: hasRibbon ? 0.25f : 0f, ribbonWidth: hasRibbon ? 0.06f : 0f);
         }
 
         /// <summary>MV-1561: the Sentinel's own bolt keeps the pre-MV-1561 L1 proportions (thin 0.05m

@@ -59,8 +59,8 @@ namespace MaxWorlds.Tests.EditMode
                     if (r.transform == sheath || r.transform.name == "Bolt") continue;   // MV-1561: core is checked in (a)
                     if (!(r is MeshRenderer) && !(r is LineRenderer)) continue;   // skip the TrailRenderer (d)
                     float across = Mathf.Max(r.bounds.size.x, r.bounds.size.y);
-                    Assert.That(across, Is.LessThanOrEqualTo(0.12f),
-                        $"'{r.name}' reads {across:0.000}m across travel -- only the sheath may exceed 0.12m");
+                    Assert.That(across, Is.LessThanOrEqualTo(0.5f),   // MV-1583: L1 filaments reach 0.20m from the axis
+                        $"'{r.name}' reads {across:0.000}m across travel -- only the sheath may exceed 0.5m");
                 }
 
                 // --- (c) exactly 3 filament LineRenderers, 7 positions each, re-randomised over time ---

@@ -100,7 +100,6 @@ namespace MaxWorlds.Weapons
         private LineRenderer[] _ribbons;
         private float _ribbonPhase;
         private const int RibbonVertexCount = 20;
-        private const float RibbonRadius = 0.11f;
         private const float RibbonTurns = 3f;
         private const float RibbonSpinRadPerSec = 18f;
 
@@ -430,11 +429,14 @@ namespace MaxWorlds.Weapons
         /// changes size (power is detail, not growth). A property block on this pulse's own core renderer.</summary>
         private void PulseCore()
         {
-            if (_coreRenderer == null || _tuning.CorePulseAmount <= 0f) return;
-            float b = 1f + _tuning.CorePulseAmount * Mathf.Sin(_age * 40f);
-            _coreMpb.SetColor("_BaseColor", new Color(CoreColor.r * b, CoreColor.g * b, CoreColor.b * b, 1f));
-            _coreRenderer.SetPropertyBlock(_coreMpb);
+            // MV-1583: the pulse moved off the already white-hot core onto the SHEATH (alpha + size,
+            // +/-SheathPulseAmount at SheathPulseHz) where it actually reads on screen.
+            if (_sheathRenderer == null || _tuning.SheathPulseAmount <= 0f) return;
+            float p = Mathf.Sin(_age * _tuning.SheathPulseHz * Mathf.PI * 2f) * _tuning.SheathPulseAmount;
+            _sheathPulseAlpha = 1f + p;
+            _sheathRenderer.transform.localScale = new Vector3(1f + p, 1f + p, 1f);
         }
+        private float _sheathPulseAlpha = 1f;
 
         /// <summary>MV-1561: lays the twin ribbons (opposite phases of one helix) behind the core,
         /// SetPosition per vertex, no allocation.</summary>
@@ -451,7 +453,7 @@ namespace MaxWorlds.Weapons
                 {
                     float f = (float)i / (RibbonVertexCount - 1);
                     float angle = _ribbonPhase + offset + f * RibbonTurns * Mathf.PI * 2f;
-                    float radius = RibbonRadius * Mathf.Lerp(1f, 0.6f, f);
+                    float radius = _tuning.RibbonRadius * Mathf.Lerp(1f, 0.8f, f);
                     lr.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius,
                         -(_tuning.CoreLength * 0.5f + f * span)));
                 }
@@ -469,7 +471,7 @@ namespace MaxWorlds.Weapons
             if (_sheathRenderer == null) return;
             float mult = 1f + UnityEngine.Random.Range(-_tuning.FlickerAmount, _tuning.FlickerAmount);
             Color c = _sheathBaseColor;
-            c.a = Mathf.Clamp01(_sheathBaseColor.a * mult);
+            c.a = Mathf.Clamp01(_sheathBaseColor.a * mult * _sheathPulseAlpha);
             _sheathMpb.SetColor("_BaseColor", c);
             _sheathRenderer.SetPropertyBlock(_sheathMpb);
         }
@@ -529,7 +531,7 @@ namespace MaxWorlds.Weapons
             sheathGo.GetComponent<MeshRenderer>().SetPropertyBlock(sheathMpb);
 
             BuildCrackleFilaments(parent, tuning, CrackleColorFor(powerLevelFraction));
-            if (tuning.HasRibbon) BuildRibbons(parent);
+            if (tuning.HasRibbon) BuildRibbons(parent, tuning.RibbonWidth);
 
             // Item 5: a child anchored at the bolt's own TAIL, not this object's own transform (the
             // NOSE) -- so the trail streams from behind the core, the way a laser's own afterglow
@@ -564,7 +566,7 @@ namespace MaxWorlds.Weapons
 
         /// <summary>MV-1561 (POWER L6+): two thin additive LineRenderers wrapping the trail as a double
         /// helix; positions are laid by <see cref="UpdateRibbons"/>.</summary>
-        private static void BuildRibbons(Transform parent)
+        private static void BuildRibbons(Transform parent, float width)
         {
             Material lineMat = VfxMaterials.Additive(VfxMaterials.Glow());
             for (int k = 0; k < 2; k++)
@@ -574,7 +576,7 @@ namespace MaxWorlds.Weapons
                 go.transform.SetParent(parent, false);
                 var lr = go.AddComponent<LineRenderer>();
                 lr.positionCount = RibbonVertexCount;
-                lr.widthMultiplier = 0.03f;
+                lr.widthMultiplier = width;
                 lr.useWorldSpace = false;
                 lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 lr.receiveShadows = false;
