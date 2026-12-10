@@ -37,6 +37,14 @@ namespace MaxWorlds.Pickups
 
         public GameObject Root;
         public LineRenderer Line;
+        /// <summary>MV-1571: the dark under-stroke that lets the neon cable read on bright floors.</summary>
+        public LineRenderer LineUnder;
+        public Transform CableRoot;
+        public Transform[] Dots;
+        public Material CableMaterial, CableUnderMaterial;
+        public Vector3 CablePathStart, CablePathBend, CablePathEnd;
+        public float DotTravel;
+        /// <summary>The shield capsule (its parent group also holds the rim rings).</summary>
         public Renderer Dome;
         public float LineFadeLeft = -1f;
 
@@ -351,102 +359,261 @@ namespace MaxWorlds.Pickups
         /// <summary>The same green as World 2's replicator pull line (<see cref="Replicator.ReplicationLightColor"/>).</summary>
         private static Color Green => MaxWorlds.Factories.Replicator.ReplicationLightColor;
 
-        public const float DomeDiameter = 2.4f;
+        // MV-1571: the sealed booster stands on a mini tower (City pylon family), hugged by a glass capsule shield, and is
+        // joined to its machine by a neon floor cable (Pylon.BuildCable's L-route + travelling dots).
+        public const float TowerHeight = 1.7f, TowerBaseWidth = 0.5f;
+        /// <summary>Booster hex is 0.8 m tall; its centre rests this far above the tower top.</summary>
+        public const float BoosterAboveTower = 0.45f;
+        public const float ShieldClearance = 0.25f, ShieldAlpha = 0.15f;
+        public const float CableHeight = 0.05f, CableWidth = 0.16f, CableDotDiameter = 0.3f, CableDotSpeed = 1f;
+        public const int CableDotCount = 3;
 
+        private static readonly Color ShaftColor = new Color(0.55f, 0.58f, 0.62f);
+        private static readonly Color ShieldFill = new Color(0.75f, 1f, 0.85f);
         private static VfxBurst s_shards;
 
-        /// <summary>Builds the dome and the glowing line for <paramref name="t"/>. No colliders, no components robots could read.</summary>
-        public static void BuildVisuals(ShedDeviceTether t)
+        private static void Part(Transform parent, string name, Vector3 pos, Vector3 size, Material mat)
         {
-            var root = new GameObject("ShedDeviceTether (" + t.ShedId + ")");
-            Vector3 domeCentre = t.Device != null ? t.Device.transform.position : t.DevicePos + Vector3.up * 0.6f;
-            root.transform.position = domeCentre;
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            Collider col = go.GetComponent<Collider>();
+            if (col != null) { if (Application.isPlaying) UnityEngine.Object.Destroy(col); else UnityEngine.Object.DestroyImmediate(col); }
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localScale = size;
+            go.AddComponent<SelfDrivenTint>();
+            var r = go.GetComponent<MeshRenderer>();
+            if (mat != null) r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
 
-            var dome = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        private static void BuildTower(Transform root)
+        {
+            Material steel = MaxWorlds.Rendering.MaterialLibrary.Tinted(MaxWorlds.Rendering.SurfaceKind.Metal, ShaftColor);
+            Material neon = VfxMaterials.AdditiveTinted(Green);
+            var tower = new GameObject("Tower").transform;
+            tower.SetParent(root, false);
+            const float plinthH = 0.12f, shaftH = TowerHeight - plinthH, segH = shaftH * 0.5f;
+            Part(tower, "Plinth", new Vector3(0f, plinthH * 0.5f, 0f), new Vector3(TowerBaseWidth, plinthH, TowerBaseWidth), steel);
+            Part(tower, "ShaftLower", new Vector3(0f, plinthH + segH * 0.5f, 0f), new Vector3(0.34f, segH, 0.34f), steel);
+            Part(tower, "ShaftUpper", new Vector3(0f, plinthH + segH * 1.5f, 0f), new Vector3(0.22f, segH, 0.22f), steel);
+            for (int i = 0; i < 4; i++)
+            {
+                float y = plinthH + shaftH * (i + 0.6f) / 4.6f;
+                float w = Mathf.Lerp(0.36f, 0.24f, y / TowerHeight);
+                Part(tower, "Band" + i, new Vector3(0f, y, 0f), new Vector3(w, 0.035f, w), neon);
+            }
+        }
+
+        private static void BuildShield(Transform root, ShedDeviceTether t)
+        {
+            float topY = TowerHeight + BoosterAboveTower + Pickup.BoosterHeight * 0.5f + 0.1f;   // booster top incl. its +-0.1 m bob
+            float radius = 0.3f + ShieldClearance;                                                 // booster hex is 0.6 m across
+            float height = topY + ShieldClearance;
+            var group = new GameObject("ShieldGroup");
+            group.transform.SetParent(root, false);
+
+            var dome = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             dome.name = "ShieldDome";
             dome.AddComponent<KeepsOwnMaterial>();   // the scenery surface sweep must leave the translucent shield alone
             Collider c = dome.GetComponent<Collider>();
             if (Application.isPlaying) UnityEngine.Object.Destroy(c); else UnityEngine.Object.DestroyImmediate(c);
-            dome.transform.SetParent(root.transform, worldPositionStays: false);
-            dome.transform.localScale = Vector3.one * DomeDiameter;
+            dome.transform.SetParent(group.transform, false);
+            dome.transform.localPosition = new Vector3(0f, height * 0.5f, 0f);
+            dome.transform.localScale = new Vector3(radius * 2f, height * 0.5f, radius * 2f);   // a Capsule is 2 m tall, 1 m across
             var mr = dome.GetComponent<MeshRenderer>();
-            Color shield = Green; shield.a = 0.30f;
-            mr.sharedMaterial = VfxMaterials.AlphaBlendTinted(VfxMaterials.Solid(), shield);
+            Color fill = ShieldFill; fill.a = ShieldAlpha;
+            mr.sharedMaterial = VfxMaterials.AlphaBlendTinted(VfxMaterials.Solid(), fill);
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mr.receiveShadows = false;
             t.Dome = mr;
 
-            var lineGo = new GameObject("TetherLine");
-            lineGo.transform.SetParent(root.transform, worldPositionStays: false);
-            lineGo.AddComponent<KeepsOwnMaterial>();
-            var lr = lineGo.AddComponent<LineRenderer>();
-            lr.useWorldSpace = true;
-            lr.positionCount = 2;
-            lr.numCapVertices = 4;
-            lr.widthMultiplier = 0.22f;
-            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            lr.receiveShadows = false;
-            lr.textureMode = LineTextureMode.Stretch;
-            lr.sharedMaterial = VfxMaterials.Additive(VfxMaterials.LineGlow());
-            lr.startColor = Green;
-            lr.endColor = Green;
-            t.Line = lr;
+            // Rim: bright rings at the capsule's two caps and equator-ends so the outline reads (no fresnel shader in the VFX set).
+            Material rimMat = VfxMaterials.AdditiveTinted(new Color(0.7f, 1f, 0.85f));
+            foreach (float y in new[] { radius, height - radius })
+            {
+                var ring = new GameObject("ShieldRim");
+                ring.transform.SetParent(group.transform, false);
+                ring.AddComponent<KeepsOwnMaterial>();
+                var lr = ring.AddComponent<LineRenderer>();
+                lr.useWorldSpace = false;
+                lr.loop = true;
+                lr.positionCount = 24;
+                for (int i = 0; i < 24; i++)
+                {
+                    float a = i * Mathf.PI * 2f / 24f;
+                    lr.SetPosition(i, new Vector3(Mathf.Cos(a) * radius, y, Mathf.Sin(a) * radius));
+                }
+                lr.widthMultiplier = 0.04f;
+                lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                lr.receiveShadows = false;
+                lr.sharedMaterial = rimMat;
+            }
+        }
+
+        /// <summary>Builds the tower, hugging shield and neon floor cable for <paramref name="t"/>, and lifts the booster pickup
+        /// onto the tower. No colliders, no components robots could read.</summary>
+        public static void BuildVisuals(ShedDeviceTether t)
+        {
+            float groundY = t.Device != null ? t.Device.transform.position.y - Pickup.RestHeight : t.DevicePos.y;
+            var root = new GameObject("ShedDeviceTether (" + t.ShedId + ")");
+            root.transform.position = new Vector3(t.DevicePos.x, groundY, t.DevicePos.z);
             t.Root = root;
+
+            BuildTower(root.transform);
+            BuildShield(root.transform, t);
+            if (t.Device != null) t.Device.MountOnTower(TowerHeight + BoosterAboveTower - Pickup.RestHeight);
+
+            var cableGo = new GameObject("TetherCable");
+            cableGo.transform.SetParent(root.transform, false);
+            cableGo.AddComponent<KeepsOwnMaterial>();
+            t.CableRoot = cableGo.transform;
+            // Private clones, never VfxMaterials' shared cache: the death fade mutates their colour.
+            Material glow = VfxMaterials.AdditiveTinted(Green);
+            t.CableMaterial = glow != null ? new Material(glow) { hideFlags = HideFlags.HideAndDontSave } : null;
+
+            // Dark under-stroke so the neon reads on bright grass.
+            var darkGo = new GameObject("CableUnder");
+            darkGo.transform.SetParent(cableGo.transform, false);
+            var dark = darkGo.AddComponent<LineRenderer>();
+            ConfigureLine(dark, 0.3f);
+            Material under = VfxMaterials.AlphaBlendTinted(VfxMaterials.Solid(), new Color(0f, 0.08f, 0.03f, 0.55f));
+            t.CableUnderMaterial = under != null ? new Material(under) { hideFlags = HideFlags.HideAndDontSave } : null;
+            dark.sharedMaterial = t.CableUnderMaterial;
+            t.LineUnder = dark;
+
+            var lr = cableGo.AddComponent<LineRenderer>();
+            ConfigureLine(lr, CableWidth);
+            lr.sharedMaterial = t.CableMaterial;
+            t.Line = lr;
+
+            t.Dots = new Transform[CableDotCount];
+            for (int i = 0; i < CableDotCount; i++)
+            {
+                var dot = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                dot.name = "Dot" + i;
+                Collider col = dot.GetComponent<Collider>();
+                if (col != null) { if (Application.isPlaying) UnityEngine.Object.Destroy(col); else UnityEngine.Object.DestroyImmediate(col); }
+                dot.transform.SetParent(cableGo.transform, false);
+                dot.transform.localScale = Vector3.one * CableDotDiameter;
+                var dr = dot.GetComponent<MeshRenderer>();
+                dr.sharedMaterial = t.CableMaterial;
+                dr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                dr.receiveShadows = false;
+                t.Dots[i] = dot.transform;
+            }
             UpdateLine(t);
         }
 
-        public static void UpdateLine(ShedDeviceTether t)
+        private static void ConfigureLine(LineRenderer lr, float width)
         {
-            if (t.Line == null || t.Shed == null) return;
-            Vector3 from = t.Root != null ? t.Root.transform.position : t.DevicePos;
-            Vector3 to = t.Shed.position + Vector3.up * Mathf.Max(0.6f, from.y);
-            t.Line.SetPosition(0, from);
-            t.Line.SetPosition(1, to);
+            lr.useWorldSpace = true;
+            lr.positionCount = 3;
+            lr.numCapVertices = 4;
+            lr.numCornerVertices = 4;
+            lr.widthMultiplier = width;
+            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            lr.receiveShadows = false;
+            lr.textureMode = LineTextureMode.Stretch;
         }
 
-        /// <summary>Shed died: the dome is gone at once (with a short green shard burst), the line fades over
-        /// <see cref="LineFadeSeconds"/>. <paramref name="withFx"/> false (a checkpoint restore replaying history) skips the burst
-        /// and drops the line immediately.</summary>
+        /// <summary>Re-routes the cable: tower foot -> bend -> the shed (L-shaped, just above the floor). Kept current every tick
+        /// so a mobile shed stays joined.</summary>
+        public static void UpdateLine(ShedDeviceTether t)
+        {
+            if (t.Line == null || t.Shed == null || t.Root == null) return;
+            Vector3 start = t.Root.transform.position; start.y += CableHeight;
+            Vector3 end = t.Shed.position; end.y = start.y;
+            Vector3 bend = new Vector3(start.x, start.y, end.z);   // along z first, then x - the picture's route
+            t.CablePathStart = start; t.CablePathBend = bend; t.CablePathEnd = end;
+            t.Line.SetPositions(new[] { start, bend, end });
+            if (t.LineUnder != null) t.LineUnder.SetPositions(new[] { start, bend, end });
+        }
+
+        /// <summary>Where a dot carrying <paramref name="progress"/> metres (wrapped to the path length) sits on the cable.</summary>
+        public static Vector3 PointAlongCable(ShedDeviceTether t, float progress)
+        {
+            float leg1 = Vector3.Distance(t.CablePathStart, t.CablePathBend);
+            float leg2 = Vector3.Distance(t.CablePathBend, t.CablePathEnd);
+            float total = leg1 + leg2;
+            if (total < 0.01f) return t.CablePathStart;
+            float d = Mathf.Repeat(progress, total);
+            return d <= leg1
+                ? Vector3.Lerp(t.CablePathStart, t.CablePathBend, leg1 > 0f ? d / leg1 : 0f)
+                : Vector3.Lerp(t.CablePathBend, t.CablePathEnd, leg2 > 0f ? (d - leg1) / leg2 : 0f);
+        }
+
+        private static void MoveDots(ShedDeviceTether t)
+        {
+            if (t.Dots == null) return;
+            float total = Vector3.Distance(t.CablePathStart, t.CablePathBend) + Vector3.Distance(t.CablePathBend, t.CablePathEnd);
+            float spacing = total / Mathf.Max(1, t.Dots.Length);
+            for (int i = 0; i < t.Dots.Length; i++)
+                if (t.Dots[i] != null) t.Dots[i].position = PointAlongCable(t, t.DotTravel * CableDotSpeed + spacing * i);
+        }
+
+        /// <summary>Shed died: the shield is gone at once (with a short green shard burst), the cable fades over
+        /// <see cref="LineFadeSeconds"/>; the tower stays as an inert stub. <paramref name="withFx"/> false (a checkpoint restore
+        /// replaying history) skips the burst and drops the cable immediately.</summary>
         public static void ReleaseVisuals(ShedDeviceTether t, bool withFx)
         {
-            // MV-1573: the dome is zone-tagged (MapRuntime tags it into the renderer-zone table, whose visibility pass sets
+            // MV-1573: the shield is zone-tagged (MapRuntime tags it into the renderer-zone table, whose visibility pass sets
             // r.enabled every time the area is shown), so disabling the renderer is undone on the next refresh. Take the
-            // shield object itself out of the scene and out of the zone table.
+            // shield group itself out of the scene and out of the zone table.
             if (t.Dome != null)
             {
-                MaxWorlds.Arena.MapStaticBatchRoot.Active?.Unregister(new[] { t.Dome });
-                GameObject domeGo = t.Dome.gameObject;
+                GameObject group = t.Dome.transform.parent != null ? t.Dome.transform.parent.gameObject : t.Dome.gameObject;
                 t.Dome = null;
-                if (domeGo != null)
-                {
-                    domeGo.SetActive(false);
-                    if (Application.isPlaying) UnityEngine.Object.Destroy(domeGo); else UnityEngine.Object.DestroyImmediate(domeGo);
-                }
+                MaxWorlds.Arena.MapStaticBatchRoot.Active?.Unregister(group.GetComponentsInChildren<Renderer>(true));
+                group.SetActive(false);
+                if (Application.isPlaying) UnityEngine.Object.Destroy(group); else UnityEngine.Object.DestroyImmediate(group);
             }
             if (!withFx || !Application.isPlaying)
             {
-                if (t.Line != null) t.Line.enabled = false;
+                SetCableVisible(t, false);
                 t.LineFadeLeft = -1f;
                 return;
             }
             t.LineFadeLeft = LineFadeSeconds;
             if (s_shards == null || s_shards.GameObject == null)
                 s_shards = new VfxBurst("ShedShieldShards", VfxMaterials.Additive(VfxMaterials.Glow()), 80, 0f, perFrameCap: 4, stretched: true);
-            Vector3 at = t.Root != null ? t.Root.transform.position : t.DevicePos;
+            Vector3 at = t.Device != null ? t.Device.transform.position : (t.Root != null ? t.Root.transform.position : t.DevicePos);
             s_shards.Emit(at, 14, Vector3.up, 180f, 3f, 6f, 0.22f, 0.22f, 0.4f, 0.4f, Green, Color.white);
         }
 
-        /// <summary>Advances the line's fade-out and keeps a live line glued to a (possibly mobile) shed.</summary>
+        private static void SetCableVisible(ShedDeviceTether t, bool on)
+        {
+            if (t.CableRoot != null) t.CableRoot.gameObject.SetActive(on);
+        }
+
+        /// <summary>Advances the travelling dots, the cable's fade-out after release, and keeps a live cable glued to a
+        /// (possibly mobile) shed.</summary>
         public static void Tick(ShedDeviceTether t, float dt)
         {
-            if (t.Line == null || !t.Line.enabled) return;
-            if (!t.Released) { UpdateLine(t); return; }
+            if (t.Line == null || t.CableRoot == null || !t.CableRoot.gameObject.activeSelf) return;
+            if (!t.Released)
+            {
+                UpdateLine(t);
+                t.DotTravel += dt;
+                MoveDots(t);
+                return;
+            }
             if (t.LineFadeLeft < 0f) return;
             t.LineFadeLeft -= dt;
-            if (t.LineFadeLeft <= 0f) { t.Line.enabled = false; t.LineFadeLeft = -1f; return; }
-            Color c = Green; c.a = t.LineFadeLeft / LineFadeSeconds;
-            t.Line.startColor = c;
-            t.Line.endColor = c;
+            if (t.LineFadeLeft <= 0f) { SetCableVisible(t, false); t.LineFadeLeft = -1f; return; }
+            float a = t.LineFadeLeft / LineFadeSeconds;
+            if (t.CableMaterial != null)
+            {
+                Color c = Green * a; c.a = a;
+                t.CableMaterial.SetColor("_BaseColor", c);
+                t.CableMaterial.SetColor("_Color", c);
+            }
+            if (t.CableUnderMaterial != null)
+            {
+                Color u = new Color(0f, 0.08f, 0.03f, 0.55f * a);
+                t.CableUnderMaterial.SetColor("_BaseColor", u);
+                t.CableUnderMaterial.SetColor("_Color", u);
+            }
         }
     }
 }

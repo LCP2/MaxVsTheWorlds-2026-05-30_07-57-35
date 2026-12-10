@@ -38,6 +38,8 @@ namespace MaxWorlds.Pickups
 
         /// <summary>How high the collectible hovers over the ground.</summary>
         private const float FloatHeight = 0.6f;
+        /// <summary>MV-1571: how far above the ground a resting pickup floats (the tower builder needs it).</summary>
+        public const float RestHeight = FloatHeight;
 
         public PickupKind Kind { get; private set; }
 
@@ -447,8 +449,19 @@ namespace MaxWorlds.Pickups
         /// flight or bouncing. Reset to 0 on every <see cref="Place"/>.</summary>
         public float FlightLift { get; set; }
 
+        /// <summary>MV-1571: lifts a sealed booster onto its mini tower - raises the resting height by
+        /// <paramref name="lift"/> metres and hides the 3 m beacon pillar (the tower is the landmark). Undone by the next
+        /// <see cref="Place"/>.</summary>
+        public void MountOnTower(float lift)
+        {
+            _baseY += lift;
+            Vector3 p = transform.position; p.y = _baseY; transform.position = p;
+            if (_boosterPillar != null) _boosterPillar.enabled = false;
+        }
+
         public void Place(Vector3 groundPos)
         {
+            if (_boosterPillar != null) _boosterPillar.enabled = true;
             FlightLift = 0f;
             SetBlinkHidden(false);   // MV-1101: a pooled pickup must never pop back out mid-blink-hidden
 
