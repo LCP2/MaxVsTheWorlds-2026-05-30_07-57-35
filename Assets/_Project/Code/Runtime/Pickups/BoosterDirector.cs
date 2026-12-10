@@ -65,6 +65,13 @@ namespace MaxWorlds.Pickups
         {
             BoosterState.OvershieldBlocked += OnBlocked;
             BoosterState.Activated += OnCollected;
+            BoosterState.HeldChanged += PersistHeld;
+        }
+
+        /// <summary>MV-1581: held counts live with the save slot - write them on every change while a slot is active.</summary>
+        private static void PersistHeld()
+        {
+            if (MaxWorlds.Save.SaveSystem.ActiveSlot >= 0) MaxWorlds.Save.SaveSystem.SaveHeldBoosters(MaxWorlds.Save.SaveSystem.ActiveSlot);
         }
 
         /// <summary>MV-1511/MV-1526: USING EMP PULSE fires the shock ring from Max (not picking it up).</summary>
@@ -84,6 +91,7 @@ namespace MaxWorlds.Pickups
         {
             BoosterState.OvershieldBlocked -= OnBlocked;
             BoosterState.Activated -= OnCollected;
+            BoosterState.HeldChanged -= PersistHeld;
             BoosterState.ClearActive();
         }
 
@@ -103,7 +111,7 @@ namespace MaxWorlds.Pickups
                 var g = GameObject.FindGameObjectWithTag("Player");
                 if (g != null) _health = g.GetComponent<PlayerHealth>();
             }
-            if (_health != null && !_health.IsAlive) BoosterState.Clear();   // cleared on death
+            if (_health != null && !_health.IsAlive) BoosterState.ClearActive();   // MV-1581: death ends the active booster only; held counts are kept
 
             BoosterState.Tick(Time.deltaTime);
             DriveHud();

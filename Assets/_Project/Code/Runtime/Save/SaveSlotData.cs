@@ -112,6 +112,10 @@ namespace MaxWorlds.Save
         /// that field equals the world actually being equipped.</summary>
         public MaxWorlds.Weapons.SecondaryKind ChosenSecondaryForWorld;
 
+        /// <summary>MV-1581: held (unused) boosters in <c>BoosterKind</c> order. Slot-level like
+        /// <see cref="FurthestWorldIndex"/>: NOT a checkpoint field, so no checkpoint reset or Victory wipes it. Empty = none.</summary>
+        public int[] HeldBoosters = Array.Empty<int>();
+
         // --- Mid-run checkpoint (MV-557 schema; captured/restored for real as of MV-524 parts 2/3) ---
         // Written by SaveSystem.CaptureActiveCheckpoint (AreaAccumulationDirector.EnterArea and
         // WorldRunner's pause/focus handlers) and read by SaveSystem.RestoreCheckpoint (HomeScreen's

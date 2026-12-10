@@ -16,8 +16,8 @@ namespace MaxWorlds.Pickups
     /// <summary>
     /// MV-1510: the ONE active booster - pure static state (EditMode-testable, same idiom as
     /// <c>AnimSequence</c>). One at a time: collecting a booster replaces the current one and restarts
-    /// the timer. <see cref="Duration"/> is one shared 30 s for every kind. Cleared on death, world
-    /// change and run end (<see cref="BoosterDirector"/> calls <see cref="Clear"/>).
+    /// the timer. <see cref="Duration"/> is one shared 30 s for every kind. The ACTIVE one ends on death, world
+    /// change and run end (<see cref="BoosterDirector"/> calls <see cref="ClearActive"/>); HELD counts persist (MV-1581).
     /// Also owns the deterministic drop cycle Overshield -> EmpPulse -> Overdrive -> Bottomless, which
     /// SKIPS any kind whose effect is not implemented yet (each kind registers itself via
     /// <see cref="Register"/>), so no pickup ever does nothing.
@@ -81,6 +81,7 @@ namespace MaxWorlds.Pickups
         {
             if (HeldCounts[(int)kind] >= MaxHeld) return false;
             HeldCounts[(int)kind]++;
+            HeldChanged?.Invoke();
             Collected?.Invoke(kind);
             return true;
         }
@@ -92,6 +93,7 @@ namespace MaxWorlds.Pickups
             HeldCounts[(int)kind]--;
             Active = kind;
             Remaining = Duration;
+            HeldChanged?.Invoke();
             Activated?.Invoke(kind);
             return true;
         }
@@ -110,12 +112,29 @@ namespace MaxWorlds.Pickups
             Remaining = 0f;
         }
 
-        /// <summary>Death / world change / run end: stops the running booster AND empties every held count (MV-1526).</summary>
+        /// <summary>Stops the running booster AND empties every held count. MV-1581: NO runtime path calls this any more
+        /// (death, menu and world change use <see cref="ClearActive"/>; held counts persist with the save slot) - it is
+        /// the full reset for tests and for a process with no slot to restore from.</summary>
         public static void Clear()
         {
             Active = null;
             Remaining = 0f;
             Array.Clear(HeldCounts, 0, HeldCounts.Length);
+            HeldChanged?.Invoke();
+        }
+
+        /// <summary>MV-1581: raised whenever a held count changes (collect, use, restore) - the director persists it.</summary>
+        public static event Action HeldChanged;
+
+        /// <summary>MV-1581: the held counts in <see cref="BoosterKind"/> order, for the save slot.</summary>
+        public static int[] SnapshotHeld() => (int[])HeldCounts.Clone();
+
+        /// <summary>MV-1581: replaces every held count from a save (null/short = 0s), clamped to 0..<see cref="MaxHeld"/>.
+        /// Does not touch the active booster and does not raise <see cref="HeldChanged"/> (a load is not a change to persist).</summary>
+        public static void RestoreHeld(int[] counts)
+        {
+            for (int i = 0; i < HeldCounts.Length; i++)
+                HeldCounts[i] = counts != null && i < counts.Length ? Mathf.Clamp(counts[i], 0, MaxHeld) : 0;
         }
 
         /// <summary>The kind the next machine drop carries - advances the cycle, skipping unimplemented kinds.</summary>

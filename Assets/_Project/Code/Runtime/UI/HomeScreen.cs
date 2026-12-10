@@ -241,6 +241,7 @@ namespace MaxWorlds.UI
             SaveSystem.ActiveSlot = slot;
             SaveSystem.EnsureProfile(slot);
             SaveSystem.ClearCheckpoint(slot);
+            SaveSystem.LoadHeldBoosters(slot);   // MV-1581: this slot's own held boosters (none for a new game) - never the last slot's
 
             UpgradeState.Reset();
             HydroBurst.Reset();   // a fresh run must not inherit a burst/cooldown in progress (YT-215)

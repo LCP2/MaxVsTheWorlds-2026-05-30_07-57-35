@@ -148,6 +148,24 @@ namespace MaxWorlds.Save
             }
         }
 
+        /// <summary>MV-1581: write the live held-booster counts into <paramref name="slot"/>'s save.</summary>
+        public static void SaveHeldBoosters(int slot)
+        {
+            if (slot < 0) return;
+            SaveSlotData data = Load(slot);
+            if (!data.HasData) data = new SaveSlotData { HasData = true, DisplayName = DefaultDisplayName(slot) };
+            data.HeldBoosters = BoosterState.SnapshotHeld();
+            Save(slot, data);
+        }
+
+        /// <summary>MV-1581: replace the live held counts with <paramref name="slot"/>'s saved ones - all 0 for a
+        /// new/empty/reset slot. Called when a slot is picked (PLAY/RESUME), since the counts are static and would
+        /// otherwise leak from the previously-played slot.</summary>
+        public static void LoadHeldBoosters(int slot)
+        {
+            BoosterState.RestoreHeld(slot >= 0 ? Load(slot).HeldBoosters : null);
+        }
+
         public static void Delete(int slot)
         {
             string path = PathFor(slot);
@@ -394,6 +412,8 @@ namespace MaxWorlds.Save
         {
             SaveSlotData data = Load(slot);
             if (!data.HasRunInProgress) return false;
+
+            LoadHeldBoosters(slot);   // MV-1581: held boosters come back with the slot on RESUME too
 
             var levels = new Dictionary<string, int>();
             int count = Math.Min(data.CheckpointRigNodeIds?.Length ?? 0, data.CheckpointRigNodeLevels?.Length ?? 0);
