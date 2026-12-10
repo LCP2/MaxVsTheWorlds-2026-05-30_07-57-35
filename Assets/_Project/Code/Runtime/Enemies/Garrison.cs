@@ -66,11 +66,14 @@ namespace MaxWorlds.Enemies
             public readonly string Squad;
             public readonly bool Post;
 
+            /// <summary>MV-1586: authored <see cref="WorldGarrisonEntry.elite"/> - forces the elite roll.</summary>
+            public readonly bool ForceElite;
+
             public Seed(Vector3 position, EnemyKind? kind, int level = 0, bool carriesKey = false,
-                        string squad = null, bool post = false)
+                        string squad = null, bool post = false, bool forceElite = false)
             {
                 Position = position; Kind = kind; Level = level; CarriesKey = carriesKey;
-                Squad = squad; Post = post;
+                Squad = squad; Post = post; ForceElite = forceElite;
             }
         }
 
@@ -120,7 +123,7 @@ namespace MaxWorlds.Enemies
             {
                 WorldGarrisonEntry entry = authored[i];
                 EnemyKind? kind = EnemyKindNames.TryParse(entry.kind, out EnemyKind k) ? k : (EnemyKind?)null;
-                slots[i] = new Seed(new Vector3(entry.x, 0f, entry.z), kind, entry.level, entry.carriesKey, entry.squad, entry.post);
+                slots[i] = new Seed(new Vector3(entry.x, 0f, entry.z), kind, entry.level, entry.carriesKey, entry.squad, entry.post, entry.elite);
             }
 
             if (remaining > 0)
@@ -179,7 +182,7 @@ namespace MaxWorlds.Enemies
                     Debug.LogError($"[Garrison] level-1 entry in area '{area?.id}' at ({pos.x:F1}, {pos.z:F1}) " +
                         $"is not over any deck rect - config error, placing at default deck height {defaultDeckHeight:F1}m.");
 
-                slots[i] = new Seed(new Vector3(pos.x, y, pos.z), slots[i].Kind, slots[i].Level, slots[i].CarriesKey, slots[i].Squad, slots[i].Post);
+                slots[i] = new Seed(new Vector3(pos.x, y, pos.z), slots[i].Kind, slots[i].Level, slots[i].CarriesKey, slots[i].Squad, slots[i].Post, slots[i].ForceElite);
             }
 
             return slots;

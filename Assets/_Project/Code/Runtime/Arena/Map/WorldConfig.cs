@@ -115,6 +115,11 @@ namespace MaxWorlds.Arena
         /// <see cref="MaxWorlds.Enemies.RobotEnemy.CarriesKey"/>. Default false.</summary>
         public bool carriesKey;
 
+        /// <summary>MV-1586: this robot always rolls elite (affix from the world's list via
+        /// <see cref="MaxWorlds.Enemies.EliteRoll.RollAffixForced"/>), bypassing the chance roll and the
+        /// live cap, but - unlike <see cref="carriesKey"/> - carries no key. Default false.</summary>
+        public bool elite;
+
         /// <summary>MV-1427: squad id. Robots in the same area with the same non-empty id form one squad
         /// (only read when <see cref="WorldDials.squadTactics"/> is on). Empty = a squad of one.</summary>
         public string squad;
@@ -1301,6 +1306,7 @@ namespace MaxWorlds.Arena
         /// <see cref="eliteChancePct"/>.</summary>
         public float EliteChancePctForArea(int areaIndex)
         {
+            if (eliteLateFromArea > 0 && areaIndex >= eliteLateFromArea) return eliteLateChancePct;
             if (eliteChanceFromPct < 0f || eliteChanceToPct < 0f) return eliteChancePct;
             if (areaCount <= 1) return eliteChanceFromPct;
             float t = Mathf.Clamp01((areaIndex - 1) / (float)(areaCount - 1));
@@ -1337,6 +1343,20 @@ namespace MaxWorlds.Arena
         /// <summary>MV-1278: how many LIVE elites one area may hold at once before the roll stops
         /// offering a new one — not a per-world total, a per-area ceiling.</summary>
         public int eliteMaxPerArea = 3;
+
+        /// <summary>MV-1586: optional "late" elite band. When &gt; 0, every area with index &gt;= this uses
+        /// <see cref="eliteLateChancePct"/> and <see cref="eliteLateMaxPerArea"/> instead of the flat/ramped
+        /// chance and <see cref="eliteMaxPerArea"/>. 0 (absent) = off, every other world unchanged.</summary>
+        public int eliteLateFromArea = 0;
+        /// <summary>MV-1586: see <see cref="eliteLateFromArea"/>.</summary>
+        public float eliteLateChancePct = 0f;
+        /// <summary>MV-1586: see <see cref="eliteLateFromArea"/>.</summary>
+        public int eliteLateMaxPerArea = 3;
+
+        /// <summary>MV-1586: the live-elite cap for 1-based <paramref name="areaIndex"/> - the late band's
+        /// <see cref="eliteLateMaxPerArea"/> inside it, otherwise <see cref="eliteMaxPerArea"/>.</summary>
+        public int EliteMaxPerAreaFor(int areaIndex) =>
+            eliteLateFromArea > 0 && areaIndex >= eliteLateFromArea ? eliteLateMaxPerArea : eliteMaxPerArea;
 
         /// <summary>MV-1278: this world's authored affix pool, lowercase keys matching
         /// <see cref="MaxWorlds.Enemies.EliteAffix"/>'s names (<see cref="MaxWorlds.Enemies.EliteAffixes.TryParse"/>).

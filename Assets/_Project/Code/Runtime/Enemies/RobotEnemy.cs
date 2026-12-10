@@ -1740,7 +1740,7 @@ namespace MaxWorlds.Enemies
             }
 
             WorldDials dials = FindFirstObjectByType<AreaAccumulationDirector>()?.ActiveWorldConfig?.dials;
-            int cap = dials != null ? Mathf.Max(0, dials.eliteMaxPerArea) : int.MaxValue;
+            int cap = dials != null ? Mathf.Max(0, dials.EliteMaxPerAreaFor(AreaIndex)) : int.MaxValue;
 
             if (best != null && LiveEliteCountInArea(AreaIndex) < cap)
             {

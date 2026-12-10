@@ -59,6 +59,9 @@
     "sludgeSpeedMultiplier": 0.6,
     "deckHeight": 2.5,
     "eliteChancePct": 10,
+    "eliteLateFromArea": 22,
+    "eliteLateChancePct": 25,
+    "eliteLateMaxPerArea": 10,
     "eliteAffixes": ["shielded", "hasted"]
   },
   "enemyTypes": {
@@ -7311,7 +7314,8 @@
         "bolter": 4,
         "turret": 2,
         "sludger": 7,
-        "charger": 6
+        "charger": 4,
+        "brute": 2
       },
       "cover": [
         {
@@ -7471,13 +7475,14 @@
           "level": 0
         },
         {
-          "kind": "charger",
+          "kind": "brute",
+          "elite": true,
           "x": 180.5,
           "z": 56.5,
           "level": 0
         },
         {
-          "kind": "charger",
+          "kind": "brute",
           "x": 182.5,
           "z": 56.5,
           "level": 0
@@ -7692,13 +7697,13 @@
       "composition": {
         "rusher": 9,
         "heavy": 4,
-        "brute": 1,
+        "brute": 3,
         "gunner": 5,
         "bolter": 4,
         "lurker": 2,
         "turret": 3,
         "sludger": 15,
-        "charger": 7
+        "charger": 5
       },
       "cover": [
         {
@@ -7935,13 +7940,14 @@
           "level": 0
         },
         {
-          "kind": "charger",
+          "kind": "brute",
+          "elite": true,
           "x": 197.5,
           "z": 11.5,
           "level": 0
         },
         {
-          "kind": "charger",
+          "kind": "brute",
           "x": 199.5,
           "z": 11.5,
           "level": 0
@@ -8168,7 +8174,7 @@
       "composition": {
         "rusher": 5,
         "heavy": 4,
-        "brute": 2,
+        "brute": 4,
         "gunner": 4,
         "launcher": 2,
         "blinker": 4,
@@ -8176,7 +8182,7 @@
         "lurker": 2,
         "turret": 2,
         "sludger": 9,
-        "charger": 10
+        "charger": 8
       },
       "cover": [
         {
@@ -8453,13 +8459,14 @@
           "level": 0
         },
         {
-          "kind": "charger",
+          "kind": "brute",
+          "elite": true,
           "x": 218.5,
           "z": 19.5,
           "level": 0
         },
         {
-          "kind": "charger",
+          "kind": "brute",
           "x": 225.5,
           "z": 19.5,
           "level": 0
@@ -8736,11 +8743,12 @@
       "garrisonDensity": "normal",
       "targetThreatBudget": 65.0,
       "composition": {
-        "rusher": 10,
+        "rusher": 8,
         "blinker": 6,
         "lurker": 6,
         "turret": 6,
-        "sludger": 4
+        "sludger": 4,
+        "brute": 2
       },
       "cover": [
         {
@@ -9255,7 +9263,8 @@
           "level": 0
         },
         {
-          "kind": "rusher",
+          "kind": "brute",
+          "elite": true,
           "x": 221.5,
           "z": 48.5,
           "level": 0
@@ -9273,7 +9282,7 @@
           "level": 0
         },
         {
-          "kind": "rusher",
+          "kind": "brute",
           "x": 236.5,
           "z": 48.5,
           "level": 0
@@ -9464,14 +9473,14 @@
       "composition": {
         "rusher": 7,
         "heavy": 6,
-        "brute": 1,
+        "brute": 3,
         "gunner": 8,
         "launcher": 4,
         "blinker": 4,
         "bolter": 3,
         "turret": 2,
         "sludger": 11,
-        "charger": 3
+        "charger": 1
       },
       "cover": [
         {
@@ -9593,7 +9602,8 @@
           "level": 0
         },
         {
-          "kind": "charger",
+          "kind": "brute",
+          "elite": true,
           "x": 223.5,
           "z": 68.5,
           "level": 0
@@ -9689,7 +9699,7 @@
           "level": 0
         },
         {
-          "kind": "charger",
+          "kind": "brute",
           "x": 222.5,
           "z": 60.5,
           "level": 0
@@ -9891,7 +9901,7 @@
       "composition": {
         "rusher": 15,
         "heavy": 6,
-        "brute": 3,
+        "brute": 5,
         "gunner": 5,
         "launcher": 3,
         "blinker": 6,
@@ -9899,7 +9909,7 @@
         "lurker": 4,
         "turret": 4,
         "sludger": 24,
-        "charger": 10
+        "charger": 8
       },
       "cover": [
         {
@@ -10499,7 +10509,8 @@
           "level": 0
         },
         {
-          "kind": "charger",
+          "kind": "brute",
+          "elite": true,
           "x": 284.5,
           "z": 65.5,
           "level": 0
@@ -10523,7 +10534,7 @@
           "level": 0
         },
         {
-          "kind": "charger",
+          "kind": "brute",
           "x": 278.5,
           "z": 64.5,
           "level": 0
@@ -10816,14 +10827,14 @@
       "composition": {
         "rusher": 9,
         "heavy": 9,
-        "brute": 6,
+        "brute": 8,
         "gunner": 8,
         "launcher": 3,
         "blinker": 4,
         "bolter": 6,
         "turret": 3,
         "sludger": 7,
-        "charger": 14
+        "charger": 12
       },
       "cover": [
         {
@@ -11000,13 +11011,14 @@
           "level": 0
         },
         {
-          "kind": "charger",
+          "kind": "brute",
+          "elite": true,
           "x": 260.5,
           "z": 42.5,
           "level": 0
         },
         {
-          "kind": "charger",
+          "kind": "brute",
           "x": 266.5,
           "z": 42.5,
           "level": 0
@@ -11429,7 +11441,7 @@
       "composition": {
         "rusher": 11,
         "heavy": 9,
-        "brute": 4,
+        "brute": 6,
         "gunner": 8,
         "launcher": 4,
         "blinker": 8,
@@ -11437,7 +11449,7 @@
         "lurker": 2,
         "turret": 4,
         "sludger": 7,
-        "charger": 11
+        "charger": 9
       },
       "cover": [
         {
@@ -11722,7 +11734,8 @@
           "level": 0
         },
         {
-          "kind": "charger",
+          "kind": "brute",
+          "elite": true,
           "x": 252.5,
           "z": 6.5,
           "level": 0
@@ -11740,7 +11753,7 @@
           "level": 0
         },
         {
-          "kind": "charger",
+          "kind": "brute",
           "x": 254.5,
           "z": 5.5,
           "level": 0
@@ -12123,14 +12136,14 @@
       "composition": {
         "rusher": 13,
         "heavy": 12,
-        "brute": 6,
+        "brute": 8,
         "gunner": 10,
         "launcher": 4,
         "blinker": 4,
         "bolter": 6,
         "turret": 4,
         "sludger": 7,
-        "charger": 9
+        "charger": 7
       },
       "cover": [
         {
@@ -12457,7 +12470,8 @@
           "level": 0
         },
         {
-          "kind": "charger",
+          "kind": "brute",
+          "elite": true,
           "x": 305.5,
           "z": 4.5,
           "level": 0
@@ -12475,7 +12489,7 @@
           "level": 0
         },
         {
-          "kind": "charger",
+          "kind": "brute",
           "x": 305.5,
           "z": 2.5,
           "level": 0
@@ -12711,12 +12725,12 @@
       "targetThreatBudget": 83.86,
       "composition": {
         "rusher": 6,
-        "brute": 2,
+        "brute": 4,
         "gunner": 4,
         "bolter": 4,
         "turret": 2,
         "sludger": 4,
-        "charger": 9
+        "charger": 7
       },
       "cover": [
         {
@@ -13311,13 +13325,14 @@
           "level": 0
         },
         {
-          "kind": "charger",
+          "kind": "brute",
+          "elite": true,
           "x": 305.5,
           "z": 71.5,
           "level": 0
         },
         {
-          "kind": "charger",
+          "kind": "brute",
           "x": 308.5,
           "z": 71.5,
           "level": 0

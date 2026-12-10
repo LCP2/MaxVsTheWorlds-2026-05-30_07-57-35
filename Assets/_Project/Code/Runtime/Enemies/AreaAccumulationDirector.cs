@@ -604,6 +604,8 @@ namespace MaxWorlds.Enemies
                 // cap entirely — never falls through to the ordinary EliteRoll.TryRoll below.
                 if (slots[i].CarriesKey)
                     archetype = archetype.WithElite(EliteRoll.RollAffixForced(_worldCfg?.dials, kind, areaIndex)).WithCarriesKey();
+                else if (slots[i].ForceElite && EliteRoll.IsEligibleKind(kind))
+                    archetype = archetype.WithElite(EliteRoll.RollAffixForced(_worldCfg?.dials, kind, areaIndex));
                 else if (EliteRoll.TryRoll(_worldCfg?.dials, kind, areaIndex, out EliteAffix rolledAffix))
                     archetype = archetype.WithElite(rolledAffix);
 
@@ -997,6 +999,8 @@ namespace MaxWorlds.Enemies
                 // MV-1321: see RestoreAreaAtLevel's own identical comment above.
                 if (slots[i].CarriesKey)
                     archetype = archetype.WithElite(EliteRoll.RollAffixForced(_worldCfg?.dials, kind, areaIndex)).WithCarriesKey();
+                else if (slots[i].ForceElite && EliteRoll.IsEligibleKind(kind))
+                    archetype = archetype.WithElite(EliteRoll.RollAffixForced(_worldCfg?.dials, kind, areaIndex));
                 else if (EliteRoll.TryRoll(_worldCfg?.dials, kind, areaIndex, out EliteAffix rolledAffix))
                     archetype = archetype.WithElite(rolledAffix);
 
@@ -1125,6 +1129,8 @@ namespace MaxWorlds.Enemies
                 // MV-1321: see RestoreAreaAtLevel's own identical comment above.
                 if (slots[i].CarriesKey)
                     archetype = archetype.WithElite(EliteRoll.RollAffixForced(_worldCfg?.dials, kind, areaIndex)).WithCarriesKey();
+                else if (slots[i].ForceElite && EliteRoll.IsEligibleKind(kind))
+                    archetype = archetype.WithElite(EliteRoll.RollAffixForced(_worldCfg?.dials, kind, areaIndex));
                 else if (EliteRoll.TryRoll(_worldCfg?.dials, kind, areaIndex, out EliteAffix rolledAffix))
                     archetype = archetype.WithElite(rolledAffix);
 
