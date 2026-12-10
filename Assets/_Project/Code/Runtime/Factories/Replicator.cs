@@ -1497,7 +1497,7 @@ namespace MaxWorlds.Factories
             // to this same signal, and drops one Device if any RIG category is locked, otherwise one
             // Supercell + ShedCellCacheAmount PowerCells — never both, never anything else. This is the
             // one call MowerHutch.OnDestroyed itself makes to get that exact drop.
-            HudSignals.EmitFactoryDestroyed(transform.position);
+            HudSignals.EmitFactoryDestroyed(transform.position, transform);
         }
 
         /// <summary>MV-776: everything a death does to this box EXCEPT the pickup drop/HUD signal

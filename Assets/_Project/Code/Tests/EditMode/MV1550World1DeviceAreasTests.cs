@@ -68,12 +68,14 @@ namespace MaxWorlds.Tests.EditMode
                 Assert.IsFalse(hutch.IsAlive, $"setup: a{area} shed must die");
                 onDestroyed.Invoke(_director, new object[] { pos });
 
-                ShedDeviceTether t = ShedDeviceTethers.All.FirstOrDefault(x => x.ShedId == shed.id);
-                bool opened = t != null && t.Released && t.Device != null && !t.Device.IsSealed;
+                // MV-1573: the Device (NEW ABILITY) drops AT the shed again.
+                Pickup dev = live.FirstOrDefault(p => p != null && p.gameObject.activeSelf && p.Kind == PickupKind.Device
+                    && Vector2.Distance(new Vector2(p.transform.position.x, p.transform.position.z), new Vector2(pos.x, pos.z)) < 2f);
+                bool opened = dev != null;
                 if (opened)
                 {
                     devicesAt.Add(area);
-                    _max.transform.position = t.Device.transform.position;
+                    _max.transform.position = dev.transform.position;
                     _director.Tick(0.1f);
                     foreach (string c in RigDraft.DrawCandidateCategories()) { RigState.UnlockCategory(c); break; }
                 }

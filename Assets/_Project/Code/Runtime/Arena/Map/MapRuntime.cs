@@ -1565,7 +1565,7 @@ namespace MaxWorlds.Arena
         {
             int locked = 0;
             foreach (string _ in MaxWorlds.Weapons.RigState.LockedCategoryIds()) locked++;
-            List<ShedDeviceTethers.Assignment> plan = ShedDeviceTethers.Plan(map, locked);
+            List<ShedDeviceTethers.Assignment> plan = ShedDeviceTethers.Plan(map, locked, allSheds: true);   // MV-1573: every machine gets a booster
             if (plan.Count == 0) return;
 
             PickupDirector director = PickupDirector.EnsureInstalled();
@@ -1590,9 +1590,10 @@ namespace MaxWorlds.Arena
                     Area = a.Area,
                     DevicePos = a.Spot,
                     UsedFallback = a.Fallback,
+                    GrantsDevice = a.GrantsDevice,
                     SeenAlive = alive(),
                 };
-                Pickup device = director.PlaceTetheredDevice(a.Spot, tether);
+                Pickup device = director.PlaceTetheredBooster(a.Spot, tether);
                 if (device == null) continue;
                 ShedDeviceTethers.BuildVisuals(tether);
                 ShedDeviceTethers.Register(tether);

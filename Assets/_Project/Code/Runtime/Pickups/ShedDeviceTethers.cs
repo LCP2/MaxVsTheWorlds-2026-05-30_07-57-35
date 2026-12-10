@@ -20,6 +20,13 @@ namespace MaxWorlds.Pickups
         public Vector3 DevicePos;
         public bool UsedFallback;
 
+        /// <summary>MV-1573: the machine whose death drops the NEW ABILITY (Device) at the shed. The tethered pickup is
+        /// a BOOSTER, never the Device.</summary>
+        public bool GrantsDevice;
+        /// <summary>MV-1573: the booster kind chosen at build time (kept with the tether so a rebuild/resume is stable).</summary>
+        public BoosterKind BoosterKind;
+
+        /// <summary>The tethered BOOSTER pickup (field name kept from MV-1532, when it held the Device).</summary>
         public Pickup Device;
         public bool Released;
         public bool Collected;
@@ -56,6 +63,8 @@ namespace MaxWorlds.Pickups
             public int Area;
             public Vector3 Spot;
             public bool Fallback;
+            /// <summary>MV-1573: this machine is one of the planned ability-Device machines (the Device drops at the shed).</summary>
+            public bool GrantsDevice;
         }
 
         private static readonly List<ShedDeviceTether> _all = new List<ShedDeviceTether>();
@@ -106,6 +115,14 @@ namespace MaxWorlds.Pickups
             return null;
         }
 
+        /// <summary>MV-1573: the tether of exactly this machine (by transform reference), whatever its position.</summary>
+        public static ShedDeviceTether ForShed(Transform shed)
+        {
+            if (shed == null) return null;
+            foreach (ShedDeviceTether t in _all) if (t.Shed == shed) return t;
+            return null;
+        }
+
         /// <summary>The unreleased tether whose shed stands at <paramref name="pos"/> (the position its destroy signal carries).</summary>
         public static ShedDeviceTether ForShedAt(Vector3 pos)
         {
@@ -127,13 +144,13 @@ namespace MaxWorlds.Pickups
         /// assigned (the locked RIG category count at world start). MV-1550: a map with authored
         /// <see cref="MapData.deviceAreas"/> instead gets the first shed of every listed area, whatever the budget -
         /// a rebuild before RESUME can still see the abandoned run's unlocks, which would cut off the later areas.</summary>
-        public static List<Assignment> Plan(MapData map, int deviceBudget)
+        public static List<Assignment> Plan(MapData map, int deviceBudget, bool allSheds = false)
         {
             var result = new List<Assignment>();
             if (map == null || map.entities == null) return result;
             int[] authored = map.deviceAreas;
             bool isAuthored = authored != null && authored.Length > 0;
-            if (!isAuthored && deviceBudget <= 0) return result;
+            if (!allSheds && !isAuthored && deviceBudget <= 0) return result;
 
             var sheds = new List<(MapEntity e, int area, int order)>();
             int order = 0;
@@ -158,16 +175,23 @@ namespace MaxWorlds.Pickups
                 picks.Sort();
             }
             else
-                for (int i = 0; i < sheds.Count; i += 2) picks.Add(i);
+                for (int i = 0; i < sheds.Count; i += 2) { if (picks.Count >= deviceBudget) break; picks.Add(i); }
+
+            // MV-1573: allSheds gives EVERY machine a booster spot; the Device picks above only flag GrantsDevice.
+            var deviceSet = new HashSet<int>(picks);
+            if (allSheds)
+            {
+                picks = new List<int>();
+                for (int i = 0; i < sheds.Count; i++) picks.Add(i);
+            }
 
             foreach (int i in picks)
             {
-                if (!isAuthored && result.Count >= deviceBudget) break;
                 MapEntity shed = sheds[i].e;
                 MapZone zone = map.ZoneAt(shed.x, shed.z);
                 Vector3 spot = FindSpot(map, shed, zone, taken, out bool fallback);
                 taken.Add(new Vector2(spot.x, spot.z));
-                result.Add(new Assignment { Shed = shed, Area = sheds[i].area, Spot = spot, Fallback = fallback });
+                result.Add(new Assignment { Shed = shed, Area = sheds[i].area, Spot = spot, Fallback = fallback, GrantsDevice = deviceSet.Contains(i) });
             }
             return result;
         }
@@ -363,7 +387,20 @@ namespace MaxWorlds.Pickups
         /// and drops the line immediately.</summary>
         public static void ReleaseVisuals(ShedDeviceTether t, bool withFx)
         {
-            if (t.Dome != null) t.Dome.enabled = false;
+            // MV-1573: the dome is zone-tagged (MapRuntime tags it into the renderer-zone table, whose visibility pass sets
+            // r.enabled every time the area is shown), so disabling the renderer is undone on the next refresh. Take the
+            // shield object itself out of the scene and out of the zone table.
+            if (t.Dome != null)
+            {
+                MaxWorlds.Arena.MapStaticBatchRoot.Active?.Unregister(new[] { t.Dome });
+                GameObject domeGo = t.Dome.gameObject;
+                t.Dome = null;
+                if (domeGo != null)
+                {
+                    domeGo.SetActive(false);
+                    if (Application.isPlaying) UnityEngine.Object.Destroy(domeGo); else UnityEngine.Object.DestroyImmediate(domeGo);
+                }
+            }
             if (!withFx || !Application.isPlaying)
             {
                 if (t.Line != null) t.Line.enabled = false;

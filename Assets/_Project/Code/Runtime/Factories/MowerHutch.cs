@@ -676,7 +676,7 @@ namespace MaxWorlds.Factories
             // the exact-shed drop — both a live kill only, never replayed on a checkpoint restore
             // (see ApplyCheckpointDestroyed): a resume must not re-grant loot the player already
             // banked on the run that actually destroyed this shed.
-            HudSignals.EmitFactoryDestroyed(transform.position);
+            HudSignals.EmitFactoryDestroyed(transform.position, transform);
             HudSignals.EmitPickup(transform.position + Vector3.up * 2.4f, Banner(), barColor);
         }
 

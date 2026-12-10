@@ -714,7 +714,7 @@ namespace MaxWorlds.Factories
             }
 
             ApplyDestructionEffects();
-            HudSignals.EmitFactoryDestroyed(transform.position);
+            HudSignals.EmitFactoryDestroyed(transform.position, transform);
 
             PickupDirector director = PickupDirector.EnsureInstalled();
             if (_buildTimer > 0f)

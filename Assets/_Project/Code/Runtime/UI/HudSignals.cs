@@ -312,6 +312,17 @@ namespace MaxWorlds.UI
         public static void EmitFactoryDestroyed(Vector3 worldPos)
             => FactoryDestroyed?.Invoke(worldPos);
 
+        /// <summary>MV-1573: the machine whose destroy signal is firing right now - set only for the duration of the
+        /// <see cref="FactoryDestroyed"/> dispatch so a handler can match its tether by reference, not by position.</summary>
+        public static Transform DestroyedMachine { get; private set; }
+
+        public static void EmitFactoryDestroyed(Vector3 worldPos, Transform machine)
+        {
+            DestroyedMachine = machine;
+            try { FactoryDestroyed?.Invoke(worldPos); }
+            finally { DestroyedMachine = null; }
+        }
+
         public static void EmitShedLiftOff(Vector3 worldPos)
             => ShedLiftOff?.Invoke(worldPos);
 

@@ -1318,13 +1318,13 @@ namespace MaxWorlds.UI
             // disambiguates the two disjoint id namespaces the same way GrantDraftCandidate does.
             if (!RigBoard.Exists(_draftCandidateIds[0]))
             {
-                _draftBandTitle.text = "MORPHING MODULE CAPTURED - CHOOSE A FAMILY";   // ASCII hyphen: LegacyRuntime.ttf has no em-dash coverage
+                _draftBandTitle.text = "NEW ABILITY CAPTURED - CHOOSE A FAMILY";   // ASCII hyphen: LegacyRuntime.ttf has no em-dash coverage
                 _draftBandSubtitle.text = "Unlocks every ability in that family for the rest of the run.";
                 _draftBandReason.text = "The other family stays locked - the next shed offers it again.";
                 return;
             }
 
-            _draftBandTitle.text = "MORPHING MODULE CAPTURED - CHOOSE AN ABILITY";   // ASCII hyphen: LegacyRuntime.ttf has no em-dash coverage
+            _draftBandTitle.text = "NEW ABILITY CAPTURED - CHOOSE AN ABILITY";   // ASCII hyphen: LegacyRuntime.ttf has no em-dash coverage
             _draftBandSubtitle.text = "Only capabilities the tree already allows. A shed is the only way to own something new.";
             _draftBandReason.text = DraftReasonLine(_draftCandidateIds[0], _draftCandidateIds.Count - 1);
         }

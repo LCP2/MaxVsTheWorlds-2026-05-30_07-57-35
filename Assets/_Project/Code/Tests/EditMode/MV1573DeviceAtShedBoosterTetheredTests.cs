@@ -14,15 +14,14 @@ using MaxWorlds.Weapons;
 namespace MaxWorlds.Tests.EditMode
 {
     /// <summary>
-    /// MV-1572 (the one new test): destroying World 1's a3 shed (which owns a tethered Device) through its real damage
-    /// path, in the same frame: its tether is Released, the Device is open, the shed's normal cell cache (Supercell
-    /// and/or power cells) has spawned within ScatterRadius + 0.5 m of the shed, and so has exactly one booster.
-    /// Tier 2: resolved pickup positions and kinds. The director's handler is subscribed by hand because OnEnable
-    /// never runs under AddComponent outside Play Mode.
+    /// MV-1573 (the one new test): destroying World 1's a3 shed through its real damage path - in that same frame a Device
+    /// (NEW ABILITY) exists within ScatterRadius + 0.5 m of the shed, the a3 tethered BOOSTER is Released and collectable,
+    /// and no booster spawned at the shed; before the kill the booster refused collection; after release a zone-visibility
+    /// refresh of the area leaves no shield renderer visible. Tier 2: resolved positions, kinds, enabled state.
     /// </summary>
-    public sealed class MV1572TetheredShedDropsCacheTests
+    public sealed class MV1573DeviceAtShedBoosterTetheredTests
     {
-        private GameObject _root;
+        private GameObject _root, _max;
         private PickupDirector _director;
 
         [SetUp]
@@ -41,6 +40,7 @@ namespace MaxWorlds.Tests.EditMode
             foreach (var p in UnityEngine.Object.FindObjectsByType<Pickup>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 UnityEngine.Object.DestroyImmediate(p.gameObject);
             if (_director != null) UnityEngine.Object.DestroyImmediate(_director.gameObject);
+            if (_max != null) UnityEngine.Object.DestroyImmediate(_max);
             if (_root != null) UnityEngine.Object.DestroyImmediate(_root);
             RigBoard.UseWorld(0); RigBoard.ResetForTests();
             RigState.Reset(); DeathRunState.Reset(); FactoryCensus.Reset();
@@ -49,21 +49,28 @@ namespace MaxWorlds.Tests.EditMode
         private static float Planar(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
 
         [Test]
-        public void World1_A3TetheredShed_ReleasesSameFrame_AndDropsCellCacheAndBooster()
+        public void World1_A3Shed_DropsDeviceAtShed_ReleasesTetheredBooster_AndShieldStaysGone()
         {
             WorldConfig cfg = WorldLibrary.Load(WorldLibrary.World1);
             Assert.IsTrue(WorldMapLoader.TryLoad(cfg, out MapData map, out string reason), reason);
-            _root = new GameObject("MV1572 root");
+            _root = new GameObject("MV1573 root");
             MapBuild built = MapRuntime.Build(map, _root.transform);
             foreach (MowerHutch h in built.Factories) h.Build();
             _director = PickupDirector.EnsureInstalled();
+            _max = new GameObject("Max") { tag = "Player" };
 
             MapEntity shed = map.entities.First(e => e != null && e.Kind == EntityKind.Factory && map.ZoneAt(e.x, e.z).AreaIndex == 3);
             MowerHutch hutch = built.Factories.First(h => h.name == shed.id);
             ShedDeviceTether tether = ShedDeviceTethers.All.FirstOrDefault(t => t.ShedId == shed.id);
-            Assert.IsNotNull(tether, "fixture: the a3 shed must own a tethered Device");
-            Assert.IsTrue(tether.Device.IsSealed, "fixture: sealed while the shed lives");
+            Assert.IsNotNull(tether, "fixture: the a3 shed must own a tether");
+            Assert.IsNotNull(tether.Device, "fixture: the tether holds a pre-placed pickup");
             Vector3 pos = hutch.transform.position;
+
+            // Before the kill the tethered pickup refuses collection.
+            Pickup pre = tether.Device;
+            _max.transform.position = pre.transform.position;
+            _director.Tick(0.1f);
+            Assert.IsTrue(pre.gameObject.activeSelf, "the sealed tethered pickup must refuse a walk-over");
 
             var live = (List<Pickup>)typeof(PickupDirector).GetField("_live", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(_director);
             Action<Vector3> handler = (Action<Vector3>)Delegate.CreateDelegate(typeof(Action<Vector3>), _director,
@@ -77,16 +84,21 @@ namespace MaxWorlds.Tests.EditMode
             }
             finally { HudSignals.FactoryDestroyed -= handler; }
 
-            Assert.IsTrue(tether.Released, "tether must be Released in the frame the shed dies");
-            Assert.IsFalse(tether.Device.IsSealed, "the Device must be collectable in the same frame");
-
             float reach = ShedDeviceTethers.ShedScatterRadius + 0.5f;
-            int cache = live.Count(p => p != null && p.gameObject.activeSelf && (p.Kind == PickupKind.Supercell || p.Kind == PickupKind.PowerCell)
-                && Planar(p.transform.position, pos) <= reach);
-            int boosters = live.Count(p => p != null && p.gameObject.activeSelf && p.Kind == PickupKind.Booster
-                && Planar(p.transform.position, pos) <= reach);
-            Assert.GreaterOrEqual(cache, 1, "the tethered shed must still drop its Supercell / power-cell cache at the shed");
-            Assert.AreEqual(1, boosters, "exactly one booster at the shed");
+            Assert.AreEqual(1, live.Count(p => p != null && p.gameObject.activeSelf && p.Kind == PickupKind.Device && Planar(p.transform.position, pos) <= reach),
+                "a Device (NEW ABILITY) must drop at the shed in the frame it dies");
+            Assert.IsTrue(tether.Released, "the tethered booster must be Released in the frame the shed dies");
+            Assert.IsFalse(pre.IsSealed, "the tethered booster must be collectable in that same frame");
+            Assert.AreEqual(PickupKind.Booster, pre.Kind, "the tethered pickup is a booster");
+            Assert.AreEqual(0, live.Count(p => p != null && p.gameObject.activeSelf && p.Kind == PickupKind.Booster && p != pre
+                && Planar(p.transform.position, pos) <= reach), "no booster may spawn at the shed position");
+
+            // The shield must not come back on a zone-visibility refresh of the area.
+            MapStaticBatchRoot gate = _root.GetComponentInChildren<MapStaticBatchRoot>(true);
+            if (gate != null) gate.ApplyAreaGate("area3");
+            int shieldsOn = UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Count(r => r != null && r.gameObject.name == "ShieldDome" && r.enabled && r.gameObject.activeInHierarchy);
+            Assert.AreEqual(0, shieldsOn, "after release no shield renderer may be visible");
         }
     }
 }
