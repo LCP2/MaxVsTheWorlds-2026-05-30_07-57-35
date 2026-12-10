@@ -62,7 +62,12 @@ namespace MaxWorlds.UI
         private const float RowLabelHeight = 28f;
         private const float RowGap = 6f;
         private const float StartButtonWidth = 320f;
-        private const float StartButtonHeight = 164f;
+        private const float StartButtonHeight = 160f;
+        // MV-1579: vertical gap between wrapped card lines (horizontal CardGap stays 20) and the header's
+        // bottom edge measured DOWN from the top of the screen root, so rows and header share one frame.
+        private const float LineGap = 12f;
+        private const float HeaderBottomFromTop = 214f;
+        private const float HeaderToRowsGap = 12f;
         private const float SideMargin = 80f;
         // MV-472 phone floor: every card name must resolve to >=11pt (>=32 ref-px) at best-fit — both
         // ends of the resize range sit above that floor so a shrink-to-fit never crosses it.
@@ -74,6 +79,7 @@ namespace MaxWorlds.UI
         private RectTransform _screenRoot;
         private Text _worldLineText;
         private Text _worldNameText;
+        private RectTransform _subTitleRoot;
         private RectTransform _primaryLabelRoot;
         private RectTransform _secondaryLabelRoot;
         private RectTransform _startButtonRoot;
@@ -116,6 +122,12 @@ namespace MaxWorlds.UI
         public Text PrimaryCardNameText(int index) => _primaryCards[index].Name;
         public Text SecondaryCardNameText(int index) => _secondaryCards[index].Name;
         public RectTransform StartButtonRect => _startButtonRoot;
+        public RectTransform PrimaryLabelRect => _primaryLabelRoot;
+        public RectTransform SecondaryLabelRect => _secondaryLabelRoot;
+        public RectTransform SecondaryCardOriginRect(int index) => _secondaryCards[index].Origin.rectTransform;
+        /// <summary>MV-1579 capture/test-only: the three header rects (WORLD n, world name, CHOOSE YOUR LOADOUT).</summary>
+        public RectTransform[] HeaderRects => new[] { _worldLineText.rectTransform.parent as RectTransform,
+            _worldNameText.rectTransform.parent as RectTransform, _subTitleRoot };
         public WeaponCatalog.PrimaryKind PrimaryCardKind(int index) => _primaryKinds[index];
         public RectTransform PrimaryCardOriginRect(int index) => _primaryCards[index].Origin.rectTransform;
 
@@ -349,7 +361,9 @@ namespace MaxWorlds.UI
             // Build's "Sub Title" block) and stacks downward; the worst case (5 PRIMARY cards wrapping
             // to 2 lines at the ipad-mini aspect, 3 SECONDARY on 1 line, plus START) still clears the
             // frame's own bottom edge at ref-Y -540 with margin to spare.
-            const float primaryTop = 320f;
+            // MV-1579: measured DOWN from the screen root's top edge (rows root is top-anchored), the
+            // same edge the header is anchored to, so a safe-area inset can never slide the rows up over it.
+            const float primaryTop = -(HeaderBottomFromTop + HeaderToRowsGap);
             int primaryLines = LayoutRow(_primaryCards, _primaryKinds.Length, primaryColumns, primaryTop, _primaryLabelRoot, PrimaryCardWidth, PrimaryCardHeight);
 
             float secondaryTop = primaryTop - RowLabelHeight - RowBlockHeight(primaryLines, PrimaryCardHeight) - RowGap;
@@ -362,7 +376,7 @@ namespace MaxWorlds.UI
         /// <summary>The vertical span <paramref name="lines"/> of cards actually occupy — gaps only
         /// BETWEEN lines, never trailing one after the last.</summary>
         private static float RowBlockHeight(int lines, float cardHeight) =>
-            lines <= 0 ? 0f : lines * cardHeight + (lines - 1) * CardGap;
+            lines <= 0 ? 0f : lines * cardHeight + (lines - 1) * LineGap;
 
         /// <summary>Positions <paramref name="count"/> active cards out of <paramref name="widgets"/>,
         /// row-major, each line centred independently, and the row's own label above the first line.
@@ -381,7 +395,7 @@ namespace MaxWorlds.UI
                 float lineWidth = colsThisLine * cardWidth + (colsThisLine - 1) * CardGap;
                 float startX = -lineWidth * 0.5f + cardWidth * 0.5f;
                 float x = startX + colInLine * (cardWidth + CardGap);
-                float y = topY - RowLabelHeight - line * (cardHeight + CardGap) - cardHeight * 0.5f;
+                float y = topY - RowLabelHeight - line * (cardHeight + LineGap) - cardHeight * 0.5f;
                 widgets[i].Root.anchoredPosition = new Vector2(x, y);
             }
             return lines;
@@ -418,31 +432,32 @@ namespace MaxWorlds.UI
 
             var worldLineRoot = NewRect("World Line", _screenRoot);
             Anchor(worldLineRoot, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f));
-            worldLineRoot.sizeDelta = new Vector2(1600f, 56f);
-            worldLineRoot.anchoredPosition = new Vector2(0f, -56f);
+            worldLineRoot.sizeDelta = new Vector2(1600f, 50f);
+            worldLineRoot.anchoredPosition = new Vector2(0f, -36f);
             _worldLineText = AddText(worldLineRoot, 38f, WorldLineColor, TextAnchor.MiddleCenter);
             Stretch(_worldLineText.rectTransform);
             _worldLineText.fontStyle = FontStyle.Bold;
 
             var worldNameRoot = NewRect("World Name", _screenRoot);
             Anchor(worldNameRoot, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f));
-            worldNameRoot.sizeDelta = new Vector2(1700f, 76f);
-            worldNameRoot.anchoredPosition = new Vector2(0f, -108f);
+            worldNameRoot.sizeDelta = new Vector2(1700f, 70f);
+            worldNameRoot.anchoredPosition = new Vector2(0f, -88f);
             _worldNameText = AddText(worldNameRoot, 58f, PanelTextColor, TextAnchor.MiddleCenter);
             Stretch(_worldNameText.rectTransform);
             _worldNameText.fontStyle = FontStyle.Bold;
 
             var subTitleRoot = NewRect("Sub Title", _screenRoot);
             Anchor(subTitleRoot, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f));
-            subTitleRoot.sizeDelta = new Vector2(1700f, 56f);
-            subTitleRoot.anchoredPosition = new Vector2(0f, -160f);
+            subTitleRoot.sizeDelta = new Vector2(1700f, 50f);
+            subTitleRoot.anchoredPosition = new Vector2(0f, -164f);
+            _subTitleRoot = subTitleRoot;
             var subTitle = AddText(subTitleRoot, 34f, PanelTextColor, TextAnchor.MiddleCenter);
             Stretch(subTitle.rectTransform);
             subTitle.fontStyle = FontStyle.Bold;
             subTitle.text = "CHOOSE YOUR LOADOUT";
 
             var rowsRoot = NewRect("Rows", _screenRoot);
-            Anchor(rowsRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            Anchor(rowsRoot, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f));   // MV-1579: top-anchored, like the header
             rowsRoot.sizeDelta = Vector2.zero;
             rowsRoot.anchoredPosition = Vector2.zero;
 
@@ -462,7 +477,7 @@ namespace MaxWorlds.UI
         private RectTransform BuildRowLabel(RectTransform parent, string text)
         {
             var root = NewRect($"{text} Label", parent);
-            Anchor(root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f));
+            Anchor(root, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f));
             root.sizeDelta = new Vector2(1700f, RowLabelHeight);
             var label = AddText(root, 28f, DimTextColor, TextAnchor.LowerCenter);
             Stretch(label.rectTransform);
@@ -475,7 +490,7 @@ namespace MaxWorlds.UI
         {
             string name = (isPrimary ? "Primary" : "Secondary") + " Card " + index;
             var bg = AddImage(parent, HudTextures.RoundedBox(32, 0.5f), CardColor, name);
-            Anchor(bg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            Anchor(bg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f));
             float cardW = isPrimary ? PrimaryCardWidth : CardWidth;
             float cardH = isPrimary ? PrimaryCardHeight : CardHeight;
             bg.rectTransform.sizeDelta = new Vector2(cardW, cardH);
@@ -535,7 +550,7 @@ namespace MaxWorlds.UI
         private void BuildStartButton(RectTransform parent)
         {
             var bg = AddImage(parent, HudTextures.RoundedBox(32, 0.5f), StartButtonColor, "Start Button");
-            Anchor(bg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            Anchor(bg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f));
             bg.rectTransform.sizeDelta = new Vector2(StartButtonWidth, StartButtonHeight);
             bg.type = Image.Type.Sliced;
             bg.raycastTarget = true;

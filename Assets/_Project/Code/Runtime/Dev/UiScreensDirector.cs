@@ -587,6 +587,17 @@ namespace MaxWorlds.Dev
                     () => loadout.OpenWithOwnedSets(worldIndex, primaries, secondaries, null),
                     loadout.Close, canvas, (w, h) => loadout.RefitOpeningView(w, h));
             }
+
+            // MV-1579: World 2 (two primaries, long names) at every aspect too.
+            const int world2 = 1;
+            var primaries2 = DedupePrimaries(WorldCatalog.OwnedPrimariesThroughWorld(world2));
+            var secondaries2 = DedupeSecondaries(WorldCatalog.OwnedSecondariesThroughWorld(world2));
+            foreach (var aspect in aspects)
+            {
+                yield return CaptureFixtureScreen($"loadout-w2-{aspect.Name}", aspect.W, aspect.H, null,
+                    () => loadout.OpenWithOwnedSets(world2, primaries2, secondaries2, null),
+                    loadout.Close, canvas, (w, h) => loadout.RefitOpeningView(w, h));
+            }
         }
 
         private static List<WeaponCatalog.PrimaryKind> DedupePrimaries(IEnumerable<WeaponCatalog.PrimaryKind> source)
@@ -700,6 +711,40 @@ namespace MaxWorlds.Dev
             Emit("primary-full-names", nameFails.Count == 0,
                 nameFails.Count == 0 ? $"{loadout.PrimaryCardCount}/{loadout.PrimaryCardCount} primary cards show WeaponCatalog.DisplayName, no overlap"
                                      : string.Join("; ", nameFails));
+
+            // MV-1579: top-down layout with no overlap — no card/START rect may intersect the header
+            // rects (WORLD n / world name / CHOOSE YOUR LOADOUT) or either row label (a primary card
+            // against the SECONDARY label too), and every card's name ink must stay inside its own name
+            // box (measured on rendered white ink above the origin line, Tier 3) so a wrapped name can
+            // never spill out of its card.
+            var layoutFails = new List<string>();
+            var blockers = new List<(string id, Rect px)>();
+            string[] headerIds = { "worldLine", "worldName", "subTitle" };
+            RectTransform[] headers = loadout.HeaderRects;
+            for (int i = 0; i < headers.Length; i++) blockers.Add((headerIds[i], LoadoutScreenRect(headers[i])));
+            blockers.Add(("primaryLabel", LoadoutScreenRect(loadout.PrimaryLabelRect)));
+            blockers.Add(("secondaryLabel", LoadoutScreenRect(loadout.SecondaryLabelRect)));
+            foreach (var r in rects)
+                foreach (var b in blockers)
+                    if (r.px.Overlaps(b.px)) layoutFails.Add($"{r.id} overlaps {b.id}");
+            for (int i = 0; i < rects.Count; i++)
+                for (int j = i + 1; j < rects.Count; j++)
+                    if (rects[i].px.Overlaps(rects[j].px)) layoutFails.Add($"{rects[i].id} overlaps {rects[j].id}");
+            for (int i = 0; i < rects.Count; i++)
+            {
+                var r = rects[i];
+                if (r.nameText == null) continue;
+                bool isPrimary = r.id.StartsWith("primary");
+                int idx = int.Parse(r.id.Substring(isPrimary ? 7 : 9));
+                Rect origin = LoadoutScreenRect(isPrimary ? loadout.PrimaryCardOriginRect(idx) : loadout.SecondaryCardOriginRect(idx));
+                Rect nameBox = LoadoutScreenRect(r.nameText.rectTransform);
+                Rect search = Rect.MinMaxRect(r.px.xMin, origin.yMax, r.px.xMax, r.px.yMax);
+                float inkPx = MeasureInkHeightPx(tex, search, Color.white, GlyphInkTolerance);
+                if (inkPx > nameBox.height + 0.5f) layoutFails.Add($"{r.id} name ink {RigBoardConformance.Fmt(inkPx)}px taller than its name box {RigBoardConformance.Fmt(nameBox.height)}px");
+            }
+            Emit("loadout-no-overlap", layoutFails.Count == 0,
+                layoutFails.Count == 0 ? $"{rects.Count} cards/START clear header + labels, no name outside its card"
+                                       : string.Join("; ", layoutFails));
 
             // Y/X bounds containment: no card/START may render outside the captured frame itself.
             var boundsFails = new List<string>();
@@ -907,7 +952,7 @@ namespace MaxWorlds.Dev
                     }
                     // MV-1290: the LOADOUT screen's own three conformance-relevant aspects, same trio as
                     // THE RIG's own rig-16x9/rig-phone/rig-ipad-mini above.
-                    else if (name == "loadout-16x9" || name == "loadout-phone" || name == "loadout-ipad-mini")
+                    else if (name == "loadout-16x9" || name == "loadout-phone" || name == "loadout-ipad-mini" || name == "loadout-w2-16x9" || name == "loadout-w2-phone" || name == "loadout-w2-ipad-mini")
                     {
                         RunLoadoutConformanceChecks(tex, name, w, h);
                     }

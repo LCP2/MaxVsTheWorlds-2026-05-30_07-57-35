@@ -15,7 +15,7 @@ rig-phone.png (2340x1080)
 -- conformance: rig-phone (2340x1080) --
 PASS node-position: 4/4 nodes present at their json coordinate
 PASS hex-orientation: 0/0 nodes at width/height ratio 0.866 +/-0.05
-PASS family-contrast: lit=0.697 unlit=0 ratio=999 (need >=1.5)
+PASS family-contrast: lit=0.698 unlit=0 ratio=999 (need >=1.5)
 PASS glow-containment: 3/3 owned nodes under 25% annulus ink
 PASS colour-probes: 1/1 sampled points match rig_board.json
 PASS glyph-height: 0/0 category labels clear 18px-at-ref floor
@@ -24,7 +24,7 @@ rig-ipad-mini.png (1078x815)
 -- conformance: rig-ipad-mini (1078x815) --
 PASS node-position: 4/4 nodes present at their json coordinate
 PASS hex-orientation: 0/0 nodes at width/height ratio 0.866 +/-0.05
-PASS family-contrast: lit=0.702 unlit=0 ratio=999 (need >=1.5)
+PASS family-contrast: lit=0.701 unlit=0 ratio=999 (need >=1.5)
 PASS glow-containment: 3/3 owned nodes under 25% annulus ink
 PASS colour-probes: 1/1 sampled points match rig_board.json
 PASS glyph-height: 0/0 category labels clear 18px-at-ref floor
@@ -68,16 +68,40 @@ loadout-16x9.png (1920x1080)
 PASS tap-target-size: 9/9 clear the 44pt/160px-at-ref floor
 PASS glyph-height: 8/8 card names clear the 11pt/32px-at-ref floor
 PASS primary-full-names: 5/5 primary cards show WeaponCatalog.DisplayName, no overlap
+PASS loadout-no-overlap: 9 cards/START clear header + labels, no name outside its card
 PASS bounds-containment: 9/9 within [0,1920]x[0,1080]
 loadout-phone.png (2340x1080)
 -- conformance: loadout-phone (2340x1080) --
 PASS tap-target-size: 9/9 clear the 44pt/160px-at-ref floor
 PASS glyph-height: 8/8 card names clear the 11pt/32px-at-ref floor
 PASS primary-full-names: 5/5 primary cards show WeaponCatalog.DisplayName, no overlap
+PASS loadout-no-overlap: 9 cards/START clear header + labels, no name outside its card
 PASS bounds-containment: 9/9 within [0,2340]x[0,1080]
 loadout-ipad-mini.png (1078x815)
 -- conformance: loadout-ipad-mini (1078x815) --
 PASS tap-target-size: 9/9 clear the 44pt/160px-at-ref floor
 PASS glyph-height: 8/8 card names clear the 11pt/32px-at-ref floor
 PASS primary-full-names: 5/5 primary cards show WeaponCatalog.DisplayName, no overlap
+PASS loadout-no-overlap: 9 cards/START clear header + labels, no name outside its card
 PASS bounds-containment: 9/9 within [0,1078]x[0,815]
+loadout-w2-16x9.png (1920x1080)
+-- conformance: loadout-w2-16x9 (1920x1080) --
+PASS tap-target-size: 5/5 clear the 44pt/160px-at-ref floor
+PASS glyph-height: 4/4 card names clear the 11pt/32px-at-ref floor
+PASS primary-full-names: 2/2 primary cards show WeaponCatalog.DisplayName, no overlap
+PASS loadout-no-overlap: 5 cards/START clear header + labels, no name outside its card
+PASS bounds-containment: 5/5 within [0,1920]x[0,1080]
+loadout-w2-phone.png (2340x1080)
+-- conformance: loadout-w2-phone (2340x1080) --
+PASS tap-target-size: 5/5 clear the 44pt/160px-at-ref floor
+PASS glyph-height: 4/4 card names clear the 11pt/32px-at-ref floor
+PASS primary-full-names: 2/2 primary cards show WeaponCatalog.DisplayName, no overlap
+PASS loadout-no-overlap: 5 cards/START clear header + labels, no name outside its card
+PASS bounds-containment: 5/5 within [0,2340]x[0,1080]
+loadout-w2-ipad-mini.png (1078x815)
+-- conformance: loadout-w2-ipad-mini (1078x815) --
+PASS tap-target-size: 5/5 clear the 44pt/160px-at-ref floor
+PASS glyph-height: 4/4 card names clear the 11pt/32px-at-ref floor
+PASS primary-full-names: 2/2 primary cards show WeaponCatalog.DisplayName, no overlap
+PASS loadout-no-overlap: 5 cards/START clear header + labels, no name outside its card
+PASS bounds-containment: 5/5 within [0,1078]x[0,815]
