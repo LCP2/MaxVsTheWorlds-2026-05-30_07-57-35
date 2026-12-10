@@ -508,6 +508,12 @@ namespace MaxWorlds.Dev
             // design-fidelity check.
             yield return CaptureFixtureScreen("mv645-left-column-1920x1080", 1920, 1080, ApplyMv645LeftColumnFixture, null, null, canvas);
 
+            // MV-1575: the secondary-weapon countdown icon at the end of the weapon bar (rack, ring 60% charged, 24 rockets).
+            SecondaryHudResolver.CaptureOverride = new MaxStatusBars.SecondaryState
+                { Owned = true, Fraction = 0.6f, Color = new Color(1f, 0.58f, 0.15f), Glyph = "R", Ammo = 24 };
+            yield return CaptureFixtureScreen("mv1575-secondary-icon-1920x1080", 1920, 1080, ApplyWeaponsButtonIdleFixture, null, null, canvas);
+            SecondaryHudResolver.CaptureOverride = null;
+
             ApplyWeaponsButtonIdleFixture();   // leave the scene in a clean state once the pass is done
         }
 

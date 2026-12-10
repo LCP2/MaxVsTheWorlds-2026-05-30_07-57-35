@@ -4,7 +4,7 @@ probe6 (outside-background==composited-base): FAIL — expected #000000, got #16
 -- conformance: rig-16x9 (1920x1080) --
 PASS node-position: 4/4 nodes present at their json coordinate
 PASS hex-orientation: 0/0 nodes at width/height ratio 0.866 +/-0.05
-PASS family-contrast: lit=0.709 unlit=0 ratio=999 (need >=1.5)
+PASS family-contrast: lit=0.697 unlit=0 ratio=999 (need >=1.5)
 PASS glow-containment: 3/3 owned nodes under 25% annulus ink
 PASS colour-probes: 1/1 sampled points match rig_board.json
 PASS glyph-height: 0/0 category labels clear 18px-at-ref floor
@@ -15,7 +15,7 @@ rig-phone.png (2340x1080)
 -- conformance: rig-phone (2340x1080) --
 PASS node-position: 4/4 nodes present at their json coordinate
 PASS hex-orientation: 0/0 nodes at width/height ratio 0.866 +/-0.05
-PASS family-contrast: lit=0.687 unlit=0 ratio=999 (need >=1.5)
+PASS family-contrast: lit=0.697 unlit=0 ratio=999 (need >=1.5)
 PASS glow-containment: 3/3 owned nodes under 25% annulus ink
 PASS colour-probes: 1/1 sampled points match rig_board.json
 PASS glyph-height: 0/0 category labels clear 18px-at-ref floor
@@ -24,7 +24,7 @@ rig-ipad-mini.png (1078x815)
 -- conformance: rig-ipad-mini (1078x815) --
 PASS node-position: 4/4 nodes present at their json coordinate
 PASS hex-orientation: 0/0 nodes at width/height ratio 0.866 +/-0.05
-PASS family-contrast: lit=0.715 unlit=0 ratio=999 (need >=1.5)
+PASS family-contrast: lit=0.702 unlit=0 ratio=999 (need >=1.5)
 PASS glow-containment: 3/3 owned nodes under 25% annulus ink
 PASS colour-probes: 1/1 sampled points match rig_board.json
 PASS glyph-height: 0/0 category labels clear 18px-at-ref floor
@@ -61,19 +61,23 @@ weapons-button-both.png (1920x1080)
 hud-mv510-1920x1080.png (1920x1080)
 hud-mv519-pickup-1920x1080.png (1920x1080)
 mv645-left-column-1920x1080.png (1920x1080)
+mv1575-secondary-icon-1920x1080.png (1920x1080)
 map-screen-1920x1080.png (1920x1080)
 loadout-16x9.png (1920x1080)
 -- conformance: loadout-16x9 (1920x1080) --
 PASS tap-target-size: 9/9 clear the 44pt/160px-at-ref floor
 PASS glyph-height: 8/8 card names clear the 11pt/32px-at-ref floor
+PASS primary-full-names: 5/5 primary cards show WeaponCatalog.DisplayName, no overlap
 PASS bounds-containment: 9/9 within [0,1920]x[0,1080]
 loadout-phone.png (2340x1080)
 -- conformance: loadout-phone (2340x1080) --
 PASS tap-target-size: 9/9 clear the 44pt/160px-at-ref floor
 PASS glyph-height: 8/8 card names clear the 11pt/32px-at-ref floor
+PASS primary-full-names: 5/5 primary cards show WeaponCatalog.DisplayName, no overlap
 PASS bounds-containment: 9/9 within [0,2340]x[0,1080]
 loadout-ipad-mini.png (1078x815)
 -- conformance: loadout-ipad-mini (1078x815) --
 PASS tap-target-size: 9/9 clear the 44pt/160px-at-ref floor
 PASS glyph-height: 8/8 card names clear the 11pt/32px-at-ref floor
+PASS primary-full-names: 5/5 primary cards show WeaponCatalog.DisplayName, no overlap
 PASS bounds-containment: 9/9 within [0,1078]x[0,815]

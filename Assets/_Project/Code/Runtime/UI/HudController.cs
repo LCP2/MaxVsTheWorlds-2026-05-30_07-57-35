@@ -1489,6 +1489,7 @@ namespace MaxWorlds.UI
         // ---------- MV-1509: Max's own status bars ----------
 
         private MaxStatusBars _maxStatus;
+        private MaxWorlds.Weapons.ShoulderRack _rack;
 
         private void BuildMaxStatusBars()
         {
@@ -1521,6 +1522,8 @@ namespace MaxWorlds.UI
             _maxStatus.SetBarRatios(
                 _health != null ? HudBarScale.HealthFrameRatio(_health.Max, _health.MaxAtTopHealthLevel) : 1f,
                 HudBarScale.LiveWeaponFrameRatio());
+            if (_rack == null && _abilities != null) _rack = _abilities.GetComponent<MaxWorlds.Weapons.ShoulderRack>();
+            _maxStatus.SetSecondary(SecondaryHudResolver.Resolve(_abilities, _rack));
             _maxStatus.Tick(dt, time, _health, gauge, PlayerHealth.ResolvedPrimaryGaugeColor());
         }
 

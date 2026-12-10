@@ -78,6 +78,89 @@ namespace MaxWorlds.UI
         public bool BoosterVisible => _capsuleRoot != null && _capsuleRoot.gameObject.activeSelf;
         public float DamageChipFraction => _chipFraction;
 
+        // ---------- MV-1575: secondary-weapon countdown icon ----------
+
+        public const float SecondaryIconSize = 52f;
+        public const float SecondaryIconGap = 44f;            // icon CENTRE sits this far right of the weapon bar's right end
+        public const float SecondaryRingStroke = 6f;
+        public const float SecondaryFlashSeconds = 0.15f;
+
+        /// <summary>What the secondary icon draws; <see cref="Owned"/> false hides it. <see cref="Ammo"/> &lt; 0 = no count.</summary>
+        public struct SecondaryState
+        {
+            public bool Owned;
+            public float Fraction;
+            public Color Color;
+            public string Glyph;
+            public int Ammo;
+        }
+
+        private RectTransform _secRoot;
+        private Image _secDisc, _secRing, _secFlash;
+        private Text _secGlyph, _secAmmo;
+        private SecondaryState _sec;
+        private float _secPrevFraction, _secFlashT = SecondaryFlashSeconds;
+
+        public RectTransform SecondaryRect => _secRoot;
+        public bool SecondaryVisible => _secRoot != null && _secRoot.gameObject.activeSelf;
+        public float SecondaryRingFill => _secRing != null ? _secRing.fillAmount : 0f;
+        public Text SecondaryAmmoText => _secAmmo;
+        /// <summary>Right edge of the weapon bar as currently drawn, in the safe root's top-centre ref px.</summary>
+        public float WeaponRightEdge => BarCentreOffset + WeaponLen;
+
+        public void SetSecondary(SecondaryState s) { _sec = s; }
+
+        private void BuildSecondaryIcon(RectTransform safeRoot)
+        {
+            _secRoot = NewRect("Secondary Icon", safeRoot);
+            TopCentre(_secRoot, 0f, -(TopEdge + BarHeight * 0.5f), SecondaryIconSize, SecondaryIconSize);
+            _secDisc = NewImage(_secRoot, HudTextures.Disc(128), new Color(0.05f, 0.06f, 0.09f, 0.6f), "Disc");
+            Stretch(_secDisc.rectTransform);
+            var outline = NewImage(_secRoot, HudTextures.Ring(128, 2f), new Color(0.6f, 0.6f, 0.62f, 0.6f), "Outline");
+            Stretch(outline.rectTransform);
+            _secRing = NewImage(_secRoot, HudTextures.Ring(128, SecondaryRingStroke * 128f / SecondaryIconSize), Color.white, "Countdown Ring");
+            Stretch(_secRing.rectTransform);
+            _secRing.type = Image.Type.Filled;
+            _secRing.fillMethod = Image.FillMethod.Radial360;
+            _secRing.fillOrigin = (int)Image.Origin360.Top;
+            _secRing.fillClockwise = true;
+            _secRing.fillAmount = 0f;
+            _secFlash = NewImage(_secRoot, HudTextures.Disc(128), new Color(1f, 1f, 1f, 0f), "Fire Flash");
+            Stretch(_secFlash.rectTransform);
+            _secGlyph = NewLabel(_secRoot, "", TextAnchor.MiddleCenter, 24);
+            _secAmmo = NewLabel(_secRoot, "", TextAnchor.MiddleLeft, 20);
+            var ar = _secAmmo.rectTransform;
+            ar.anchorMin = ar.anchorMax = new Vector2(1f, 0.5f);
+            ar.pivot = new Vector2(0f, 0.5f);
+            ar.sizeDelta = new Vector2(80f, 26f);
+            ar.anchoredPosition = new Vector2(6f, 0f);
+            _secRoot.gameObject.SetActive(false);
+        }
+
+        private void TickSecondary(float dt)
+        {
+            bool on = _sec.Owned;
+            if (_secRoot.gameObject.activeSelf != on) _secRoot.gameObject.SetActive(on);
+            if (!on) { _secPrevFraction = 0f; return; }
+
+            _secRoot.anchoredPosition = new Vector2(WeaponRightEdge + SecondaryIconGap, _secRoot.anchoredPosition.y);
+
+            float f = Mathf.Clamp01(_sec.Fraction);
+            if (_secPrevFraction - f > 0.5f) _secFlashT = 0f;   // the ring snapped empty: a shot just left
+            _secPrevFraction = f;
+            _secFlashT = Mathf.Min(SecondaryFlashSeconds, _secFlashT + dt);
+
+            _secRing.fillAmount = f;
+            _secRing.color = _sec.Color;
+            _secGlyph.text = _sec.Glyph ?? "";
+            _secGlyph.color = _sec.Color;
+            float flash = _secFlashT < SecondaryFlashSeconds ? 1f - _secFlashT / SecondaryFlashSeconds : 0f;
+            _secFlash.color = new Color(1f, 1f, 1f, 0.6f * flash);
+            bool ammo = _sec.Ammo >= 0;
+            if (_secAmmo.enabled != ammo) _secAmmo.enabled = ammo;
+            _secAmmo.text = ammo ? "x" + _sec.Ammo : "";
+        }
+
         /// <summary>Pure: Normal above <see cref="HealthBarColor.Hurt"/>, Low from there down, Critical
         /// from <see cref="HealthBarColor.Critical"/> down.</summary>
         public static MaxStatusState StateFor(float fraction)
@@ -161,6 +244,7 @@ namespace MaxWorlds.UI
             lr.anchoredPosition = new Vector2(0f, 2f);   // name + m:ss ride ABOVE the pill (the tray is below)
             _capsuleRoot.gameObject.SetActive(false);
 
+            BuildSecondaryIcon(safeRoot);
             ApplyLayout();
         }
 
@@ -299,6 +383,7 @@ namespace MaxWorlds.UI
 
             TickBadge(time);
             TickCapsule(time);
+            TickSecondary(dt);
         }
 
         private void TickBadge(float time)

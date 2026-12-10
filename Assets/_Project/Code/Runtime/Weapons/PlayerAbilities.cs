@@ -98,6 +98,17 @@ namespace MaxWorlds.Weapons
         /// <summary>Seconds left before Water Balloon can be thrown again, 0 when ready.</summary>
         public float WaterBalloonCooldownRemaining => Mathf.Max(0f, _waterBalloonCooldown);
 
+        /// <summary>MV-1575: 0 right after a throw, 1 once the cooldown has fully elapsed - the HUD
+        /// secondary icon's countdown ring.</summary>
+        public float WaterBalloonCharge01
+        {
+            get
+            {
+                float total = WeaponSystemState.WaterBalloonEffectiveCooldownSeconds();
+                return total <= 0f ? 1f : 1f - Mathf.Clamp01(_waterBalloonCooldown / total);
+            }
+        }
+
         /// <summary>Owned, off cooldown, AND a Power Cell banked to spend — what an on-screen control
         /// (WV-240) gates its press on. MV-380: restores the acquisition gate MV-370 had silently
         /// dropped — Water Balloon is a shed-acquired <see cref="AbilityKind"/> again, same as
