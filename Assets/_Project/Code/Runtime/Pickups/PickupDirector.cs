@@ -760,13 +760,15 @@ namespace MaxWorlds.Pickups
             PlaceBooster(pos + Vector3.back * ScatterRadius);   // MV-1510 (offset so it never sits on the cache's own pickups)
 
             // MV-1532: once a map build has decided which sheds grant a Device, that decision (not the destroy order)
-            // rules. A tethered shed releases its pre-placed Device and drops no Device of its own; every other shed
-            // gives the cell cache. With no assignment (a hand-built test fixture) the old destroy-order rule stands.
+            // rules. A tethered shed releases its pre-placed Device (dropping no Device of its own); MV-1572: EVERY
+            // shed, tethered or not, also gives its normal cell cache at the shed (Lee's design: the ability waits
+            // under its shield, the shed drops the Parts upgrade where it stood).
+            // With no assignment (a hand-built test fixture) the old destroy-order rule stands.
             if (ShedDeviceTethers.Active)
             {
                 ShedDeviceTether tether = ShedDeviceTethers.ForShedAt(pos);
                 if (tether != null) ReleaseTether(tether, withFx: true);
-                else SpawnCellCache(pos, areaCapped: true);
+                SpawnCellCache(pos, areaCapped: true);
             }
             else
             {
