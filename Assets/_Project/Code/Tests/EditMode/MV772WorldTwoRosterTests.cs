@@ -102,9 +102,10 @@ namespace MaxWorlds.Tests.EditMode
             // 43 turret/sludger entries to bolter, dropping it again to 41.3% (236/572). The floor is
             // widened each time to still comfortably catch the thing this AC actually guards (a reverted
             // conversion, at ~37%), not loosened to the point of catching nothing. MV-1569 (Lee's V12 robot edits,
-            // 27 a19 chargers etc. out) lands it at 39.7% (444/1117), so the floor is 39%.
-            Assert.That(share, Is.InRange(0.39, 0.64),
-                $"World 2's own kinds (sludger/charger/turret/lurker) must land between 39% and 64% of all " +
+            // 27 a19 chargers etc. out) lands it at 39.7% (444/1117), so the floor is 39%. MV-1586 converts 20 a22-a31 chargers to brutes (Lee's ask), landing it at
+            // 38.1% (426/1117), so the floor is 38% - still above the ~37% a reverted conversion gives.
+            Assert.That(share, Is.InRange(0.38, 0.64),
+                $"World 2's own kinds (sludger/charger/turret/lurker) must land between 38% and 64% of all " +
                 $"placements after the re-authoring, got {share:P1} ({worldTwoKinds}/{total})");
 
             double turretShare = (double)Count("turret") / total;

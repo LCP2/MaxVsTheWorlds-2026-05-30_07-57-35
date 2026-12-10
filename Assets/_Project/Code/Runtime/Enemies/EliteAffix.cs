@@ -67,7 +67,7 @@ namespace MaxWorlds.Enemies
             float chancePct = dials.EliteChancePctForArea(areaIndex);
             if (chancePct <= 0f) return false;
             if (areaIndex <= 0 || !IsEligibleKind(kind)) return false;
-            if (RobotEnemy.LiveEliteCountInArea(areaIndex) >= Mathf.Max(0, dials.eliteMaxPerArea)) return false;
+            if (RobotEnemy.LiveEliteCountInArea(areaIndex) >= Mathf.Max(0, dials.EliteMaxPerAreaFor(areaIndex))) return false;
             if (Random.value >= chancePct / 100f) return false;
 
             affix = RollAffix(dials.eliteAffixes, kind, EliteAffix.None, dials.rangedNeverShielded, areaIndex);

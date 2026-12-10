@@ -101,7 +101,7 @@ namespace MaxWorlds.Tests.EditMode
             { "a9", new Dictionary<string,int>{ {"brute", 1}, {"charger", 3}, {"rusher", 4}, {"bolter", 2} } },
             { "a13", new Dictionary<string,int>{ {"rusher", 4}, {"bruiser", 12}, {"heavy", 18}, {"blinker", 16}, {"sludger", 11} } },
             { "a19", new Dictionary<string,int>{ {"turret", 7}, {"lurker", 2}, {"charger", 11}, {"sludger", 5}, {"bolter", 2}, {"bruiser", 2}, {"brute", 1}, {"blinker", 1}, {"heavy", 1} } },
-            { "a26", new Dictionary<string,int>{ {"rusher", 7}, {"heavy", 6}, {"brute", 1}, {"gunner", 8}, {"launcher", 4}, {"blinker", 4}, {"bolter", 3}, {"turret", 2}, {"sludger", 11}, {"charger", 3} } },
+            { "a26", new Dictionary<string,int>{ {"rusher", 7}, {"heavy", 6}, {"brute", 3}, {"gunner", 8}, {"launcher", 4}, {"blinker", 4}, {"bolter", 3}, {"turret", 2}, {"sludger", 11}, {"charger", 1} } }, // MV-1586: 2 chargers -> brutes
         };
 
         private static readonly Dictionary<string, int> GarrisonCountAfter = new Dictionary<string, int>

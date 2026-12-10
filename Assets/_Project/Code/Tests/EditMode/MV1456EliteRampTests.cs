@@ -17,7 +17,7 @@ namespace MaxWorlds.Tests.EditMode
 
             WorldDials w2 = WorldLibrary.Load(WorldLibrary.World2).dials;
             Assert.AreEqual(w2.eliteChancePct, w2.EliteChancePctForArea(1), 0.0001f, "World 2 first area");
-            Assert.AreEqual(w2.eliteChancePct, w2.EliteChancePctForArea(w2.areaCount), 0.0001f, "World 2 last area");
+            Assert.AreEqual(w2.eliteChancePct, w2.EliteChancePctForArea(w2.eliteLateFromArea - 1), 0.0001f, "World 2 last pre-late area (MV-1586: a22+ roll the late band)");
         }
     }
 }
