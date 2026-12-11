@@ -176,6 +176,7 @@ namespace MaxWorlds.Pickups
             sheds.Sort((a, b) => a.area != b.area ? a.area.CompareTo(b.area) : a.order.CompareTo(b.order));
 
             var taken = new List<Vector2>();
+            var grids = new Dictionary<string, ZoneGrid>();
             // MV-1550: an authored deviceAreas list picks the first shed of each listed area instead of the parity walk.
             var picks = new List<int>();
             if (isAuthored)
@@ -218,7 +219,7 @@ namespace MaxWorlds.Pickups
                 if (hasBooster)
                 {
                     MapZone zone = map.ZoneAt(shed.x, shed.z);
-                    spot = FindSpot(map, shed, zone, taken, out fallback);
+                    spot = FindSpot(map, shed, zone, taken, grids, out fallback);
                     taken.Add(new Vector2(spot.x, spot.z));
                 }
                 result.Add(new Assignment { Shed = shed, Area = area, Spot = spot, Fallback = fallback, GrantsDevice = deviceSet.Contains(i), HasBooster = hasBooster });
@@ -254,41 +255,113 @@ namespace MaxWorlds.Pickups
             return new Vector2(zone.x, zone.z);
         }
 
-        private static Vector3 FindSpot(MapData map, MapEntity shed, MapZone zone, List<Vector2> taken, out bool fallback)
+        /// <summary>MV-1596: everything about a zone's spot search that does not depend on which machines are already placed -
+        /// built ONCE per zone per <see cref="Plan"/> call (the per-machine rebuild scanned every map entity and ran ZoneAt per
+        /// cell, which made every World 2 / City map build, and so a large share of the EditMode suite, very slow).</summary>
+        private sealed class ZoneGrid
+        {
+            public float MinX, MinZ;
+            public int Nx, Nz;
+            public bool[,] StaticFree;
+        }
+
+        /// <summary>Is the cell centre (px, pz) inside the rect (cx, cz, halfW, halfD) grown by <see cref="Clearance"/>? One shared,
+        /// non-inlined test so every caller rounds the boundary cells (the grid sits exactly on clearance multiples) the same way.</summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static bool Hit(float px, float pz, float cx, float cz, float halfW, float halfD)
+        {
+            float dx = Mathf.Abs(px - cx), dz = Mathf.Abs(pz - cz);
+            float lx = halfW + Clearance, lz = halfD + Clearance;
+            return dx <= lx && dz <= lz;
+        }
+
+        private static ZoneGrid BuildZoneGrid(MapData map, MapZone zone)
+        {
+            var g = new ZoneGrid();
+            g.MinX = zone.x - zone.width * 0.5f + Clearance;
+            float maxX = zone.x + zone.width * 0.5f - Clearance;
+            g.MinZ = zone.z - zone.depth * 0.5f + Clearance;
+            float maxZ = zone.z + zone.depth * 0.5f - Clearance;
+            g.Nx = Mathf.Max(1, Mathf.FloorToInt((maxX - g.MinX) / GridCell) + 1);
+            g.Nz = Mathf.Max(1, Mathf.FloorToInt((maxZ - g.MinZ) / GridCell) + 1);
+            float lastX = g.MinX + (g.Nx - 1) * GridCell, lastZ = g.MinZ + (g.Nz - 1) * GridCell;
+
+            // Only entities whose clearance rect can touch a cell of this zone's grid.
+            var blockers = new List<Vector4>();   // cx, cz, halfW, halfD
+            foreach (MapEntity e in map.entities)
+            {
+                if (e == null || !Blocks(e.Kind) || e.width <= 0f || e.depth <= 0f) continue;
+                float hw = e.width * 0.5f + Clearance, hd = e.depth * 0.5f + Clearance;
+                if (e.x + hw < g.MinX || e.x - hw > lastX || e.z + hd < g.MinZ || e.z - hd > lastZ) continue;
+                blockers.Add(new Vector4(e.x, e.z, e.width * 0.5f, e.depth * 0.5f));
+            }
+
+            // ZoneAt returns the FIRST listed zone containing the point, so only zones whose rect touches this grid can matter;
+            // keeping them in list order keeps that first-match rule exactly.
+            var nearZones = new List<MapZone>();
+            if (map.zones != null)
+                foreach (MapZone z in map.zones)
+                    if (z != null && z.XMax >= g.MinX && z.XMin <= lastX && z.ZMax >= g.MinZ && z.ZMin <= lastZ) nearZones.Add(z);
+
+            g.StaticFree = new bool[g.Nx, g.Nz];
+            for (int ix = 0; ix < g.Nx; ix++)
+                for (int iz = 0; iz < g.Nz; iz++)
+                {
+                    float px = g.MinX + ix * GridCell, pz = g.MinZ + iz * GridCell;
+                    // Overlapping zones: only a cell the map itself resolves to the shed's own zone is "inside its area"
+                    // (the area gate hides everything tagged to any other zone).
+                    MapZone at = null;
+                    for (int zi = 0; zi < nearZones.Count; zi++) if (nearZones[zi].Contains(px, pz)) { at = nearZones[zi]; break; }
+                    g.StaticFree[ix, iz] = at != null && at.id == zone.id;
+                }
+
+            // Rasterise each blocker into just the cells its clearance rect can touch (+-1 cell margin, then the exact test,
+            // written exactly as the original per-cell scan so boundary cells resolve identically).
+            float minX = g.MinX, minZ = g.MinZ;
+            for (int b = 0; b < blockers.Count; b++)
+            {
+                int x0 = Mathf.Max(0, Mathf.FloorToInt((blockers[b].x - blockers[b].z - Clearance - minX) / GridCell) - 1);
+                int x1 = Mathf.Min(g.Nx - 1, Mathf.CeilToInt((blockers[b].x + blockers[b].z + Clearance - minX) / GridCell) + 1);
+                int z0 = Mathf.Max(0, Mathf.FloorToInt((blockers[b].y - blockers[b].w - Clearance - minZ) / GridCell) - 1);
+                int z1 = Mathf.Min(g.Nz - 1, Mathf.CeilToInt((blockers[b].y + blockers[b].w + Clearance - minZ) / GridCell) + 1);
+                for (int ix = x0; ix <= x1; ix++)
+                    for (int iz = z0; iz <= z1; iz++)
+                    {
+                        if (!g.StaticFree[ix, iz]) continue;
+                        float px = minX + ix * GridCell, pz = minZ + iz * GridCell;
+                        Vector4 r = blockers[b];
+                        if (Hit(px, pz, r.x, r.y, r.z, r.w)) g.StaticFree[ix, iz] = false;
+                    }
+            }
+            return g;
+        }
+
+        private static Vector3 FindSpot(MapData map, MapEntity shed, MapZone zone, List<Vector2> taken, Dictionary<string, ZoneGrid> grids, out bool fallback)
         {
             fallback = false;
             Vector3 shedPos = new Vector3(shed.x, 0f, shed.z);
             if (zone == null) { fallback = true; return shedPos + new Vector3(MinRing, 0f, 0f); }
 
-            float minX = zone.x - zone.width * 0.5f + Clearance, maxX = zone.x + zone.width * 0.5f - Clearance;
-            float minZ = zone.z - zone.depth * 0.5f + Clearance, maxZ = zone.z + zone.depth * 0.5f - Clearance;
-            int nx = Mathf.Max(1, Mathf.FloorToInt((maxX - minX) / GridCell) + 1);
-            int nz = Mathf.Max(1, Mathf.FloorToInt((maxZ - minZ) / GridCell) + 1);
+            string gridKey = zone.id ?? "";
+            if (!grids.TryGetValue(gridKey, out ZoneGrid zg)) { zg = BuildZoneGrid(map, zone); grids[gridKey] = zg; }
+            float minX = zg.MinX, minZ = zg.MinZ;
+            int nx = zg.Nx, nz = zg.Nz;
 
-            var blockers = new List<Vector4>();   // cx, cz, halfW, halfD
-            foreach (MapEntity e in map.entities)
+            var free = (bool[,])zg.StaticFree.Clone();
+            foreach (Vector2 t in taken)
             {
-                if (e == null || !Blocks(e.Kind) || e.width <= 0f || e.depth <= 0f) continue;
-                blockers.Add(new Vector4(e.x, e.z, e.width * 0.5f, e.depth * 0.5f));
-            }
-            foreach (Vector2 t in taken) blockers.Add(new Vector4(t.x, t.y, 0.5f, 0.5f));
-
-            var free = new bool[nx, nz];
-            for (int ix = 0; ix < nx; ix++)
-                for (int iz = 0; iz < nz; iz++)
-                {
-                    float px = minX + ix * GridCell, pz = minZ + iz * GridCell;
-                    // Overlapping zones: only a cell the map itself resolves to the shed's own zone is "inside its area"
-                    // (the area gate hides everything tagged to any other zone).
-                    MapZone at = map.ZoneAt(px, pz);
-                    bool ok = at != null && at.id == zone.id;
-                    for (int b = 0; b < blockers.Count && ok; b++)
+                int x0 = Mathf.Max(0, Mathf.FloorToInt((t.x - 0.5f - Clearance - minX) / GridCell) - 1);
+                int x1 = Mathf.Min(nx - 1, Mathf.CeilToInt((t.x + 0.5f + Clearance - minX) / GridCell) + 1);
+                int z0 = Mathf.Max(0, Mathf.FloorToInt((t.y - 0.5f - Clearance - minZ) / GridCell) - 1);
+                int z1 = Mathf.Min(nz - 1, Mathf.CeilToInt((t.y + 0.5f + Clearance - minZ) / GridCell) + 1);
+                for (int ix = x0; ix <= x1; ix++)
+                    for (int iz = z0; iz <= z1; iz++)
                     {
-                        Vector4 r = blockers[b];
-                        if (Mathf.Abs(px - r.x) <= r.z + Clearance && Mathf.Abs(pz - r.y) <= r.w + Clearance) ok = false;
+                        if (!free[ix, iz]) continue;
+                        float px = minX + ix * GridCell, pz = minZ + iz * GridCell;
+                        if (Hit(px, pz, t.x, t.y, 0.5f, 0.5f)) free[ix, iz] = false;
                     }
-                    free[ix, iz] = ok;
-                }
+            }
 
             // Reachability: 4-connected flood from the free cell nearest the area's entry.
             Vector2 entry = EntryPoint(map, zone);
