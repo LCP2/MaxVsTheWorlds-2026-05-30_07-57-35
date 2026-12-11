@@ -97,6 +97,7 @@ namespace MaxWorlds.Dev
             yield return CaptureRigBoard();
             RunFamilyPanelContainmentCheck();
             yield return CaptureWeaponsButton();
+            yield return CaptureBoosterTray();
             yield return CaptureMapScreen();
             yield return CaptureLoadoutScreen();
 
@@ -515,6 +516,98 @@ namespace MaxWorlds.Dev
             SecondaryHudResolver.CaptureOverride = null;
 
             ApplyWeaponsButtonIdleFixture();   // leave the scene in a clean state once the pass is done
+        }
+
+        // --- BOOSTER TRAY (MV-1574) -------------------------------------------------------------
+
+        /// <summary>MV-1574: the bottom-centre booster tray with all four kinds held, at the three aspects this harness
+        /// treats as conformance-relevant. <see cref="CaptureFixtureScreen"/> dispatches <c>boostertray-*</c> names to
+        /// <see cref="RunBoosterTrayConformanceChecks"/>.</summary>
+        private IEnumerator CaptureBoosterTray()
+        {
+            var hud = FindFirstObjectByType<HudController>();
+            if (hud == null || hud.BoosterTrayView == null) { LogWarn("boostertray: no HudController/BoosterTray in the scene"); yield break; }
+            var canvas = hud.GetComponentInChildren<Canvas>(true);
+            if (canvas == null) { LogWarn("boostertray: HudController built no canvas"); yield break; }
+
+            int[] saved = BoosterState.SnapshotHeld();
+            void AllFourHeld()
+            {
+                ApplyWeaponsButtonIdleFixture();
+                BoosterState.Clear();
+                foreach (var kind in BoosterTray.Order) BoosterState.Collect(kind);
+                hud.BoosterTrayView.Tick(0f);
+            }
+            var aspects = new (string Name, int W, int H)[] { ("16x9", 1920, 1080), ("phone", 2340, 1080), ("ipad-mini", 1078, 815) };
+            foreach (var aspect in aspects)
+                yield return CaptureFixtureScreen($"boostertray-{aspect.Name}", aspect.W, aspect.H, AllFourHeld, null, null, canvas);
+            BoosterState.RestoreHeld(saved);
+            hud.BoosterTrayView.Tick(0f);
+        }
+
+        /// <summary>MV-1574: with all four kinds held - every name and count is a TextMeshProUGUI, its RESOLVED rendered
+        /// height clears the MV-472 phone floor (half of 32 ref-px, the same ink allowance the other checks use) at this
+        /// capture's own scale, no two name boxes overlap, and every name's rendered text and slot stays inside the frame.
+        /// Resolved TMP geometry (<see cref="TMPro.TMP_Text.GetRenderedValues()"/>) + live rects, not authored constants.</summary>
+        private void RunBoosterTrayConformanceChecks(Texture2D tex, string aspectName, int w, int h)
+        {
+            var hud = FindFirstObjectByType<HudController>();
+            if (hud == null || hud.BoosterTrayView == null) return;
+            var tray = hud.BoosterTrayView;
+
+            var lines = new List<string>();
+            int passCount = 0, checkCount = 0;
+            void Emit(string name, bool pass, string detail)
+            {
+                checkCount++;
+                lines.Add(RigBoardConformance.PassFailLine(name, pass, detail));
+                if (pass) passCount++;
+                else _failures.Add($"conformance/{aspectName}/{name}: {detail}");
+            }
+
+            Canvas canvas = hud.GetComponentInChildren<Canvas>(true);
+            float pixelsPerRefUnit = canvas != null ? canvas.scaleFactor : h / 1080f;
+            float glyphFloorPx = 32f * 0.5f * pixelsPerRefUnit;
+
+            var fails = new List<string>();
+            var boxes = new List<(string id, Rect px)>();
+            foreach (var kind in BoosterTray.Order)
+            {
+                TMPro.TextMeshProUGUI name = tray.SlotNameText(kind);
+                TMPro.TextMeshProUGUI count = tray.CountText(kind);
+                if (name == null || count == null) { fails.Add($"{kind} name/count are not TextMeshProUGUI"); continue; }
+                name.ForceMeshUpdate();
+                count.ForceMeshUpdate();
+                // A booster's name at its resolved size: rendered height (one line) and width vs its own box.
+                Vector2 nr = name.GetRenderedValues(false);
+                Vector2 cr = count.GetRenderedValues(false);
+                float nameH = nr.y * pixelsPerRefUnit, countH = cr.y * pixelsPerRefUnit;
+                if (nameH < glyphFloorPx - 0.5f) fails.Add($"{kind} name {RigBoardConformance.Fmt(nameH)}px < {RigBoardConformance.Fmt(glyphFloorPx)}px floor");
+                if (countH < glyphFloorPx - 0.5f) fails.Add($"{kind} count {RigBoardConformance.Fmt(countH)}px < {RigBoardConformance.Fmt(glyphFloorPx)}px floor");
+
+                Rect box = LoadoutScreenRect(name.rectTransform);
+                float textWpx = nr.x * pixelsPerRefUnit;
+                if (textWpx > box.width + 0.5f) fails.Add($"{kind} name text {RigBoardConformance.Fmt(textWpx)}px wider than its slot pitch box {RigBoardConformance.Fmt(box.width)}px");
+                Rect textRect = new Rect(box.center.x - textWpx * 0.5f, box.yMin, textWpx, box.height);
+                boxes.Add((kind.ToString(), textRect));
+                if (textRect.xMin < -0.5f || textRect.xMax > w + 0.5f || box.yMin < -0.5f || box.yMax > h + 0.5f)
+                    fails.Add($"{kind} name outside the frame x=[{RigBoardConformance.Fmt(textRect.xMin)},{RigBoardConformance.Fmt(textRect.xMax)}] y=[{RigBoardConformance.Fmt(box.yMin)},{RigBoardConformance.Fmt(box.yMax)}] in {w}x{h}");
+                Rect slot = LoadoutScreenRect(tray.SlotRect(kind));
+                if (slot.xMin < -0.5f || slot.xMax > w + 0.5f || slot.yMin < -0.5f || slot.yMax > h + 0.5f)
+                    fails.Add($"{kind} slot outside the frame");
+            }
+            for (int i = 0; i < boxes.Count; i++)
+                for (int j = i + 1; j < boxes.Count; j++)
+                    if (boxes[i].px.Overlaps(boxes[j].px)) fails.Add($"{boxes[i].id} name overlaps {boxes[j].id} name");
+
+            Emit("booster-tray-names", fails.Count == 0,
+                fails.Count == 0 ? $"{boxes.Count}/{boxes.Count} names+counts are TextMeshProUGUI, clear the {RigBoardConformance.Fmt(glyphFloorPx)}px floor, no overlap, in frame"
+                                 : string.Join("; ", fails));
+
+            Log($"conformance/{aspectName}: {passCount}/{checkCount} check families passed");
+            _manifest.AppendLine($"-- conformance: {aspectName} ({w}x{h}) --");
+            foreach (var l in lines) _manifest.AppendLine(l);
+            WriteConformanceReport(aspectName, w, h, lines);
         }
 
         // --- MAP screen (MV-567 AC5) ------------------------------------------------------------
@@ -950,6 +1043,7 @@ namespace MaxWorlds.Dev
                     {
                         RunConformanceChecks(tex, name, w, h);
                     }
+                    else if (name.StartsWith("boostertray-")) RunBoosterTrayConformanceChecks(tex, name, w, h);
                     // MV-1290: the LOADOUT screen's own three conformance-relevant aspects, same trio as
                     // THE RIG's own rig-16x9/rig-phone/rig-ipad-mini above.
                     else if (name == "loadout-16x9" || name == "loadout-phone" || name == "loadout-ipad-mini" || name == "loadout-w2-16x9" || name == "loadout-w2-phone" || name == "loadout-w2-ipad-mini")

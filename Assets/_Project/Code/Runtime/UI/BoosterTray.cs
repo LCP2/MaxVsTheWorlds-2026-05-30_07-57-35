@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using MaxWorlds.Pickups;
@@ -14,9 +15,12 @@ namespace MaxWorlds.UI
     public sealed class BoosterTray : IDisposable
     {
         public const float SlotSize = 80f;
-        public const float Pitch = 150f;
-        public const float BottomEdge = 90f;
-        public const float LabelHeight = 20f;
+        public const float Pitch = 236f;   // MV-1574: 32 ref-px names ("OVERSHIELD", "BOTTOMLESS") need ~215 px
+        public const float BottomEdge = 74f;   // MV-1574: label box grew 20 -> 36 px; the hexes stay where they were (HexTop unchanged)
+        public const float LabelHeight = 36f;
+        /// <summary>MV-1574: name and count-badge size, 1920x1080 ref px (the MV-472 phone floor is 32).</summary>
+        public const float NameFontSize = 32f;
+        public const float CountFontSize = 32f;
         /// <summary>Top of the hexagons above the screen bottom (the capsule sits 14 px above this).</summary>
         public const float HexTop = BottomEdge + LabelHeight + SlotSize;
         public const float DimAlpha = 0.35f;
@@ -36,11 +40,11 @@ namespace MaxWorlds.UI
             public BoosterKind Kind;
             public RectTransform Root;
             public Image Fill, Outline;
-            public Text Glyph, Count;
+            public Text Glyph;
+            public TextMeshProUGUI Count, Name;
             public Image GlyphIcon;
             public Image Badge;
             public Button Button;
-            public Text Name;
             public float Flash;
         }
 
@@ -58,7 +62,7 @@ namespace MaxWorlds.UI
         public bool TrayVisible => _tray.gameObject.activeSelf;
         public int VisibleSlotCount { get { int n = 0; foreach (var s in _slots) if (s.Root.gameObject.activeSelf) n++; return n; } }
         public bool SlotVisible(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Root.gameObject.activeSelf;
-        public Text SlotNameText(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Name;
+        public TextMeshProUGUI SlotNameText(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Name;
         public Image SlotFill(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Fill;
         public Image SlotOutline(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Outline;
         public RectTransform SlotRect(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Root;
@@ -67,7 +71,7 @@ namespace MaxWorlds.UI
         /// <summary>MV-1554: the slot's drawn glyph (non-null only for kinds that use a sprite).</summary>
         public Image SlotGlyphIcon(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].GlyphIcon;
         public Text SlotGlyphText(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Glyph;
-        public Text CountText(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Count;
+        public TextMeshProUGUI CountText(BoosterKind kind) => _slots[Array.IndexOf(Order, kind)].Count;
 
         public BoosterTray(RectTransform safeRoot, Canvas canvas)
         {
@@ -111,19 +115,16 @@ namespace MaxWorlds.UI
                 s.Badge = NewImage(s.Root, disc, Color.white, "Count Badge", 34f, 34f);
                 s.Badge.rectTransform.anchorMin = s.Badge.rectTransform.anchorMax = new Vector2(1f, 1f);
                 s.Badge.rectTransform.anchoredPosition = new Vector2(-10f, -6f);
-                s.Count = NewLabel(s.Badge.rectTransform, "", 22);
+                s.Count = NewCrisp(s.Badge.rectTransform, "", CountFontSize, 0f);
                 s.Count.color = new Color(0.05f, 0.06f, 0.09f);
                 Stretch(s.Count.rectTransform);
 
-                s.Name = NewLabel(s.Root, NameOf(kind), 15);
+                s.Name = NewCrisp(s.Root, NameOf(kind), NameFontSize, -4f);   // slightly condensed so BOTTOMLESS fits one pitch
                 var nr = s.Name.rectTransform;
                 nr.anchorMin = nr.anchorMax = new Vector2(0.5f, 0f);
                 nr.pivot = new Vector2(0.5f, 1f);
-                nr.sizeDelta = new Vector2(Pitch - 10f, LabelHeight);
+                nr.sizeDelta = new Vector2(Pitch - 8f, LabelHeight);
                 nr.anchoredPosition = new Vector2(0f, -2f);
-                var ol = s.Name.gameObject.AddComponent<Outline>();
-                ol.effectColor = new Color(1f, 1f, 1f, 0.35f);
-                ol.effectDistance = new Vector2(1f, -1f);
                 _slots[i] = s;
             }
 
@@ -234,6 +235,19 @@ namespace MaxWorlds.UI
             r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
             r.sizeDelta = new Vector2(w, h);
             return img;
+        }
+
+        /// <summary>MV-1574: crisp TMP label (CrispUi font) with a ~70% black outline so the tinted text reads on any floor.</summary>
+        private static TextMeshProUGUI NewCrisp(Transform parent, string text, float size, float characterSpacing)
+        {
+            var t = CrispUi.Text(parent, "Label", text, size, Color.white);
+            t.fontStyle = FontStyles.Bold;
+            t.characterSpacing = characterSpacing;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.overflowMode = TextOverflowModes.Overflow;
+            t.outlineWidth = 0.22f;
+            t.outlineColor = new Color32(0, 0, 0, 178);
+            return t;
         }
 
         private static Text NewLabel(Transform parent, string text, int size)
