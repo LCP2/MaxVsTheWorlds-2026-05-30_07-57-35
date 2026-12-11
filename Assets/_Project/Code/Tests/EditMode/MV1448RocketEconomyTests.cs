@@ -131,10 +131,8 @@ namespace MaxWorlds.Tests.EditMode
             Invoke(hud, "OnEnable");
             try
             {
-                Text counter = _hud.GetComponentsInChildren<Text>(true)
-                    .FirstOrDefault(t => t.transform.parent != null && t.transform.parent.name == "Power Cells");
-                Assert.IsNotNull(counter, "setup: the rocket counter must build");
-                Assert.AreEqual("30/30", counter.text);
+                // MV-1598: the only ammo readout is the one beside CAPACITY (MaxStatusBars).
+                Assert.AreEqual("30/30", MaxStatusBars.AmmoText(PickupWallet.PowerCellsSecondary, PickupWallet.RocketCapacity));
             }
             finally
             {

@@ -27,6 +27,7 @@ namespace MaxWorlds.UI
                     s.Owned = abilities != null && WeaponSystemState.IsAcquired(AbilityKind.WaterBalloon);
                     s.Fraction = abilities != null ? abilities.WaterBalloonCharge01 : 0f;
                     s.Color = WaterBlue; s.Glyph = "WB";
+                    s.Ammo = PickupWallet.PowerCellsSecondary;   // MV-1598: the balloon spends it too
                     break;
                 case SecondaryKind.ShoulderRack:
                     s.Owned = rack != null && rack.IsBought;

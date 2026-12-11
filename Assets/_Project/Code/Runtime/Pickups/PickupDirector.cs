@@ -280,7 +280,7 @@ namespace MaxWorlds.Pickups
             // rounding away every kill.
             // MV-1455: a world with its own rocket dial (the City) drops that many per large kill, whatever the
             // Parts roll came to; every other world (RocketsPerLargeKill < 0) keeps the Parts-linked ratio.
-            // The Settings "Power Cell drop ratio" dev knob still wins when set.
+            // The Settings "Ammo drop ratio" dev knob still wins when set.
             float rocketsPerKill = WorldCatalog.Get(ResolvePlayedWorldIndex()).RocketsPerLargeKill;
             _powerCellSecondaryAccum += rocketsPerKill >= 0f && !DevTuning.PowerCellDropRatio.HasValue
                 ? rocketsPerKill
@@ -1223,7 +1223,7 @@ namespace MaxWorlds.Pickups
                             HudSignals.EmitPickup(p.transform.position, "RACK FULL", new Color(0.9f, 0.35f, 0.25f));
                         return;
                     }
-                    HudSignals.EmitPickup(p.transform.position, "+1 POWER CELL",
+                    HudSignals.EmitPickup(p.transform.position, "+1 AMMO",
                         MaxWorlds.VFX.WeaponPartArt.PowerCellSecondaryGlow);
                     break;
                 case PickupKind.RocketCrate:
@@ -1231,7 +1231,7 @@ namespace MaxWorlds.Pickups
                     // crate stays put (it re-lights once the count drops).
                     if (!PickupWallet.TryAddRocketCrate()) return;
                     RocketCrateCensus.MarkCollected(p.CrateId);
-                    HudSignals.EmitPickup(p.transform.position, "+10 ROCKETS",
+                    HudSignals.EmitPickup(p.transform.position, "+10 AMMO",
                         MaxWorlds.VFX.WeaponPartArt.PowerCellSecondaryGlow);
                     break;
                 case PickupKind.Booster:

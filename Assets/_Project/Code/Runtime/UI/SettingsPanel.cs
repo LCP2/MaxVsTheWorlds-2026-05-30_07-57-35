@@ -722,7 +722,7 @@ namespace MaxWorlds.UI
             // MV-672: Power Cells (the new secondary currency) drop at this fraction of the Parts
             // pickup rate — a running fractional accumulator in PickupDirector, not a per-kill
             // round-off, so a moved slider still lands on the right long-run average.
-            Add("Power Cell drop ratio", "x", 0f, 1f, CellEconomyTuning.DefaultPowerCellDropRatio,
+            Add("Ammo drop ratio", "x", 0f, 1f, CellEconomyTuning.DefaultPowerCellDropRatio,
                 () => DevTuning.Or(DevTuning.PowerCellDropRatio, CellEconomyTuning.DefaultPowerCellDropRatio),
                 v => DevTuning.PowerCellDropRatio = v, tab: TabEconomy);
 

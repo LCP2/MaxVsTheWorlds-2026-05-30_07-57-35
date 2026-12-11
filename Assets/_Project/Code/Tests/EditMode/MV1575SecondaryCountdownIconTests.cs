@@ -58,7 +58,7 @@ namespace MaxWorlds.Tests.EditMode
                 bars.Tick(1f, 0f, null, 1f, Color.cyan);
                 Assert.That(bars.SecondaryVisible, Is.True);
                 Assert.That(bars.SecondaryRingFill, Is.EqualTo(0.5f).Within(0.02f), "half the interval -> half ring");
-                Assert.That(bars.SecondaryAmmoText.text, Is.EqualTo("x24"), "rack shows its rocket count");
+                Assert.That(bars.SecondaryAmmoText.text, Is.EqualTo("24"), "rack shows its ammo count");
 
                 // Position follows the weapon bar's right end at two lengths.
                 foreach (float ratio in new[] { 1f, 0.5f })
@@ -66,8 +66,8 @@ namespace MaxWorlds.Tests.EditMode
                     bars.SetBarRatios(1f, ratio);
                     bars.Tick(1f, 0f, null, 1f, Color.cyan);
                     float barRight = bars.WeaponRect.anchoredPosition.x + bars.WeaponRect.sizeDelta.x;
-                    Assert.That(bars.SecondaryRect.anchoredPosition.x, Is.EqualTo(barRight + 44f).Within(2f),
-                        "icon centre = bar right edge + 44 at ratio " + ratio);
+                    Assert.That(bars.SecondaryRect.anchoredPosition.x, Is.EqualTo(barRight + MaxStatusBars.SecondaryIconGap).Within(2f),
+                        "icon centre = bar right edge + gap at ratio " + ratio);
                 }
 
                 // A shot: ring snaps empty.
@@ -81,16 +81,16 @@ namespace MaxWorlds.Tests.EditMode
                 bars.SetSecondary(SecondaryHudResolver.Resolve(null, rack));
                 bars.Tick(0.016f, 0f, null, 1f, Color.cyan);
                 Assert.That(bars.SecondaryRingFill, Is.LessThanOrEqualTo(0.05f), "right after a shot the ring is empty");
-                Assert.That(bars.SecondaryAmmoText.text, Is.EqualTo("x23"));
+                Assert.That(bars.SecondaryAmmoText.text, Is.EqualTo("23"));
 
-                // Water Bomb has no count: ammo hidden.
+                // MV-1598: the water balloon spends the same ammo, so it shows the count too.
                 WeaponSystemState.SecondaryKind = SecondaryKind.WaterBalloon;
                 var wb = SecondaryHudResolver.Resolve(null, rack);
-                Assert.That(wb.Ammo, Is.LessThan(0), "water bomb carries no ammo count");
+                Assert.That(wb.Ammo, Is.EqualTo(PickupWallet.PowerCellsSecondary), "water balloon carries the ammo count");
                 wb.Owned = true;
                 bars.SetSecondary(wb);
                 bars.Tick(0.016f, 0f, null, 1f, Color.cyan);
-                Assert.That(bars.SecondaryAmmoText.text, Is.Empty, "ammo text hidden for the water bomb");
+                Assert.That(bars.SecondaryAmmoText.text, Is.EqualTo("23"), "ammo count shown for the water balloon");
             }
             finally
             {

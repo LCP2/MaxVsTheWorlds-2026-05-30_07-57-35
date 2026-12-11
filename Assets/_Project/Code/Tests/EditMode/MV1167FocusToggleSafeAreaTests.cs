@@ -65,7 +65,7 @@ namespace MaxWorlds.Tests.EditMode
         {
             "Sentinel Button",
             "Teleport Button", "Force Field Button", "Map Button",
-            "Weapons Button", "Parts", "Power Cells",
+            "Weapons Button", "Parts",
         };
 
         [Test]

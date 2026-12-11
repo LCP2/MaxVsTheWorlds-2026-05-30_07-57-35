@@ -190,7 +190,6 @@ namespace MaxWorlds.Tests.EditMode
                 Rect map = ScreenRect(FindRect(hudGo, "Map Button"), cam);
                 Rect hex = ScreenRect(FindRect(hudGo, "Weapons Button"), cam);
                 Rect parts = ScreenRect(FindRect(hudGo, "Parts"), cam);
-                Rect cells = ScreenRect(FindRect(hudGo, "Power Cells"), cam);
                 float safeW = w * (safe.anchorMax.x - safe.anchorMin.x), safeH = h * (safe.anchorMax.y - safe.anchorMin.y);
                 var safeRect = new Rect(safe.anchorMin.x * w, safe.anchorMin.y * h, safeW, safeH);
                 // MV-1531: HOME / HELP / MAP are one top-left ROW, 110 px pitch, left of the health bar.
@@ -207,9 +206,6 @@ namespace MaxWorlds.Tests.EditMode
                 foreach (var cn in new[] { "Home Button", "Utility Icons", "Map Button" })
                     foreach (var im in FindRect(hudGo, cn).GetComponentsInChildren<UnityEngine.UI.Image>(true))
                         if (im.name != "Hit") Assert.That(im.color.a, Is.LessThanOrEqualTo(0.8f), $"{aspect}: {cn}/{im.name} alpha at rest");
-                var partsNum = ScreenRect(hud_PartsNumber(hudGo, "Parts"), cam);
-                var cellsNum = ScreenRect(hud_PartsNumber(hudGo, "Power Cells"), cam);
-                Assert.That(partsNum.xMax, Is.EqualTo(cellsNum.xMax).Within(1f), $"{aspect}: Parts/Cells numbers share a right edge");
                 // MV-1527 (HUD v3 readable edge icons): resolved sizes and edges at this aspect.
                 foreach (var (cid, cr, cname) in new[] { ("HOME", home, "Home Button"), ("HELP", help, "Utility Icons"), ("MAP", map, "Map Button") })
                 {
@@ -224,7 +220,7 @@ namespace MaxWorlds.Tests.EditMode
                 Assert.That(hex.width, Is.EqualTo(150f).Within(0.5f), $"{aspect}: RIG hexagon width");
                 Assert.That(hex.height, Is.EqualTo(150f).Within(0.5f), $"{aspect}: RIG hexagon height");
                 Assert.That(safeRect.xMax - hex.xMax, Is.LessThanOrEqualTo(20f), $"{aspect}: RIG right edge {hex.xMax:F1} must be >= safe-area right - 20 ({safeRect.xMax:F1})");
-                foreach (var cn in new[] { "Parts", "Power Cells" })
+                foreach (var cn in new[] { "Parts" })
                     foreach (var t in FindRect(hudGo, cn).GetComponentsInChildren<UnityEngine.UI.Text>(true))
                         Assert.That(t.fontSize, Is.EqualTo(40), $"{aspect}: {cn} number font");
                 // MV-1535: the RIG flashes (fill varies, halo fades) when there is something to do; steady otherwise; no badges.
@@ -247,7 +243,7 @@ namespace MaxWorlds.Tests.EditMode
                 }
                 foreach (var rt2 in hudGo.GetComponentsInChildren<RectTransform>(false))
                     Assert.That(rt2.name.EndsWith("Badge") && rt2.parent != null && rt2.parent.name == "Weapons Button", Is.False, $"{aspect}: RIG badge '{rt2.name}' active");
-                var rigGroup = new (string id, Rect r)[] { ("RIG tap target", rig), ("RIG hex", hex), ("Parts", parts), ("Power Cells", cells) };
+                var rigGroup = new (string id, Rect r)[] { ("RIG tap target", rig), ("RIG hex", hex), ("Parts", parts) };
                 foreach (var (rid, rr) in rigGroup)
                 {
                     Assert.That(rr.xMin, Is.GreaterThanOrEqualTo(safeRect.xMin - 0.5f), $"{aspect}: {rid} {rr} left of safe area {safeRect}");
@@ -257,7 +253,6 @@ namespace MaxWorlds.Tests.EditMode
                     foreach (var other in new[] { health, weapon, booster, home, help, map })
                         Assert.That(rr.Overlaps(other), Is.False, $"{aspect}: {rid} {rr} overlaps {other}");
                 }
-                Assert.That(parts.Overlaps(cells), Is.False, $"{aspect}: Parts and Power Cells readouts overlap");
                 Assert.That(health.Overlaps(weapon), Is.False, $"{aspect}: the two bars overlap");
                 Assert.That(weapon.xMin - health.xMax, Is.GreaterThanOrEqualTo(40f), $"{aspect}: gap between bars");
                 Assert.That(Mathf.Abs(health.width - weapon.width), Is.LessThan(0.5f), $"{aspect}: bars shrink equally");

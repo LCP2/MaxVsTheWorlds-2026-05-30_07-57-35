@@ -79,9 +79,12 @@ namespace MaxWorlds.UI
 
         // ---------- MV-1575: secondary-weapon countdown icon ----------
 
-        public const float SecondaryIconSize = 52f;
-        public const float SecondaryIconGap = 44f;            // icon CENTRE sits this far right of the weapon bar's right end
-        public const float SecondaryRingStroke = 6f;
+        public const float SecondaryIconSize = 88f;           // MV-1598: was 52 - the ONLY ammo readout now
+        public const float SecondaryIconGap = 68f;            // icon CENTRE sits this far right of the weapon bar's right end
+        public const float SecondaryRingStroke = 10f;
+        public const int SecondaryCountSize = 44;             // MV-1598: bold, dark outline, right of the ring
+        public const int SecondaryCaptionSize = 20;
+        public const float SecondaryCountGap = 12f;           // ring right edge -> count left edge
         public const float SecondaryFlashSeconds = 0.15f;
 
         /// <summary>What the secondary icon draws; <see cref="Owned"/> false hides it. <see cref="Ammo"/> &lt; 0 = no count.</summary>
@@ -96,7 +99,7 @@ namespace MaxWorlds.UI
 
         private RectTransform _secRoot;
         private Image _secDisc, _secRing, _secFlash;
-        private Text _secGlyph, _secAmmo;
+        private Text _secGlyph, _secAmmo, _secCaption;
         private SecondaryState _sec;
         private float _secPrevFraction, _secFlashT = SecondaryFlashSeconds;
 
@@ -104,6 +107,7 @@ namespace MaxWorlds.UI
         public bool SecondaryVisible => _secRoot != null && _secRoot.gameObject.activeSelf;
         public float SecondaryRingFill => _secRing != null ? _secRing.fillAmount : 0f;
         public Text SecondaryAmmoText => _secAmmo;
+        public Text SecondaryCaptionText => _secCaption;
         /// <summary>Right edge of the weapon bar as currently drawn, in the safe root's top-centre ref px.</summary>
         public float WeaponRightEdge => BarCentreOffset + WeaponLen;
 
@@ -112,7 +116,8 @@ namespace MaxWorlds.UI
         private void BuildSecondaryIcon(RectTransform safeRoot)
         {
             _secRoot = NewRect("Secondary Icon", safeRoot);
-            TopCentre(_secRoot, 0f, -(TopEdge + BarHeight * 0.5f), SecondaryIconSize, SecondaryIconSize);
+            // Ring centre sits 64 ref px below the top edge (ring top 20 px down), clear of the screen edge.
+            TopCentre(_secRoot, 0f, -(TopEdge + SecondaryIconSize * 0.5f), SecondaryIconSize, SecondaryIconSize);
             _secDisc = NewImage(_secRoot, HudTextures.Disc(128), new Color(0.05f, 0.06f, 0.09f, 0.6f), "Disc");
             Stretch(_secDisc.rectTransform);
             var outline = NewImage(_secRoot, HudTextures.Ring(128, 2f), new Color(0.6f, 0.6f, 0.62f, 0.6f), "Outline");
@@ -126,13 +131,20 @@ namespace MaxWorlds.UI
             _secRing.fillAmount = 0f;
             _secFlash = NewImage(_secRoot, HudTextures.Disc(128), new Color(1f, 1f, 1f, 0f), "Fire Flash");
             Stretch(_secFlash.rectTransform);
-            _secGlyph = NewLabel(_secRoot, "", TextAnchor.MiddleCenter, 24);
-            _secAmmo = NewLabel(_secRoot, "", TextAnchor.MiddleLeft, 20);
+            _secGlyph = NewLabel(_secRoot, "", TextAnchor.MiddleCenter, 40);
+            // MV-1598: count right of the ring, vertically centred on it; "AMMO" caption under the count.
+            _secAmmo = NewLabel(_secRoot, "", TextAnchor.MiddleLeft, SecondaryCountSize);
             var ar = _secAmmo.rectTransform;
             ar.anchorMin = ar.anchorMax = new Vector2(1f, 0.5f);
             ar.pivot = new Vector2(0f, 0.5f);
-            ar.sizeDelta = new Vector2(80f, 26f);
-            ar.anchoredPosition = new Vector2(6f, 0f);
+            ar.sizeDelta = new Vector2(220f, 52f);
+            ar.anchoredPosition = new Vector2(SecondaryCountGap, 0f);
+            _secCaption = NewLabel(_secRoot, "AMMO", TextAnchor.UpperLeft, SecondaryCaptionSize);
+            var cr = _secCaption.rectTransform;
+            cr.anchorMin = cr.anchorMax = new Vector2(1f, 0.5f);
+            cr.pivot = new Vector2(0f, 1f);
+            cr.sizeDelta = new Vector2(120f, 24f);
+            cr.anchoredPosition = new Vector2(SecondaryCountGap, -26f);
             _secRoot.gameObject.SetActive(false);
         }
 
@@ -157,8 +169,15 @@ namespace MaxWorlds.UI
             _secFlash.color = new Color(1f, 1f, 1f, 0.6f * flash);
             bool ammo = _sec.Ammo >= 0;
             if (_secAmmo.enabled != ammo) _secAmmo.enabled = ammo;
-            _secAmmo.text = ammo ? "x" + _sec.Ammo : "";
+            if (_secCaption.enabled != ammo) _secCaption.enabled = ammo;
+            _secAmmo.text = ammo ? AmmoText(_sec.Ammo, PickupWallet.RocketCapacity) : "";
+            _secAmmo.color = _sec.Color;
+            _secCaption.color = _sec.Color;
         }
+
+        /// <summary>MV-1598: the ammo readout text - "EMPTY" at 0, "n" when uncapped, else "n/cap".</summary>
+        public static string AmmoText(int ammo, int cap) =>
+            ammo <= 0 ? "EMPTY" : cap == int.MaxValue ? ammo.ToString() : ammo + "/" + cap;
 
         /// <summary>Pure: Normal above <see cref="HealthBarColor.Hurt"/>, Low from there down, Critical
         /// from <see cref="HealthBarColor.Critical"/> down.</summary>
