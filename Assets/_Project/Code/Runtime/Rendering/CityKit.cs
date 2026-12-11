@@ -1194,38 +1194,77 @@ namespace MaxWorlds.Rendering
         /// bar and a larger one on every post. The collider is the authored box and is left alone.</summary>
         public static GameObject BuildRailing(Transform parent, Vector3 centre, Vector3 colliderSize)
         {
+            return BuildRailing(parent, centre, colliderSize, 0f, 0f, false, false, null);
+        }
+
+        /// <summary>MV-1588: as above, with the rails run to adjusted ends (<paramref name="startOffset"/> /
+        /// <paramref name="endOffset"/>: + lengthens, at the -u / +u end), optionally without an end post (a
+        /// junction post stands there instead) and without crowded interior posts.</summary>
+        public static GameObject BuildRailing(Transform parent, Vector3 centre, Vector3 colliderSize,
+            float startOffset, float endOffset, bool dropStartPost, bool dropEndPost, IReadOnlyList<int> dropPosts)
+        {
             Transform root = NewRoot(parent, "Railing");
             bool alongX = colliderSize.x >= colliderSize.z;
-            float length = alongX ? colliderSize.x : colliderSize.z;
+            float authored = alongX ? colliderSize.x : colliderSize.z;
+            float length = authored + startOffset + endOffset;
             const float height = 1.1f;
             const float barSpacing = 0.125f;
             const float tipH = 0.1f;
 
             var iron = new RailingMeshBuilder();
             var gold = new RailingMeshBuilder();
-            float half = length * 0.5f;
-            int posts = Mathf.Max(2, Mathf.RoundToInt(length) + 1);
+            float u0 = -authored * 0.5f - startOffset;
+            float uMid = u0 + length * 0.5f;
+            int posts = RailingJunctions.PostCount(length);
             float bodyTop = height - tipH;
 
             for (int i = 0; i < posts; i++)
             {
-                float u = -half + (posts == 1 ? 0f : length * i / (posts - 1));
+                if (i == 0 && dropStartPost) continue;
+                if (i == posts - 1 && dropEndPost) continue;
+                if (dropPosts != null && ContainsIndex(dropPosts, i)) continue;
+                float u = u0 + length * i / (posts - 1);
                 iron.Box(new Vector3(u, bodyTop * 0.5f, 0f), new Vector3(0.09f, bodyTop, 0.09f));
                 gold.Pyramid(new Vector3(u, bodyTop, 0f), 0.07f, tipH);
             }
-            iron.Box(new Vector3(0f, bodyTop - 0.05f, 0f), new Vector3(length, 0.06f, 0.05f));
-            iron.Box(new Vector3(0f, 0.16f, 0f), new Vector3(length, 0.06f, 0.05f));
+            iron.Box(new Vector3(uMid, bodyTop - 0.05f, 0f), new Vector3(length, 0.06f, 0.05f));
+            iron.Box(new Vector3(uMid, 0.16f, 0f), new Vector3(length, 0.06f, 0.05f));
             int bars = Mathf.Max(1, Mathf.RoundToInt(length / barSpacing));
             for (int b = 0; b < bars; b++)
             {
-                float u = -half + (b + 0.5f) * length / bars;
+                float u = u0 + (b + 0.5f) * length / bars;
                 iron.Box(new Vector3(u, bodyTop * 0.5f, 0f), new Vector3(0.022f, bodyTop - 0.02f, 0.022f));
                 gold.Pyramid(new Vector3(u, bodyTop - 0.02f, 0f), 0.034f, tipH * 0.7f);
             }
 
+            return FinishRailing(root, "Run", "RailingRun", iron, gold, alongX, centre);
+        }
+
+        private static bool ContainsIndex(IReadOnlyList<int> list, int v)
+        {
+            for (int i = 0; i < list.Count; i++) if (list[i] == v) return true;
+            return false;
+        }
+
+        /// <summary>MV-1588: the ONE post where railing runs meet - 0.14 m square, full 1.0 m body, gold
+        /// finial 1.6x a normal post's. Same iron / gold materials, one static mesh.</summary>
+        public static GameObject BuildRailingJunctionPost(Transform parent, Vector3 at)
+        {
+            Transform root = NewRoot(parent, "Railing Junction");
+            var iron = new RailingMeshBuilder();
+            var gold = new RailingMeshBuilder();
+            const float body = 1.0f, tipH = 0.1f;
+            iron.Box(new Vector3(0f, body * 0.5f, 0f), new Vector3(0.14f, body, 0.14f));
+            gold.Pyramid(new Vector3(0f, body, 0f), 0.07f * 1.6f, tipH * 1.6f);
+            return FinishRailing(root, "Post", "RailingJunctionPost", iron, gold, true, at);
+        }
+
+        private static GameObject FinishRailing(Transform root, string goName, string meshName,
+            RailingMeshBuilder iron, RailingMeshBuilder gold, bool alongX, Vector3 centre)
+        {
             Mesh mesh = RailingMeshBuilder.Combine(iron, gold, alongX);
-            mesh.name = "RailingRun";
-            var go = new GameObject("Run");
+            mesh.name = meshName;
+            var go = new GameObject(goName);
             go.transform.SetParent(root, false);
             go.transform.localPosition = new Vector3(centre.x, 0f, centre.z);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;

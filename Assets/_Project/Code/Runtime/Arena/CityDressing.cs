@@ -510,6 +510,21 @@ namespace MaxWorlds.Arena
             var coverHost = new GameObject("Cover").transform;
             coverHost.SetParent(root, false);
 
+            // MV-1588: resolve every railing run's joins up front (L corners / T joins share one post).
+            var railRuns = new List<(Vector3 centre, Vector3 size)>();
+            var railIndex = new Dictionary<string, int>();
+            foreach (CoverPiece piece in cover)
+            {
+                if (piece.Body == null || piece.Cover.Dressing != CoverDressing.Railing) continue;
+                if (piece.Body.GetComponent<MaxWorlds.Factories.DestructibleCover>() != null) continue;
+                railIndex[piece.Cover.Name] = railRuns.Count;
+                railRuns.Add((new Vector3(piece.Cover.CenterXz.x, 0f, piece.Cover.CenterXz.y), piece.Cover.Size));
+            }
+            RailingJunctions.Result rails = railRuns.Count > 0 ? RailingJunctions.Resolve(railRuns) : null;
+            if (rails != null)
+                foreach (Vector3 jp in rails.JunctionPosts)
+                    CityKit.BuildRailingJunctionPost(coverHost, jp);
+
             foreach (CoverPiece piece in cover)
             {
                 if (piece.Body == null) continue;
@@ -529,7 +544,14 @@ namespace MaxWorlds.Arena
                 pieceRoot.SetParent(coverHost, false);
                 pieceRoot.gameObject.AddComponent<KeepsOwnMaterial>();
 
-                GameObject art = BuildCoverArt(pieceRoot, piece.Cover);
+                GameObject art;
+                if (rails != null && piece.Cover.Dressing == CoverDressing.Railing && railIndex.TryGetValue(piece.Cover.Name, out int ri))
+                {
+                    RailingJunctions.Run rr = rails.Runs[ri];
+                    art = CityKit.BuildRailing(pieceRoot, new Vector3(piece.Cover.CenterXz.x, 0f, piece.Cover.CenterXz.y), piece.Cover.Size,
+                        rr.StartOffset, rr.EndOffset, rr.DropStartPost, rr.DropEndPost, rr.DropPosts);
+                }
+                else art = BuildCoverArt(pieceRoot, piece.Cover);
                 if (art == null) continue; // unhandled dressing: the box stays visible, per the ticket
 
                 var rend = piece.Body.GetComponent<Renderer>();

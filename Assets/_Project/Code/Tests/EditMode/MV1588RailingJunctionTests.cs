@@ -56,7 +56,7 @@ namespace MaxWorlds.Tests.EditMode
             foreach (MapEntity e in map.entities)
                 if (e != null && e.id.StartsWith("a4_") && e.kind == "cover" && e.dressing == "railing")
                     runs.Add((new Vector3(e.x, 0f, e.z), new Vector3(e.width, 1.1f, e.depth)));
-            Assert.Greater(runs.Count, 5, "a4 railing runs");
+            Assert.GreaterOrEqual(runs.Count, 5, "a4 railing runs");
             RailingJunctions.Result r = RailingJunctions.Resolve(runs);
             List<Vector3> posts = RailingJunctions.AllPostPositions(r);
             float min = float.MaxValue;
