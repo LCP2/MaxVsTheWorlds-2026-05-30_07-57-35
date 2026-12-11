@@ -45,15 +45,18 @@ namespace MaxWorlds.Factories
 
         private const float FlashPeriod = 1.5f;                // MV-1507: "1.5 s period"
         private const float VisualInterval = 0.1f;             // MV-1507: arc/material updates at most 10x a second
-        private const float ArcInnerFraction = 0.80f;
-        private const float ArcOuterFraction = 0.92f;
+        private const float ArcInnerRadius_ = 1.80f;          // MV-1590: the arc IS the disc's rim, 1.80..2.00 m
+        private const float ArcOuterRadius_ = 2.00f;
+        private const float InnerRingWidth = 0.08f;
+        private const float HaloOuterRadius = 2.6f;
         private const float HeadDiameter = 0.55f;
         private const float HaloFraction = 1.3f;
 
-        private GroundRing _ringOuter;
-        private GroundRing _ringInner;
+        private RepairBayArc _ringOuter;   // MV-1590: the filled disc (radial mesh, no quad)
+        private RepairBayArc _ringInner;
+        private RepairBayArc _rim;         // MV-1590: the unfilled part of the rim while recharging
         private CameraFacingFlare _icon;
-        private GroundRing _halo;
+        private RepairBayArc _halo;
         private CameraFacingFlare _head;
         private RepairBayArc _arc;
 
@@ -135,12 +138,13 @@ namespace MaxWorlds.Factories
         {
             if (_ringOuter != null) return; // already built
 
-            _ringOuter = GroundRing.Create($"{name} Ring Outer");
-            _ringInner = GroundRing.Create($"{name} Ring Inner");
+            _ringOuter = RepairBayArc.Create($"{name} Ring Outer", transform, 0f);
+            _ringInner = RepairBayArc.Create($"{name} Ring Inner", transform, 0.002f);
             _icon = CameraFacingFlare.Create($"{name} Icon");
-            _halo = GroundRing.Create($"{name} Halo", VfxMaterials.Glow(), additive: true);
+            _halo = RepairBayArc.Create($"{name} Halo", transform, -0.002f, additive: true);
             _head = CameraFacingFlare.Create($"{name} Arc Head");
-            _arc = RepairBayArc.Create($"{name} Arc");
+            _rim = RepairBayArc.Create($"{name} Rim", transform, 0.003f);
+            _arc = RepairBayArc.Create($"{name} Arc", transform, 0.004f);
 
             if (!Registered.Contains(this)) Registered.Add(this);
             UpdateVisual();
@@ -233,32 +237,32 @@ namespace MaxWorlds.Factories
             {
                 case RepairState.Ready:
                 {
-                    // Slow flash between bright and normal green, 1.5 s period.
+                    // Slow flash between bright and normal green, 1.5 s period; the full rim glows.
                     float k = 0.5f + 0.5f * Mathf.Sin(_clock * (2f * Mathf.PI / FlashPeriod));
                     Color c = Color.Lerp(FlashNormal, FlashBright, k);
-                    _ringOuter.Show(pos, BayRadius * OuterRingRadiusFraction, c);
-                    _ringInner.Show(pos, BayRadius * InnerRingRadiusFraction, ReadyColor);
-                    _arc.Show(pos, BayRadius * ArcInnerFraction, BayRadius * ArcOuterFraction, 1f, c);
-                    _halo.Show(pos, BayRadius * HaloFraction, new Color(0.22f, 0.92f, 0.42f, 0.35f + 0.25f * k));
-                    _head.Hide();
+                    ShowDisc(pos, new Color(0.05f, 0.16f, 0.09f));
+                    _arc.Show(pos, ArcInnerRadius_, ArcOuterRadius_, 1f, c);
+                    _halo.Show(pos, ArcOuterRadius_, HaloOuterRadius, 1f, new Color(0.22f, 0.92f, 0.42f, 0.18f + 0.14f * k));
+                    _head.Hide(); _rim.Hide();
                     _icon.Show(IconCenter, IconDiameter, ReadyColor);
                     break;
                 }
                 case RepairState.Used:
-                    ShowRings(UsedColor);
-                    _arc.Hide(); _halo.Hide(); _head.Hide();
+                    ShowDisc(UsedColor * 0.6f);
+                    _arc.Show(pos, ArcInnerRadius_, ArcOuterRadius_, 1f, UsedColor);
+                    _halo.Hide(); _head.Hide(); _rim.Hide();
                     _icon.Hide();
                     break;
                 case RepairState.Recharging:
                 {
                     float p = Progress;
-                    _ringOuter.Show(pos, BayRadius * OuterRingRadiusFraction, DimGreen);
-                    _ringInner.Show(pos, BayRadius * InnerRingRadiusFraction, UsedColor);
-                    _arc.Show(pos, BayRadius * ArcInnerFraction, BayRadius * ArcOuterFraction, p, ArcGreen);
+                    ShowDisc(UsedColor * 0.6f);
+                    _rim.Show(pos, ArcInnerRadius_, ArcOuterRadius_, 1f, DimGreen);   // unfilled rim
+                    _arc.Show(pos, ArcInnerRadius_, ArcOuterRadius_, p, ArcGreen);
                     _halo.Hide();
                     // Head light at the arc end: clockwise from 12 o'clock (+Z) seen from above.
                     float ang = p * 2f * Mathf.PI;
-                    float r = BayRadius * 0.86f;
+                    float r = (ArcInnerRadius_ + ArcOuterRadius_) * 0.5f;
                     _head.Show(pos + new Vector3(Mathf.Sin(ang) * r, 0.1f, Mathf.Cos(ang) * r), HeadDiameter, HeadLight);
                     _icon.Hide();
                     break;
@@ -266,12 +270,30 @@ namespace MaxWorlds.Factories
             }
         }
 
+        /// <summary>MV-1590: every ground-pad renderer (rings, arc, halo) — a resolved readout, Tier 2.</summary>
+        public IEnumerable<MeshRenderer> PadRenderers()
+        {
+            foreach (RepairBayArc a in new[] { _ringOuter, _ringInner, _rim, _halo, _arc })
+                if (a != null) yield return a.Renderer;
+        }
+
+        /// <summary>MV-1590: the progress arc's inner radius, read from its mesh (Tier 2).</summary>
+        public float ArcInnerRadius => _arc != null ? _arc.InnerRadius : 0f;
+        /// <summary>MV-1590: the progress arc's outer radius, read from its mesh (Tier 2).</summary>
+        public float ArcOuterRadius => _arc != null ? _arc.OuterRadius : 0f;
+        /// <summary>MV-1590: the progress arc's filled sweep in degrees, read from its mesh (Tier 2).</summary>
+        public float ArcSweepDegrees => _arc != null ? _arc.SweepDegrees : 0f;
+
         private Vector3 IconCenter => transform.position + Vector3.up * IconHeight;
 
-        private void ShowRings(Color c)
+        /// <summary>MV-1590: the pad body — a filled disc out to the rim's inner edge plus the subtle inner ring.</summary>
+        private void ShowDisc(Color c) => ShowDisc(transform.position, c);
+
+        private void ShowDisc(Vector3 pos, Color c)
         {
-            _ringOuter.Show(transform.position, BayRadius * OuterRingRadiusFraction, c);
-            _ringInner.Show(transform.position, BayRadius * InnerRingRadiusFraction, c);
+            _ringOuter.Show(pos, 0f, ArcInnerRadius_, 1f, c);
+            float ri = BayRadius * InnerRingRadiusFraction;
+            _ringInner.Show(pos, ri - InnerRingWidth, ri, 1f, new Color(c.r + 0.1f, c.g + 0.1f, c.b + 0.1f, 1f));
         }
 
         /// <summary>MV-1507: a flat annulus sector (the recharge arc), clockwise from 12 o'clock. One mesh,
@@ -286,9 +308,29 @@ namespace MaxWorlds.Factories
             private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
             private static Texture2D s_white;
 
-            public static RepairBayArc Create(string name)
+            private float _lift, _inner, _outer, _fraction;
+            public MeshRenderer Renderer => _renderer;
+            public float InnerRadius => _inner;
+            public float OuterRadius => _outer;
+            /// <summary>Filled sweep, summed from the mesh's own inner-edge vertices.</summary>
+            public float SweepDegrees
+            {
+                get
+                {
+                    float sum = 0f;
+                    for (int i = 0; i < Segments; i++)
+                    {
+                        Vector3 a = _verts[i * 2 + 1], b = _verts[i * 2 + 3];
+                        sum += Vector3.Angle(a, b);
+                    }
+                    return sum;
+                }
+            }
+
+            public static RepairBayArc Create(string name, Transform parent, float lift, bool additive = false)
             {
                 var go = new GameObject(name);
+                go.transform.SetParent(parent, false);
                 var arc = go.AddComponent<RepairBayArc>();
                 var mf = go.AddComponent<MeshFilter>();
                 arc._renderer = go.AddComponent<MeshRenderer>();
@@ -300,7 +342,8 @@ namespace MaxWorlds.Factories
                     s_white.SetPixel(0, 0, Color.white);
                     s_white.Apply();
                 }
-                arc._renderer.sharedMaterial = VfxMaterials.AlphaBlend(s_white);
+                arc._lift = lift;
+                arc._renderer.sharedMaterial = additive ? VfxMaterials.Additive(s_white) : VfxMaterials.AlphaBlend(s_white);
                 arc._renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 arc._renderer.receiveShadows = false;
 
@@ -325,9 +368,10 @@ namespace MaxWorlds.Factories
             public void Show(Vector3 center, float inner, float outer, float fraction, Color color)
             {
                 if (!gameObject.activeSelf) gameObject.SetActive(true);
-                transform.position = new Vector3(center.x, center.y + GroundRing.GroundLift + 0.004f, center.z);
+                transform.position = new Vector3(center.x, center.y + GroundRing.GroundLift + 0.004f + _lift, center.z);
                 transform.rotation = Quaternion.identity;
                 fraction = Mathf.Clamp01(fraction);
+                _inner = inner; _outer = outer; _fraction = fraction;
                 for (int i = 0; i <= Segments; i++)
                 {
                     float a = fraction * 2f * Mathf.PI * i / Segments;
