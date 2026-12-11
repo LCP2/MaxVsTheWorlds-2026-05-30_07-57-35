@@ -12,7 +12,7 @@ using MaxWorlds.Weapons;
 namespace MaxWorlds.Tests.EditMode
 {
     /// <summary>
-    /// MV-1453 - THE RIG detail panel's description line and KEY chip. Resolved values only (Tier 2): the text
+    /// MV-1453 - THE RIG detail panel's description line (MV-1591 removed the KEY chip). Resolved values only (Tier 2): the text
     /// the built panel carries for the selected node, whether the KEY chip is active, and the world-space
     /// rects of the description and chip against the Cost row. Reads the panel's built fields by name so the
     /// test compiles (and fails) on the base commit, before those fields exist.
@@ -61,7 +61,7 @@ namespace MaxWorlds.Tests.EditMode
         }
 
         [Test]
-        public void DetailPanel_ShowsDescriptionAndKeyChip_AndEveryNodeHasOne()
+        public void DetailPanel_ShowsDescription_AndEveryNodeHasOne()
         {
             int city = WorldCatalog.IndexOf(WorldIds.City);
             SelectWorld(city);
@@ -74,22 +74,17 @@ namespace MaxWorlds.Tests.EditMode
 
                 screen.SelectNode("p_ric");
                 var desc = Field<TextMeshProUGUI>(screen, "_detailDesc");
-                var chip = Field<Image>(screen, "_detailKeyChip");
                 Assert.That(desc.text, Is.EqualTo("Bounces per disc. Each bounce hits harder."), "p_ric description");
                 Assert.That(desc.gameObject.activeInHierarchy, Is.True, "description is shown");
-                Assert.That(chip.gameObject.activeInHierarchy, Is.True, "p_ric is KEY");
 
-                // The description and chip end above the Cost row (world-space rects, no overlap).
+                // The description ends above the Cost row (world-space rects, no overlap).
                 var costLabel = Field<TextMeshProUGUI[]>(screen, "_costLabel")[0];
                 Assert.That(costLabel.gameObject.activeInHierarchy, Is.True, "fixture: the Cost row is showing");
                 Rect cost = WorldRect(costLabel.rectTransform);
                 Assert.That(WorldRect(desc.rectTransform).Overlaps(cost), Is.False, "description does not overlap the Cost row");
-                Assert.That(WorldRect(chip.rectTransform).Overlaps(cost), Is.False, "KEY chip does not overlap the Cost row");
-                Assert.That(WorldRect(desc.rectTransform).Overlaps(WorldRect(chip.rectTransform)), Is.False, "description does not overlap the chip");
 
                 screen.SelectNode("p_dmg");
                 Assert.That(desc.text, Is.EqualTo("How hard each disc hits."), "p_dmg description");
-                Assert.That(chip.gameObject.activeInHierarchy, Is.False, "p_dmg is not KEY");
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
 
