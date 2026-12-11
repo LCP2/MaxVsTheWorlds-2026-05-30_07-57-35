@@ -1,8 +1,11 @@
 MV-ticket-300s	^MaxWorlds\.Tests(?>(\.EditMode)?)\.MV(?:[3-6][0-9]{2})(?!\d)
 MV-ticket-700s	^MaxWorlds\.Tests(?>(\.EditMode)?)\.MV(?:[78][0-9]{2})(?!\d)
-MV-ticket-900s	^MaxWorlds\.Tests(?>(\.EditMode)?)\.MV(?:9[0-9]{2}|10[0-9]{2})(?!\d)
-MV-ticket-1100-1399	^MaxWorlds\.Tests(?>(\.EditMode)?)\.MV(?:1[1-3][0-9]{2})(?!\d)
-MV-ticket-1400s	^MaxWorlds\.Tests(?>(\.EditMode)?)\.MV(?:14[0-9]{2})(?!\d)
+MV-ticket-900-999	^MaxWorlds\.Tests(?>(\.EditMode)?)\.MV(?:9[0-9]{2})(?!\d)
+MV-ticket-1000-1099	^MaxWorlds\.Tests(?>(\.EditMode)?)\.MV(?:10[0-9]{2})(?!\d)
+MV-ticket-1100-1299	^MaxWorlds\.Tests(?>(\.EditMode)?)\.MV(?:1[12][0-9]{2})(?!\d)
+MV-ticket-1300-1399	^MaxWorlds\.Tests(?>(\.EditMode)?)\.MV(?:13[0-9]{2})(?!\d)
+MV-ticket-1400-1449	^MaxWorlds\.Tests(?>(\.EditMode)?)\.MV(?:14[0-4][0-9])(?!\d)
+MV-ticket-1450-1499	^MaxWorlds\.Tests(?>(\.EditMode)?)\.MV(?:14[5-9][0-9])(?!\d)
 MV-ticket-1500-plus	^MaxWorlds\.Tests(?>(\.EditMode)?)\.MV(?:1[5-9][0-9]{2}|[2-9][0-9]{3})(?!\d)
 Legacy-A-H	^MaxWorlds\.Tests(?>(\.EditMode)?)\.(?!MV[0-9])[A-H]
 Legacy-I-S	^MaxWorlds\.Tests(?>(\.EditMode)?)\.(?!MV[0-9])[I-S]

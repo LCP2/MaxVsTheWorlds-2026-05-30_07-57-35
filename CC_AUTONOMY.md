@@ -90,7 +90,8 @@ cc-verify.bat editmode 2
 cc-verify.bat editmode <N>
 cc-verify.bat full 1
 cc-verify.bat full 2
-cc-verify.bat full 3
+...
+cc-verify.bat full <K>
 cc-verify.bat build
 cc-verify.bat finish
 ```
@@ -103,9 +104,9 @@ cc-verify.bat finish
   jointly partition every MV-ticket number up to 9999 and the full A-Z + `_` first-character space, so a
   test in a new namespace or fixture still always lands in exactly one shard. Find `N` by counting
   non-empty lines in `cc-verify-shards.txt`; run every shard 1..N. Writes `Logs\editmode-results-<n>.xml`.
-* `full <k>` (k = 1, 2, 3; MV-1468, MV-1520) — a third of the EditMode suite run many-per-process in ONE Unity process, as `qa.yml` does, so cross-test pollution shows up locally. `full 1` = the tests of shards 2 and 3, `full 2` = shards 4, 7, 8 and 10, `full 3` = every other shard (1, 5, 6, 9, 11, 12), via an alternation of the explicit shard patterns (grouping lives in `cc-verify-shard-filter.ps1`, balanced by measured time at ~320-360s each). Each must finish under 450s. Writes `Logs\editmode-results-full-<k>.xml`. If a test fails here but passes alone and in its shard, it is pollution - bisect per the "When to run what" notes, do not retry.
+* `full <k>` (k = 1..K, K = 5 today; MV-1468, MV-1520, MV-1594) — one part of the EditMode suite run many-per-process in ONE Unity process, as `qa.yml` does, so cross-test pollution shows up locally. The part count K and the shard grouping live in `cc-verify-shard-filter.ps1` (`-PartCount`; today: part 1 = shards 2,11; part 2 = 1,5,14; part 3 = 8,10; part 4 = 3,4,12,13,15; part 5 = every other shard, the catch-all), balanced by measured time so each part is at most ~360s of test time (and every shard at most 300s). Each must finish under 450s. Writes `Logs\editmode-results-full-<k>.xml`. Run every part 1..K, one per tool call. If a test fails here but passes alone and in its shard, it is pollution - bisect per the "When to run what" notes, do not retry.
 * `build` — the old steps 3-6 (Windows standalone build, log assertions, frame-time gate, UI conformance).
-* `finish` — the merge verdict. Exits 0 only when every part above (including `full 1`, `full 2` and `full 3`) has a stamp matching the exact current
+* `finish` — the merge verdict. Exits 0 only when every part above (including every `full <k>`) has a stamp matching the exact current
   tree (HEAD sha + a hash of `git status --porcelain` and `git diff`, excluding `docs/press/` and
   `ProjectSettings/ProjectSettings.asset` - both are regenerated OUTPUTS of the `build` part itself
   (screenshot/report PNGs, and Unity's own timestamp-stamped `bundleVersion`), not source, and including

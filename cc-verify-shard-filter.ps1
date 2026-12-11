@@ -20,10 +20,11 @@
 # in exactly one shard without ever asking Unity to evaluate the regex
 # shape that breaks it.
 #
-# MV-1468: -Half <k> (k = 1 or 2) instead of -Shard prints the alternation of the explicit shard
-# patterns for shards 2,3,5,6 (k=1) or every other shard (k=2), each wrapped in (?:...). It
-# only joins existing exact-length patterns - no negative-lookahead complement - and `finish`
-# verifies the two halves together cover every test exactly once.
+# MV-1468 / MV-1594: -Part <k> (k = 1..PartCount) instead of -Shard prints the alternation of the explicit
+# shard patterns grouped into part k, each wrapped in (?:...). It only joins existing exact-length
+# patterns - no negative-lookahead complement. -PartCount prints how many parts there are. `finish`
+# verifies all parts together cover every test exactly once. The last part is the catch-all: any shard
+# not listed in a group lands there, so a shard added later is never dropped.
 #
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File cc-verify-shard-filter.ps1 -ShardsFile <path> -Shard <n>
 # Prints the resolved regex to stdout on a single line. Exit 1 with a
@@ -32,14 +33,26 @@
 param(
     [Parameter(Mandatory = $true)][string]$ShardsFile,
     [int]$Shard = 0,
-    [int]$Half = 0
+    [int]$Part = 0,
+    [switch]$PartCount
 )
+
+# MV-1594: measured single-shard test durations (editmode-results-<n>.xml, 2026-12-11, tree 4ef029f + the 15-shard
+# split): 1=31.6s 2=259.8s 3=83.4s 4=219.6s 5=294.3s 6=94.7s 7=139.0s 8=291.2s 9=91.1s 10=53.2s 11=76.4s
+# 12=0.8s 13=3.8s 14=16.3s 15=0.6s (total ~1656s). Every shard is <= 300s. Each part must stay <= 360s of test
+# time in ONE process (>= 20% headroom under the 450s part budget, well inside the worker's 600s tool cap).
+# Grouping (sum of shard times): part 1 = 2,11 (~336s); part 2 = 1,5,14 (~342s); part 3 = 8,10 (~344s);
+# part 4 = 3,4,12,13,15 (~308s); part 5 = catch-all = every other shard (6,7,9, ~325s).
+# Earlier history: 2026-12-04 (MV-1520) 3 parts of ~320-360s; by 2026-12-11 they were 530-594s.
+$groups = @{ 1 = @(2, 11); 2 = @(1, 5, 14); 3 = @(8, 10); 4 = @(3, 4, 12, 13, 15) }
+$totalParts = $groups.Count + 1
+if ($PartCount) { Write-Output $totalParts; exit 0 }
 
 if (-not (Test-Path -LiteralPath $ShardsFile)) {
     Write-Error "cc-verify-shard-filter: shards file not found: $ShardsFile"
     exit 1
 }
-if ($Half -eq 0 -and $Shard -lt 1) {
+if ($Part -eq 0 -and $Shard -lt 1) {
     Write-Error "cc-verify-shard-filter: shard index must be >= 1, got $Shard"
     exit 1
 }
@@ -59,20 +72,16 @@ if ($patterns.Count -eq 0) {
     Write-Error "cc-verify-shard-filter: $ShardsFile has no pattern lines"
     exit 1
 }
-if ($Half -ne 0) {
-    if ($Half -lt 1 -or $Half -gt 3) {
-        Write-Error "cc-verify-shard-filter: -Half must be 1, 2 or 3, got $Half"
+if ($Part -ne 0) {
+    if ($Part -lt 1 -or $Part -gt $totalParts) {
+        Write-Error "cc-verify-shard-filter: -Part must be 1..$totalParts, got $Part"
         exit 1
     }
-    # MV-1520: measured (MV-1517 run, 2026-12-04) per-shard times, new numbering: 1=36s 2=165s 3=196s
-    # 4=248s 5=241s 6=26s 7=40s 8=56s 9=0.7s 10=4s 11=16s 12=0.6s. Each part must stay well under 450s,
-    # so: part 1 = shards 2,3 (~362s), part 2 = shards 4,7,8,10 (~348s), part 3 = every other shard
-    # (1,5,6,9,11,12, ~320s). A shard added later lands in part 3 and is never dropped.
-    $groups = @{ 1 = @(2, 3); 2 = @(4, 7, 8, 10) }
-    $listed = @($groups[1]) + @($groups[2])
+    $listed = @()
+    foreach ($g in $groups.Keys) { $listed += $groups[$g] }
     $sel = @()
     for ($i = 1; $i -le $patterns.Count; $i++) {
-        if ($Half -eq 3) { $take = -not ($listed -contains $i) } else { $take = $groups[$Half] -contains $i }
+        if ($Part -eq $totalParts) { $take = -not ($listed -contains $i) } else { $take = $groups[$Part] -contains $i }
         if ($take) { $sel += $patterns[$i - 1] }
     }
     Write-Output (($sel | ForEach-Object { "(?:$_)" }) -join "|")
