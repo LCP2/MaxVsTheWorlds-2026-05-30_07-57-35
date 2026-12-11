@@ -13,8 +13,7 @@ namespace MaxWorlds.Tests.EditMode
     /// tinted the shed's own Structure colour, so they blended into the roof. MV-1058 fixed the "no
     /// primitive mesh" defect but sized the dome at 0.86 m — 38% of the 2.25 m shed side.
     ///
-    /// MV-1582 raised the dome from 0.45 m to 0.65 m (Lee: guns "very, very hard to see" on World 2); the
-    /// assertions below follow it.
+    /// MV-1582 kept the dome at 0.45 m (Lee's option B: colour/light prominence only).
     ///
     /// MV-1072 (Lee, phone, World 1): "These turrets have been created massively larger than before.
     /// They look ridiculous." This ticket shrinks the WHOLE rig uniformly so the dome reads at 0.45 m —
@@ -107,12 +106,12 @@ namespace MaxWorlds.Tests.EditMode
                     if (r.name == "TurretDome") { dome = r; break; }
                 Assert.IsNotNull(dome, $"{fittingKind} fitting built no TurretDome renderer");
 
-                Assert.That(dome.bounds.size.x, Is.EqualTo(0.65f).Within(0.02f),
+                Assert.That(dome.bounds.size.x, Is.EqualTo(0.45f).Within(0.02f),
                     $"{fittingKind} TurretDome reads {dome.bounds.size.x:F3} m wide in X, not the ticket's " +
-                    "0.65 m (MV-1582: prominence by colour and light, size only modestly up)");
-                Assert.That(dome.bounds.size.z, Is.EqualTo(0.65f).Within(0.02f),
+                    "0.45 m (20% of the 2.25 m shed side)");
+                Assert.That(dome.bounds.size.z, Is.EqualTo(0.45f).Within(0.02f),
                     $"{fittingKind} TurretDome reads {dome.bounds.size.z:F3} m wide in Z, not the ticket's " +
-                    "0.65 m (MV-1582: prominence by colour and light, size only modestly up)");
+                    "0.45 m (20% of the 2.25 m shed side)");
             }
             finally
             {

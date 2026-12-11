@@ -208,6 +208,9 @@ namespace MaxWorlds.Factories
         /// builds the logic for; see <see cref="BuildTurretVisual"/>.</summary>
         private ShedTurretRig _turretRig;
 
+        private bool _healthBarAttached;
+        private float _sightTimer;
+        private bool _sightCached;
         public bool IsAlive => _health != null && _health.IsAlive;
         public Team Team => Team.Enemy; // Water Blaster (Team.Player) can damage it; robots can't
         public float Normalized => _health?.Normalized ?? 0f;
@@ -232,13 +235,18 @@ namespace MaxWorlds.Factories
             _kind = kind;
             _health = new DestructibleHealth(StatsFor(kind).Hp);
             _turretRig = buildVisual ? BuildTurretVisual(gameObject, kind) : null;
-            // MV-1582: the small health bar, shown only once damaged (alwaysShow: false), so "guns first"
-            // (MV-1548) is legible. Owned by the metre-space child so the host's 0.5 scale never shrinks it.
-            if (_turretRig != null)
-            {
-                Transform visual = transform.Find("ShedTurretVisual");
-                if (visual != null) WorldHealthBar.Attach(visual.gameObject, this, 1.0f, 1.1f, alwaysShow: false);
-            }
+        }
+
+        /// <summary>MV-1582: the small health bar, shown only once damaged, so "guns first" (MV-1548) is
+        /// legible. Built LAZILY on the first hit - a World 2 garrison carries hundreds of fittings and a
+        /// full Canvas/Text hierarchy per untouched fitting is what stalled the many-per-process suite run.
+        /// Owned by the metre-space child so the host's 0.5 scale never shrinks it.</summary>
+        private void EnsureHealthBar()
+        {
+            if (_healthBarAttached || _turretRig == null) return;
+            _healthBarAttached = true;
+            Transform visual = transform.Find("ShedTurretVisual");
+            if (visual != null) WorldHealthBar.Attach(visual.gameObject, this, 1.0f, 1.1f, alwaysShow: false);
         }
 
         /// <summary>Point this fitting at what it should shoot — a test's synthetic Max, or (via
@@ -302,6 +310,7 @@ namespace MaxWorlds.Factories
             HudSignals.EmitDamage(transform.position + Vector3.up * 0.4f, info.Amount);
             _health.TakeDamage(info.Amount);
             if (!IsAlive) OnDestroyed();
+            else EnsureHealthBar();
         }
 
         /// <summary>Destroying the shed takes every surviving fitting with it (the ticket's own rule) —
@@ -376,12 +385,23 @@ namespace MaxWorlds.Factories
                 case Phase.Idle:
                     _cooldownTimer -= dt;
                     // MV-1582: faint red 2 Hz glow pulse in the last 0.5 s before the shot.
+                    // The line-of-sight read is the costly part: sampled at most 10x/s, and only inside the lead.
+                    bool sighted = false, sightKnown = false;
                     if (_turretRig != null)
                     {
-                        bool charging = _cooldownTimer <= ShedTurretRig.ChargeLeadSeconds && InRangeAndSighted();
+                        bool charging = false;
+                        if (_cooldownTimer <= ShedTurretRig.ChargeLeadSeconds)
+                        {
+                            _sightTimer -= dt;
+                            if (_sightTimer <= 0f) { _sightTimer = 0.1f; _sightCached = InRangeAndSighted(); }
+                            charging = _sightCached;
+                            if (_cooldownTimer <= 0f) { sighted = _sightCached; sightKnown = true; }
+                        }
+                        else _sightTimer = 0f;
                         _turretRig.SetCharge(charging ? ShedTurretRig.ChargeLeadSeconds - Mathf.Max(0f, _cooldownTimer) : -1f);
                     }
-                    if (_cooldownTimer > 0f || !InRangeAndSighted()) return;
+                    if (_cooldownTimer > 0f) return;
+                    if (!(sightKnown ? sighted : InRangeAndSighted())) return;
                     BeginAttack();
                     break;
                 case Phase.Telegraph:

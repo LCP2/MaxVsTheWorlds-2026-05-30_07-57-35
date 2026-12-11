@@ -53,24 +53,24 @@ namespace MaxWorlds.VFX
         // constant below, so every part (and the recoil travel, which is itself a fraction of a part's
         // own local-space reach) stays in the same proportion MV-1058 authored.
         //
-        // MV-1582 (Lee, World 2 staging, 2026-12-10): "very, very hard to see" at 0.45 m (~22 px). The dome
-        // now reads 0.65 m (~31 px at ~48 px/m); prominence comes from colour and light first.
-        private const float ShrinkFactor = 0.65f / 0.86f;
+        // MV-1582 (Lee's decision, 2026-12-11, option B): the dome stays 0.45 m; prominence comes from colour,
+        // light and a thicker/longer barrel only.
+        private const float ShrinkFactor = 0.45f / 0.86f;
 
         // ---------------------------------------------------------------- ticket MV-1058's own numbers
         private const float BaseDiameter = 1.0f;
         private const float BaseHeight = 0.32f;
         private const float DomeDiameter = 0.86f;      // ticket: "≈ 0.85 m" — a hair over, so a rounded
                                                           // mesh sample never dips under the AC threshold
-        private const float BarrelLength = 1.4f;      // MV-1582: x ShrinkFactor = 1.06 m (>= 1.0 m)
-        private const float BarrelRadius = 0.19f;     // MV-1582: x ShrinkFactor = 0.144 m (>= 0.12 m; 6+ px wide)
-        private const float CollarRadius = 0.27f;
+        private const float BarrelLength = 1.95f;     // MV-1582: x ShrinkFactor = 1.02 m (>= 1.0 m)
+        private const float BarrelRadius = 0.26f;     // MV-1582: x ShrinkFactor = 0.136 m (octagonal bounds >= 0.24 m) (>= 0.12 m; 6+ px wide)
+        private const float CollarRadius = 0.3f;
         private const float CollarThickness = 0.14f;
-        private const float LaserBarrelSide = 0.34f;  // MV-1582: x ShrinkFactor = 0.257 m across
-        private const float LensDiameter = 0.42f;
-        private const float PodRadius = 0.19f;
-        private const float PodSeparation = 0.24f;      // lateral offset of each missile pod from centre
-        private const float PodTipDiameter = 0.4f;
+        private const float LaserBarrelSide = 0.48f;  // MV-1582: x ShrinkFactor = 0.251 m across
+        private const float LensDiameter = 0.5f;
+        private const float PodRadius = 0.26f;
+        private const float PodSeparation = 0.33f;      // lateral offset of each missile pod from centre
+        private const float PodTipDiameter = 0.5f;
 
         private const float RecoilDistance = 0.22f;      // fraction of a part's own reach pulled back on fire
         private const float RecoilDecay = 6f;            // 1/seconds — a kick, not a sag

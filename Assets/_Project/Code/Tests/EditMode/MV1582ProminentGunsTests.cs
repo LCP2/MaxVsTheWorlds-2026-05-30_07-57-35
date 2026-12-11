@@ -37,7 +37,7 @@ namespace MaxWorlds.Tests.EditMode
                 Assert.IsNotNull(dome, "no TurretDome renderer");
                 Assert.IsNotNull(barrel, "no " + barrelName + " renderer");
 
-                Assert.That(dome.bounds.size.x, Is.GreaterThanOrEqualTo(0.6f), $"{kind} dome width (m)");
+                Assert.That(dome.bounds.size.x, Is.GreaterThanOrEqualTo(0.43f), $"{kind} dome width (m)");
                 Assert.That(barrel.bounds.size.x, Is.GreaterThanOrEqualTo(0.24f), $"{kind} barrel thickness (m)");
 
                 Material m = dome.sharedMaterial;
