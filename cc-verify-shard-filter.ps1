@@ -41,10 +41,12 @@ param(
 # split): 1=31.6s 2=259.8s 3=83.4s 4=219.6s 5=294.3s 6=94.7s 7=139.0s 8=291.2s 9=91.1s 10=53.2s 11=76.4s
 # 12=0.8s 13=3.8s 14=16.3s 15=0.6s (total ~1656s). Every shard is <= 300s. Each part must stay <= 360s of test
 # time in ONE process (>= 20% headroom under the 450s part budget, well inside the worker's 600s tool cap).
-# Grouping (sum of shard times): part 1 = 2,11 (~336s); part 2 = 1,5,14 (~342s); part 3 = 8,10 (~344s);
-# part 4 = 3,4,12,13,15 (~308s); part 5 = catch-all = every other shard (6,7,9, ~325s).
+# One-process times run 1-14% ABOVE the sum of single-shard times (2026-12-11 first try with 5 parts:
+# 347/346/394/312/332s measured, so part 3 = shards 8+10 blew the 360s cap). So there are SIX parts, summing
+# to ~240-295s each: part 1 = 8; part 2 = 5; part 3 = 2,1; part 4 = 4,10; part 5 = 6,7,12,13,15;
+# part 6 = catch-all = every other shard (3,9,11,14).
 # Earlier history: 2026-12-04 (MV-1520) 3 parts of ~320-360s; by 2026-12-11 they were 530-594s.
-$groups = @{ 1 = @(2, 11); 2 = @(1, 5, 14); 3 = @(8, 10); 4 = @(3, 4, 12, 13, 15) }
+$groups = @{ 1 = @(8); 2 = @(5); 3 = @(2, 1); 4 = @(4, 10); 5 = @(6, 7, 12, 13, 15) }
 $totalParts = $groups.Count + 1
 if ($PartCount) { Write-Output $totalParts; exit 0 }
 

@@ -14,7 +14,7 @@ REM     cc-verify.bat                 - full run, exactly as before (humans, CI-
 REM     cc-verify.bat compile         - step 1 only
 REM     cc-verify.bat editmode <n>    - EditMode shard n of N (see cc-verify-shards.txt)
 REM     cc-verify.bat full <k>        - one part of the EditMode suite in ONE Unity process, many-per-process
-REM                                     as qa.yml runs it (MV-1441, MV-1468, MV-1520, MV-1594). k = 1..5; the part
+REM                                     as qa.yml runs it (MV-1441, MV-1468, MV-1520, MV-1594). k = 1..6; the part
 REM                                     count and grouping live in cc-verify-shard-filter.ps1 (-PartCount)
 REM     cc-verify.bat build           - steps 3-6
 REM     cc-verify.bat finish          - merge verdict: all parts fresh + green on this tree
@@ -248,7 +248,7 @@ REM   MV-1441: CI (qa.yml) runs every EditMode test in ONE Unity process; the sh
 REM   process, so state leaked by one test into a later one (static event handlers, cached refs to
 REM   destroyed objects) never surfaces locally. MV-1468: the whole suite in one process took 584-600s,
 REM   over the 450s part budget, so it ran as two halves. MV-1520: three parts. MV-1594: the suite outgrew those
-REM   (530-594s each), so it is now 15 shards in FIVE parts, each <= 360s of measured test time. The part count and
+REM   (530-594s each), so it is now 15 shards in SIX parts, each <= 360s of measured test time. The part count and
 REM   grouping live in cc-verify-shard-filter.ps1 (-PartCount / -Part <k>); the last part is the catch-all. Each is
 REM   ONE process over the alternation of the explicit shard patterns. `finish` requires every part green on the
 REM   exact tree and that together they cover every test exactly once.
