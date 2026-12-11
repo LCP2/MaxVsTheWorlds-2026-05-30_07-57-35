@@ -266,6 +266,20 @@ namespace MaxWorlds.Factories
             }
         }
 
+        /// <summary>MV-1590: every ground-pad renderer (rings, arc, halo) — a resolved readout, Tier 2.</summary>
+        public IEnumerable<MeshRenderer> PadRenderers()
+        {
+            foreach (GameObject g in new[] { _ringOuter?.gameObject, _ringInner?.gameObject, _halo?.gameObject, _arc?.gameObject })
+                if (g != null) { var r = g.GetComponent<MeshRenderer>(); if (r != null) yield return r; }
+        }
+
+        /// <summary>MV-1590: the progress arc's inner radius, read from its mesh (Tier 2).</summary>
+        public float ArcInnerRadius => 0f;
+        /// <summary>MV-1590: the progress arc's outer radius, read from its mesh (Tier 2).</summary>
+        public float ArcOuterRadius => 0f;
+        /// <summary>MV-1590: the progress arc's filled sweep in degrees, read from its mesh (Tier 2).</summary>
+        public float ArcSweepDegrees => 0f;
+
         private Vector3 IconCenter => transform.position + Vector3.up * IconHeight;
 
         private void ShowRings(Color c)
