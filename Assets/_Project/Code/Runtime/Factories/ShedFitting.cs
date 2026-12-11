@@ -36,7 +36,7 @@ namespace MaxWorlds.Factories
     }
 
     [MaxWorlds.Core.PerfSection("factories")]
-    public sealed class ShedFitting : MonoBehaviour, IDamageable
+    public sealed class ShedFitting : MonoBehaviour, IDamageable, IHealthReadout
     {
         /// <summary>The per-type table from the ticket: range/cadence/HP, fixed and never scaled.</summary>
         public readonly struct Stats
@@ -101,7 +101,13 @@ namespace MaxWorlds.Factories
         /// Structure tint, so every fitting of every kind on every world's shed reads the same
         /// unmistakable red rather than blending into whatever the shed roof happens to be painted.
         /// Missile's launch pods wear this same tone too (ticket: "twin red launch pods").</summary>
-        private static readonly Color DomeColor = new Color32(0xD4, 0x16, 0x1C, 0xFF);
+        private static readonly Color DomeColor = new Color32(0xE0, 0x20, 0x1A, 0xFF);   // MV-1582: #E0201A
+
+        /// <summary>MV-1582: dark gunmetal barrels for every kind (the red lives in the dome and the glow tip).</summary>
+        private static readonly Color GunmetalColor = new Color(0.16f, 0.17f, 0.19f);
+
+        /// <summary>MV-1582: the thin warm-white collar ring at the turret's base.</summary>
+        private static readonly Color RimColor = new Color(1f, 0.93f, 0.78f);
 
         /// <summary>Dark metal — the base ring and the Spiker/Laser barrel housings.</summary>
         private static readonly Color DarkMetalColor = new Color(0.09f, 0.095f, 0.105f);
@@ -145,6 +151,20 @@ namespace MaxWorlds.Factories
             return mat;
         }
 
+        /// <summary>MV-1582: the housing wears the saturated red as its RESOLVED colour (_BaseColor over a
+        /// near-white albedo), not squared against a red-tinted albedo, plus the dark-world compensation
+        /// emission (zero in World 1, positive in World 2) so it reads in every world's lighting.</summary>
+        private static Material HousingMaterial(string name, Color red, BackyardLook activeLook)
+        {
+            Material template = MaterialLibrary.Tinted(SurfaceKind.Metal, new Color(0.92f, 0.92f, 0.92f));
+            if (template == null) return null;
+            var mat = new Material(template) { name = name, hideFlags = HideFlags.HideAndDontSave };
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", red);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", red);
+            if (mat.HasProperty(EmissionId)) mat.SetColor(EmissionId, MaxRig.WorldCompensationEmission(red, activeLook));
+            return mat;
+        }
+
         private static ShedTurretRig BuildTurretVisual(GameObject go, ShedFittingKind kind)
         {
             go.AddComponent<SelfDrivenTint>();
@@ -159,9 +179,10 @@ namespace MaxWorlds.Factories
             BackyardLook activeLook = WorldCatalog.ForActivePalette().Look;
             var palette = new ShedTurretPalette(
                 baseMaterial: TurretMaterial("ShedTurretBase", DarkMetalColor, activeLook),
-                dome: TurretMaterial("ShedTurretDome", DomeColor, activeLook),
-                barrel: TurretMaterial("ShedTurretBarrel", kind == ShedFittingKind.Missile ? DomeColor : DarkMetalColor, activeLook),
-                glow: VfxMaterials.AdditiveTinted(GlowAccentColor));
+                dome: HousingMaterial("ShedTurretDome", DomeColor, activeLook),
+                barrel: TurretMaterial("ShedTurretBarrel", GunmetalColor, activeLook),
+                glow: VfxMaterials.AdditiveTinted(GlowAccentColor),
+                rim: TurretMaterial("ShedTurretRim", RimColor, activeLook));
 
             return ShedTurretRig.Build(metreSpace, kind, palette);
         }
@@ -190,6 +211,9 @@ namespace MaxWorlds.Factories
         public bool IsAlive => _health != null && _health.IsAlive;
         public Team Team => Team.Enemy; // Water Blaster (Team.Player) can damage it; robots can't
         public float Normalized => _health?.Normalized ?? 0f;
+        float IHealthReadout.HealthNormalized => Normalized;
+        float IHealthReadout.HealthCurrent => _health != null ? _health.Current : 0f;
+        string IHealthReadout.ReadoutName => "GUN";
         public ShedFittingKind Kind => _kind;
         public float Range => StatsFor(_kind).Range;
         public float Cadence => StatsFor(_kind).Cadence;
@@ -208,6 +232,13 @@ namespace MaxWorlds.Factories
             _kind = kind;
             _health = new DestructibleHealth(StatsFor(kind).Hp);
             _turretRig = buildVisual ? BuildTurretVisual(gameObject, kind) : null;
+            // MV-1582: the small health bar, shown only once damaged (alwaysShow: false), so "guns first"
+            // (MV-1548) is legible. Owned by the metre-space child so the host's 0.5 scale never shrinks it.
+            if (_turretRig != null)
+            {
+                Transform visual = transform.Find("ShedTurretVisual");
+                if (visual != null) WorldHealthBar.Attach(visual.gameObject, this, 1.0f, 1.1f, alwaysShow: false);
+            }
         }
 
         /// <summary>Point this fitting at what it should shoot — a test's synthetic Max, or (via
@@ -289,8 +320,12 @@ namespace MaxWorlds.Factories
             // MV-913: GetComponentsInChildren, not GetComponent — Missile's MissileLauncherRig renders
             // through CHILD parts (base/arm/tip), not a renderer on this root, so a root-only lookup used
             // to leave a "destroyed" launcher's whole generated body still visible.
+            // MV-1582: the base ring stays as a dark charred stub (no red, no glow).
+            _turretRig?.Char();
+            Renderer stub = _turretRig?.StubRenderer;
             foreach (var rend in GetComponentsInChildren<Renderer>())
             {
+                if (stub != null && rend == stub) continue;
                 rend.enabled = false;
                 // MV-972: same "never come back" guard MowerHutch.ApplyDestructionEffects gives its own
                 // destroyed body — the area gate must not re-enable a destroyed fitting.
@@ -340,6 +375,12 @@ namespace MaxWorlds.Factories
             {
                 case Phase.Idle:
                     _cooldownTimer -= dt;
+                    // MV-1582: faint red 2 Hz glow pulse in the last 0.5 s before the shot.
+                    if (_turretRig != null)
+                    {
+                        bool charging = _cooldownTimer <= ShedTurretRig.ChargeLeadSeconds && InRangeAndSighted();
+                        _turretRig.SetCharge(charging ? ShedTurretRig.ChargeLeadSeconds - Mathf.Max(0f, _cooldownTimer) : -1f);
+                    }
                     if (_cooldownTimer > 0f || !InRangeAndSighted()) return;
                     BeginAttack();
                     break;

@@ -18,10 +18,13 @@ namespace MaxWorlds.VFX
         public readonly Material Barrel;
         /// <summary>The bright always-on glow accent: a muzzle collar, an emitter lens, a pod tip.</summary>
         public readonly Material Glow;
+        /// <summary>MV-1582: the thin warm-white collar ring at the base that separates the silhouette from
+        /// the roof. Optional — null builds no ring (callers that predate MV-1582).</summary>
+        public readonly Material Rim;
 
-        public ShedTurretPalette(Material baseMaterial, Material dome, Material barrel, Material glow)
+        public ShedTurretPalette(Material baseMaterial, Material dome, Material barrel, Material glow, Material rim = null)
         {
-            Base = baseMaterial; Dome = dome; Barrel = barrel; Glow = glow;
+            Base = baseMaterial; Dome = dome; Barrel = barrel; Glow = glow; Rim = rim;
         }
     }
 
@@ -49,22 +52,25 @@ namespace MaxWorlds.VFX
         // applied as one scale on a dedicated child of the rig's root rather than rewriting every
         // constant below, so every part (and the recoil travel, which is itself a fraction of a part's
         // own local-space reach) stays in the same proportion MV-1058 authored.
-        private const float ShrinkFactor = 0.45f / 0.86f;
+        //
+        // MV-1582 (Lee, World 2 staging, 2026-12-10): "very, very hard to see" at 0.45 m (~22 px). The dome
+        // now reads 0.65 m (~31 px at ~48 px/m); prominence comes from colour and light first.
+        private const float ShrinkFactor = 0.65f / 0.86f;
 
         // ---------------------------------------------------------------- ticket MV-1058's own numbers
         private const float BaseDiameter = 1.0f;
         private const float BaseHeight = 0.32f;
         private const float DomeDiameter = 0.86f;      // ticket: "≈ 0.85 m" — a hair over, so a rounded
                                                           // mesh sample never dips under the AC threshold
-        private const float BarrelLength = 1.3f;
-        private const float BarrelRadius = 0.09f;
-        private const float CollarRadius = 0.16f;
+        private const float BarrelLength = 1.4f;      // MV-1582: x ShrinkFactor = 1.06 m (>= 1.0 m)
+        private const float BarrelRadius = 0.19f;     // MV-1582: x ShrinkFactor = 0.144 m (>= 0.12 m; 6+ px wide)
+        private const float CollarRadius = 0.27f;
         private const float CollarThickness = 0.14f;
-        private const float LaserBarrelSide = 0.17f;
-        private const float LensDiameter = 0.26f;
-        private const float PodRadius = 0.085f;
-        private const float PodSeparation = 0.22f;      // lateral offset of each missile pod from centre
-        private const float PodTipDiameter = 0.28f;
+        private const float LaserBarrelSide = 0.34f;  // MV-1582: x ShrinkFactor = 0.257 m across
+        private const float LensDiameter = 0.42f;
+        private const float PodRadius = 0.19f;
+        private const float PodSeparation = 0.24f;      // lateral offset of each missile pod from centre
+        private const float PodTipDiameter = 0.4f;
 
         private const float RecoilDistance = 0.22f;      // fraction of a part's own reach pulled back on fire
         private const float RecoilDecay = 6f;            // 1/seconds — a kick, not a sag
@@ -90,6 +96,15 @@ namespace MaxWorlds.VFX
         private const float MuzzleFlashDiameter = 0.45f;   // ticket item 5: "at least 0.4 m across"
         private static readonly Color MuzzleFlashColor = new Color(1f, 0.92f, 0.75f);
 
+        // ---------------------------------------------------------------- MV-1582: pre-shot glow pulse
+        /// <summary>Seconds before each shot the dome pulses.</summary>
+        public const float ChargeLeadSeconds = 0.5f;
+        private const float ChargePulseHz = 2f;
+        private static readonly Color ChargeGlowColor = new Color(1f, 0.12f, 0.08f) * 0.8f;
+        private static readonly Color CharredColor = new Color(0.05f, 0.045f, 0.045f);
+        private static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+
         private static readonly Quaternion UpToForward = Quaternion.FromToRotation(Vector3.up, Vector3.forward);
 
         private readonly Transform _turret;
@@ -97,6 +112,9 @@ namespace MaxWorlds.VFX
         private readonly Transform[] _recoilParts;
         private readonly Vector3[] _recoilRestLocal;
         private float _recoil;
+        private Renderer _baseRenderer;
+        private Material _domeMaterial;
+        private Color _domeBaseEmission;
 
         private LineRenderer _beamLine;
         private CameraFacingFlare _muzzleFlare;
@@ -137,8 +155,13 @@ namespace MaxWorlds.VFX
             rig.localScale = Vector3.one * ShrinkFactor;
 
             float baseRadius = BaseDiameter * 0.5f;
-            Part(rig, CharacterMeshes.Prism(8, baseRadius, baseRadius * 0.88f, BaseHeight, 0.16f), palette.Base,
+            Transform baseT = Part(rig, CharacterMeshes.Prism(8, baseRadius, baseRadius * 0.88f, BaseHeight, 0.16f), palette.Base,
                 new Vector3(0f, BaseHeight * 0.5f, 0f), Quaternion.identity, Vector3.one, "TurretBase");
+
+            // MV-1582: thin warm-white collar at the base so the red silhouette separates from the roof.
+            if (palette.Rim != null)
+                Part(rig, CharacterMeshes.Ring(baseRadius * 0.9f, baseRadius * 1.1f, 0.06f, 20), palette.Rim,
+                    new Vector3(0f, BaseHeight, 0f), Quaternion.identity, Vector3.one, "TurretRim");
 
             // The yaw pivot: dome and barrel both live under here, so Face() is one Quaternion write.
             // Base stays under rig, fixed, per the ticket's own "base stays fixed" line.
@@ -146,7 +169,7 @@ namespace MaxWorlds.VFX
             turret.SetParent(rig, worldPositionStays: false);
             turret.localPosition = new Vector3(0f, BaseHeight, 0f);
 
-            Part(turret, CharacterMeshes.Sphere(16), palette.Dome,
+            Transform domeT = Part(turret, CharacterMeshes.Sphere(16), palette.Dome,
                 Vector3.zero, Quaternion.identity, Vector3.one * DomeDiameter, "TurretDome");
 
             float domeRadius = DomeDiameter * 0.5f;
@@ -157,12 +180,18 @@ namespace MaxWorlds.VFX
             muzzleTip.SetParent(turret, worldPositionStays: false);
             muzzleTip.localPosition = Vector3.forward * (domeRadius + BarrelLength);
 
-            return kind switch
+            ShedTurretRig built = kind switch
             {
                 ShedFittingKind.Laser => BuildLaser(turret, muzzleTip, domeRadius, palette),
                 ShedFittingKind.Missile => BuildMissile(turret, muzzleTip, domeRadius, palette),
                 _ => BuildSpiker(turret, muzzleTip, domeRadius, palette),
             };
+            built._baseRenderer = baseT != null ? baseT.GetComponent<Renderer>() : null;
+            Renderer domeR = domeT != null ? domeT.GetComponent<Renderer>() : null;
+            built._domeMaterial = domeR != null ? domeR.sharedMaterial : null;
+            if (built._domeMaterial != null && built._domeMaterial.HasProperty(EmissionId))
+                built._domeBaseEmission = built._domeMaterial.GetColor(EmissionId);
+            return built;
         }
 
         /// <summary>One round barrel, pointing straight out from the dome (ticket item 2), ending in a
@@ -237,6 +266,30 @@ namespace MaxWorlds.VFX
             worldDirection.y = 0f;
             if (worldDirection.sqrMagnitude < 1e-6f) return;
             _turret.rotation = Quaternion.LookRotation(worldDirection.normalized, Vector3.up);
+        }
+
+        /// <summary>MV-1582: the base ring — the one part a destroyed fitting leaves behind as a charred stub.</summary>
+        public Renderer StubRenderer => _baseRenderer;
+
+        /// <summary>MV-1582: pulses the dome's emission at 2 Hz while <paramref name="secondsIntoCharge"/>
+        /// is within the pre-shot lead; a negative value restores the resting emission.</summary>
+        public void SetCharge(float secondsIntoCharge)
+        {
+            if (_domeMaterial == null || !_domeMaterial.HasProperty(EmissionId)) return;
+            if (secondsIntoCharge < 0f) { _domeMaterial.SetColor(EmissionId, _domeBaseEmission); return; }
+            float pulse = 0.5f + 0.5f * Mathf.Sin(secondsIntoCharge * ChargePulseHz * Mathf.PI * 2f - Mathf.PI * 0.5f);
+            _domeMaterial.SetColor(EmissionId, Color.Lerp(_domeBaseEmission, ChargeGlowColor, pulse));
+        }
+
+        /// <summary>MV-1582: a destroyed fitting — the base ring stays as a dark charred stub, no red, no glow.
+        /// The caller hides every other renderer.</summary>
+        public void Char()
+        {
+            if (_baseRenderer == null) return;
+            Material m = _baseRenderer.sharedMaterial;
+            if (m == null) return;
+            if (m.HasProperty(BaseColorId)) m.SetColor(BaseColorId, CharredColor);
+            if (m.HasProperty(EmissionId)) m.SetColor(EmissionId, Color.black);
         }
 
         /// <summary>Kicks every recoiling part back to full recoil — <see cref="Tick"/> eases it back to
