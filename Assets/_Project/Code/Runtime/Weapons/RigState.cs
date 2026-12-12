@@ -118,6 +118,10 @@ namespace MaxWorlds.Weapons
             return true;
         }
 
+        /// <summary>MV-1604: nodes that are never bought with cells or offered by a Morphing Module draft -
+        /// only granted directly (ZERO POINT's <c>e_zp</c>: the Reef plinth pickup, or a DEV jump into World 5).</summary>
+        public static bool IsGrantOnly(string id) => id == "e_zp";
+
         /// <summary>A node is REACHED when it has no parent, or its parent is at level &gt;= 1
         /// (model.rules) — with MV-457's own addition: a ROOT node also needs its own category
         /// unlocked. A non-root node's reached-ness still depends only on its immediate parent's level,
@@ -143,6 +147,7 @@ namespace MaxWorlds.Weapons
         /// needs the full two levels, preserving MV-458's depth-before-breadth intent.</summary>
         public static bool IsCellUnlockable(string id)
         {
+            if (IsGrantOnly(id)) return false;   // MV-1604
             string parent = RigBoard.Parent(id);
             if (string.IsNullOrEmpty(parent)) return IsCategoryUnlocked(RigBoard.Category(id));
             return Level(parent) >= Math.Min(2, RigBoard.MaxLevel(parent));
@@ -198,7 +203,7 @@ namespace MaxWorlds.Weapons
         public static IEnumerable<string> EligibleCapIds()
         {
             foreach (string id in RigBoard.AllIds)
-                if (IsReached(id) && !IsOwned(id)) yield return id;
+                if (IsReached(id) && !IsOwned(id) && !IsGrantOnly(id)) yield return id;
         }
 
         /// <summary>Back to a fresh run's baseline: every node at <see cref="RigBoard.StartLevel"/>

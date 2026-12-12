@@ -143,6 +143,11 @@ namespace MaxWorlds.Weapons
                     DevTuning.Or(DevTuning.ForceFieldAbsorbCap, AbilityTuning.DefaultForceFieldAbsorbCap),
                     DevTuning.Or(DevTuning.ForceFieldAbsorbCapPerLevel, AbilityTuning.DefaultForceFieldAbsorbCapPerLevel)); return true;
                 case "e_hp": v = 100f * AbilityTuning.PlayerMaxHealthMultiplier(l); u = "%"; return true;
+                // MV-1604 ZERO POINT: e_zp owned = the base slam damage; the three tracks read their own formula.
+                case "e_zp": v = 100f * ZeroPointTuning.DamagePct(0) * Mathf.Min(1, l); u = "%"; return true;
+                case "e_zpp": v = 100f * ZeroPointTuning.DamagePct(l); u = "%"; return true;
+                case "e_zpr": v = ZeroPointTuning.Radius(l); u = "m"; return true;
+                case "e_zpc": v = ZeroPointTuning.RechargeSeconds(l); u = "s"; return true;
                 case "e_cel": v = PickupWallet.DefaultCapacity + l * PickupWallet.PowerCellCapacityPerLevel; return true;
                 case "e_mag":
                 case "e_cmg": v = AbilityTuning.MagnetoPullRadius(l, AbilityTuning.DefaultMagnetoPullRadiusBase, AbilityTuning.DefaultMagnetoPullRadiusPerLevel); u = "m"; return true;

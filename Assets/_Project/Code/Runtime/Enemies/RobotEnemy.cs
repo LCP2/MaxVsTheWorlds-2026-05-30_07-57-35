@@ -2038,6 +2038,22 @@ namespace MaxWorlds.Enemies
             ShockZigzagVfx.Show(transform, _stunTimer);   // MV-702: the "yellow zigzag flash" the spec names
         }
 
+        /// <summary>MV-1604: set by <see cref="StunZeroPoint"/>, cleared the moment the stun runs out - the
+        /// flag the ZERO POINT VFX ticket (Z2) reads to give this stun its own "fried" look.</summary>
+        private bool _zeroPointLook;
+
+        /// <summary>MV-1604: true while the current stun came from ZERO POINT.</summary>
+        public bool IsZeroPointStunned => _zeroPointLook && _stunTimer > 0f;
+
+        /// <summary>MV-1604: ZERO POINT's stun - <see cref="Stun"/> (extend, never shorten) plus the
+        /// <see cref="IsZeroPointStunned"/> flag.</summary>
+        public void StunZeroPoint(float seconds)
+        {
+            if (Current == State.Dead) return;
+            Stun(seconds);
+            _zeroPointLook = true;
+        }
+
         /// <summary>MV-1511: true while this stun came from the EMP PULSE booster - lights dimmed to 20 %,
         /// blue sparks, blue zigzag, flickering back on in the last <see cref="EmpFlickerSeconds"/>.</summary>
         private bool _empLook;
@@ -2705,6 +2721,7 @@ namespace MaxWorlds.Enemies
             {
                 if (_haltTimer > 0f) _haltTimer -= dt;
                 if (_stunTimer > 0f) _stunTimer -= dt;
+                if (_stunTimer <= 0f) _zeroPointLook = false;   // MV-1604
                 TickEmpLook(dt);
             }
             else if (!splicerChanneling)

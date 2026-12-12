@@ -691,7 +691,10 @@ namespace MaxWorlds.UI
             float px = x0 + TreeMargin + RailWidth + TreeMargin;
             f.Panel = new Rect(px, TreeMargin, Mathf.Max(200f, w - (px - x0) - DetailReserve - TreeMargin), h - 2f * TreeMargin);
             f.Detail = new Rect(f.Panel.xMax + TreeMargin, TreeMargin, DetailReserve - 2f * TreeMargin, f.Panel.height);   // MV-1411: right of the tree panel, same height
-            f.Area = new Rect(f.Panel.x + 24f, f.Panel.y + TreeHeaderH, f.Panel.width - 48f, f.Panel.height - TreeHeaderH - 16f - LegendH);
+            // MV-1604: the side inset went 24 -> 6 per side. ENERGY now carries ZERO POINT's three-track subtree, which
+            // takes it from 3 to 6 leaf slots; at the narrowest phone panel (852x393) the 48 px inset left a 138.7 px
+            // pitch, under the 144 px hex, so adjacent ENERGY hexes overlapped. 12 px total gives >= 144 px there.
+            f.Area = new Rect(f.Panel.x + 6f, f.Panel.y + TreeHeaderH, f.Panel.width - 12f, f.Panel.height - TreeHeaderH - 16f - LegendH);
             return f;
         }
 

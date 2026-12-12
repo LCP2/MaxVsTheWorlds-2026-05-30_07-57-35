@@ -25,8 +25,11 @@ namespace MaxWorlds.Bosses
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     [MaxWorlds.Core.PerfSection("bosses")]
-    public sealed class BigBermudaBoss : MonoBehaviour, IDamageable
+    public sealed class BigBermudaBoss : MonoBehaviour, IDamageable, IBossMaxHealth
     {
+        /// <summary>MV-1604: max HP for percent-of-max abilities (ZERO POINT).</summary>
+        public float MaxHealthPoints => _health != null ? _health.Max : 0f;
+
         private enum Phase { Dormant, Intro, Fight, Dead }
 
         // Every number this fight is made of lives in BossTuning (YT-94), NOT in a [SerializeField].

@@ -26,8 +26,11 @@ namespace MaxWorlds.Bosses
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     [MaxWorlds.Core.PerfSection("bosses")]
-    public sealed class SludgequeenBoss : MonoBehaviour, IDamageable
+    public sealed class SludgequeenBoss : MonoBehaviour, IDamageable, IBossMaxHealth
     {
+        /// <summary>MV-1604: max HP for percent-of-max abilities (ZERO POINT).</summary>
+        public float MaxHealthPoints => _health != null ? _health.Max : 0f;
+
         private enum Phase { Dormant, Fight, EnrageTell, Enrage, Dead }
 
         private const string BossName = "SLUDGEQUEEN";

@@ -206,6 +206,11 @@ namespace MaxWorlds.Player
         {
             _move.Disable();
             _aim.Disable();
+            // MV-1604: a suspended Max is not aiming - the weapons read IsAiming straight off this component
+            // (aimSource.IsAiming) and Update no longer refreshes it, so without this a suspension while the
+            // stick is held keeps the trigger down.
+            IsAiming = false;
+            MoveInput = Vector2.zero;
             // MV-1222: a freeze, a cutscene and a world-join all suspend Max by disabling this
             // component (WorldFinaleGate.SuspendGameplayForBeat, WorldJoinSequence.SuspendGameplay,
             // IntroCinematic) — clearing here is what makes all three "clear the forced move" for free.

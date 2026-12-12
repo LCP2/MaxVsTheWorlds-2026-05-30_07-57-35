@@ -237,6 +237,18 @@ namespace MaxWorlds.Core
         /// <summary>Power cells Force Field spends on activation (MV-361).</summary>
         public static float? ForceFieldActivationCost { get; set; }
 
+        /// <summary>MV-1604 ZERO POINT override: Radius (null = the RIG-derived value).</summary>
+        public static float? ZeroPointRadius { get; set; }
+
+        /// <summary>MV-1604 ZERO POINT override: DamagePct (null = the RIG-derived value).</summary>
+        public static float? ZeroPointDamagePct { get; set; }
+
+        /// <summary>MV-1604 ZERO POINT override: StunSeconds (null = the RIG-derived value).</summary>
+        public static float? ZeroPointStunSeconds { get; set; }
+
+        /// <summary>MV-1604 ZERO POINT override: RechargeSeconds (null = the RIG-derived value).</summary>
+        public static float? ZeroPointRechargeSeconds { get; set; }
+
         /// <summary>Damage the level-3 Force Field pop deals to everything touching the bubble (MV-361).</summary>
         public static float? ForceFieldPopDamage { get; set; }
 
@@ -514,6 +526,7 @@ namespace MaxWorlds.Core
             ForceFieldAbsorbCap.HasValue || ForceFieldAbsorbCapPerLevel.HasValue ||
             ForceFieldCooldownSeconds.HasValue || ForceFieldRadius.HasValue ||
             ForceFieldActivationCost.HasValue || ForceFieldPopDamage.HasValue ||
+            ZeroPointRadius.HasValue || ZeroPointDamagePct.HasValue || ZeroPointStunSeconds.HasValue || ZeroPointRechargeSeconds.HasValue ||
             ForceFieldPopKnockbackSpeed.HasValue ||
             ForceFieldRimPower.HasValue || ForceFieldRimStrength.HasValue ||
             ForceFieldShimmerBandSpeed.HasValue || ForceFieldShimmerBandWidth.HasValue ||
@@ -606,6 +619,10 @@ namespace MaxWorlds.Core
             ForceFieldCooldownSeconds = null;
             ForceFieldRadius = null;
             ForceFieldActivationCost = null;
+            ZeroPointRadius = null;
+            ZeroPointDamagePct = null;
+            ZeroPointStunSeconds = null;
+            ZeroPointRechargeSeconds = null;
             ForceFieldPopDamage = null;
             ForceFieldPopKnockbackSpeed = null;
             ForceFieldRimPower = null;
@@ -738,6 +755,10 @@ namespace MaxWorlds.Core
             (PrefsPrefix + nameof(ForceFieldCooldownSeconds), () => ForceFieldCooldownSeconds, v => ForceFieldCooldownSeconds = v),
             (PrefsPrefix + nameof(ForceFieldRadius), () => ForceFieldRadius, v => ForceFieldRadius = v),
             (PrefsPrefix + nameof(ForceFieldActivationCost), () => ForceFieldActivationCost, v => ForceFieldActivationCost = v),
+            (PrefsPrefix + nameof(ZeroPointRadius), () => ZeroPointRadius, v => ZeroPointRadius = v),
+            (PrefsPrefix + nameof(ZeroPointDamagePct), () => ZeroPointDamagePct, v => ZeroPointDamagePct = v),
+            (PrefsPrefix + nameof(ZeroPointStunSeconds), () => ZeroPointStunSeconds, v => ZeroPointStunSeconds = v),
+            (PrefsPrefix + nameof(ZeroPointRechargeSeconds), () => ZeroPointRechargeSeconds, v => ZeroPointRechargeSeconds = v),
             (PrefsPrefix + nameof(ForceFieldPopDamage), () => ForceFieldPopDamage, v => ForceFieldPopDamage = v),
             (PrefsPrefix + nameof(ForceFieldPopKnockbackSpeed), () => ForceFieldPopKnockbackSpeed, v => ForceFieldPopKnockbackSpeed = v),
             (PrefsPrefix + nameof(ForceFieldRimPower), () => ForceFieldRimPower, v => ForceFieldRimPower = v),

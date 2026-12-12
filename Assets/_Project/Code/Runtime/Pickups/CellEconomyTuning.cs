@@ -63,8 +63,8 @@ namespace MaxWorlds.Pickups
         /// Calibrated (MV-1455) against <see cref="WorldEconomyModel"/>; re-run after MV-1477's garrison cut (2.3 -> 2.9, a30 = 105% of the full-upgrade cost); MV-1492 re-run after s_rkt grew to 8 levels (2.9 -> 3.13).</summary>
         public const float DefaultCityPartsPerLargeKill = 3.13f;
 
-        /// <summary>MV-1462: the Reef's flat Parts per large kill (<see cref="MaxWorlds.Arena.WorldDefinition.PartsPerLargeKill"/>). MV-1477: re-run after the garrison cut (0.57 -> 0.83, a30 = 105% of the full-upgrade cost); MV-1492 re-run after s_rkt grew to 8 levels (0.83 -> 0.92).</summary>
-        public const float DefaultReefPartsPerLargeKill = 0.92f;
+        /// <summary>MV-1462: the Reef's flat Parts per large kill (<see cref="MaxWorlds.Arena.WorldDefinition.PartsPerLargeKill"/>). MV-1477: re-run after the garrison cut (0.57 -> 0.83, a30 = 105% of the full-upgrade cost); MV-1492 re-run after s_rkt grew to 8 levels (0.83 -> 0.92); MV-1604 re-run after ZERO POINT's three ENERGY tracks (e_zpp/e_zpr/e_zpc) joined the board (0.92 -> 1.09, a30 = 94.4% -> ~105% of the full-upgrade cost).</summary>
+        public const float DefaultReefPartsPerLargeKill = 1.09f;
 
         /// <summary>MV-1462: the Reef's rockets per large kill.</summary>
         public const float DefaultReefRocketsPerLargeKill = 0.8f;

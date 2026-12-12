@@ -63,6 +63,98 @@ namespace MaxWorlds.Weapons
         private RobotTrap _activeTrap;
         private float _trapCooldown;    // > 0 while cooling down, only starts once a trap converts
 
+        // --- ZERO POINT (MV-1604, Worlds 4-5) ---
+        private ZeroPointSequence _zeroPoint;       // non-null only while a run is in progress
+        private float _zeroPointRecharge;           // > 0 while recharging, starts at 2.10 s into a run
+        private float _zeroPointRechargeTotal;      // this recharge's full length, for Recharge01
+        private bool _zeroPointSuspendedPlayer;     // true if THIS run disabled the PlayerController
+
+        /// <summary>Owned: RIG node <c>e_zp</c> at level 1 (granted by the plinth pickup, or a DEV jump into World 5).</summary>
+        public bool ZeroPointOwned => RigState.IsOwned(ZeroPointTuning.NodeId);
+
+        /// <summary>True while ZERO POINT is running (0.00 - 2.10 s).</summary>
+        public bool ZeroPointRunning => _zeroPoint != null;
+
+        /// <summary>True from 0.00 to 1.12 s of a run: Max cannot move, fire, or use another ability.</summary>
+        public bool ZeroPointLocked => _zeroPoint != null && _zeroPoint.LocksMax;
+
+        /// <summary>Current step of the run, <see cref="ZeroPointStep.Done"/> when not running (for the VFX).</summary>
+        public ZeroPointStep ZeroPointStepNow => _zeroPoint != null ? _zeroPoint.CurrentStep : ZeroPointStep.Done;
+
+        /// <summary>0..1 through <see cref="ZeroPointStepNow"/> (for the VFX).</summary>
+        public float ZeroPointStepProgress => _zeroPoint != null ? _zeroPoint.StepProgress : 0f;
+
+        /// <summary>Seconds left on the recharge, 0 when ready.</summary>
+        public float ZeroPointRechargeRemaining => Mathf.Max(0f, _zeroPointRecharge);
+
+        /// <summary>0 right after the run ends .. 1 recharged (the HUD countdown ring); 0 while running.</summary>
+        public float ZeroPointRecharge01
+        {
+            get
+            {
+                if (_zeroPoint != null) return 0f;
+                return _zeroPointRechargeTotal <= 0f ? 1f : 1f - Mathf.Clamp01(_zeroPointRecharge / _zeroPointRechargeTotal);
+            }
+        }
+
+        /// <summary>Owned, recharged, not running, Max alive - what the HUD button gates on.</summary>
+        public bool ZeroPointReady => ZeroPointOwned && _zeroPoint == null && _zeroPointRecharge <= 0f && !MaxIsDead();
+
+        private bool MaxIsDead()
+        {
+            var health = GetComponent<PlayerHealth>();
+            return health != null && !health.IsAlive;
+        }
+
+        /// <summary>Raise the canister (centred on Max, no aiming). False and nothing happens if
+        /// <c>e_zp</c> is not owned, still recharging, Max is dead, or a run is already going.</summary>
+        public bool TryZeroPoint()
+        {
+            if (!ZeroPointReady) return false;
+            _zeroPoint = new ZeroPointSequence(() => transform.position);
+            // Reuse the existing suspension mechanism (intro/teleport/finale): disable PlayerController.
+            if (_playerController != null && _playerController.enabled)
+            {
+                _playerController.enabled = false;
+                _zeroPointSuspendedPlayer = true;
+            }
+            return true;
+        }
+
+        private void TickZeroPoint(float dt)
+        {
+            if (_zeroPoint == null)
+            {
+                _zeroPointRecharge = Mathf.Max(0f, _zeroPointRecharge - dt);
+                return;
+            }
+
+            if (MaxIsDead())
+            {
+                EndZeroPoint();   // dying cancels the run; the recharge starts
+                return;
+            }
+
+            _zeroPoint.Tick(dt);
+            if (!_zeroPoint.LocksMax) ReleaseZeroPointLock();
+            if (_zeroPoint.IsComplete) EndZeroPoint();
+        }
+
+        private void ReleaseZeroPointLock()
+        {
+            if (!_zeroPointSuspendedPlayer) return;
+            _zeroPointSuspendedPlayer = false;
+            if (_playerController != null) _playerController.enabled = true;
+        }
+
+        private void EndZeroPoint()
+        {
+            ReleaseZeroPointLock();
+            _zeroPoint = null;
+            _zeroPointRechargeTotal = ZeroPointTuning.RechargeSeconds();
+            _zeroPointRecharge = _zeroPointRechargeTotal;
+        }
+
         // --- Sentinel button deploy (MV-1113) ---
         private float _sentinelCooldown;        // > 0 while cooling down, starts on every successful deploy
         private Sentinel _arrivingSentinel;     // the one Sentinel currently mid-arrival, if any (at most one: the cooldown outlasts the 3.0s arrival)
@@ -212,6 +304,7 @@ namespace MaxWorlds.Weapons
             _forceFieldCooldown = Mathf.Max(0f, _forceFieldCooldown - dt);
             _trapCooldown = Mathf.Max(0f, _trapCooldown - dt);
             _sentinelCooldown = Mathf.Max(0f, _sentinelCooldown - dt);
+            TickZeroPoint(dt);   // MV-1604
 
             if (_forceFieldBubble != null) _forceFieldBubble.SetFraction(ForceFieldAbsorbFraction);
 
@@ -232,6 +325,7 @@ namespace MaxWorlds.Weapons
         /// farther than the ability actually reaches.</summary>
         public bool TryThrowWaterBalloon(Vector3 aimDirection, float? distance = null)
         {
+            if (ZeroPointLocked) return false;   // MV-1604
             if (!WeaponSystemState.IsAcquired(AbilityKind.WaterBalloon)) return false;
             if (_waterBalloonCooldown > 0f) return false;
             if (AbilityJam.IsJammedAt(transform.position)) return false;
@@ -351,6 +445,7 @@ namespace MaxWorlds.Weapons
         {
             // MV-1589: the aim vector's MAGNITUDE (0..1, clamped) is the drag fraction — the blink goes
             // where the reticle shows. A unit vector (every pre-existing caller) is a full-range blink.
+            if (ZeroPointLocked) return false;   // MV-1604
             if (!WeaponSystemState.IsAcquired(AbilityKind.Teleport)) return false;
             if (_teleportCooldown > 0f) return false;
             if (AbilityJam.IsJammedAt(transform.position)) return false;
@@ -533,6 +628,7 @@ namespace MaxWorlds.Weapons
         /// cover the cost.</summary>
         public bool TryActivateForceField()
         {
+            if (ZeroPointLocked) return false;   // MV-1604
             if (!WeaponSystemState.IsAcquired(AbilityKind.ForceField)) return false;
             if (ForceFieldActive) return false;
             if (_forceFieldCooldown > 0f) return false;
@@ -930,6 +1026,7 @@ namespace MaxWorlds.Weapons
         private bool TryDeploySentinelCore(Vector3 position, out Sentinel sentinel)
         {
             sentinel = null;
+            if (ZeroPointLocked) return false;   // MV-1604
             if (!SentinelReady) return false;
             if (!SentinelSlotAvailable) return false;
             if (!TryResolveSentinelSurfacePoint(position, out Vector3 surfacePoint)) return false;
@@ -1140,6 +1237,7 @@ namespace MaxWorlds.Weapons
         /// this trap except via its own conversions.</summary>
         public bool TryDropTrap()
         {
+            if (ZeroPointLocked) return false;   // MV-1604
             if (!TrapReady) return false;
             if (AbilityJam.IsJammedAt(transform.position)) return false;
 

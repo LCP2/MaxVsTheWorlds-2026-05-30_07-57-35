@@ -367,6 +367,24 @@ namespace MaxWorlds.UI
             // nothing. Floors, resolved AFTER the rig above is applied (Capacity depends on e_cel's
             // now-current level); never reduces an existing higher balance.
             WorldCatalog.ApplyDevStartFloor(worldIndex);
+
+            ApplyZeroPointDevGrant(worldIndex);
+        }
+
+        /// <summary>MV-1604: a DEV jump straight into World 5 (the Mothership) grants ZERO POINT -
+        /// <c>e_zp</c> at level 1 with its three tracks at 0 - instead of the previous world's maxed caps
+        /// carrying the tracks in. Every other world is untouched (the Reef's plinth pickup is the real
+        /// grant there). A no-op on a board without the node.</summary>
+        private static void ApplyZeroPointDevGrant(int worldIndex)
+        {
+            if (worldIndex != WorldCatalog.IndexOf(WorldIds.Mothership)) return;
+            if (!RigBoard.Exists("e_zp")) return;
+            var levels = new Dictionary<string, int>(RigState.SnapshotLevels());
+            levels["e_zp"] = 1;
+            levels["e_zpp"] = 0;
+            levels["e_zpr"] = 0;
+            levels["e_zpc"] = 0;
+            RigState.RestoreSnapshot(levels, RigState.SnapshotUnlockedCategories());
         }
 
         /// <summary>WORLD 2 dev entry point (MV-726) — the original single-world shape, kept as a

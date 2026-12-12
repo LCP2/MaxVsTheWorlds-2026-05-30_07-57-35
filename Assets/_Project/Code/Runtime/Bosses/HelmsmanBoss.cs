@@ -30,8 +30,11 @@ namespace MaxWorlds.Bosses
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     [PerfSection("bosses")]
-    public sealed class HelmsmanBoss : MonoBehaviour, IDamageable
+    public sealed class HelmsmanBoss : MonoBehaviour, IDamageable, IBossMaxHealth
     {
+        /// <summary>MV-1604: max HP for percent-of-max abilities (ZERO POINT).</summary>
+        public float MaxHealthPoints => _health != null ? _health.Max : 0f;
+
         private enum Phase { Dormant, Seated, Transition, Walking, Dying, Dead }
 
         private const string BossName = "HELMSMAN";
