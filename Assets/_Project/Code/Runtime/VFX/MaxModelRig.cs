@@ -202,19 +202,13 @@ namespace MaxWorlds.VFX
         }
 
         /// <summary>The FBX's embedded PNGs are not picked up by Unity's importer, so they live beside it
-        /// (Models/Max/Textures) and are wired onto a URP Lit instance here. M4 replaces this shader.</summary>
+        /// (Models/Max/Textures) and are wired onto the MaxToon material here (MV-1611).</summary>
         private static void ApplyMaterial(SkinnedMeshRenderer skin)
         {
-            var src = skin.sharedMaterial;
-            if (src == null) return;
-            var m = new Material(src) { name = "Max_Model" };
             var baseMap = Resources.Load<Texture2D>("Models/Max/Textures/Max_baseColor");
             var normal = Resources.Load<Texture2D>("Models/Max/Textures/Max_normal");
-            if (baseMap != null) { m.SetTexture("_BaseMap", baseMap); m.SetColor("_BaseColor", Color.white); }
-            if (normal != null) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); }
-            m.SetFloat("_Metallic", 0f);
-            m.SetFloat("_Smoothness", 0.3f);
-            skin.sharedMaterial = m;
+            var m = MaxToon.CreateMaterial(baseMap, normal);
+            if (m != null) skin.sharedMaterial = m;
         }
 
         private static Transform FindIn(Transform root, string name)
@@ -262,6 +256,13 @@ namespace MaxWorlds.VFX
 
             Reach(ArmL, 10, ForeArmL, 11, HandL, _upperLenL, _foreLenL, i.HandTargetL, -1f);
             Reach(ArmR, 12, ForeArmR, 13, HandR, _upperLenR, _foreLenR, i.HandTargetR, 1f);
+
+            // MV-1611: hair sway inputs. The eyebrow line sits a fixed fraction of Max's height above the Head
+            // bone; the tips are the top of the (pose-following) skinned bounds.
+            float yaw = i.MoveYaw * Mathf.Deg2Rad;
+            Vector3 trail = i.Moving ? new Vector3(-Mathf.Sin(yaw), 0f, -Mathf.Cos(yaw)) : Vector3.zero;
+            MaxToon.SetGlobals(Head.position.y + 0.055f * Height, Skin.bounds.max.y,
+                               new Vector3(0.96f, 0f, 0.29f), trail, i.Moving ? i.Speed01 : 0f);
         }
 
         /// <summary>Applies <paramref name="local"/> (authored in the rig's axes) on top of the bone's rest.</summary>
