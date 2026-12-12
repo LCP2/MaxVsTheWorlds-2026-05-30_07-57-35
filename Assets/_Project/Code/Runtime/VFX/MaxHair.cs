@@ -58,7 +58,7 @@ namespace MaxWorlds.VFX
     /// <see cref="GameObject"/> — so an EditMode test can drive the spring maths directly, the same
     /// "expose the resolved value" contract <see cref="MaxRig.AimPose"/> and <see cref="MaxRig.Stride"/>
     /// already make for this rig. The GameObject/Mesh side of this — one merged dynamic mesh, one draw
-    /// call for all 25 locks — is <see cref="MaxHairRig"/>.
+    /// call for all 25 locks — is MaxHairRig.
     ///
     /// Everything below is in HEAD-LOCAL space, the same convention <see cref="MaxBody"/>'s own hair
     /// cap already draws in (a bare local Vector3 like (0, 1.72, -0.06) IS a point in the Head pivot's
@@ -208,7 +208,7 @@ namespace MaxWorlds.VFX
 
         /// <summary>
         /// The world-space push on the hair, before it is turned into a head-local delta by the caller
-        /// (<see cref="MaxHairRig.Tick"/>) — drag from walking plus a gusting wind plus a little walk
+        /// (MaxHairRig.Tick) — drag from walking plus a gusting wind plus a little walk
         /// bounce. Ported literally from <c>buildNew()</c>'s own <c>hair()</c>:
         /// <c>push = -facing*0.5*speed01 + windDir*gust*0.6</c>, lifted by its own length plus a touch
         /// more on each footfall.

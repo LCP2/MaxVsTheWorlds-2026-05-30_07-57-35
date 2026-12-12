@@ -57,6 +57,11 @@ namespace MaxWorlds.Tests.EditMode
         private static Vector3 GetStaticVector3(string name) =>
             (Vector3)typeof(MaxRig).GetField(name, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
 
+        /// <summary>The left hand's reach target in torso space: world positions bob and yaw with the
+        /// torso, the torso-space target is what stops tracking the stride at full aim.</summary>
+        private Vector3 HandTargetInTorsoSpace() =>
+            ((Transform)GetField(_rig, "_torso")).InverseTransformPoint((Vector3)GetField(_rig, "_handTargetL"));
+
         private void SetMoveInput(float x, float y) =>
             typeof(PlayerController).GetProperty("MoveInput")
                 .GetSetMethod(nonPublic: true)
@@ -66,38 +71,6 @@ namespace MaxWorlds.Tests.EditMode
             typeof(PlayerController).GetProperty("IsAiming")
                 .GetSetMethod(nonPublic: true)
                 .Invoke(_player, new object[] { aiming });
-
-        /// <summary>AC1: must fail on the current commit — <c>MaxBody.Build</c> returns only
-        /// <c>GadgetGlow</c>/<c>Hips</c> and the LPPE/Rack integration points; there is no <c>Gun</c>,
-        /// no <c>ArmL</c>/<c>ArmR</c>, no <c>HandL</c>/<c>HandR</c> and no <c>Head</c>.</summary>
-        [Test]
-        public void MaxBodyBuild_ReturnsAllSixMovingParts()
-        {
-            var root = new GameObject("Root").transform;
-            try
-            {
-                var palette = new MaxPalette(null, null, null, null, null, null, null, null, null, null,
-                                             null, null, null);
-                var body = MaxBody.Build(root, palette, 0.74f);
-
-                Assert.That(body.Gun, Is.Not.Null,
-                    "MaxBody.Build returned no Gun — TickGadget has nothing to raise.");
-                Assert.That(body.ArmL, Is.Not.Null,
-                    "MaxBody.Build returned no ArmL — PoseArm has nothing to stretch.");
-                Assert.That(body.ArmR, Is.Not.Null,
-                    "MaxBody.Build returned no ArmR — PoseArm has nothing to stretch.");
-                Assert.That(body.HandL, Is.Not.Null,
-                    "MaxBody.Build returned no HandL — the left sleeve has nothing to reach for.");
-                Assert.That(body.HandR, Is.Not.Null,
-                    "MaxBody.Build returned no HandR — the right sleeve has nothing to reach for.");
-                Assert.That(body.Head, Is.Not.Null,
-                    "MaxBody.Build returned no Head — the head-lag cue has nothing to yaw.");
-            }
-            finally
-            {
-                Object.DestroyImmediate(root.gameObject);
-            }
-        }
 
         /// <summary>AC2: driving <c>IsAiming</c> false-to-true and ticking to convergence must move the
         /// BUILT gun transform from <c>GunHipPos</c> toward <c>GunAimPos</c> — not just the private
@@ -136,7 +109,7 @@ namespace MaxWorlds.Tests.EditMode
             Invoke(_rig, "TickRun", Dt);
             Invoke(_rig, "TickGadget", Dt);
             Invoke(_rig, "PoseArms");
-            var armEarly = ((Transform)GetField(_rig, "_armL")).localRotation;
+            var armEarly = HandTargetInTorsoSpace();
 
             for (int i = 0; i < 10; i++)
             {
@@ -144,9 +117,9 @@ namespace MaxWorlds.Tests.EditMode
                 Invoke(_rig, "TickGadget", Dt);
             }
             Invoke(_rig, "PoseArms");
-            var armLater = ((Transform)GetField(_rig, "_armL")).localRotation;
+            var armLater = HandTargetInTorsoSpace();
 
-            Assert.That(Quaternion.Angle(armEarly, armLater), Is.GreaterThan(1f),
+            Assert.That(Vector3.Distance(armEarly, armLater), Is.GreaterThan(0.01f),
                 "the left arm's local rotation barely changes across a stride while not aiming — the " +
                 "arm swing (MV-717 Part 2.2) isn't reaching the built transform.");
 
@@ -157,13 +130,13 @@ namespace MaxWorlds.Tests.EditMode
 
             Invoke(_rig, "TickRun", Dt);
             Invoke(_rig, "PoseArms");
-            var armAimedA = ((Transform)GetField(_rig, "_armL")).localRotation;
+            var armAimedA = HandTargetInTorsoSpace();
 
             for (int i = 0; i < 8; i++) Invoke(_rig, "TickRun", Dt);   // a big stride-phase swing
             Invoke(_rig, "PoseArms");
-            var armAimedB = ((Transform)GetField(_rig, "_armL")).localRotation;
+            var armAimedB = HandTargetInTorsoSpace();
 
-            Assert.That(Quaternion.Angle(armAimedA, armAimedB), Is.LessThan(1f),
+            Assert.That(Vector3.Distance(armAimedA, armAimedB), Is.LessThan(0.01f),
                 "the arm keeps swinging with the stride even at full aim — PoseArms should blend the " +
                 "swing out to zero as _aim rises so both hands settle on the gun.");
         }

@@ -84,29 +84,6 @@ namespace MaxWorlds.Tests.EditMode
             Invoke(_rig, "PoseArms");
         }
 
-        /// <summary>AC1: the shoulder point PoseArm stretches the sleeve from must itself move across a
-        /// stride while not aiming — not just the hand end. Fails on the pre-fix commit: the old
-        /// PoseArms only ever fed ShoulderAimOffset (aim-only, zero while running) into the shoulder
-        /// position, so ShoulderL never changed while he walked.</summary>
-        [Test]
-        public void ShoulderPointMovesAcrossAStrideWhileNotAiming()
-        {
-            SetMoveInput(0f, 1f);   // running forward, not aiming
-            SetIsAiming(false);
-
-            Invoke(_rig, "TickRun", Dt);
-            Invoke(_rig, "PoseArms");
-            Vector3 shoulderEarly = _rig.ShoulderL;
-
-            for (int i = 0; i < 10; i++) Invoke(_rig, "TickRun", Dt);
-            Invoke(_rig, "PoseArms");
-            Vector3 shoulderLater = _rig.ShoulderL;
-
-            Assert.That(Vector3.Distance(shoulderEarly, shoulderLater), Is.GreaterThan(0.01f),
-                "the left shoulder's local position barely changes across a stride while not aiming — " +
-                "PoseArm's sleeve is stretching from a point that reads as welded to the torso.");
-        }
-
         /// <summary>AC2: the presented gadget's own muzzle tip — the built RCDA gadget's forward-most
         /// glow renderer (index 1; index 0 is the tank lens near the grip, see MaxBody.Build's own
         /// gadgetGlow.Add order) — must clear the waist by a visible margin at full aim, not just

@@ -729,6 +729,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1554BottomlessTray());
             Add(BuildMv1561LppeBolt());
             Add(BuildMv1605ZeroPointWave());
+            Add(BuildMv1608MaxModel());
             Add(BuildMv1436A5TopDown());
             return d;
         }
@@ -4026,6 +4027,72 @@ namespace MaxWorlds.Dev
                     SaveSystem.ActiveSlot = 0;
                 },
                 Shots = new List<CaptureShot> { new CaptureShot("MV-1605-wave", Shot) },
+                Cleanup = () => { Time.timeScale = 1f; },
+            };
+        }
+
+        /// <summary>MV-1608: TWO stills of the new Max at the play camera's angle - standing, then mid-stride. Writes
+        /// <c>docs/press/MV-1608-standing.png</c> and <c>MV-1608-stride.png</c>. Run via <c>cc-mv1608-capture.bat</c>.</summary>
+        private static CapturePreset BuildMv1608MaxModel()
+        {
+            string outDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "docs", "press"));
+
+            void Frame(GameObject max, Camera cam)
+            {
+                var rig = FindFirstObjectByType<FixedAngleCameraRig>();
+                float pitch = rig != null ? rig.Pitch : 60f;
+                var rot = Quaternion.Euler(pitch, 0f, 0f);
+                cam.transform.SetPositionAndRotation(max.transform.position - rot * Vector3.forward * 7f, rot);
+            }
+
+            IEnumerator Standing(Camera cam)
+            {
+                for (int i = 0; i < 20; i++) yield return null;
+                var max = GameObject.FindGameObjectWithTag("Player");
+                if (max == null) throw new CaptureAbortException("no Max in the scene");
+                var hud = FindFirstObjectByType<HudController>();
+                if (hud != null) hud.gameObject.SetActive(false);
+                Frame(max, cam);
+                for (int i = 0; i < 3; i++) yield return null;
+            }
+
+            IEnumerator Stride(Camera cam)
+            {
+                var max = GameObject.FindGameObjectWithTag("Player");
+                var pc = max.GetComponent<PlayerController>();
+                var rig = MaxRig.Instance;
+                if (pc == null || rig == null) throw new CaptureAbortException("no PlayerController / MaxRig");
+                var setter = typeof(PlayerController).GetProperty("MoveInput").GetSetMethod(true);
+                // Coroutines resume after Update and before LateUpdate, so this survives PlayerController's own
+                // per-frame reset and reaches MaxRig.LateUpdate. Run until the gait is at a clear mid-swing.
+                int guard = 0;
+                while (guard++ < 600)
+                {
+                    setter.Invoke(pc, new object[] { new Vector2(0f, 1f) });
+                    Frame(max, cam);
+                    float phase = Mathf.Repeat(rig.Stride / (Mathf.PI * 2f), 1f);
+                    if (guard > 30 && Mathf.Abs(phase - 0.25f) < 0.03f) break;
+                    yield return null;
+                }
+                if (guard >= 600) throw new CaptureAbortException("the mid-stride phase was never reached");
+                Time.timeScale = 0f;   // hold the mid-stride frame
+                for (int i = 0; i < 3; i++) yield return null;
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1608maxmodel",
+                LogTag = "[MV1608Capture]",
+                Flag = "-mv1608shot",
+                ArmFile = "Temp/mv1608.arm",
+                HeadlessMarker = "Temp/mv1608.headless",
+                DoneFileName = "_mv1608_done.txt",
+                Width = 1920,
+                Height = 1080,
+                DisableBrain = true,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 150,
+                Shots = new List<CaptureShot> { new CaptureShot("MV-1608-standing", Standing), new CaptureShot("MV-1608-stride", Stride) },
                 Cleanup = () => { Time.timeScale = 1f; },
             };
         }

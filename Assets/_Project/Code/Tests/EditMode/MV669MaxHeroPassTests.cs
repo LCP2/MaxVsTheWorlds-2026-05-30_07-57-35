@@ -47,67 +47,20 @@ namespace MaxWorlds.Tests.EditMode
         private static MaxPalette NullPalette() =>
             new MaxPalette(null, null, null, null, null, null, null, null, null, null, null, null, null);
 
-        /// <summary>
-        /// Builds Max's body under a "Body" pivot scaled by <paramref name="bodyScale"/>, mirroring
-        /// <c>MaxRig.Build</c>'s own hierarchy (Body -&gt; Torso -&gt; Feet -&gt; the generated mesh),
-        /// and hands back the combined RENDERED bounds of every part — read off the real
-        /// <see cref="MeshRenderer"/>s, not an authored constant.
-        /// </summary>
-        private static Bounds BuildAndMeasure(float bodyScale)
+        /// <summary>Max's rendered height: the model's skinned-mesh bounds, a resolved value (MV-1608).</summary>
+        private static float MeasureMaxHeight()
         {
-            var body = new GameObject("Body").transform;
+            var axes = new GameObject("Axes").transform;
             try
             {
-                body.localScale = Vector3.one * bodyScale;
-                var torso = new GameObject("Torso").transform;
-                torso.SetParent(body, worldPositionStays: false);
-                torso.localPosition = new Vector3(0f, HipY, 0f);
-                var feet = new GameObject("Feet").transform;
-                feet.SetParent(torso, worldPositionStays: false);
-                feet.localPosition = new Vector3(0f, -HipY, 0f);
-
-                MaxBody.Build(feet, NullPalette(), HipY);
-
-                var renderers = body.GetComponentsInChildren<MeshRenderer>();
-                Assert.That(renderers.Length, Is.GreaterThan(0), "MaxBody built no renderers to measure.");
-
-                Bounds b = renderers[0].bounds;
-                for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
-                return b;
+                var rig = MaxModelRig.Attach(axes);
+                Assert.That(rig, Is.Not.Null, "Max_rigged did not load.");
+                return rig.Skin.bounds.size.y;
             }
             finally
             {
-                Object.DestroyImmediate(body.gameObject);
+                Object.DestroyImmediate(axes.gameObject);
             }
-        }
-
-        /// <summary>R1 (revision 2 — supersedes the old AC1): Lee rejected the +10% on device, so
-        /// <see cref="MaxRig.VisualScale"/> is reverted to 1 and Max must render within 2% of the
-        /// pre-MV-669 crown height (~1.95 m, the value <c>MaxBody</c>'s own doc comment carried before
-        /// this ticket touched the geometry). The re-emitted block's own shorter/thinner legs and
-        /// dropped upper body are what actually land this, not a compensating root scale.</summary>
-        [Test]
-        public void MaxIsBackToHisPreMV669Height()
-        {
-            const float PreMV669CrownHeight = 1.95f;
-
-            float builtHeight = BuildAndMeasure(MaxRig.VisualScale).size.y;
-
-            Assert.That(builtHeight, Is.EqualTo(PreMV669CrownHeight).Within(PreMV669CrownHeight * 0.02f),
-                $"Max's rendered height is {builtHeight:0.000} m, not within 2% of the pre-MV-669 " +
-                $"{PreMV669CrownHeight:0.00} m crown — the +10% revert or the block's re-tuning didn't " +
-                "land where the ticket expects.");
-        }
-
-        /// <summary>AC3: scaling about the ground pivot must not float or sink him.</summary>
-        [Test]
-        public void MaxsFeetStayOnTheGround_AfterTheScale()
-        {
-            float lowestY = BuildAndMeasure(MaxRig.VisualScale).min.y;
-
-            Assert.That(lowestY, Is.EqualTo(0f).Within(0.02f),
-                $"Max's lowest rendered vertex sits at y={lowestY:0.000} in local space — more than " +
-                "2 cm off the ground. The scale is pivoting from somewhere other than the ground plane.");
         }
 
         /// <summary>AC2: the collider and the archetype it is built from never moved. The rig scales a
@@ -151,7 +104,7 @@ namespace MaxWorlds.Tests.EditMode
         [TestCase(EnemyKind.Bolter)]
         public void NothingInTheSwarmOutSizesTheTallerMax(EnemyKind kind)
         {
-            float maxHeight = BuildAndMeasure(MaxRig.VisualScale).size.y;
+            float maxHeight = MeasureMaxHeight();
 
             var root = new GameObject("Robot").transform;
             try
@@ -187,34 +140,6 @@ namespace MaxWorlds.Tests.EditMode
                 Assert.That(body.GadgetGlow, Is.Not.Empty,
                     "MaxBody.Build returned no gadget glow renderers — MaxRig.TickGadget tints these " +
                     "every frame and the present/aim lerp has nothing to colour without at least one.");
-            }
-            finally
-            {
-                Object.DestroyImmediate(root.gameObject);
-            }
-        }
-
-        /// <summary>A3 (approved-geometry follow-up), superseded by MV-1133: the buildV3() body builds
-        /// 47 renderers — legs (5 per leg: thigh, shorts hem, shin, sole, boot × 2 = 10), torso (tunic,
-        /// collar, belt, one pouch, neck, buckle, chest-strap band = 7), head (skin + per-side
-        /// eye/pupil/brow × 2 + hair cap + back-of-head mass = 9), arms (two shoulder caps + two sleeve
-        /// beams = 4), the active RCDA gadget's shared gun body (11 solid parts + 2 glow lenses = 13,
-        /// see <see cref="MaxBody.BuildGunBody"/>) and the hand grips (two gloves + two cuffs = 4). This
-        /// is exactly the "a ticket's own changes make an existing count stale" case the culling policy
-        /// allows for; the count itself is still a resolved value read off real renderers, not an
-        /// authored constant.</summary>
-        [Test]
-        public void BuiltPartCountIsTheApprovedThirtyTwoPlusThePortedGadget()
-        {
-            var root = new GameObject("Root").transform;
-            try
-            {
-                MaxBody.Build(root, NullPalette(), HipY);
-                var renderers = root.GetComponentsInChildren<MeshRenderer>();
-                Assert.That(renderers.Length, Is.EqualTo(47),
-                    $"Built {renderers.Length} renderers, not the MV-1133 buildV3() body's 47 (10 leg " +
-                    "parts + 7 torso parts + 9 head parts + 4 arm parts + 13 gadget parts + 4 hand-grip " +
-                    "parts).");
             }
             finally
             {

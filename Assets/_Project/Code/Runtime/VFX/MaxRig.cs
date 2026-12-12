@@ -45,7 +45,7 @@ namespace MaxWorlds.VFX
     /// Max presents the weapon. You can see the gun come up before a drop of water leaves it.
     ///
     /// Both hands are welded to the gun and the SLEEVES are rebuilt each frame to span shoulder-to-hand
-    /// (<see cref="PoseArm"/>), so the arms cannot come off the weapon no matter what pose it is in.
+    /// (PoseArms/MaxModelRig), so the hands cannot come off the weapon no matter what pose it is in.
     /// A stretchy sleeve on a 30-pixel character is invisible; an arm floating next to its own gun is
     /// not.
     ///
@@ -112,29 +112,6 @@ namespace MaxWorlds.VFX
         /// moved). Straight from the approved prototype's <c>buildNew()</c>.</summary>
         private static readonly Color Tunic = new Color(0.13f, 0.19f, 0.33f);
 
-        /// <summary>The collar and the shorts hem — a step down in value from <see cref="Tunic"/>, the
-        /// same "folded cloth reads darker than stretched cloth" logic the old hood used to lean on.</summary>
-        private static readonly Color TunicDark = new Color(0.10f, 0.14f, 0.25f);
-
-        private static readonly Color Skin = new Color(0.87f, 0.63f, 0.46f);
-
-        /// <summary>MV-1133: short, swept blue-black — replaces the MV-851 dark-brown mane (Lee, on the
-        /// shipped look: "looks like a caveman"). buildV3()'s own number.</summary>
-        private static readonly Color Hair = new Color(0.05f, 0.065f, 0.125f);
-
-        /// <summary>The boots. Near-black, distinct from <see cref="Dark"/> (the gadget/rack housing
-        /// colour) so a design-fidelity pass can tell the two apart in a screenshot.</summary>
-        private static readonly Color Boot = new Color(0.12f, 0.11f, 0.12f);
-
-        /// <summary>The soles. MV-851 drops the old near-white "Bone" sole — visible boot soles are no
-        /// longer the only near-white on him now that the eyes are visible too (see <see cref="Eye"/>),
-        /// so there is no readability reason left to keep them bright.</summary>
-        private static readonly Color Sole = new Color(0.20f, 0.17f, 0.16f);
-
-        /// <summary>MV-1133: the glove, buildV3()'s own dark neutral — distinct from both <see cref="Boot"/>
-        /// and the gadget's own <see cref="Dark"/>/<see cref="Housing"/> colours.</summary>
-        private static readonly Color Glove = new Color(0.14f, 0.14f, 0.16f);
-
         /// <summary>The Shoulder Rack's own near-black tubes — untouched by MV-1133. Distinct from the
         /// gadget's own <see cref="Housing"/> colour below so the two don't drift together by accident.</summary>
         private static readonly Color Dark = new Color(0.13f, 0.13f, 0.15f);
@@ -164,14 +141,6 @@ namespace MaxWorlds.VFX
         /// <summary>MV-1133: the belt band, its one pouch and the gadget's own strap wraps, now dark
         /// webbing — replaces MV-851's warm brown leather (Lee: "not brown leather").</summary>
         private static readonly Color Belt = new Color(0.16f, 0.16f, 0.19f);
-
-        /// <summary>The eye whites — visible for the first time under MV-851; the old body's goggle
-        /// lenses stood in for "his eyes" instead. <see cref="Pupil"/> sits in front of this.</summary>
-        private static readonly Color Eye = new Color(0.96f, 0.95f, 0.92f);
-
-        /// <summary>The pupils. Close to but distinct from the gadget's own <see cref="Dark"/> — the
-        /// approved prototype gives the pupil its own slightly bluer near-black.</summary>
-        private static readonly Color Pupil = new Color(0.08f, 0.08f, 0.10f);
 
         /// <summary>MV-702: the LPPE's own cyan-white lens — <see cref="LensGlass"/>, to the digit, so
         /// the gadget's glow reads as the same "pale blue-white" family the goggles already established,
@@ -279,12 +248,6 @@ namespace MaxWorlds.VFX
         private const float ShoulderY = 0.62f;
         private const float ShoulderX = 0.25f;
 
-        /// <summary>MV-1133: the sleeve's own beam radius (<c>Beam(1,.5,.4,6)</c>'s unit profile scaled
-        /// uniformly) — 0.5 * 0.128 = 0.064 at the shoulder end, 0.4 * 0.128 = 0.0512 at the wrist end,
-        /// matching buildV3()'s own static sleeve segment (radii 0.064/0.052) to within a millimetre.
-        /// Up from MV-851's bare-arm 0.096 — "thicker than today's bare arm", per the ticket.</summary>
-        private const float SleeveWidth = 0.128f;
-
         /// <summary>MV-851: how far a relaxed arm hangs down from the shoulder while not aiming — the
         /// approved prototype's own 0.44 m bare-arm length. See <see cref="PoseArms"/> for why this has
         /// to be nonzero.</summary>
@@ -304,13 +267,13 @@ namespace MaxWorlds.VFX
 
         /// <summary>Step 2's "head pitches 20 degrees further chin-up" — negative like <see
         /// cref="MaxBody"/>'s own <c>ChinUpPitchDegrees</c>, whose doc explains why negative is up.
-        /// Applied to <see cref="_head"/>'s own local pitch, on top of (not replacing) the fixed tilt
+        /// Applied to the model's Head bone as a pitch, on top of (not replacing) the fixed tilt
         /// already baked into the face geometry under it.</summary>
         private const float WaveHeadPitchDegrees = -20f;
 
         /// <summary>Step 3: "about 150 degrees (hand above head height)". <see cref="WaveRaiseOffset"/>
         /// is the shoulder-relative point this resolves to — not a literal 150 degree rotation, since
-        /// <see cref="PoseArm"/> only ever takes a shoulder/target pair and stretches a beam between
+        /// PoseArms only ever produces a hand target for the two-bone reach, not a joint rotation, between
         /// them. 0.95 m above the shoulder (world y 0.62 + 0.74 + 0.95 = 2.31) clears the hair cap's own
         /// 1.83 m crown (see this class's own skeleton doc above) with room to spare; 0.12 m forward
         /// keeps the hand in front of his face rather than directly overhead.</summary>
@@ -433,20 +396,6 @@ namespace MaxWorlds.VFX
                  "stride, which is what a step is. MV-851: 1.75 Hz, the approved prototype's own number.")]
         [SerializeField] private float strideRate = 1.75f;   // MV-851: was 1.85 (MV-678's own tune, now superseded)
 
-        [Tooltip("How far the THIGH swings at the hip, in degrees, at full stick. MV-851: the approved " +
-                 "prototype's own 28°.")]
-        [SerializeField] private float legSwing = 28f;   // MV-851: was 26 (MV-678's own tune, now superseded)
-
-        [Tooltip("How far the shin flexes at the knee, in degrees, at full stick, on top of the " +
-                 "resting kneeFlexBase — MV-851's new knee joint. Formula: max(0, cos(phase)) * " +
-                 "kneeFlexRange + kneeFlexBase, so the leg is nearly straight mid-swing and bends hard " +
-                 "as the foot plants.")]
-        [SerializeField] private float kneeFlexRange = 58f;
-
-        [Tooltip("The knee's resting flex, in degrees, even at the straightest point of the stride — a " +
-                 "real knee is never perfectly locked.")]
-        [SerializeField] private float kneeFlexBase = 6f;
-
         [Tooltip("How far he bobs, in metres, peak-to-peak at full stick — MV-851's own formula: " +
                  "(1 - |sin(phase)|) * bobAmplitude - bobOffset, so he rises as his legs pass under him " +
                  "and dips at each footfall (the inverse timing of the pre-MV-851 body's bob).")]
@@ -469,15 +418,6 @@ namespace MaxWorlds.VFX
                  "at full stick — the approved prototype's own 6°. Composes with (does not replace) the " +
                  "turning head-lag TickHeadLag already drives.")]
         [SerializeField] private float headStrideYawAngle = 6f;
-
-        [Header("Secondary motion")]
-        [Tooltip("How hard the hair and the charms whip when he changes direction. The GDD asks for " +
-                 "'messy brown hair (secondary motion)' by name and this is it: they lag behind him, " +
-                 "then catch up.")]
-        [SerializeField] private float whip = 26f;
-
-        [Tooltip("How fast the lag catches up. Low = floppier.")]
-        [SerializeField] private float whipCatchUp = 7f;
 
         [Header("The line")]
         [Tooltip("Max's outline width, in the shader's screen-space units — and deliberately NOT the " +
@@ -528,18 +468,9 @@ namespace MaxWorlds.VFX
         [SerializeField] private float armSwingAmplitude = 0.196f;   // MV-851: was 0.10 (MV-717's own tune, now superseded)
 
         [Tooltip("MV-730: how far the SHOULDER itself travels through the same swing, in metres. " +
-                 "Without this the shoulder end of PoseArm's sleeve never moves while running (only the " +
+                 "Without this the shoulder end of the arm never moves while running (only the " +
                  "hand end does), which reads as the top of the arm being welded to the torso.")]
         [SerializeField] private float shoulderSwingAmplitude = 0.035f;
-
-        [Header("Hair (MV-854)")]
-        [Tooltip("How hard the wind blows the hair while he stands still — the approved prototype's " +
-                 "own 0.55. No scene-wide wind vector exists to read instead (see MaxHair.WindDirWorld's " +
-                 "doc): the foliage/lawn shaders only ever carry a bend AMPLITUDE, never a direction.")]
-        [SerializeField] private float hairWindStrength = MaxHair.WindStrengthDefault;
-
-        [Tooltip("World-space direction the hair streams in — the approved prototype's own (1, 0, 0.35).")]
-        [SerializeField] private Vector3 hairWindDirection = new Vector3(1f, 0f, 0.35f);
 
         [Header("Idle (MV-717)")]
         [Tooltip("How fast he breathes while standing still and not aiming, in Hz. He must never be " +
@@ -594,29 +525,19 @@ namespace MaxWorlds.VFX
 
         private Transform _body;       // lean pivot, at the ground
         private Transform _torso;      // bob + counter-rotation, at the waist
-        private Transform _hairPivot;
-        private Transform _charmPivot;
         private Transform _gun;
-        private Transform _armL, _armR;
         private Transform _handL, _handR;
+
+        /// <summary>MV-1608: Max's body — the Meshy model, driven from code. Null only if the resource is missing.</summary>
+        private MaxModelRig _model;
+        private Vector3 _handTargetL, _handTargetR;
+        private float _headYawDegrees, _headPitchDegrees;
 
         // MV-1605: while ZERO POINT runs, the right hand follows the canister (a world point).
         private Vector3? _zeroPointHand;
 
         /// <summary>MV-1605: pin the right hand to a world point (the ZERO POINT canister); null releases it.</summary>
         public void SetZeroPointHand(Vector3? world) => _zeroPointHand = world;
-        private Transform _head;
-        private Vector3 _headRestLocalPos;
-        /// <summary>MV-1386: the neck point in Head-local space (matches MaxBody's ChinUpPivot). The Head
-        /// pivot sits at the body root (feet level), so a pitch about its origin swings the skull on a
-        /// 1.47 m lever; the wave's head pitch must rotate about this point instead.</summary>
-        private static readonly Vector3 HeadNeckLocal = new Vector3(0f, 1.474f, 0f);
-        private readonly Transform[] _hips = new Transform[2];
-
-        /// <summary>MV-851: one knee pivot per leg, child of the matching <see cref="_hips"/> entry —
-        /// see <see cref="MaxBody.MaxBodyResult.Knees"/> for why the old body never had one.</summary>
-        private readonly Transform[] _knees = new Transform[2];
-
         /// <summary>MV-851: the head's own stride-synced counter-yaw (±<see
         /// cref="headStrideYawAngle"/>), computed in <see cref="TickRun"/> and composed with the
         /// turning head-lag <see cref="TickHeadLag"/> already drives, rather than replacing it.</summary>
@@ -667,13 +588,9 @@ namespace MaxWorlds.VFX
         /// once and returning.</summary>
         private Quaternion _moveLean = Quaternion.identity;
 
-        private Material _skinMat, _hairMat, _hairRibbonMat, _tunicMat, _tunicDarkMat, _beltMat, _bootMat,
-                         _soleMat, _gloveMat, _eyeMat, _pupilMat, _darkMat, _metalMat, _housingMat;
+        private Material _beltMat, _darkMat, _metalMat, _housingMat;
         private MaterialPropertyBlock _lensMpb;
 
-        /// <summary>MV-854: the 31 flowing locks — owns their own merged dynamic mesh; see that
-        /// class's doc for why the spring maths itself lives in the separate, pure <see cref="MaxHair"/>.</summary>
-        private MaxHairRig _hairLocks;
 
         private float _stride;
 
@@ -692,8 +609,6 @@ namespace MaxWorlds.VFX
 
         private float _aim;            // 0 = at the hip, 1 = presented
         private Vector3 _lastPos;
-        private Vector3 _velocity;
-        private Vector3 _laggedVelocity;
 
         /// <summary>How far the gadget is presented: 0 at the hip, 1 up and aiming. What a test looks
         /// at to prove the weapon actually comes up when the aim stick does.</summary>
@@ -716,14 +631,6 @@ namespace MaxWorlds.VFX
             }
         }
 
-        /// <summary>MV-730: the shoulder point <see cref="PoseArm"/> stretches the left sleeve from,
-        /// in torso space — the same claim <see cref="AimPose"/> makes for the gadget's own pose, here
-        /// so a test can prove the shoulder travels through the stride rather than sitting welded to
-        /// the torso while only the hand end of the sleeve moves.</summary>
-        public Vector3 ShoulderL { get; private set; }
-
-        /// <summary>The mirror of <see cref="ShoulderL"/>, for the right sleeve.</summary>
-        public Vector3 ShoulderR { get; private set; }
 
         /// <summary>MV-1079: the gadget's own world position right now — where the finale's weapon-taken
         /// flash and the exit beat's travelling bolt both originate, so neither effect is invented at
@@ -812,22 +719,8 @@ namespace MaxWorlds.VFX
         /// </summary>
         private void BuildMaterials()
         {
-            _skinMat = CharacterMaterial("Max_Skin", Skin);
-            _hairMat = CharacterMaterial("Max_Hair", Hair);
-            // MV-854: no outline — a screen-space hull on a strand this thin is exactly the "charm"
-            // trap the class doc's outline section warns about (smaller than its own line, so the hull
-            // just buries it in black). Double-sidedness is handled at the mesh level instead (see
-            // MaxHairRig.BuildIndices) rather than by a material-level Cull toggle, since this shared
-            // character shader hard-codes Cull Back in its main pass.
-            _hairRibbonMat = CharacterMaterial("Max_HairRibbon", Hair, outline: false);
-            _tunicMat = CharacterMaterial("Max_Tunic", Tunic);
-            _tunicDarkMat = CharacterMaterial("Max_TunicDark", TunicDark);
+            // MV-1608: the body is the model's own; only the gadget and the rack still need materials here.
             _beltMat = CharacterMaterial("Max_Belt", Belt);
-            _bootMat = CharacterMaterial("Max_Boot", Boot);
-            _soleMat = CharacterMaterial("Max_Sole", Sole);
-            _gloveMat = CharacterMaterial("Max_Glove", Glove);
-            _eyeMat = CharacterMaterial("Max_Eye", Eye);
-            _pupilMat = CharacterMaterial("Max_Pupil", Pupil);
             _darkMat = CharacterMaterial("Max_Dark", Dark);
             _metalMat = CharacterMaterial("Max_Metal", Steel);
             _housingMat = CharacterMaterial("Max_Housing", Housing);
@@ -913,7 +806,7 @@ namespace MaxWorlds.VFX
         /// part. <see cref="_body"/> (lean) and <see cref="_torso"/> (bob) stay — the whole mesh hangs
         /// under a "Feet" pivot at the torso's own hip offset, so <c>MaxBody</c>'s "feet at y = 0"
         /// coordinates land on the ground exactly the way <see cref="RobotBodies"/> does it for the
-        /// robots. <see cref="_hips"/> came back at MV-474: <c>MaxBody.Build</c> hands back two hip
+        /// robots. the hips came back at MV-474: <c>MaxBody.Build</c> hands back two hip
         /// pivots with the boot geometry hanging off them, so <c>TickRun</c>'s stride rotation — which
         /// kept writing <c>_hips[i].localRotation</c> the whole time, into a null-guarded no-op — has
         /// something to turn again. MV-717 brings back the rest of what MV-451 dropped: the gun, both
@@ -929,16 +822,11 @@ namespace MaxWorlds.VFX
             _torso = Pivot("Torso", _body, new Vector3(0f, HipY, 0f)); // bobs, at the waist
 
             var feet = Pivot("Feet", _torso, new Vector3(0f, -HipY, 0f));
-            var palette = new MaxPalette(_skinMat, _hairMat, _tunicMat, _tunicDarkMat, _beltMat,
-                                         _bootMat, _soleMat, _gloveMat, _eyeMat, _pupilMat,
+            var palette = new MaxPalette(null, null, null, null, _beltMat,
+                                         null, null, null, null, null,
                                          _darkMat, _metalMat, _housingMat);
             var body = MaxBody.Build(feet, palette, HipY);
             _gadgetGlow = body.GadgetGlow;
-            _hips[0] = body.Hips[0];
-            _hips[1] = body.Hips[1];
-            _knees[0] = body.Knees[0];
-            _knees[1] = body.Knees[1];
-
             _rcdaGadget = body.RcdaGadget;
             _lppeGadget = body.LppeGadget;
             _ricochetGadget = body.RicochetGadget;
@@ -968,29 +856,13 @@ namespace MaxWorlds.VFX
             gunRestPivot.SetParent(_torso, worldPositionStays: true);
             _gun = gunRestPivot;
 
-            // The hands: fixed grip points MaxBody placed on the gun itself, so they move with it for
-            // free — PoseArms only ever reads their world position.
+            // The hands the model's arms reach for: fixed grip points MaxBody placed on the gun itself, so
+            // they move with it for free.
             _handL = body.HandL;
             _handR = body.HandR;
 
-            // The arms: brand-new dynamic sleeves, nothing to preserve visually — straight under the
-            // torso, which is the space PoseArm's own math already assumes.
-            _armL = body.ArmL;
-            _armL.SetParent(_torso, worldPositionStays: false);
-            _armR = body.ArmR;
-            _armR.SetParent(_torso, worldPositionStays: false);
-
-            // The head: same "preserve what's already correct" hoist as the gun, minus the extra rest
-            // pose — nothing ever moved this before, so there is nothing to re-seat it against.
-            _head = body.Head;
-            _head.SetParent(_torso, worldPositionStays: true);
-            _headRestLocalPos = _head.localPosition;   // MV-1386: the neck-fixed pitch offsets from this
-
-            // MV-854: the 31 flowing locks, built once here (like everything else in this method) and
-            // driven every LateUpdate from TickHair below. MV-1161: rooted under FaceTilt rather than
-            // _head directly, so the locks tilt chin-up along with the face they grow out of instead of
-            // staying level while it pitches.
-            _hairLocks = new MaxHairRig(body.FaceTilt, _hairRibbonMat);
+            // MV-1608: the model (MaxModelRig.Attach, above)
+            _model = MaxModelRig.Attach(feet);
 
             // The gadget glow is the only COOL light in the whole cast, against every robot's warm eye
             // (see the class doc). Coloured once here, the same way the old goggle lenses were.
@@ -1087,20 +959,18 @@ namespace MaxWorlds.VFX
             if (dt <= 0f) return;   // paused on the result screen — freeze him mid-stride, don't reset
 
             Vector3 pos = transform.position;
-            _velocity = (pos - _lastPos) / dt;
             _lastPos = pos;
 
             TickIdleWave(dt);   // before TickRun/TickHeadLag/PoseArms, which all read its pose this frame
             TickRun(dt);
             TickGadget(dt);
             TickShoulderRackMount();
-            TickSecondary(dt);
             TickHeadLag(dt);
-            TickHair(dt);
 
-            // The sleeves go LAST. They are stretched between the shoulders and the hands, and both of
-            // those have just moved.
+            // The model goes LAST: the hands reach for grips that have just moved with the gun, and the
+            // head/spine read this frame's lag and wave.
             PoseArms();
+            PoseModel(dt);
         }
 
         /// <summary>
@@ -1157,21 +1027,8 @@ namespace MaxWorlds.VFX
             if (_stride > Mathf.PI * 2f) _stride -= Mathf.PI * 2f;
             else if (_stride < -Mathf.PI * 2f) _stride += Mathf.PI * 2f;
 
-            float swing = Mathf.Sin(_stride) * legSwing * speed01;
-            if (_hips[0] != null) _hips[0].localRotation = Quaternion.Euler(swing, 0f, 0f);
-            if (_hips[1] != null) _hips[1].localRotation = Quaternion.Euler(-swing, 0f, 0f);
-
-            // MV-851: the knee, flexing on top of the hip's own thigh swing. Each leg reads a phase
-            // half a cycle apart from the other (leg 0 at _stride, leg 1 at _stride + PI — the same
-            // "legs[i] at q = p + i*PI" the approved prototype drives), so cos(q) peaks to 1 (fully
-            // flexed, 64° at full speed) right as that leg's own thigh swing passes through zero — the
-            // moment a real knee bends hardest is the moment the foot is lifting off the ground, not
-            // the moment it's planted. max(0, cos(q)) keeps the OTHER half of the cycle (the leg
-            // swinging back to plant) nearly straight at kneeFlexBase.
-            float kneeL = (Mathf.Max(0f, Mathf.Cos(_stride)) * kneeFlexRange + kneeFlexBase) * speed01;
-            float kneeR = (Mathf.Max(0f, Mathf.Cos(_stride + Mathf.PI)) * kneeFlexRange + kneeFlexBase) * speed01;
-            if (_knees[0] != null) _knees[0].localRotation = Quaternion.Euler(kneeL, 0f, 0f);
-            if (_knees[1] != null) _knees[1].localRotation = Quaternion.Euler(kneeR, 0f, 0f);
+            // MV-1608: the legs (thigh swing, knee flex, foot) are the model's bones now - MaxModelRig.SolveGait
+            // reads _stride off PoseModel. This method keeps the whole-body motion: bob, roll, yaw and lean.
 
             // MV-851: (1 - |sin(phase)|) * bobAmplitude - bobOffset, the approved prototype's own
             // formula — he rises as his legs pass under him (sin ≈ 0) and dips at each footfall
@@ -1254,40 +1111,10 @@ namespace MaxWorlds.VFX
             float facingYaw = transform.eulerAngles.y;
             _laggedFacingYaw = Mathf.LerpAngle(_laggedFacingYaw, facingYaw, 1f - Mathf.Exp(-headCatchUp * dt));
 
-            if (_head != null)
-                // MV-1162: step 2/6 of the idle wave — the further chin-up and its own return — as an
-                // additive local pitch on top of the existing yaw-only head-lag (0 outside a wave).
-            {
-                Quaternion rot = Quaternion.Euler(WaveHeadPitch(),
-                    Mathf.DeltaAngle(facingYaw, _laggedFacingYaw) + _headStrideYaw, 0f);
-                _head.localRotation = rot;
-                // MV-1386: keep the neck point fixed under the rotation (zero offset for a pure yaw,
-                // since the neck lies on the yaw axis, so outside a wave the head is unchanged).
-                Vector3 neck = Vector3.Scale(_head.localScale, HeadNeckLocal);
-                _head.localPosition = _headRestLocalPos + (neck - rot * neck);
-            }
-        }
-
-        /// <summary>
-        /// MV-854: his hair — the head's own facing (post head-lag, so the ribbons answer the same
-        /// "which way is he actually looking" question the head-lag cue just resolved) plus the wind
-        /// pushes every lock's spring target; see <see cref="MaxHair.Tick"/> for the maths itself.
-        /// </summary>
-        private void TickHair(float dt)
-        {
-            if (_hairLocks == null || _head == null) return;
-
-            float speed01 = Mathf.Clamp01(_max.MoveInput.magnitude);
-
-            Vector3 facing = _head.forward;
-            facing.y = 0f;
-            facing = facing.sqrMagnitude > 1e-6f ? facing.normalized : Vector3.forward;
-
-            Vector3 windDir = hairWindDirection.sqrMagnitude > 1e-6f
-                ? hairWindDirection.normalized
-                : MaxHair.WindDirWorld;
-
-            _hairLocks.Tick(dt, facing, speed01, _stride, Time.time, hairWindStrength, windDir);
+            // MV-1162: step 2/6 of the idle wave - the further chin-up and its own return - as an additive
+            // pitch on top of the yaw-only head-lag (0 outside a wave). The model's Head bone takes both.
+            _headPitchDegrees = WaveHeadPitch();
+            _headYawDegrees = Mathf.DeltaAngle(facingYaw, _laggedFacingYaw) + _headStrideYaw;
         }
 
         /// <summary>
@@ -1547,42 +1374,6 @@ namespace MaxWorlds.VFX
         }
 
         /// <summary>
-        /// The hair and the charms lag behind him, then catch up.
-        ///
-        /// A smoothed velocity trails the real one; the DIFFERENCE between them is how hard he just
-        /// changed direction, and that is what the hair reacts to. Take off at a sprint and it blows
-        /// back; stop dead and it swings forward past him. It costs one Vector3 and it is most of what
-        /// separates a character from a statue being slid around a lawn.
-        /// </summary>
-        private void TickSecondary(float dt)
-        {
-            _laggedVelocity = Vector3.Lerp(_laggedVelocity, _velocity, 1f - Mathf.Exp(-whipCatchUp * dt));
-
-            // In HIS space, so a hard left turn throws the hair to his right and not to the world's.
-            Vector3 lag = transform.InverseTransformDirection(_laggedVelocity - _velocity);
-            lag = Vector3.ClampMagnitude(lag, 6f);
-
-            var tilt = Quaternion.Euler(lag.z * whip * 0.1f, 0f, -lag.x * whip * 0.1f);
-
-            if (_hairPivot != null)
-            {
-                _hairPivot.localRotation = Quaternion.Slerp(_hairPivot.localRotation, tilt,
-                                                            1f - Mathf.Exp(-18f * dt));
-            }
-
-            if (_charmPivot != null)
-            {
-                // The charms swing on the stride as well as on the turn — they are hanging off a bag
-                // on a running kid, and a bag bounces.
-                float swing = Mathf.Sin(_stride * 2f) * 7f * Mathf.Clamp01(_max.MoveInput.magnitude);
-                _charmPivot.localRotation = Quaternion.Slerp(
-                    _charmPivot.localRotation,
-                    tilt * Quaternion.Euler(swing, 0f, 0f),
-                    1f - Mathf.Exp(-13f * dt));
-            }
-        }
-
-        /// <summary>
         /// MV-717: while not aiming, the arms swing opposite the legs off the same stride phase — so
         /// they cannot drift out of sync with the walk — and blend out to the fixed hand-on-gun grip as
         /// <see cref="_aim"/> rises. The left arm swings opposite the LEFT leg (i.e. with the right, per
@@ -1591,7 +1382,7 @@ namespace MaxWorlds.VFX
         /// MV-730 (Lee: "the top part of his arms are glued to his body when he walks"): the shoulder
         /// point below now carries its own (smaller) share of the same swing — see
         /// <see cref="shoulderSwingAmplitude"/>. Before this fix the shoulder passed to <see
-        /// cref="PoseArm"/> only ever moved via <see cref="ShoulderAimOffset"/> (aim-only), so while
+        /// PoseArms only ever moved via <see cref="ShoulderAimOffset"/> (aim-only), so while
         /// running the near end of the sleeve sat at a completely static point and only the hand end
         /// travelled — a box pivoting from a point that never moves reads as welded to the torso.
         /// </summary>
@@ -1610,8 +1401,6 @@ namespace MaxWorlds.VFX
 
             Vector3 shoulderL = new Vector3(-ShoulderX - aimOffset.x, ShoulderY + aimOffset.y, aimOffset.z + shoulderSwingL);
             Vector3 shoulderR = new Vector3(ShoulderX + aimOffset.x, ShoulderY + aimOffset.y, aimOffset.z + shoulderSwingR);
-            ShoulderL = shoulderL;
-            ShoulderR = shoulderR;
 
             // A relaxed arm hangs DOWN from the shoulder, not level with it — ArmHangDrop is that
             // vertical reach, roughly to hip height. Without it the swing target sits at shoulder
@@ -1645,35 +1434,37 @@ namespace MaxWorlds.VFX
 
             if (_zeroPointHand.HasValue) targetR = _torso.InverseTransformPoint(_zeroPointHand.Value);   // MV-1605
 
-            PoseArm(_armL, shoulderL, targetL);
-            PoseArm(_armR, shoulderR, targetR);
+            _handTargetL = _torso.TransformPoint(targetL);
+            _handTargetR = _torso.TransformPoint(targetR);
         }
 
-        /// <summary>
-        /// One sleeve, stretched from a shoulder to wherever the hand is reaching this frame.
-        ///
-        /// There is no elbow and there is no IK. The sleeve is a box whose length is however far the
-        /// target happens to be, which means the arm CANNOT come off the gadget once it settles there —
-        /// and a hand floating next to its own gun is the single most obvious way a rig like this
-        /// breaks. The cost is that his arms stretch by a few centimetres between the hip carry and the
-        /// aim; at the size he is actually drawn, that is a fraction of a pixel.
-        ///
-        /// All of it in torso space: the shoulder and the target are both already given in that space
-        /// (see <see cref="PoseArms"/>), so nothing here has to touch world coordinates or care that he
-        /// is bobbing.
-        /// </summary>
-        private void PoseArm(Transform arm, Vector3 shoulder, Vector3 targetLocal)
+        /// <summary>MV-1608: hands the pose numbers this frame to the model, which writes the bones.
+        /// Gait phase is the stride in cycles; the hips face the move direction and the upper body the aim
+        /// (see <see cref="MaxModelRig.SolveYaw"/>).</summary>
+        private void PoseModel(float dt)
         {
-            if (arm == null) return;
+            if (_model == null) return;
 
-            Vector3 along = targetLocal - shoulder;
+            Vector3 mv = new Vector3(_max.MoveInput.x, 0f, _max.MoveInput.y);
+            bool moving = mv.sqrMagnitude > 0.01f;
+            float facing = transform.eulerAngles.y;
 
-            float len = along.magnitude;
-            if (len < 0.01f) return;
-
-            arm.localPosition = (shoulder + targetLocal) * 0.5f;
-            arm.localRotation = Quaternion.FromToRotation(Vector3.down, along / len);
-            arm.localScale = new Vector3(SleeveWidth, len, SleeveWidth);
+            var inputs = new MaxModelRig.Inputs
+            {
+                GaitPhase01 = Mathf.Repeat(_stride / (Mathf.PI * 2f), 1f),
+                Speed01 = Mathf.Clamp01(_max.MoveInput.magnitude),
+                Aim01 = _aim,
+                MoveYaw = moving ? Mathf.Atan2(mv.x, mv.z) * Mathf.Rad2Deg : facing,
+                AimYaw = facing,
+                Aiming = _max.IsAiming,
+                Moving = moving,
+                Time = Time.time,
+                HandTargetL = _handTargetL,
+                HandTargetR = _handTargetR,
+                HeadYaw = _headYawDegrees,
+                HeadPitch = _headPitchDegrees,
+            };
+            _model.Pose(inputs, dt);
         }
 
         private void OnDestroy()
@@ -1685,14 +1476,12 @@ namespace MaxWorlds.VFX
             HudSignals.RocketMuzzle -= OnRocketMuzzle;
             HudSignals.ShockPulseLanded -= OnShockPulseLanded;
 
-            // Instances, and ours: nothing else points at them, so nothing else has to be told.
-            Kill(_skinMat); Kill(_hairMat); Kill(_hairRibbonMat); Kill(_tunicMat); Kill(_tunicDarkMat);
-            Kill(_beltMat); Kill(_bootMat); Kill(_soleMat); Kill(_gloveMat); Kill(_eyeMat);
-            Kill(_pupilMat); Kill(_darkMat); Kill(_metalMat); Kill(_housingMat);
+            _model?.Destroy();
 
-            // MV-854: the merged hair mesh is a runtime instance too — nothing else destroys it when
-            // the GameObject that renders it goes down with the rest of this rig.
-            _hairLocks?.DestroyResources();
+            // Instances, and ours: nothing else points at them, so nothing else has to be told.
+            
+            Kill(_beltMat); Kill(_darkMat); Kill(_metalMat); Kill(_housingMat);
+
         }
 
         private static void Kill(Material m)

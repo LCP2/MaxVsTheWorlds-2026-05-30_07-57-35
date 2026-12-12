@@ -43,12 +43,6 @@ namespace MaxWorlds.VFX
     public readonly struct MaxBodyResult
     {
         public readonly MeshRenderer[] GadgetGlow;
-        public readonly Transform[] Hips;
-
-        /// <summary>MV-851: one knee pivot per leg, child of the matching <see cref="Hips"/> entry —
-        /// the joint the new bare-shin/boot geometry hangs off, so <c>MaxRig.TickRun</c> has a second
-        /// hinge to flex on top of the hip's own thigh swing (the old body had no knee at all).</summary>
-        public readonly Transform[] Knees;
 
         /// <summary>The RCDA's own gadget submesh — active by default (the RCDA is Max's run-start
         /// primary).</summary>
@@ -78,49 +72,26 @@ namespace MaxWorlds.VFX
         /// (fully reloaded) as the rack reloads.</summary>
         public readonly MeshRenderer[] RackTubeGlow;
 
-        /// <summary>MV-717: the moving parts MV-451's fused mesh dropped. All five (six, counting
-        /// <see cref="Head"/>) are children of whatever <c>root</c> was built under, and <c>MaxRig</c>
-        /// re-parents each one under its own torso pivot — see that class's <c>Build</c> for why.
-        ///
-        /// <see cref="Gun"/> wraps the whole gadget assembly (both submeshes and both hand grips) at
-        /// its rest pose, so <c>TickGadget</c> can move and rotate one transform and carry everything
-        /// welded to it along for free. <see cref="ArmL"/>/<see cref="ArmR"/> are the sleeve meshes
-        /// <c>PoseArm</c> stretches every frame — a single tapered beam each, not the old static
-        /// sleeve-plus-forearm pair, because a stretch target needs one transform to own the position,
-        /// rotation AND scale it is given. <see cref="HandL"/>/<see cref="HandR"/> are the grip points
-        /// <c>PoseArm</c> reaches for, parented under <see cref="Gun"/> so the hands cannot come off it.
-        /// <see cref="Head"/> wraps the skull/hair/goggle geometry so <c>MaxRig</c> can yaw it
-        /// independently for the head-lag cue.</summary>
-        public readonly Transform Gun, ArmL, ArmR, HandL, HandR, Head;
+        /// <summary>MV-717/MV-1608: <see cref="Gun"/> wraps the whole gadget assembly (all submeshes and both
+        /// hand grips) at its rest pose, so <c>TickGadget</c> can move and rotate one transform and carry
+        /// everything welded to it along. <see cref="HandL"/>/<see cref="HandR"/> are the grip points the
+        /// model's hands reach for, parented under <see cref="Gun"/> so they cannot come off it.</summary>
+        public readonly Transform Gun, HandL, HandR;
 
-        /// <summary>MV-1161: an otherwise-empty child of <see cref="Head"/>, carrying the fixed
-        /// chin-up pitch (see <c>MaxBody.ChinUpRotation</c>) the whole face/hair-cap geometry above is
-        /// authored against. <c>MaxRig</c> parents the flowing hair locks under this instead of
-        /// <see cref="Head"/> directly, so they tilt along with the face they grow out of while
-        /// <see cref="Head"/> itself keeps carrying only the head-lag yaw.</summary>
-        public readonly Transform FaceTilt;
-
-        public MaxBodyResult(MeshRenderer[] gadgetGlow, Transform[] hips, Transform[] knees, GameObject rcdaGadget,
+        public MaxBodyResult(MeshRenderer[] gadgetGlow, GameObject rcdaGadget,
                              GameObject lppeGadget, MeshRenderer[] lppeGlow, GameObject rackMount,
-                             MeshRenderer[] rackTubeGlow, Transform gun, Transform armL, Transform armR,
-                             Transform handL, Transform handR, Transform head, Transform faceTilt,
+                             MeshRenderer[] rackTubeGlow, Transform gun, Transform handL, Transform handR,
                              GameObject ricochetGadget)
         {
             GadgetGlow = gadgetGlow;
-            Hips = hips;
-            Knees = knees;
             RcdaGadget = rcdaGadget;
             LppeGadget = lppeGadget;
             LppeGlow = lppeGlow;
             RackMount = rackMount;
             RackTubeGlow = rackTubeGlow;
             Gun = gun;
-            ArmL = armL;
-            ArmR = armR;
             HandL = handL;
             HandR = handR;
-            Head = head;
-            FaceTilt = faceTilt;
             RicochetGadget = ricochetGadget;
         }
     }
@@ -145,118 +116,21 @@ namespace MaxWorlds.VFX
     ///     swings/flexes (MV-474, MV-851) rather than drawn parts.
     ///
     /// Hair below is a static cap + back-of-head mass only — buildNew()'s own flowing locks are
-    /// ported separately, in <see cref="MaxHair"/>/<see cref="MaxHairRig"/> (MV-854), because they are
+    /// ported separately, in <see cref="MaxHair"/>/MaxHairRig (MV-854), because they are
     /// rebuilt every frame rather than built once here like the rest of this class.
     /// </summary>
     public static class MaxBody
     {
-        /// <summary>Build Max under <paramref name="root"/> (feet at y = 0 in <paramref name="root"/>'s
-        /// space). <paramref name="hipY"/> is <c>MaxRig.HipY</c> — the waist height the two returned hip
-        /// pivots sit at, so <c>TickRun</c>'s existing stride rotation (MV-474) has something to turn
-        /// again. Returns the gadget glow, the hips and the knees so the rig can drive all three.</summary>
+        /// <summary>Builds what the model does not supply: the gadgets, the hand grips and the Shoulder Rack
+        /// mount, under <paramref name="root"/> (feet at y = 0 in its space). <paramref name="hipY"/> is
+        /// unused since MV-1608 (the code-built legs/torso/head are gone, see <see cref="MaxModelRig"/>);
+        /// it stays so the signature callers and tests share does not change.</summary>
         public static MaxBodyResult Build(Transform root, in MaxPalette p, float hipY)
         {
             var gadgetGlow = new List<MeshRenderer>(2);
 
-            // ---- legs (buildNew(), literal) — a real knee joint, which the pre-MV-851 body never had:
-            // the hip pivot swings the whole leg (thigh + shorts hem), and a knee pivot underneath it
-            // flexes the shin/boot/sole on top of that, so TickRun has two hinges to drive instead of
-            // one rigid pole from the hip. kneeY is buildNew()'s own local constant, not derived from
-            // hipY — it is the knee's ABSOLUTE height in feet-space, same convention hipY already uses.
-            const float kneeY = 0.44f;
-            var hipL = Hip(root, "HipL", new Vector3(-0.11f, hipY, 0f));
-            var hipR = Hip(root, "HipR", new Vector3(0.11f, hipY, 0f));
-            var hips = new[] { hipL, hipR };
-
-            var kneeL = Hip(hipL, "KneeL", new Vector3(0f, kneeY - hipY, 0f));
-            var kneeR = Hip(hipR, "KneeR", new Vector3(0f, kneeY - hipY, 0f));
-            var knees = new[] { kneeL, kneeR };
-
-            foreach (var (hip, knee) in new[] { (hipL, kneeL), (hipR, kneeR) })
-            {
-                Add(hip, CharacterMeshes.Beam(hipY - kneeY + 0.02f, 0.11f, 0.10f, 8), p.Tunic, new Vector3(0f, -(hipY - kneeY) / 2f + 0.01f, 0f), Quaternion.identity, Vector3.one);
-                Add(hip, CharacterMeshes.Prism(8, 0.125f, 0.118f, 0.07f, 0.2f, 0f), p.TunicDark, new Vector3(0f, kneeY - hipY + 0.06f, 0f), Quaternion.identity, Vector3.one);
-                Add(knee, CharacterMeshes.Beam(kneeY - 0.28f, 0.062f, 0.05f, 8), p.Skin, new Vector3(0f, -(kneeY - 0.28f) / 2f, 0f), Quaternion.identity, Vector3.one);
-                Add(knee, CharacterMeshes.Lathe(new[] { new Vector2(0f, 0f), new Vector2(0.122f, 0.012f), new Vector2(0.132f, 0.06f), new Vector2(0.118f, 0.09f), new Vector2(0f, 0.095f) }, 16), p.Sole, new Vector3(0f, -kneeY, 0.035f), Quaternion.identity, new Vector3(1f, 1f, 1.2f));
-                Add(knee, CharacterMeshes.Lathe(new[] { new Vector2(0f, 0.07f), new Vector2(0.112f, 0.085f), new Vector2(0.114f, 0.14f), new Vector2(0.085f, 0.2f), new Vector2(0.068f, 0.29f), new Vector2(0.072f, 0.305f), new Vector2(0f, 0.31f) }, 16), p.Boot, new Vector3(0f, -kneeY, 0.012f), Quaternion.identity, new Vector3(1f, 1f, 1.08f));
-            }
-
-            // ---- tunic, collar, belt, neck (buildNew(), literal) — no hood, no jacket: one sleeveless
-            // tunic thick at the shoulders, a dark-blue collar and hem, a brown belt with one pouch.
-            Add(root, CharacterMeshes.Lathe(new[] { new Vector2(0f, 0.66f), new Vector2(0.215f, 0.66f), new Vector2(0.22f, 0.70f), new Vector2(0.2f, 0.84f), new Vector2(0.185f, 0.98f), new Vector2(0.205f, 1.16f), new Vector2(0.225f, 1.30f), new Vector2(0.205f, 1.41f), new Vector2(0.14f, 1.47f), new Vector2(0f, 1.48f) }, 24), p.Tunic, Vector3.zero, Quaternion.identity, Vector3.one);
-            Add(root, CharacterMeshes.Lathe(new[] { new Vector2(0.15f, 1.40f), new Vector2(0.205f, 1.40f), new Vector2(0.21f, 1.45f), new Vector2(0.14f, 1.50f), new Vector2(0.1f, 1.5f) }, 20), p.TunicDark, Vector3.zero, Quaternion.identity, Vector3.one);
-            Add(root, CharacterMeshes.Lathe(new[] { new Vector2(0f, 0.86f), new Vector2(0.2f, 0.865f), new Vector2(0.205f, 0.94f), new Vector2(0f, 0.945f) }, 24), p.Belt, Vector3.zero, Quaternion.identity, Vector3.one);
-            Add(root, CharacterMeshes.Prism(4, 0.06f, 0.055f, 0.12f, 0.22f, 0f), p.Belt, new Vector3(0.15f, 0.84f, 0.13f), Quaternion.identity, new Vector3(1f, 1f, 0.7f));
-            Add(root, CharacterMeshes.Lathe(new[] { new Vector2(0f, 1.44f), new Vector2(0.07f, 1.45f), new Vector2(0.075f, 1.5f), new Vector2(0f, 1.51f) }, 12), p.Skin, Vector3.zero, Quaternion.identity, Vector3.one);
-
-            // ---- MV-1133: the belt's one steel buckle, and a diagonal chest strap shoulder-to-hip (the
-            // belt itself is now dark webbing rather than brown leather — see MaxRig's Belt colour) —
-            // ported literally from buildV3()'s own belt section.
-            Add(root, CharacterMeshes.Prism(4, 0.05f, 0.05f, 0.07f, 0.2f, 0f), p.Metal, new Vector3(0f, 0.897f, 0.2f), Quaternion.Euler(90f, 0f, 0f), new Vector3(1f, 0.5f, 1f), "Buckle");
-            var chestStrap = new GameObject("ChestStrap");
-            chestStrap.transform.SetParent(root, worldPositionStays: false);
-            chestStrap.transform.localPosition = new Vector3(0f, 1.13f, 0f);
-            chestStrap.transform.localRotation = Quaternion.Euler(0f, 0f, 38f);
-            Add(chestStrap.transform, CharacterMeshes.Lathe(new[] { new Vector2(0.2f, -0.03f), new Vector2(0.232f, -0.028f), new Vector2(0.232f, 0.028f), new Vector2(0.2f, 0.03f) }, 28), p.Belt, Vector3.zero, Quaternion.identity, new Vector3(1.06f, 1f, 1f), "ChestStrapBand");
-
-            // ---- head, hair (buildNew(), literal) — wrapped in a "Head" pivot so MaxRig can yaw it
-            // independently for the head-lag cue (MV-717). The pivot sits at root's own origin (identity
-            // local transform), so every child keeps the exact authored offset below; a pure yaw of the
-            // pivot only ever moves X/Z, and every child's X/Z is already relative to the midline (x=0),
-            // so the pivot's own height is irrelevant to the result.
-            //
-            // The goggles, the goggle strap and the two hair bunches are GONE (MV-851 AC2) — visible
-            // eyes (white sphere + dark pupil, canted up toward the camera) and heavy brows take their
-            // place, and the hair is a low cap + back-of-head mass rather than a lathe-plus-two-bunches.
-            // buildNew()'s flowing locks are not built here — MaxRig grows them separately, under this
-            // very Head pivot, once it is built (MV-854's MaxHairRig).
-            var headGroup = new GameObject("Head");
-            headGroup.transform.SetParent(root, worldPositionStays: false);
-            var head = headGroup.transform;
-
-            // MV-1161 (Lee, 10 Oct: "a lot of his face is covered" from the play camera's elevated,
-            // down-looking angle): every piece below is pitched a fixed 15 degrees chin-up about the
-            // neck point (0, 1.474, 0) — ChinUp()/ChinUpRot() apply that rotation to each piece's own
-            // authored position/rotation, so the geometry itself is untouched, just re-aimed. This sits
-            // BENEATH MaxRig's own head-lag yaw (TickHeadLag only ever rotates the outer "Head" pivot
-            // these pieces are children of, about the vertical) rather than replacing it.
-            //
-            // FaceTilt is an otherwise-empty pivot, at the same fixed tilt, that MaxRig parents the
-            // flowing hair locks (MaxHairRig, built separately once this body exists) under instead of
-            // the bare Head pivot — so the hair tilts along with the face it grows out of.
-            var faceTiltGroup = new GameObject("FaceTilt");
-            faceTiltGroup.transform.SetParent(head, worldPositionStays: false);
-            faceTiltGroup.transform.localPosition = ChinUp(Vector3.zero);
-            faceTiltGroup.transform.localRotation = ChinUpRotation;
-            var faceTilt = faceTiltGroup.transform;
-
-            Add(head, CharacterMeshes.Lathe(new[] { new Vector2(0f, 1.474f), new Vector2(0.145f, 1.504f), new Vector2(0.195f, 1.584f), new Vector2(0.205f, 1.704f), new Vector2(0.185f, 1.794f), new Vector2(0f, 1.824f) }, 20), p.Skin, ChinUp(Vector3.zero), ChinUpRotation, Vector3.one);
-            foreach (float sx in new[] { -1f, 1f })
-            {
-                // MV-1161 AC4: eyes 15% larger, same position/cant (now carried through ChinUp/ChinUpRot).
-                Add(head, CharacterMeshes.Sphere(14), p.Eye, ChinUp(new Vector3(sx * 0.083f, 1.66f, 0.17f)), ChinUpRot(Quaternion.Euler(-32f, 0f, 0f)), new Vector3(0.092f, 0.104f, 0.055f) * 1.15f);
-                Add(head, CharacterMeshes.Sphere(12), p.Pupil, ChinUp(new Vector3(sx * 0.08f, 1.655f, 0.196f)), ChinUpRot(Quaternion.Euler(-32f, 0f, 0f)), new Vector3(0.05f, 0.062f, 0.022f) * 1.15f);
-                Add(head, CharacterMeshes.Prism(4, 0.022f, 0.022f, 0.11f, 0.2f, 0f), p.Hair, ChinUp(new Vector3(sx * 0.088f, 1.73f, 0.19f)), ChinUpRot(Quaternion.Euler(-20f, 0f, 90f + sx * 16f)), new Vector3(1f, 1f, 0.8f));
-            }
-            // MV-1133: the tight cap/back-of-head mass, re-matched to buildV3()'s own numbers (blue-black
-            // now, via MaxRig's Hair colour) — the shape itself barely moved from the MV-851 original.
-            // MV-1161 AC3: the three lowest profile points raised from 1.74/1.745/1.778 to a 1.78 floor
-            // (a trimmed brim, not a redrawn cap) so the cap's own front overhang clears the brow once
-            // the whole head is tilted chin-up.
-            Add(head, CharacterMeshes.Lathe(new[] { new Vector2(0f, 1.78f), new Vector2(0.165f, 1.785f), new Vector2(0.214f, 1.80f), new Vector2(0.222f, 1.83f), new Vector2(0.2f, 1.885f), new Vector2(0.125f, 1.918f), new Vector2(0f, 1.924f) }, 22), p.Hair, ChinUp(new Vector3(0f, 0f, -0.04f)), ChinUpRotation, Vector3.one);
-            Add(head, CharacterMeshes.Sphere(16), p.Hair, ChinUp(new Vector3(0f, 1.73f, -0.075f)), ChinUpRotation, new Vector3(0.42f, 0.4f, 0.34f));
-
-            // ---- arms (MV-1133: full dark-blue sleeves, no skin shown). The dynamic stretch target
-            // PoseArm needs (MV-717) is still a single tapered beam per arm — see that section's own
-            // doc below — now coloured Tunic instead of Skin, and thicker (MaxRig.SleeveWidth). A static
-            // shoulder cap rides the fixed shoulder anchor (buildV3()'s own sphere) so the sleeve reads
-            // as continuous with the torso even though the stretch beam itself starts a little below it;
-            // the cuff and glove are still built as static decoration on the gun's own hand grips (see
-            // the gadget section below), which already ride at the hand end for free.
-            Add(root, CharacterMeshes.Sphere(12), p.Tunic, new Vector3(-0.25f, 1.36f, 0.02f), Quaternion.identity, new Vector3(0.14f, 0.13f, 0.14f), "ShoulderCapL");
-            Add(root, CharacterMeshes.Sphere(12), p.Tunic, new Vector3(0.25f, 1.36f, 0.02f), Quaternion.identity, new Vector3(0.14f, 0.13f, 0.14f), "ShoulderCapR");
-            var armL = Add(root, CharacterMeshes.Beam(1f, 0.5f, 0.4f, 6), p.Tunic, new Vector3(-0.25f, 1.36f, 0.02f), Quaternion.identity, new Vector3(0.096f, 0.44f, 0.096f));
-            var armR = Add(root, CharacterMeshes.Beam(1f, 0.5f, 0.4f, 6), p.Tunic, new Vector3(0.25f, 1.36f, 0.02f), Quaternion.identity, new Vector3(0.096f, 0.44f, 0.096f));
+            // MV-1608: the legs, tunic, belt, head, hair and arms that used to be built here are the
+            // Meshy model now (MaxModelRig). Only the gadget, the hand grips and the rack remain.
 
             // ---- the RCDA gadget (not in the approved block — ported from the pre-MV-669 body) -----
             //
@@ -329,14 +203,10 @@ namespace MaxWorlds.VFX
             var handR = new GameObject("HandR").transform;
             handR.SetParent(gunAssembly.transform, worldPositionStays: false);
             handR.localPosition = new Vector3(0.27f, 0.75f, 0.30f);
-            Add(handR, CharacterMeshes.Prism(8, 0.095f, 0.09f, 0.045f, 0.2f, 0f), p.TunicDark, Vector3.zero, Quaternion.identity, Vector3.one, "CuffR");
-            Add(handR, CharacterMeshes.Sphere(10), p.Glove, Vector3.zero, Quaternion.identity, new Vector3(0.09f, 0.09f, 0.09f));
 
             var handL = new GameObject("HandL").transform;
             handL.SetParent(gunAssembly.transform, worldPositionStays: false);
             handL.localPosition = new Vector3(0.29f, 0.70f, 0.05f);
-            Add(handL, CharacterMeshes.Prism(8, 0.095f, 0.09f, 0.045f, 0.2f, 0f), p.TunicDark, Vector3.zero, Quaternion.identity, Vector3.one, "CuffL");
-            Add(handL, CharacterMeshes.Sphere(10), p.Glove, Vector3.zero, Quaternion.identity, new Vector3(0.09f, 0.09f, 0.09f));
 
             // ---- the Shoulder Rack mount (MV-702) — migrated from ShoulderRack's own placeholder ----
             // GameObject (see that class's history) onto MaxRig proper, so it stops being tinted by
@@ -354,34 +224,9 @@ namespace MaxWorlds.VFX
             }
             rackRoot.SetActive(false);   // shown only once ShoulderRack.IsBought (AC2, carried over from MV-694)
 
-            return new MaxBodyResult(gadgetGlow.ToArray(), hips, knees, rcdaRoot, lppeRoot, lppeGlow.ToArray(),
-                                     rackRoot, rackTubeGlow, gunAssembly.transform, armL, armR, handL, handR, head,
-                                     faceTilt, ricochetRoot);
+            return new MaxBodyResult(gadgetGlow.ToArray(), rcdaRoot, lppeRoot, lppeGlow.ToArray(),
+                                     rackRoot, rackTubeGlow, gunAssembly.transform, handL, handR, ricochetRoot);
         }
-
-        /// <summary>MV-1161: the neck point everything above pitches about, in Head-local space.</summary>
-        private static readonly Vector3 ChinUpPivot = new Vector3(0f, 1.474f, 0f);
-
-        /// <summary>MV-1161 AC1: the fixed chin-up pitch, negative like the eyes' own existing -32 degree
-        /// cant (see the eye <c>Add</c> call below) — in this rig's convention a negative X rotation
-        /// tilts a forward-facing surface UP toward the elevated, down-looking play camera, matching
-        /// <c>FixedAngleCameraRig</c>'s own <c>Quaternion.Euler(pitchDegrees, 0, 0)</c> (positive pitch
-        /// there tilts the CAMERA down to look at a target below it — the mirror case).</summary>
-        private const float ChinUpPitchDegrees = -15f;
-
-        private static readonly Quaternion ChinUpRotation = Quaternion.Euler(ChinUpPitchDegrees, 0f, 0f);
-
-        /// <summary>Rotates an authored Head-local point by <see cref="ChinUpRotation"/> about
-        /// <see cref="ChinUpPivot"/> — the point stays exactly where it was when the pitch is ever
-        /// changed back to zero.</summary>
-        private static Vector3 ChinUp(Vector3 headLocalPoint)
-            => ChinUpPivot + ChinUpRotation * (headLocalPoint - ChinUpPivot);
-
-        /// <summary>Composes an authored Head-local rotation with <see cref="ChinUpRotation"/>, so a
-        /// part's own tilt (the eyes' -32 degree cant, a brow's facet angle, ...) rotates rigidly along
-        /// with the rest of the face instead of staying level while everything around it pitches.</summary>
-        private static Quaternion ChinUpRot(Quaternion headLocalRotation)
-            => ChinUpRotation * headLocalRotation;
 
         /// <summary>
         /// MV-1133: the gadget's shared body — a dark housing, a pale steel side plate and barrel, a
@@ -523,16 +368,6 @@ namespace MaxWorlds.VFX
         {
             Transform t = root.Find(name);
             if (t != null) t.gameObject.SetActive(active);
-        }
-
-        /// <summary>An empty rotation handle — the hinge <see cref="MaxRig.TickRun"/> swings a foot
-        /// from, since nothing in the generated mesh is itself a joint.</summary>
-        private static Transform Hip(Transform root, string name, Vector3 at)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(root, worldPositionStays: false);
-            go.transform.localPosition = at;
-            return go.transform;
         }
 
         private static Transform Add(Transform root, Mesh mesh, Material mat,
