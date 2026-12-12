@@ -80,7 +80,7 @@ namespace MaxWorlds.Tests.EditMode
 
                 Vector2 stick = move.anchoredPosition;
                 var buttons = new[] { ff, sentinel, tp };
-                var sizes = new[] { 96f, 96f, 110f };
+                var sizes = new[] { 136f, 136f, 150f };
                 var degs = new[] { 90f, 45f, 0f };
                 for (int i = 0; i < buttons.Length; i++)
                 {
@@ -89,7 +89,7 @@ namespace MaxWorlds.Tests.EditMode
                     Assert.That(b.rect.width, Is.EqualTo(sizes[i]).Within(0.01f), $"{b.name} width");
                     Assert.That(b.rect.height, Is.EqualTo(sizes[i]).Within(0.01f), $"{b.name} height");
                     Vector2 fromStick = b.anchoredPosition - stick;
-                    Assert.That(fromStick.magnitude, Is.EqualTo(245f).Within(2f), $"{b.name} distance from the move-stick centre");
+                    Assert.That(fromStick.magnitude, Is.EqualTo(275f).Within(2f), $"{b.name} distance from the move-stick centre");
                     float actualDeg = Mathf.Atan2(fromStick.y, fromStick.x) * Mathf.Rad2Deg;
                     Assert.That(Mathf.Abs(Mathf.DeltaAngle(actualDeg, degs[i])), Is.LessThan(1f), $"{b.name} angle {actualDeg} vs {degs[i]}");
                     Assert.That(Vector2.Distance(b.anchoredPosition, stick), Is.GreaterThanOrEqualTo(ringHalf + sizes[i] * 0.5f + 24f), $"{b.name} clear of the move ring");

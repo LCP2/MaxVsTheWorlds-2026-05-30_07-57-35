@@ -89,7 +89,7 @@ namespace MaxWorlds.Tests.EditMode
                 Rect trayR = RootRect(hudGo, tray.TrayRect);
                 Rect s0 = RootRect(hudGo, tray.SlotRect(BoosterKind.Overshield));
                 Rect s1 = RootRect(hudGo, tray.SlotRect(BoosterKind.Bottomless));
-                Assert.That(Mathf.Abs(s1.center.x - s0.center.x), Is.EqualTo(236f).Within(2f), "slot pitch (MV-1574: widened so 32 ref-px names fit one pitch)");
+                Assert.That(Mathf.Abs(s1.center.x - s0.center.x), Is.EqualTo(252f).Within(2f), "slot pitch (MV-1599: 128 px slots, 252 px pitch = names 24 px apart)");
 
                 var capsule = all.OfType<RectTransform>().First(r => r.name == "Booster Capsule");
                 var arena = (Text)typeof(HudController).GetField("_arenaLabel", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(hud);

@@ -178,15 +178,15 @@ namespace MaxWorlds.Tests.EditMode
                     $"a full-deflection drag resolved only {fullTravel:F1}px of knob travel — " +
                     $"must be at least {26f * MinGrowth:F1}px (1.29x the base commit's 26px)");
 
-                // MV-1530: with Capture owned (World 3) all four re-space on the 245 px circle around the move stick.
+                // MV-1530: with Capture owned (World 3) the 3 arc controls keep their angles on the 275 px circle and Capture takes the outer slot (MV-1599).
                 {
                     Vector2 stickC = move.anchoredPosition;
-                    var four = new (RectTransform rt, float deg)[] { (trap, 112f), (field, 75f), (sentinel, 38f), (teleport, 0f) };
+                    var four = new (RectTransform rt, float deg)[] { (trap, 62f), (field, 90f), (sentinel, 45f), (teleport, 0f) };
                     foreach (var (rt, deg) in four)
                     {
                         Vector2 d = rt.anchoredPosition - stickC;
                         Assert.That(Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, deg)), Is.LessThan(1f), $"{rt.name} angle with Capture owned");
-                        Assert.That(d.magnitude, Is.EqualTo(245f).Within(2f), $"{rt.name} radius with Capture owned");
+                        Assert.That(d.magnitude, Is.EqualTo(rt == trap ? 430f : 275f).Within(2f), $"{rt.name} radius with Capture owned");
                         Assert.That(rt.anchoredPosition.x - rt.rect.width * 0.5f, Is.GreaterThanOrEqualTo(0f), $"{rt.name} inside the left edge with Capture owned");
                     }
                 }

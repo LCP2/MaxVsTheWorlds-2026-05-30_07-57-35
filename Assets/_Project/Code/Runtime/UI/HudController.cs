@@ -1585,11 +1585,12 @@ namespace MaxWorlds.UI
 
             var label = AddText(root, AbilityArcLayout.GlyphSize, new Color(color.r, color.g, color.b, AbilityArcLayout.GlyphAlpha), TextAnchor.MiddleCenter);
             Stretch(label.rectTransform, -10f);
+            if (!string.IsNullOrEmpty(caption)) label.rectTransform.anchoredPosition = new Vector2(0f, AbilityArcLayout.GlyphLift);   // MV-1599: caption sits low in the disc
             label.text = glyph;
             label.fontStyle = FontStyle.Bold;
             label.raycastTarget = false;
             label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 10;
+            label.resizeTextMinSize = 32;   // MV-1599: never below 32 ref px (11 pt on the smallest iPhone)
             label.resizeTextMaxSize = Mathf.RoundToInt(AbilityArcLayout.GlyphSize);
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Truncate;
@@ -1604,9 +1605,12 @@ namespace MaxWorlds.UI
             {
                 // MV-1530: a 16 px bold white caption under the button, 0.7 alpha, dark outline.
                 captionText = AddText(root, AbilityArcLayout.CaptionSize, new Color(1f, 1f, 1f, AbilityArcLayout.CaptionAlpha), TextAnchor.UpperCenter);
-                Anchor(captionText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 1f));
-                captionText.rectTransform.sizeDelta = new Vector2(260f, 22f);
-                captionText.rectTransform.anchoredPosition = new Vector2(0f, -8f);
+                Anchor(captionText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f));
+                captionText.alignment = TextAnchor.MiddleCenter;
+                captionText.horizontalOverflow = HorizontalWrapMode.Overflow;
+                captionText.verticalOverflow = VerticalWrapMode.Overflow;
+                captionText.rectTransform.sizeDelta = new Vector2(AbilityArcLayout.CaptionWidth, AbilityArcLayout.CaptionHeight);
+                captionText.rectTransform.anchoredPosition = new Vector2(0f, AbilityArcLayout.CaptionLift);   // MV-1599: low inside the disc
                 captionText.fontStyle = FontStyle.Bold;
                 captionText.text = caption;
                 var outlineFx = captionText.gameObject.AddComponent<Outline>();
@@ -1644,18 +1648,22 @@ namespace MaxWorlds.UI
         {
             var stick = MoveStickCentreForTest;
             bool capture = _trapButtonRoot != null && _trapButtonRoot.gameObject.activeSelf;
-            PlaceArcButton(_forceFieldButtonRoot, AbilityArcLayout.ButtonSize, stick,
-                capture ? AbilityArcLayout.CaptureOwnedForceFieldDeg : AbilityArcLayout.ForceFieldDeg, 0f);
-            PlaceArcButton(_sentinelButtonRoot, AbilityArcLayout.ButtonSize, stick,
-                capture ? AbilityArcLayout.CaptureOwnedSentinelDeg : AbilityArcLayout.SentinelDeg, _sentinelShakeX);
+            PlaceArcButton(_forceFieldButtonRoot, AbilityArcLayout.ButtonSize, stick, AbilityArcLayout.ForceFieldDeg, 0f);
+            PlaceArcButton(_sentinelButtonRoot, AbilityArcLayout.ButtonSize, stick, AbilityArcLayout.SentinelDeg, _sentinelShakeX);
             PlaceArcButton(_teleportButtonRoot, AbilityArcLayout.TeleportSize, stick, AbilityArcLayout.TeleportDeg, 0f);
-            PlaceArcButton(_trapButtonRoot, AbilityArcLayout.ButtonSize, stick, AbilityArcLayout.CaptureOwnedCaptureDeg, 0f);
+            if (_trapButtonRoot != null && _trapButtonRoot.gameObject.activeSelf)
+            {
+                _trapButtonRoot.anchorMin = _trapButtonRoot.anchorMax = Vector2.zero;
+                _trapButtonRoot.pivot = new Vector2(0.5f, 0.5f);
+                _trapButtonRoot.sizeDelta = new Vector2(AbilityArcLayout.ButtonSize, AbilityArcLayout.ButtonSize);
+                _trapButtonRoot.anchoredPosition = stick + AbilityArcLayout.CaptureOffset();
+            }
             if (_hydroButtonRoot != null && _hydroButtonRoot.gameObject.activeSelf)
             {
                 _hydroButtonRoot.anchorMin = _hydroButtonRoot.anchorMax = Vector2.zero;
                 _hydroButtonRoot.pivot = new Vector2(0.5f, 0.5f);
                 _hydroButtonRoot.sizeDelta = new Vector2(AbilityArcLayout.ButtonSize, AbilityArcLayout.ButtonSize);
-                _hydroButtonRoot.anchoredPosition = stick + new Vector2(0f, AbilityArcLayout.Radius + 130f);
+                _hydroButtonRoot.anchoredPosition = stick + new Vector2(0f, AbilityArcLayout.Radius + 200f);   // MV-1599: clear of the bigger Force Field
             }
             RaiseArcButtonsAboveStickPads();
         }
@@ -1713,7 +1721,7 @@ namespace MaxWorlds.UI
         /// </summary>
         private void BuildForceFieldButton()
         {
-            var shell = BuildArcShell("Force Field Button", ForceFieldColor, "FF", "FORCE FIELD");
+            var shell = BuildArcShell("Force Field Button", ForceFieldColor, "FF", "SHIELD");
             _forceFieldButtonRoot = shell.Root;
             _forceFieldGlow = shell.Glow; _forceFieldRadial = shell.Radial; _forceFieldRing = shell.Ring;
             _forceFieldStrike = shell.Strike; _forceFieldLabel = shell.Label;

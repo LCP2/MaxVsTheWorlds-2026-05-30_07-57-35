@@ -435,6 +435,7 @@ namespace MaxWorlds.UI
             bool on = BoosterState.Active.HasValue;
             if (_capsuleRoot.gameObject.activeSelf != on) _capsuleRoot.gameObject.SetActive(on);
             if (!on) return;
+            _capsuleRoot.anchoredPosition = new Vector2(0f, BoosterTray.LiveHexTop + CapsuleAboveTray);   // MV-1599: follows a raised tray
             BoosterKind kind = BoosterState.Active.Value;
             Color c = BoosterState.ColorOf(kind);
             bool dim = BoosterState.Remaining <= BoosterState.WarningSeconds

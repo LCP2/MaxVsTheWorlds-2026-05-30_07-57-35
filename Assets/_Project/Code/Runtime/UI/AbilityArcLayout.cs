@@ -11,10 +11,16 @@ namespace MaxWorlds.UI
     /// </summary>
     public static class AbilityArcLayout
     {
-        public const float ButtonSize = 96f;
-        public const float TeleportSize = 110f;
-        public const float Radius = 245f;
-        public const float RingWidth = 7f;
+        // MV-1599: iPhone-sized. On an 852x393 pt phone 1 ref px is ~0.40 pt, so 136 px is ~55 pt (Apple's
+        // minimum hit target is 44 pt = 128 ref px at the iPhone SE's 0.347 pt/px) and the 32 px captions are >= 11 pt.
+        public const float ButtonSize = 136f;
+        public const float TeleportSize = 150f;
+        public const float Radius = 275f;
+        public const float RingWidth = 10f;
+        /// <summary>MV-1599: the caption box (32 px bold, e.g. SENTINEL / TELEPORT) - wider than the disc, sits low inside it.</summary>
+        public const float CaptionWidth = 180f, CaptionHeight = 36f, CaptionLift = 10f;
+        /// <summary>MV-1599: a control's glyph rides this far above centre when it carries a caption.</summary>
+        public const float GlyphLift = 18f;
 
         /// <summary>The sticks sit this far further out sideways and down than their MV-1104 corner spot.</summary>
         public const float StickShiftX = 40f;
@@ -22,10 +28,20 @@ namespace MaxWorlds.UI
 
         public const float ForceFieldDeg = 90f, SentinelDeg = 45f, TeleportDeg = 0f;
         // Only while Capture is owned (World 3): all four re-space on the same circle.
-        public const float CaptureOwnedCaptureDeg = 112f, CaptureOwnedForceFieldDeg = 75f, CaptureOwnedSentinelDeg = 38f;
+        // MV-1599: at 136 px with 32 px captions four controls no longer fit on one 275 px circle inside the
+        // screen, so Capture takes an outer slot (above-right of Sentinel) and the other three keep their angles.
+        public const float CaptureOwnedCaptureDeg = 62f, CaptureRadius = 430f;
 
         public const float DiscAlpha = 0.3f, OutlineAlpha = 0.45f, RingAlpha = 0.75f, GlyphAlpha = 0.8f, CaptionAlpha = 0.7f;
-        public const float GlyphSize = 34f, CaptionSize = 16f;
+        public const float GlyphSize = 48f, CaptionSize = 32f;
+
+        /// <summary>Move-stick centre x from the safe-area left edge (JoystickCornerOffset 189 minus <see cref="StickShiftX"/>).</summary>
+        public const float StickCentreX = (100f + 30f) * AbilityControlArt.ControlSizeScale + 20f - StickShiftX;
+        public const float StickCentreY = (100f + 30f) * AbilityControlArt.ControlSizeScale + 20f - StickShiftY;
+        /// <summary>MV-1599: the Teleport control's right and top extents (disc + ring, or its caption), from the safe-area
+        /// left / bottom edges. The booster tray keeps 24 px clear of these.</summary>
+        public const float TeleportRight = StickCentreX + Radius + (CaptionWidth > TeleportSize ? CaptionWidth : TeleportSize) * 0.5f;
+        public const float TeleportTop = StickCentreY + TeleportSize * 0.5f;
 
         /// <summary>Offset of a control centre at <paramref name="degrees"/> from the move-stick centre, in
         /// canvas reference px (+x right, +y up).</summary>
@@ -33,6 +49,13 @@ namespace MaxWorlds.UI
         {
             float rad = degrees * Mathf.Deg2Rad;
             return new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * Radius;
+        }
+
+        /// <summary>Offset of the Capture control (outer slot), same convention as <see cref="Offset"/>.</summary>
+        public static Vector2 CaptureOffset()
+        {
+            float rad = CaptureOwnedCaptureDeg * Mathf.Deg2Rad;
+            return new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * CaptureRadius;
         }
     }
 }
