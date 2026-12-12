@@ -4296,8 +4296,12 @@ namespace MaxWorlds.Enemies
                 _targetDamageable ??= target.GetComponent<IDamageable>();
                 if (_targetDamageable != null && _targetDamageable.IsAlive)
                 {
+                    // MV-1601: Max takes a percentage of his max health per second; Sentinels/allies keep the fixed DPS.
+                    float dps = _targetDamageable is PlayerHealth ph
+                        ? ph.Max * EnemyArchetype.GunnerBeamPercentOfMaxPerSecond
+                        : contactDamage;
                     _targetDamageable.TakeDamage(new DamageInfo(
-                        contactDamage * RangedDamageMultiplier * dt, transform.position, _lungeDir, _team));
+                        dps * RangedDamageMultiplier * dt, transform.position, _lungeDir, _team));
                 }
             }
 

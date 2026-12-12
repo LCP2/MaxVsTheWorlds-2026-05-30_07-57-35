@@ -339,6 +339,10 @@ namespace MaxWorlds.Enemies
         /// invariant for the Gunner specifically; see the loosened assertion in
         /// EnemyArchetypeTests.GunnerAndLauncher_AreNoTougherThanARusher_SoClosingTheGapIsAlwaysThePunish.
         /// </summary>
+        /// <summary>MV-1601: the Gunner beam's damage to MAX, as a fraction of his current max health per
+        /// second (9%; a full 1.1 s beam is ~9.9%). Other targets keep the fixed <c>contactDamage</c> DPS.</summary>
+        public const float GunnerBeamPercentOfMaxPerSecond = 0.09f;
+
         public static EnemyArchetype Gunner => new EnemyArchetype(
             EnemyKind.Gunner, EnemyShape.Capsule, new Vector3(0.8f, 0.7f, 0.8f),
             colliderHeight: 1.4f, colliderRadius: 0.4f,
