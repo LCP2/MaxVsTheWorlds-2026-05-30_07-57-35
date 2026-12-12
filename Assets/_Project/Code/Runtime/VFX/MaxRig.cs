@@ -599,6 +599,12 @@ namespace MaxWorlds.VFX
         private Transform _gun;
         private Transform _armL, _armR;
         private Transform _handL, _handR;
+
+        // MV-1605: while ZERO POINT runs, the right hand follows the canister (a world point).
+        private Vector3? _zeroPointHand;
+
+        /// <summary>MV-1605: pin the right hand to a world point (the ZERO POINT canister); null releases it.</summary>
+        public void SetZeroPointHand(Vector3? world) => _zeroPointHand = world;
         private Transform _head;
         private Vector3 _headRestLocalPos;
         /// <summary>MV-1386: the neck point in Head-local space (matches MaxBody's ChinUpPivot). The Head
@@ -1636,6 +1642,8 @@ namespace MaxWorlds.VFX
                 Vector3 raised = shoulderL + Quaternion.Euler(0f, 0f, WaveRockDegrees()) * WaveRaiseOffset;
                 targetL = Vector3.Lerp(targetL, raised, waveArm);
             }
+
+            if (_zeroPointHand.HasValue) targetR = _torso.InverseTransformPoint(_zeroPointHand.Value);   // MV-1605
 
             PoseArm(_armL, shoulderL, targetL);
             PoseArm(_armR, shoulderR, targetR);

@@ -121,7 +121,16 @@ namespace MaxWorlds.Weapons
             return true;
         }
 
+        private ZeroPointVfx _zeroPointVfx;
+
         private void TickZeroPoint(float dt)
+        {
+            if (ZeroPointOwned && _zeroPointVfx == null) _zeroPointVfx = ZeroPointVfx.EnsureOn(this);   // MV-1605
+            TickZeroPointCore(dt);
+            if (_zeroPointVfx != null) _zeroPointVfx.Drive(dt);
+        }
+
+        private void TickZeroPointCore(float dt)
         {
             if (_zeroPoint == null)
             {

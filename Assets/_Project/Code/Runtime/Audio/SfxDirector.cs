@@ -169,6 +169,9 @@ namespace MaxWorlds.Audio
             HudSignals.GateHit += OnGateHit;           // MV-1482
             HudSignals.GateStrained += OnGateStrained; // MV-1482
             HudSignals.GateOpened += OnGateOpened;     // MV-1482
+            HudSignals.ZeroPointDraw += OnZeroPointDraw;   // MV-1605
+            HudSignals.ZeroPointSlam += OnZeroPointSlam;
+            HudSignals.ZeroPointWave += OnZeroPointWave;
         }
 
         private void OnDisable()
@@ -205,6 +208,9 @@ namespace MaxWorlds.Audio
             HudSignals.GateHit -= OnGateHit;
             HudSignals.GateStrained -= OnGateStrained;
             HudSignals.GateOpened -= OnGateOpened;
+            HudSignals.ZeroPointDraw -= OnZeroPointDraw;
+            HudSignals.ZeroPointSlam -= OnZeroPointSlam;
+            HudSignals.ZeroPointWave -= OnZeroPointWave;
         }
 
         private void Update()
@@ -253,6 +259,9 @@ namespace MaxWorlds.Audio
         private void OnGateHit(Vector3 pos) => PlayCue(Cue.GateHit, pos);           // MV-1482
         private void OnGateStrained(Vector3 pos) => PlayCue(Cue.GateStrained, pos); // MV-1482
         private void OnGateOpened(Vector3 pos) => PlayCue(Cue.GateOpened, pos);     // MV-1482
+        private void OnZeroPointDraw(Vector3 pos) => PlayCue(Cue.ZeroPointDraw, pos);   // MV-1605
+        private void OnZeroPointSlam(Vector3 pos) => PlayCue(Cue.ZeroPointSlam, pos);
+        private void OnZeroPointWave(Vector3 pos) => PlayCue(Cue.ZeroPointWave, pos);
         private void OnAnyButtonClicked() => PlayCueHere(Cue.UiClick);
 
         // --- playback ---

@@ -2052,6 +2052,36 @@ namespace MaxWorlds.Enemies
             if (Current == State.Dead) return;
             Stun(seconds);
             _zeroPointLook = true;
+            // MV-1605: the orange "fried" look - EMP's blue look recoloured, plus smoke.
+            _friedSparkTimer = UnityEngine.Random.Range(0.4f, 0.8f);
+            _friedSmokeTimer = UnityEngine.Random.Range(0.1f, 0.5f);
+            MaxWorlds.Weapons.ZeroPointFry.Spark(transform.position + Vector3.up * 0.8f);
+            ShockZigzagVfx.Show(transform, _stunTimer, MaxWorlds.Weapons.ZeroPointLook.Orange);
+        }
+
+        private float _friedSparkTimer, _friedSmokeTimer;
+        private const float FriedFlickerSeconds = 12f;   // lights flicker orange/dark the whole stun
+
+        /// <summary>MV-1605: true while this robot shows ZERO POINT's fried look (orange flicker, sparks, smoke).</summary>
+        public bool IsFriedLookActive => IsZeroPointStunned;
+
+        private void TickFriedLook(float dt)
+        {
+            if (!IsZeroPointStunned) return;
+            bool on = Mathf.FloorToInt(Time.time * FriedFlickerSeconds) % 2 == 0;
+            SetTell(on ? MaxWorlds.Weapons.ZeroPointLook.Orange : idleTell * 0.15f);
+            _friedSparkTimer -= dt;
+            if (_friedSparkTimer <= 0f)
+            {
+                _friedSparkTimer = UnityEngine.Random.Range(0.4f, 0.8f);
+                MaxWorlds.Weapons.ZeroPointFry.Spark(transform.position + Vector3.up * 0.8f);
+            }
+            _friedSmokeTimer -= dt;
+            if (_friedSmokeTimer <= 0f)
+            {
+                _friedSmokeTimer = UnityEngine.Random.Range(0.5f, 1f);   // 1-2 puffs a second
+                MaxWorlds.Weapons.ZeroPointFry.Smoke(transform.position + Vector3.up * 1.0f);
+            }
         }
 
         /// <summary>MV-1511: true while this stun came from the EMP PULSE booster - lights dimmed to 20 %,
@@ -2251,6 +2281,7 @@ namespace MaxWorlds.Enemies
             _stunTimer = 0f;
             _stunDamageMultiplier = 1f;
             _empLook = false;
+            _zeroPointLook = false;   // MV-1605
             _corrodedTimer = 0f;
             // Full cooldown, not zero: a freshly spawned Blinker gets the same beat as everything
             // else before its first attack, rather than an instant blink the moment it's born.
@@ -2721,7 +2752,8 @@ namespace MaxWorlds.Enemies
             {
                 if (_haltTimer > 0f) _haltTimer -= dt;
                 if (_stunTimer > 0f) _stunTimer -= dt;
-                if (_stunTimer <= 0f) _zeroPointLook = false;   // MV-1604
+                TickFriedLook(dt);                              // MV-1605 (before the flag clears)
+                if (_stunTimer <= 0f) { if (_zeroPointLook) SetTell(idleTell); _zeroPointLook = false; }   // MV-1604
                 TickEmpLook(dt);
             }
             else if (!splicerChanneling)

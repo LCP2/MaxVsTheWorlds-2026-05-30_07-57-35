@@ -249,6 +249,14 @@ namespace MaxWorlds.UI
         public static event Action<Vector3> GateOpened;
         public static void EmitGateOpened(Vector3 worldPos) => GateOpened?.Invoke(worldPos);
 
+        /// <summary>MV-1605: ZERO POINT's three sound beats - the DRAW build (0.7 s), the SLAM and the WAVE.</summary>
+        public static event Action<Vector3> ZeroPointDraw;
+        public static void EmitZeroPointDraw(Vector3 worldPos) => ZeroPointDraw?.Invoke(worldPos);
+        public static event Action<Vector3> ZeroPointSlam;
+        public static void EmitZeroPointSlam(Vector3 worldPos) => ZeroPointSlam?.Invoke(worldPos);
+        public static event Action<Vector3> ZeroPointWave;
+        public static void EmitZeroPointWave(Vector3 worldPos) => ZeroPointWave?.Invoke(worldPos);
+
         /// <summary>MV-1426: an ARC STRIKER's lightning column landed at this ground point (the crack cue).</summary>
         public static event Action<Vector3> ArcStrikeLanded;
 

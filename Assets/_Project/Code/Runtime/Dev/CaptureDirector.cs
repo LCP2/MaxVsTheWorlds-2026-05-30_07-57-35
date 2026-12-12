@@ -728,6 +728,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1526BoosterTray());
             Add(BuildMv1554BottomlessTray());
             Add(BuildMv1561LppeBolt());
+            Add(BuildMv1605ZeroPointWave());
             Add(BuildMv1436A5TopDown());
             return d;
         }
@@ -3967,6 +3968,65 @@ namespace MaxWorlds.Dev
                 },
                 Prepare = Prepare,
                 Shots = new List<CaptureShot> { new CaptureShot("MV-1526-capture", NoSetup) },
+            };
+        }
+
+        /// <summary>MV-1605: ONE capture of ZERO POINT's WAVE mid-frame (progress 0.5) in Reef area 1 - the molten ring,
+        /// its cracks and the canister. Writes <c>MV-1605-wave.png</c>. Run via <c>cc-mv1605-capture.bat</c>.</summary>
+        private static CapturePreset BuildMv1605ZeroPointWave()
+        {
+            const string outDir = @"C:\Dev\MaxVsTheWorlds-Images";
+
+            IEnumerator Shot(Camera cam)
+            {
+                for (int i = 0; i < 8; i++) yield return null;
+                var max = GameObject.FindGameObjectWithTag("Player");
+                if (max == null) throw new CaptureAbortException("no Max in the scene");
+                var abilities = max.GetComponent<PlayerAbilities>();
+                if (abilities == null) throw new CaptureAbortException("Max carries no PlayerAbilities");
+                WeaponSystemState.ApplyWeaponCoreMorph(WorldCatalog.IndexOf(WorldIds.Reef));
+                RigState.UnlockCategory("ENERGY");
+                bool granted = RigState.AcquireCap("e_zp");
+                var hud = FindFirstObjectByType<HudController>();
+                if (hud != null) hud.gameObject.SetActive(false);
+                if (!abilities.TryZeroPoint())
+                    throw new CaptureAbortException($"ZERO POINT would not start (AcquireCap={granted}, owned={abilities.ZeroPointOwned}, ready={abilities.ZeroPointReady})");
+
+                int guard = 0;
+                while (!(abilities.ZeroPointStepNow == ZeroPointStep.Wave && abilities.ZeroPointStepProgress >= 0.5f) && guard++ < 600)
+                    yield return null;
+                if (guard >= 600) throw new CaptureAbortException("the WAVE mid-frame was never reached");
+
+                Time.timeScale = 0f;   // hold the mid-wave frame
+                var rig = FindFirstObjectByType<FixedAngleCameraRig>();
+                float pitch = rig != null ? rig.Pitch : 60f;
+                var rot = Quaternion.Euler(pitch, 0f, 0f);
+                cam.transform.SetPositionAndRotation(max.transform.position + Vector3.up * 0.5f - rot * Vector3.forward * 13f, rot);
+                for (int i = 0; i < 3; i++) yield return null;
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1605zeropoint",
+                LogTag = "[MV1605Capture]",
+                Flag = "-mv1605shot",
+                ArmFile = "Temp/mv1605.arm",
+                HeadlessMarker = "Temp/mv1605.headless",
+                DoneFileName = "_mv1605_done.txt",
+                Width = 1920,
+                Height = 1080,
+                DisableBrain = false,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 150,
+                BeforeSceneLoad = () =>
+                {
+                    SaveSlotData data = SaveSystem.Load(0);
+                    data.WorldIndex = WorldCatalog.IndexOf(WorldIds.Reef);
+                    SaveSystem.Save(0, data);
+                    SaveSystem.ActiveSlot = 0;
+                },
+                Shots = new List<CaptureShot> { new CaptureShot("MV-1605-wave", Shot) },
+                Cleanup = () => { Time.timeScale = 1f; },
             };
         }
 

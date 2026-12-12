@@ -77,6 +77,11 @@ namespace MaxWorlds.Audio
             GateHit,
             GateStrained,
             GateOpened,
+
+            // MV-1605: ZERO POINT - appended, never inserted.
+            ZeroPointDraw,
+            ZeroPointSlam,
+            ZeroPointWave,
         }
 
         public static readonly Cue[] AllCues = (Cue[])Enum.GetValues(typeof(Cue));
@@ -134,6 +139,9 @@ namespace MaxWorlds.Audio
             { Cue.GateHit, "Gate hit" },
             { Cue.GateStrained, "Gate strained" },
             { Cue.GateOpened, "Gate opened" },
+            { Cue.ZeroPointDraw, "Zero Point charge" },
+            { Cue.ZeroPointSlam, "Zero Point slam" },
+            { Cue.ZeroPointWave, "Zero Point wave" },
         };
 
         /// <summary>Voices per second the table caps a cue at. A cue with no explicit table limit
@@ -185,6 +193,9 @@ namespace MaxWorlds.Audio
             { Cue.GateHit, 10 },    // MV-1482: AreaGate itself throttles to one per 0.12 s
             { Cue.GateStrained, 4 },
             { Cue.GateOpened, 4 },
+            { Cue.ZeroPointDraw, 2 },
+            { Cue.ZeroPointSlam, 2 },
+            { Cue.ZeroPointWave, 2 },
         };
 
         private static SfxPreset P(SfxWaveform wf, float freq = 0f, float slide = 0f,
@@ -503,6 +514,24 @@ namespace MaxWorlds.Audio
             {
                 P(SfxWaveform.Noise, attack: 0.002f, sustain: 0.03f, decay: 0.15f, lowPass: 3000f, volume: 0.9f, seed: 42),
                 P(SfxWaveform.Noise, attack: 0.05f, sustain: 0.3f, decay: 1.0f, lowPass: 350f, volume: 0.8f, seed: 43),
+            },
+
+            // MV-1605: ZERO POINT. DRAW (0.7 s): a hum climbing under a building crackle. SLAM: a deep thud
+            // with a noise crack. WAVE: a long sizzle with a faint buzz.
+            [Cue.ZeroPointDraw] = new[]
+            {
+                P(SfxWaveform.Saw, freq: 90f, slide: 260f, vibDepth: 6f, vibRate: 14f, attack: 0.2f, sustain: 0.4f, decay: 0.1f, lowPass: 1800f, volume: 0.55f),
+                P(SfxWaveform.Noise, attack: 0.35f, sustain: 0.3f, decay: 0.05f, lowPass: 6500f, volume: 0.5f, seed: 61),
+            },
+            [Cue.ZeroPointSlam] = new[]
+            {
+                P(SfxWaveform.Sine, freq: 75f, slide: -45f, attack: 0.001f, sustain: 0.06f, decay: 0.4f, volume: 1f),
+                P(SfxWaveform.Noise, attack: 0.001f, sustain: 0.02f, decay: 0.3f, lowPass: 900f, volume: 0.8f, seed: 62),
+            },
+            [Cue.ZeroPointWave] = new[]
+            {
+                P(SfxWaveform.Noise, attack: 0.05f, sustain: 0.55f, decay: 0.2f, lowPass: 8500f, volume: 0.45f, seed: 63),
+                P(SfxWaveform.Saw, freq: 210f, slide: 40f, vibDepth: 30f, vibRate: 40f, attack: 0.05f, sustain: 0.5f, decay: 0.2f, lowPass: 2500f, volume: 0.2f),
             },
 
             // MV-1426: a short, bright crack - a high noise snap over a fast falling square zap.
