@@ -83,7 +83,7 @@ namespace MaxWorlds.UI
         public const float SecondaryIconGap = 68f;            // icon CENTRE sits this far right of the weapon bar's right end
         public const float SecondaryRingStroke = 10f;
         public const int SecondaryCountSize = 44;             // MV-1598: bold, dark outline, right of the ring
-        public const int SecondaryCaptionSize = 20;
+        public const int SecondaryCaptionSize = 32;           // MV-1600: Apple's 11 pt floor = 32 ref px (was 20)
         public const float SecondaryCountGap = 12f;           // ring right edge -> count left edge
         public const float SecondaryFlashSeconds = 0.15f;
 
@@ -143,7 +143,7 @@ namespace MaxWorlds.UI
             var cr = _secCaption.rectTransform;
             cr.anchorMin = cr.anchorMax = new Vector2(1f, 0.5f);
             cr.pivot = new Vector2(0f, 1f);
-            cr.sizeDelta = new Vector2(120f, 24f);
+            cr.sizeDelta = new Vector2(150f, 38f);   // MV-1600: fits "AMMO" at 32 px
             cr.anchoredPosition = new Vector2(SecondaryCountGap, -26f);
             _secRoot.gameObject.SetActive(false);
         }
