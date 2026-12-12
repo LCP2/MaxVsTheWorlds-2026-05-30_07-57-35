@@ -45,6 +45,9 @@ namespace MaxWorlds.Arena
         /// <summary>The Parts Caches this map built (MV-1478), in the order it authored them.</summary>
         public readonly List<PartsCache> PartsCaches = new List<PartsCache>(4);
 
+        /// <summary>The ZERO POINT plinths this map built (MV-1606): none when e_zp was already owned.</summary>
+        public readonly List<ZeroPointPlinth> ZeroPointPlinths = new List<ZeroPointPlinth>(1);
+
         /// <summary>The vaults this map built (MV-1321), in the order it authored them.</summary>
         public readonly List<Vault> Vaults = new List<Vault>(2);
 
@@ -2759,6 +2762,20 @@ namespace MaxWorlds.Arena
 
                     case EntityKind.PartsCache:
                         built.PartsCaches.Add(BuildPartsCache(map, e, root, built, rendererZones));
+                        break;
+
+                    case EntityKind.ZeroPointPlinth:
+                        // MV-1606: only while e_zp is not owned - a replay that already has it gets no duplicate.
+                        if (!MaxWorlds.Weapons.RigState.IsOwned(MaxWorlds.Weapons.ZeroPointTuning.NodeId))
+                        {
+                            var plinthGo = new GameObject(e.id);
+                            plinthGo.transform.SetParent(root, false);
+                            plinthGo.transform.position = e.GroundedCenter - new Vector3(0f, e.height * 0.5f, 0f);
+                            var plinth = plinthGo.AddComponent<ZeroPointPlinth>();
+                            plinth.Build();
+                            TagStatic(map, plinthGo, rendererZones);
+                            built.ZeroPointPlinths.Add(plinth);
+                        }
                         break;
                 }
             }

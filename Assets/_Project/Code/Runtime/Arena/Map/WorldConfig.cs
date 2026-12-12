@@ -719,6 +719,16 @@ namespace MaxWorlds.Arena
         public float z;
     }
 
+    /// <summary>The ZERO POINT plinth (MV-1606) - built only while RIG node e_zp is not owned. Same shape and
+    /// absolute-world-metres convention as <see cref="WorldRocketCrate"/>.</summary>
+    [Serializable]
+    public sealed class WorldZeroPointPlinth
+    {
+        public string id;
+        public float x;
+        public float z;
+    }
+
     /// <summary>A Mothership airlock panel (MV-1305) — rule AIRLOCKS (Lee, 27 Oct 2026). Another
     /// PLAYER-triggered hazard, same footing as <see cref="WorldCanister"/>: any player-side hit while
     /// READY blows it, and the resulting pull is explicitly licensed to remove robots too
@@ -850,6 +860,9 @@ namespace MaxWorlds.Arena
         /// <summary>Parts Caches authored into this area (MV-1478). Optional; only the worlds with
         /// <see cref="WorldDefinition.UsesPartsCaches"/> author any.</summary>
         public WorldPartsCache[] partsCaches = Array.Empty<WorldPartsCache>();
+
+        /// <summary>The ZERO POINT plinth authored into this area (MV-1606). Optional; only Reef area 1 authors one.</summary>
+        public WorldZeroPointPlinth[] zeroPointPlinths = Array.Empty<WorldZeroPointPlinth>();
 
         /// <summary>Airlock panels authored into this area (MV-1305). Optional; no config authors any
         /// yet — placement is a separate ticket (MV-1310).</summary>

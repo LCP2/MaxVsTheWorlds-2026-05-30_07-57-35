@@ -214,6 +214,10 @@ namespace MaxWorlds.UI
         private Image _trapGlow, _trapRadial, _trapStrike;
         private Text _trapLabel;
 
+        // The ZERO POINT button (MV-1606): shown only while e_zp is owned; a plain press -> TryZeroPoint.
+        private RectTransform _zeroPointButtonRoot;
+        private Image _zeroPointGlow, _zeroPointRadial, _zeroPointRing, _zeroPointStrike;
+
         // The SENTINEL button (MV-1113, retiring the MV-362/MV-399/MV-422 aimed-placement joystick):
         // hidden until AbilityKind.Sentinels is acquired, same round action-button/radial-cooldown
         // shape as Force Field/TRAP above — a tap deploys at a point the game itself picks (no aim),
@@ -350,6 +354,7 @@ namespace MaxWorlds.UI
             BuildForceFieldButton();
             BuildSentinelButton();
             BuildTrapButton();
+            BuildZeroPointButton();
             BuildWaterBalloonAutoFire();
             BuildTeleportJoystick();
             BuildJoysticks();
@@ -456,6 +461,7 @@ namespace MaxWorlds.UI
             // MV-1035: p_trp is a PRIMARY RIG node, not an AbilityKind — WeaponSystemState.Changed still
             // fires on this level-up (see this method's own doc comment), so the same hook applies.
             if (_trapButtonRoot != null) _trapButtonRoot.gameObject.SetActive(RigState.IsOwned("p_trp"));
+            if (_zeroPointButtonRoot != null) _zeroPointButtonRoot.gameObject.SetActive(RigState.IsOwned(ZeroPointTuning.NodeId));   // MV-1606
             // MV-694: SecondaryKind flipping (MV-689's morph) changes whether an empty bank reads EMPTY
             // on this chip, independent of the cell count itself changing.
             LayoutAbilityArc();
@@ -700,6 +706,7 @@ namespace MaxWorlds.UI
             UpdateForceFieldButton(dt);
             UpdateSentinelButton(dt);
             UpdateTrapButton(dt);
+            UpdateZeroPointButton();
             UpdateAbilityControls();
             LayoutAbilityArc();
             UpdateJoysticks();
@@ -1066,6 +1073,21 @@ namespace MaxWorlds.UI
         /// trap is down, the label shows its live "n/capacity" hold readout and the glow brightens while
         /// it converts; otherwise the radial covers the button through the post-conversion cooldown,
         /// same shape as <see cref="UpdateForceFieldButton"/>.</summary>
+        private void UpdateZeroPointButton()
+        {
+            if (_zeroPointButtonRoot == null || !_zeroPointButtonRoot.gameObject.activeSelf || _abilities == null) return;
+            // MV-1606: the ring fills with Recharge01 (0 just fired -> 1 ready); the radial cover is its complement.
+            float charge = _abilities.ZeroPointRecharge01;
+            _zeroPointRadial.fillAmount = 1f - charge;
+            SyncArcRing(_zeroPointRing, _zeroPointRadial);
+            bool ready = _abilities.ZeroPointReady;
+            if (_zeroPointStrike != null)
+                _zeroPointStrike.gameObject.SetActive(ready && AbilityJam.IsJammedAt(_abilities.transform.position));
+            Color glow = ZeroPointArcColor;
+            glow.a = ready ? Mathf.Clamp01(0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.time * 4f))) : 0f;   // pulses orange when IsReady
+            _zeroPointGlow.color = glow;
+        }
+
         private void UpdateTrapButton(float dt)
         {
             if (_trapButtonRoot == null || !_trapButtonRoot.gameObject.activeSelf) return;
@@ -1658,6 +1680,13 @@ namespace MaxWorlds.UI
                 _trapButtonRoot.sizeDelta = new Vector2(AbilityArcLayout.ButtonSize, AbilityArcLayout.ButtonSize);
                 _trapButtonRoot.anchoredPosition = stick + AbilityArcLayout.CaptureOffset();
             }
+            if (_zeroPointButtonRoot != null && _zeroPointButtonRoot.gameObject.activeSelf)
+            {
+                _zeroPointButtonRoot.anchorMin = _zeroPointButtonRoot.anchorMax = Vector2.zero;
+                _zeroPointButtonRoot.pivot = new Vector2(0.5f, 0.5f);
+                _zeroPointButtonRoot.sizeDelta = new Vector2(AbilityArcLayout.ButtonSize, AbilityArcLayout.ButtonSize);
+                _zeroPointButtonRoot.anchoredPosition = stick + AbilityArcLayout.ZeroPointOffset();
+            }
             if (_hydroButtonRoot != null && _hydroButtonRoot.gameObject.activeSelf)
             {
                 _hydroButtonRoot.anchorMin = _hydroButtonRoot.anchorMax = Vector2.zero;
@@ -1678,7 +1707,7 @@ namespace MaxWorlds.UI
             int top = Mathf.Max(
                 _moveJoystickRoot != null ? _moveJoystickRoot.GetSiblingIndex() : -1,
                 _aimJoystickRoot != null ? _aimJoystickRoot.GetSiblingIndex() : -1);
-            foreach (var r in new[] { _forceFieldButtonRoot, _teleportButtonRoot, _sentinelButtonRoot, _trapButtonRoot, _hydroButtonRoot })
+            foreach (var r in new[] { _forceFieldButtonRoot, _teleportButtonRoot, _sentinelButtonRoot, _trapButtonRoot, _zeroPointButtonRoot, _hydroButtonRoot })
                 if (r != null && r.GetSiblingIndex() < top) r.SetAsLastSibling();
         }
 
@@ -1754,6 +1783,34 @@ namespace MaxWorlds.UI
             button.onClick.AddListener(OnTrapButtonTapped);
             AddPressOpacity(shell.Disc.gameObject, shell);
             shell.Root.gameObject.SetActive(RigState.IsOwned("p_trp"));
+        }
+
+        private static readonly Color ZeroPointArcColor = new Color(1f, 0.55f, 0.10f);   // molten orange
+        private const string ZeroPointCanisterSvg =
+            "<path d=\"M-8,-15 L8,-15 L8,15 L-8,15 Z\" fill=\"none\" stroke=\"#ICON#\" stroke-width=\"4\" stroke-linejoin=\"round\"/>" +
+            "<path d=\"M-8,-6 L8,-6 M-8,5 L8,5\" stroke=\"#ICON#\" stroke-width=\"3\"/>" +
+            "<path d=\"M-5,-19 L5,-19\" stroke=\"#ICON#\" stroke-width=\"4\" stroke-linecap=\"round\"/>";
+
+        /// <summary>
+        /// The ZERO POINT button (MV-1606): same round shell as CAPTURE, on the outer ring at
+        /// <see cref="AbilityArcLayout.ZeroPointDeg"/>. Hidden until <c>e_zp</c> is owned; a plain press calls
+        /// <see cref="PlayerAbilities.TryZeroPoint"/> (itself a no-op when not ready).
+        /// </summary>
+        private void BuildZeroPointButton()
+        {
+            var shell = BuildArcShell("ZeroPoint Button", ZeroPointArcColor, "", "ZERO POINT");
+            _zeroPointButtonRoot = shell.Root;
+            _zeroPointGlow = shell.Glow; _zeroPointRadial = shell.Radial; _zeroPointRing = shell.Ring; _zeroPointStrike = shell.Strike;
+            shell.Caption.rectTransform.sizeDelta = new Vector2(AbilityArcLayout.ZeroPointCaptionWidth, AbilityArcLayout.CaptionHeight);
+            var glyph = AddImage(shell.Root, HudTextures.VectorIcon(ZeroPointCanisterSvg, 96), new Color(ZeroPointArcColor.r, ZeroPointArcColor.g, ZeroPointArcColor.b, AbilityArcLayout.GlyphAlpha), "Canister");
+            Center(glyph.rectTransform, AbilityArcLayout.GlyphSize);
+            glyph.rectTransform.anchoredPosition = new Vector2(0f, AbilityArcLayout.GlyphLift);
+            glyph.raycastTarget = false;
+            var button = shell.Disc.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(() => _abilities?.TryZeroPoint());
+            AddPressOpacity(shell.Disc.gameObject, shell);
+            shell.Root.gameObject.SetActive(RigState.IsOwned(ZeroPointTuning.NodeId));
         }
 
         /// <summary>Tapping TRAP (MV-1035): drop it at Max's own feet. <see cref="PlayerAbilities.TryDropTrap"/>

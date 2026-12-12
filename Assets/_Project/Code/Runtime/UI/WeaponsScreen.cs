@@ -2730,7 +2730,7 @@ namespace MaxWorlds.UI
         public static string DetailEffectLine(RigAbilityLayout node)
         {
             if (node == null) return "";
-            if (!RigState.IsCategoryUnlocked(node.Category)) return CategoryUnlockText(node.Category);
+            if (!RigState.IsCategoryUnlocked(node.Category) && !RigState.IsGrantOnly(node.Id)) return CategoryUnlockText(node.Category);
             if (string.IsNullOrEmpty(node.Effect)) return "";
             int max = Mathf.Max(1, RigBoard.Exists(node.Id) ? RigBoard.MaxLevel(node.Id) : node.MaxLevel);
             string v = RigEffectLines.ValueText(WeaponSystemState.ActivePrimary, WeaponSystemState.SecondaryKind,
@@ -2829,7 +2829,14 @@ namespace MaxWorlds.UI
                 }
                 bool maxed = RigState.IsOwned(id) && !RigState.CanSpendPart(id);
                 int price = DetailPrice(id, category);
-                if (maxed) { buttonText = "MAXED"; live = false; }
+                if (RigState.IsGrantOnly(id))
+                {
+                    // MV-1606: ZERO POINT (e_zp) is never bought - the Reef plinth grants it. No buy button, no cost block.
+                    buttonText = ""; live = false; costShown = -1;
+                    _detailUpgradeBg.gameObject.SetActive(false);
+                    _detailLevel.text = RigState.IsOwned(id) ? "OWNED" : "Found in the Reef";
+                }
+                else if (maxed) { buttonText = "MAXED"; live = false; }
                 else
                 {
                     costShown = price;

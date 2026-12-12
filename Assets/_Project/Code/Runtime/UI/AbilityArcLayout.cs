@@ -32,6 +32,12 @@ namespace MaxWorlds.UI
         // screen, so Capture takes an outer slot (above-right of Sentinel) and the other three keep their angles.
         public const float CaptureOwnedCaptureDeg = 62f, CaptureRadius = 430f;
 
+        /// <summary>MV-1606: ZERO POINT takes the outer ring above Capture. 93 deg at 470 px (Capture is 62 deg at 430): at
+        /// 430 it would sit 155 px from Force Field (needs 160); 470 clears Force Field by 58 px, Capture by 108 px, and the
+        /// 232 px "ZERO POINT" caption box clears Capture's disc by ~43 px and the left edge by ~8 px. The booster tray tops out
+        /// well below (y ~421).</summary>
+        public const float ZeroPointDeg = 93f, ZeroPointRadius = 470f, ZeroPointCaptionWidth = 232f;
+
         public const float DiscAlpha = 0.3f, OutlineAlpha = 0.45f, RingAlpha = 0.75f, GlyphAlpha = 0.8f, CaptionAlpha = 0.7f;
         public const float GlyphSize = 48f, CaptionSize = 32f;
 
@@ -49,6 +55,12 @@ namespace MaxWorlds.UI
         {
             float rad = degrees * Mathf.Deg2Rad;
             return new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * Radius;
+        }
+
+        public static Vector2 ZeroPointOffset()
+        {
+            float rad = ZeroPointDeg * Mathf.Deg2Rad;
+            return new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * ZeroPointRadius;
         }
 
         /// <summary>Offset of the Capture control (outer slot), same convention as <see cref="Offset"/>.</summary>

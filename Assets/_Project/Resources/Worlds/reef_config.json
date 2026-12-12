@@ -755,6 +755,13 @@
      "z": 39.0
     }
    ],
+   "zeroPointPlinths": [
+    {
+     "id": "a1_zeropointplinth",
+     "x": 14.0,
+     "z": 53.5
+    }
+   ],
    "garrisonDensity": "normal",
    "cover": [
     {

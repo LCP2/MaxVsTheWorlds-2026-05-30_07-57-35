@@ -237,6 +237,12 @@ namespace MaxWorlds.Weapons
         /// HUD control gated on it never appears (the bug this method fixes).</summary>
         public static bool AcquireById(string id)
         {
+            if (RigState.IsGrantOnly(id))   // MV-1606: the ZERO POINT plinth
+            {
+                if (!RigState.GrantDirect(id)) return false;
+                Changed?.Invoke();
+                return true;
+            }
             AbilityKind? kind = KindForId(id);
             if (kind.HasValue) return Acquire(kind.Value);
 

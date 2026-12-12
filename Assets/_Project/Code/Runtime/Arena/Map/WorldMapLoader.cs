@@ -64,6 +64,7 @@ namespace MaxWorlds.Arena
         public const float RocketCrateFootprint = 0.8f;
 
         /// <summary>MV-1478: a Parts Cache pod - ~1.6 m across, ~1.4 m tall.</summary>
+        public const float ZeroPointPlinthFootprint = 0.8f, ZeroPointPlinthHeight = 1.0f;   // MV-1606
         public const float PartsCacheFootprint = 1.6f;
         public const float PartsCacheHeight = 1.4f;
 
@@ -760,6 +761,27 @@ namespace MaxWorlds.Arena
                         width = RocketCrateFootprint,
                         height = RocketCrateFootprint,
                         depth = RocketCrateFootprint,
+                    });
+                }
+            }
+
+            // MV-1606: an area's ZERO POINT plinth (the Reef's area 1) - whether it is BUILT depends on e_zp at build time.
+            foreach (WorldArea a in cfg.areas)
+            {
+                WorldZeroPointPlinth[] plinths = a.zeroPointPlinths ?? Array.Empty<WorldZeroPointPlinth>();
+                for (int i = 0; i < plinths.Length; i++)
+                {
+                    WorldZeroPointPlinth c = plinths[i];
+                    if (c == null) continue;
+                    entities.Add(new MapEntity
+                    {
+                        id = string.IsNullOrEmpty(c.id) ? $"{a.id}_zeropointplinth{i + 1}" : c.id,
+                        kind = "zeropointplinth",
+                        x = c.x,
+                        z = c.z,
+                        width = ZeroPointPlinthFootprint,
+                        height = ZeroPointPlinthHeight,
+                        depth = ZeroPointPlinthFootprint,
                     });
                 }
             }

@@ -122,6 +122,18 @@ namespace MaxWorlds.Weapons
         /// only granted directly (ZERO POINT's <c>e_zp</c>: the Reef plinth pickup, or a DEV jump into World 5).</summary>
         public static bool IsGrantOnly(string id) => id == "e_zp";
 
+        /// <summary>MV-1606: grants a grant-only node (the ZERO POINT plinth) at level 1, opening its category first
+        /// (it is a root node, so an unopened ENERGY would otherwise refuse it). Idempotent: false (no-op) when the
+        /// id is not grant-only, not on the board, or already owned. Fires <see cref="Changed"/>.</summary>
+        public static bool GrantDirect(string id)
+        {
+            if (!IsGrantOnly(id) || !RigBoard.Exists(id) || Level(id) > 0) return false;
+            s_unlockedCategories.Add(RigBoard.Category(id));
+            s_levels[id] = 1;
+            Changed?.Invoke();
+            return true;
+        }
+
         /// <summary>A node is REACHED when it has no parent, or its parent is at level &gt;= 1
         /// (model.rules) — with MV-457's own addition: a ROOT node also needs its own category
         /// unlocked. A non-root node's reached-ness still depends only on its immediate parent's level,

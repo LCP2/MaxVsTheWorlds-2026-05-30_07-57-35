@@ -31,6 +31,7 @@ namespace MaxWorlds.Arena
         Vault,                // MV-1321
         RocketCrate,          // MV-1448
         PartsCache,           // MV-1478
+        ZeroPointPlinth,      // MV-1606
     }
 
     /// <summary>One room. An axis-aligned rectangle on the XZ plane, authored by its centre and size
