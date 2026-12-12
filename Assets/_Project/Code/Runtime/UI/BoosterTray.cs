@@ -15,15 +15,11 @@ namespace MaxWorlds.UI
     /// </summary>
     public sealed class BoosterTray : IDisposable
     {
-        // MV-1599: iPhone-sized. 128 ref px = 44 pt on the smallest iPhone (Apple's minimum hit target).
-        public const float SlotSize = 128f;
-        // MV-1599: the ticket's 270 px pitch put four boosters' left end on Sentinel's caption (ticket rule 3a: reduce Pitch,
-        // never so far that names overlap). 252 = NameWidth + 24 px between neighbouring names.
-        public const float Pitch = 252f;
+        // MV-1614: back to the pre-MV-1599 sizes (no Apple floors). 236 = NameWidth + 8 between neighbouring names.
+        public const float SlotSize = 80f;
+        public const float Pitch = 236f;
         /// <summary>The name label's box (MV-1574: the 32 ref-px names "OVERSHIELD" / "BOTTOMLESS" fit 228).</summary>
-        public const float NameWidth = 228f;
-        /// <summary>No-overlap clearance the tray keeps from the ability arc.</summary>
-        public const float Clearance = 24f;
+        public const float NameWidth = Pitch - 8f;
         public const float BottomEdge = 74f;   // MV-1574: label box grew 20 -> 36 px; the hexes stay where they were (HexTop unchanged)
         public const float LabelHeight = 36f;
         /// <summary>MV-1574: name and count-badge size, 1920x1080 ref px (the MV-472 phone floor is 32).</summary>
@@ -31,9 +27,6 @@ namespace MaxWorlds.UI
         public const float CountFontSize = 32f;
         /// <summary>Top of the hexagons above the screen bottom (the capsule sits 14 px above this).</summary>
         public const float HexTop = BottomEdge + LabelHeight + SlotSize;
-        /// <summary>MV-1599: the hexagons' top above the screen bottom RIGHT NOW (the tray rises above Teleport when four
-        /// boosters would otherwise reach it). The Booster Capsule follows this.</summary>
-        public static float LiveHexTop = HexTop;
         public const float DimAlpha = 0.35f;
         public const float HexAlpha = 0.3f;          // MV-1528 v3.1: see-through
         public const float OutlineAlpha = 0.65f;
@@ -116,16 +109,16 @@ namespace MaxWorlds.UI
 
                 s.Fill = NewImage(s.Root, hex, new Color(0.05f, 0.06f, 0.09f, HexAlpha), "Hex", HexWidth, SlotSize);
                 s.Outline = NewImage(s.Root, ring, Color.white, "Outline", HexWidth, SlotSize);
-                s.Glyph = NewLabel(s.Root, BoosterState.GlyphOf(kind), 48);
+                s.Glyph = NewLabel(s.Root, BoosterState.GlyphOf(kind), 34);
                 Stretch(s.Glyph.rectTransform);
                 if (BoosterState.UsesSprite(kind))
                 {
-                    s.GlyphIcon = NewImage(s.Root, HudTextures.Infinity(64), Color.white, "Glyph Icon", 66f, 33f);   // cap-height of the 48 pt letters
+                    s.GlyphIcon = NewImage(s.Root, HudTextures.Infinity(64), Color.white, "Glyph Icon", 46f, 23f);   // cap-height of the 34 pt letters
                 }
 
-                s.Badge = NewImage(s.Root, disc, Color.white, "Count Badge", 48f, 48f);
+                s.Badge = NewImage(s.Root, disc, Color.white, "Count Badge", 34f, 34f);
                 s.Badge.rectTransform.anchorMin = s.Badge.rectTransform.anchorMax = new Vector2(1f, 1f);
-                s.Badge.rectTransform.anchoredPosition = new Vector2(-14f, -8f);
+                s.Badge.rectTransform.anchoredPosition = new Vector2(-10f, -6f);
                 s.Count = NewCrisp(s.Badge.rectTransform, "", CountFontSize, 0f);
                 s.Count.color = new Color(0.05f, 0.06f, 0.09f);
                 Stretch(s.Count.rectTransform);
@@ -141,9 +134,9 @@ namespace MaxWorlds.UI
 
             var g = NewRect("Pickup Ghost", safeRoot);
             g.sizeDelta = new Vector2(SlotSize, SlotSize);
-            _ghostText = NewLabel(g, "", 54);
+            _ghostText = NewLabel(g, "", 38);
             Stretch(_ghostText.rectTransform);
-            _ghostIcon = NewImage(g, HudTextures.Infinity(64), Color.white, "Ghost Icon", 76f, 38f);
+            _ghostIcon = NewImage(g, HudTextures.Infinity(64), Color.white, "Ghost Icon", 54f, 27f);
             _ghostIcon.gameObject.SetActive(false);
             g.gameObject.SetActive(false);
             _ghost = g;
@@ -190,14 +183,8 @@ namespace MaxWorlds.UI
             for (int i = 0; i < _slots.Length; i++) if (BoosterState.Held(_slots[i].Kind) > 0) visible++;
             if (_tray.gameObject.activeSelf != (visible > 0)) _tray.gameObject.SetActive(visible > 0);
             _tray.sizeDelta = new Vector2(Pitch * Mathf.Max(0, visible - 1) + Mathf.Max(SlotSize, NameWidth), SlotSize + LabelHeight);
-            // MV-1599: with enough boosters held the tray's left end would reach the Teleport control; raise it above
-            // Teleport's top (never narrower than the names, never smaller than 32 px text) when that happens.
-            float rootW = _root.rect.width;
-            float left = (rootW >= 1200f ? rootW : 1920f) * 0.5f   // a canvas not yet sized (editor, first frame) reports a tiny root: assume the 1920 reference
-                        - _tray.sizeDelta.x * 0.5f;
-            float bottom = visible > 0 && left < AbilityArcLayout.TeleportRight + Clearance ? AbilityArcLayout.TeleportTop + Clearance + 4f : BottomEdge;   // +4: the name boxes hang 2 px under the tray rect
-            _tray.anchoredPosition = new Vector2(0f, bottom);
-            LiveHexTop = bottom + LabelHeight + SlotSize;
+            // MV-1614: the tray always sits on its BottomEdge row - never lifted into the playfield.
+            _tray.anchoredPosition = new Vector2(0f, BottomEdge);
             int idx = 0;
             for (int i = 0; i < _slots.Length; i++)
             {

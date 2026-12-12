@@ -1612,7 +1612,7 @@ namespace MaxWorlds.UI
             label.fontStyle = FontStyle.Bold;
             label.raycastTarget = false;
             label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 32;   // MV-1599: never below 32 ref px (11 pt on the smallest iPhone)
+            label.resizeTextMinSize = 10;
             label.resizeTextMaxSize = Mathf.RoundToInt(AbilityArcLayout.GlyphSize);
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Truncate;
@@ -1670,16 +1670,12 @@ namespace MaxWorlds.UI
         {
             var stick = MoveStickCentreForTest;
             bool capture = _trapButtonRoot != null && _trapButtonRoot.gameObject.activeSelf;
-            PlaceArcButton(_forceFieldButtonRoot, AbilityArcLayout.ButtonSize, stick, AbilityArcLayout.ForceFieldDeg, 0f);
-            PlaceArcButton(_sentinelButtonRoot, AbilityArcLayout.ButtonSize, stick, AbilityArcLayout.SentinelDeg, _sentinelShakeX);
+            PlaceArcButton(_forceFieldButtonRoot, AbilityArcLayout.ButtonSize, stick,
+                capture ? AbilityArcLayout.CaptureOwnedForceFieldDeg : AbilityArcLayout.ForceFieldDeg, 0f);
+            PlaceArcButton(_sentinelButtonRoot, AbilityArcLayout.ButtonSize, stick,
+                capture ? AbilityArcLayout.CaptureOwnedSentinelDeg : AbilityArcLayout.SentinelDeg, _sentinelShakeX);
             PlaceArcButton(_teleportButtonRoot, AbilityArcLayout.TeleportSize, stick, AbilityArcLayout.TeleportDeg, 0f);
-            if (_trapButtonRoot != null && _trapButtonRoot.gameObject.activeSelf)
-            {
-                _trapButtonRoot.anchorMin = _trapButtonRoot.anchorMax = Vector2.zero;
-                _trapButtonRoot.pivot = new Vector2(0.5f, 0.5f);
-                _trapButtonRoot.sizeDelta = new Vector2(AbilityArcLayout.ButtonSize, AbilityArcLayout.ButtonSize);
-                _trapButtonRoot.anchoredPosition = stick + AbilityArcLayout.CaptureOffset();
-            }
+            PlaceArcButton(_trapButtonRoot, AbilityArcLayout.ButtonSize, stick, AbilityArcLayout.CaptureOwnedCaptureDeg, 0f);
             if (_zeroPointButtonRoot != null && _zeroPointButtonRoot.gameObject.activeSelf)
             {
                 _zeroPointButtonRoot.anchorMin = _zeroPointButtonRoot.anchorMax = Vector2.zero;
@@ -1692,7 +1688,7 @@ namespace MaxWorlds.UI
                 _hydroButtonRoot.anchorMin = _hydroButtonRoot.anchorMax = Vector2.zero;
                 _hydroButtonRoot.pivot = new Vector2(0.5f, 0.5f);
                 _hydroButtonRoot.sizeDelta = new Vector2(AbilityArcLayout.ButtonSize, AbilityArcLayout.ButtonSize);
-                _hydroButtonRoot.anchoredPosition = stick + new Vector2(0f, AbilityArcLayout.Radius + 200f);   // MV-1599: clear of the bigger Force Field
+                _hydroButtonRoot.anchoredPosition = stick + new Vector2(0f, AbilityArcLayout.Radius + 130f);
             }
             RaiseArcButtonsAboveStickPads();
         }

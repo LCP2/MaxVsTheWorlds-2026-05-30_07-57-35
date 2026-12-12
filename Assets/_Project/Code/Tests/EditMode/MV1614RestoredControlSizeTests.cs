@@ -13,18 +13,16 @@ using MaxWorlds.Weapons;
 namespace MaxWorlds.Tests.EditMode
 {
     /// <summary>
-    /// MV-1599 (the one new test): iPhone-sized ability arc and booster tray, in the fullest state (World 3: Force Field,
-    /// Sentinel, Teleport and Capture all shown, all four boosters held) at 1920x1080 and 2556x1179. Asserts RESOLVED
-    /// values: every arc button and booster slot is at least 128 ref px (44 pt on the iPhone SE), every text in them
-    /// resolves to at least 32 ref px (11 pt), the sizes match the ticket, no two controls (captions and names included,
-    /// both sticks as discs) come within 24 px, and everything stays on screen.
+    /// MV-1614 (the one new test): with Lee's pre-MV-1599 sizes restored, in the fullest state (World 3: Force Field, Sentinel,
+    /// Teleport and Capture shown, all four boosters held) at 1920x1080 and the phone canvas 852x393 the booster tray sits
+    /// on its BottomEdge row (never lifted into the playfield) and no tray, arc or caption rect overlaps another.
     /// </summary>
-    public sealed class MV1599PhoneControlSizeTests
+    public sealed class MV1614RestoredControlSizeTests
     {
         private static readonly (string name, float w, float h)[] Aspects =
         {
             ("1920x1080", 1920f, 1080f),
-            ("2556x1179", 2556f, 1179f),
+            ("852x393", 852f, 393f),
         };
 
         [SetUp]
@@ -57,7 +55,7 @@ namespace MaxWorlds.Tests.EditMode
         }
 
         [Test]
-        public void FullestStateAtPhoneSizesNeverOverlapsAndMeetsAppleFloors_MV1599()
+        public void TrayStaysOnBottomEdgeAndNothingOverlaps_MV1614()
         {
             Assert.That(WeaponSystemState.Acquire(AbilityKind.ForceField), Is.True, "fixture: FF");
             Assert.That(WeaponSystemState.Acquire(AbilityKind.Teleport), Is.True, "fixture: TP");
@@ -80,8 +78,8 @@ namespace MaxWorlds.Tests.EditMode
 
                 var arcRoots = new[]
                 {
-                    (id: "Force Field Button", size: 136f), (id: "Sentinel Button", size: 136f),
-                    (id: "Teleport Button", size: 150f), (id: "Trap Button", size: 136f),
+                    (id: "Force Field Button", size: 96f), (id: "Sentinel Button", size: 96f),
+                    (id: "Teleport Button", size: 110f), (id: "Trap Button", size: 96f),
                 };
 
                 foreach (var (aspect, w, h) in Aspects)
@@ -103,14 +101,11 @@ namespace MaxWorlds.Tests.EditMode
                             Assert.That(root.gameObject.activeInHierarchy, Is.True, $"{id} shown in the fullest state ({aspect})");
                             Assert.That(root.rect.width, Is.EqualTo(size).Within(0.01f), $"{id} width ({aspect})");
                             Assert.That(root.rect.height, Is.EqualTo(size).Within(0.01f), $"{id} height ({aspect})");
-                            var disc = FindRect(root.gameObject, "Disc");
-                            Assert.That(Mathf.Min(disc.rect.width, disc.rect.height), Is.GreaterThanOrEqualTo(128f), $"{id} hit area ({aspect})");
                             var c = new Control { Id = id };
                             c.Rects.Add(RootRect(safe, root));
                             foreach (var t in root.GetComponentsInChildren<Text>(false))
                             {
                                 if (string.IsNullOrEmpty(t.text)) continue;   // an empty label draws nothing
-                                Assert.That(ResolvedSize(t), Is.GreaterThanOrEqualTo(32f), $"{id} text '{t.text}' size ({aspect})");
                                 if (t.text.Length > 2)   // the caption counts as part of the control
                                 {
                                     Assert.That(t.preferredWidth, Is.LessThanOrEqualTo(t.rectTransform.rect.width + 0.5f), $"{id} caption '{t.text}' fits its box ({aspect})");
@@ -127,21 +122,14 @@ namespace MaxWorlds.Tests.EditMode
                         }
 
                         Assert.That(tray.VisibleSlotCount, Is.EqualTo(4), $"all four boosters visible ({aspect})");
-                        float? pitch0 = null;
+                        Assert.That(tray.TrayRect.anchoredPosition.y, Is.EqualTo(BoosterTray.BottomEdge).Within(0.01f), $"tray sits on its BottomEdge row ({aspect})");
                         foreach (var k in BoosterTray.Order)
                         {
                             var slot = tray.SlotRect(k);
-                            Assert.That(slot.rect.width, Is.EqualTo(128f).Within(0.01f), $"{k} slot width ({aspect})");
-                            Assert.That(slot.rect.height, Is.EqualTo(128f).Within(0.01f), $"{k} slot height ({aspect})");
-                            Assert.That(tray.SlotNameText(k).fontSize, Is.GreaterThanOrEqualTo(32f), $"{k} name size ({aspect})");
-                            Assert.That(tray.CountText(k).fontSize, Is.GreaterThanOrEqualTo(32f), $"{k} count badge size ({aspect})");
-                            Assert.That(ResolvedSize(tray.SlotGlyphText(k)), Is.GreaterThanOrEqualTo(32f), $"{k} glyph size ({aspect})");
                             var cb = new Control { Id = "booster " + k };
                             cb.Rects.Add(RootRect(safe, slot));
                             cb.Rects.Add(RootRect(safe, tray.SlotNameText(k).rectTransform));
                             controls.Add(cb);
-                            float x = cb.Rects[0].center.x;
-                            if (pitch0 == null) pitch0 = x; else if (k == BoosterTray.Order[1]) Assert.That(x - pitch0.Value, Is.EqualTo(252f).Within(0.5f), $"pitch ({aspect})");
                         }
 
                         foreach (var c in controls)
@@ -153,7 +141,7 @@ namespace MaxWorlds.Tests.EditMode
                             for (int j = i + 1; j < controls.Count; j++)
                             {
                                 float d = Gap(controls[i], controls[j]);
-                                Assert.That(d, Is.GreaterThanOrEqualTo(24f - 0.5f), $"{controls[i].Id} / {controls[j].Id} gap {d:F1} px ({aspect})");
+                                Assert.That(d, Is.GreaterThan(0f), $"{controls[i].Id} / {controls[j].Id} gap {d:F1} px ({aspect})");
                             }
                     }
                     finally
@@ -211,7 +199,7 @@ namespace MaxWorlds.Tests.EditMode
             var scaler = hudGo.GetComponentInChildren<CanvasScaler>();
             scaler.enabled = false;
             canvas.scaleFactor = 1f;
-            var camGo = new GameObject("MV1599 Cam", typeof(Camera));
+            var camGo = new GameObject("MV1614 Cam", typeof(Camera));
             var cam = camGo.GetComponent<Camera>();
             rt = new RenderTexture(Mathf.RoundToInt(width), Mathf.RoundToInt(height), 16);
             cam.targetTexture = rt;

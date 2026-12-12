@@ -62,6 +62,15 @@ hud-mv510-1920x1080.png (1920x1080)
 hud-mv519-pickup-1920x1080.png (1920x1080)
 mv645-left-column-1920x1080.png (1920x1080)
 mv1575-secondary-icon-1920x1080.png (1920x1080)
+boostertray-16x9.png (1920x1080)
+-- conformance: boostertray-16x9 (1920x1080) --
+PASS booster-tray-names: 4/4 names+counts are TextMeshProUGUI, clear the 16px floor, no overlap, in frame
+boostertray-phone.png (2340x1080)
+-- conformance: boostertray-phone (2340x1080) --
+PASS booster-tray-names: 4/4 names+counts are TextMeshProUGUI, clear the 17.664px floor, no overlap, in frame
+boostertray-ipad-mini.png (1078x815)
+-- conformance: boostertray-ipad-mini (1078x815) --
+PASS booster-tray-names: 4/4 names+counts are TextMeshProUGUI, clear the 10.415px floor, no overlap, in frame
 map-screen-1920x1080.png (1920x1080)
 loadout-16x9.png (1920x1080)
 -- conformance: loadout-16x9 (1920x1080) --

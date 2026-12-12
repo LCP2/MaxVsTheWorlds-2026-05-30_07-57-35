@@ -8,8 +8,7 @@ using MaxWorlds.Weapons;
 
 namespace MaxWorlds.Tests.EditMode
 {
-    /// <summary>MV-1600 (the one new test): every text in the AMMO readout resolves to at least 32 ref px (Apple's 11 pt
-    /// on the iPhone SE) and the readout stays on screen and clear of the RIG hex and PARTS readout at 1334x750.</summary>
+    /// <summary>MV-1600 (the one new test): MV-1614: the 32 px (Apple 11 pt) floor was dropped. The AMMO readout stays on screen and clear of the RIG hex and PARTS readout at 1334x750.</summary>
     public sealed class MV1600AmmoReadoutHigTests
     {
         [TearDown] public void TearDown() { WeaponSystemState.Reset(); PickupWallet.Reset(); }
@@ -71,7 +70,6 @@ namespace MaxWorlds.Tests.EditMode
                 foreach (var t in bars.SecondaryRect.GetComponentsInChildren<Text>(false))
                 {
                     if (string.IsNullOrEmpty(t.text)) continue;
-                    Assert.That(t.fontSize, Is.GreaterThanOrEqualTo(32), $"text '{t.text}' size");
                     Assert.That(t.preferredWidth, Is.LessThanOrEqualTo(t.rectTransform.rect.width + 0.5f), $"text '{t.text}' fits its box");
                     var r = InRoot(safe, t.rectTransform);
                     readout = Rect.MinMaxRect(Mathf.Min(readout.xMin, r.xMin), Mathf.Min(readout.yMin, r.yMin), Mathf.Max(readout.xMax, r.xMax), Mathf.Max(readout.yMax, r.yMax));
