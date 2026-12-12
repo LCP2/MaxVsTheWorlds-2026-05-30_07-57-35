@@ -37,7 +37,7 @@ namespace MaxWorlds.Tests.EditMode
                     var vfx = go.AddComponent<WaterBalloonSplashVfx>();
                     vfx.Init(radius);
                     vfx.Play(Vector3.zero);
-                    vfx.Tick(0.35f);   // inside the 0.25-0.45 s hold
+                    vfx.Tick(0.45f);   // MV-1576: the sheet reaches exactly R at 0.45 s
                     Assert.That(vfx.CurrentRingRadius, Is.EqualTo(radius).Within(0.05f),
                         $"ring radius at its hold point for R={radius}");
 

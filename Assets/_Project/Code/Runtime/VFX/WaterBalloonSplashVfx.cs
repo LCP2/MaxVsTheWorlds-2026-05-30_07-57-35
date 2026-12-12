@@ -5,8 +5,9 @@ using MaxWorlds.Weapons;
 namespace MaxWorlds.VFX
 {
     /// <summary>
-    /// The Water Balloon's landing splash (v0.5 recut spec §6a, WV-241): a satisfying water burst plus
-    /// an expanding ground ring, both sized to the ability's real splash radius
+    /// The Water Balloon's landing splash (v0.5 recut spec §6a, WV-241): flat water laid on the ground
+    /// (MV-1576: crown, spreading translucent sheet with a foam rim and ripples, settle, glossy wet patch)
+    /// plus arcing droplets, all sized to the ability's real splash radius
     /// (<see cref="MaxWorlds.Weapons.AbilityTuning.WaterBalloonSplashRadius"/>) — spec: "an area ≈ 2×
     /// the large robot's footprint".
     ///
@@ -20,33 +21,39 @@ namespace MaxWorlds.VFX
     public sealed class WaterBalloonSplashVfx : MonoBehaviour
     {
         [Header("Palette")]
-        [SerializeField] private Color coreColor = new Color(0.85f, 0.97f, 1f, 1f);
         [SerializeField] private Color waterColor = new Color(0.31f, 0.76f, 0.97f, 1f);
 
-        [Header("Burst")]
-        [Tooltip("Droplets thrown per landing. A splash reads as a burst, not a puff, only once " +
-                 "there are enough droplets to fill the whole ring.")]
-        [SerializeField] private int dropletCount = 36;
-        [SerializeField] private float dropletLifetime = 0.55f;
-
-        // MV-1541: the ring grows to EXACTLY the live splash radius R, holds there, then fades —
-        // all inside RingTotalSeconds. The wet patch outlives it: it marks the stop zone for the
-        // whole halt duration and then fades over PatchFadeSeconds.
-        private const float RingGrowSeconds = 0.25f;
-        private const float RingHoldUntilSeconds = 0.45f;
-        private const float RingTotalSeconds = 0.6f;
+        // MV-1576 timeline (seconds). Crown 0-0.10, sheet spreads to exactly R by 0.45, settle to 1.0.
+        // The wet patch outlives all of it: it marks the stop zone for the whole halt duration, then
+        // fades over PatchFadeSeconds.
+        private const float CrownEnd = 0.10f;
+        private const float SheetEnd = 0.45f;
+        private const float SettleEnd = 1.0f;
         private const float PatchFadeSeconds = 0.2f;
-        private const float FlashRadiusFractionOfR = 0.8f;
-        private const float ColumnHeightMetres = 1.5f;
+        private const float CrownRadiusFractionOfR = 0.35f;
+        private const float SheetAlpha = 0.45f;
+        private const float DropletMaxSize = 0.15f;
+        private const float DropletMinSize = 0.08f;
+        private const float DropletGravity = 9.81f;
 
-        private static readonly Color RingColorWhite = new Color(1f, 1f, 1f, 0.95f);
-        private static readonly Color WetPatchColor = new Color(0.05f, 0.17f, 0.27f, 0.7f);
+        // Layers sit just above the grass, all well under GroundRing.GroundLift (the danger telegraph).
+        private const float PatchLift = 0.030f;
+        private const float ShineLift = 0.032f;
+        private const float SheetLift = 0.034f;
+        private const float RippleLift = 0.036f;
+        private const float FoamLift = 0.040f;
+        private const float SpokeLift = 0.042f;
 
-        private ParticleSystem _burst;   // scattering droplets — alpha-blended, arcs and falls
-        private ParticleSystem _flash;   // white flash disc at the impact centre
-        private ParticleSystem _column;  // the vertical water column
-        private GroundRing _ring;        // the splash's true extent, growing out from the impact point
+        private static readonly Color Foam = new Color(1f, 1f, 1f, 0.95f);
+        private static readonly Color WetPatchColor = new Color(40f / 255f, 85f / 255f, 70f / 255f, 0.6f);
+
+        private ParticleSystem _burst;   // droplets only - stretched along velocity, real gravity
+        private GroundRing _sheet;       // translucent hose-blue disc (also the crown pool)
+        private GroundRing _foam;        // bright foam rim on the sheet's edge
+        private GroundRing _spokes;      // short crown spokes
+        private GroundRing _ripple1, _ripple2;
         private GroundRing _patch;       // wet patch: the stop zone, lasting the halt duration
+        private GroundRing _shine;       // one soft highlight on the wet patch
 
         private float _radius = 1f;
         private bool _built;
@@ -54,9 +61,7 @@ namespace MaxWorlds.VFX
         private float _stopSeconds = 1.5f;
         private Vector3 _origin;
 
-        /// <summary>Build the burst for a splash of this radius, world metres. Safe to call again —
-        /// later calls just resize, matching a level-up (WV-241's own art has no distance-driven size,
-        /// but the splash radius is itself a tunable, so a live edit should be able to re-fit).</summary>
+        /// <summary>Build the splash for a radius, world metres. Safe to call again - later calls just resize.</summary>
         public void Init(float radius)
         {
             _radius = Mathf.Max(0.05f, radius);
@@ -64,60 +69,52 @@ namespace MaxWorlds.VFX
             _built = true;
 
             _burst = BuildBurst();
-            _flash = BuildFlash();
-            _column = BuildColumn();
-            _ring = GroundRing.Create("SplashRing");
-            _ring.transform.SetParent(transform, worldPositionStays: true);
-            _patch = GroundRing.Create("SplashWetPatch", VfxMaterials.Splat());
-            _patch.Lift = GroundRing.GroundLift * 0.5f;   // under the ring, over the grass
-            _patch.transform.SetParent(transform, worldPositionStays: true);
+            _patch = MakeLayer("SplashWetPatch", VfxMaterials.Splat(), PatchLift);
+            _shine = MakeLayer("SplashShine", VfxMaterials.Disc(), ShineLift);
+            _sheet = MakeLayer("SplashSheet", VfxMaterials.Disc(), SheetLift);
+            _ripple1 = MakeLayer("SplashRipple1", VfxMaterials.FoamRing(), RippleLift);
+            _ripple2 = MakeLayer("SplashRipple2", VfxMaterials.FoamRing(), RippleLift);
+            _foam = MakeLayer("SplashFoam", VfxMaterials.FoamRing(), FoamLift);
+            _spokes = MakeLayer("SplashSpokes", VfxMaterials.Spokes(), SpokeLift);
         }
 
-        /// <summary>Play the burst at a world point. Cosmetic only — call it once per landing.</summary>
+        private GroundRing MakeLayer(string name, Texture2D tex, float lift)
+        {
+            var g = GroundRing.Create(name, tex);
+            g.Lift = lift;
+            g.transform.SetParent(transform, worldPositionStays: true);
+            return g;
+        }
+
+        /// <summary>Play the splash at a world point. Cosmetic only - call it once per landing.</summary>
         public void Play(Vector3 point)
         {
             if (!_built) Init(_radius);
 
+            // Droplets: real gravity, ground-to-ground arcs. Flight time t = 2 vy / g, so the horizontal
+            // speed that lands a droplet at distance D is D / t.
             var ep = new ParticleSystem.EmitParams { applyShapeToPosition = false };
-            for (int i = 0; i < dropletCount; i++)
+            int outward = Random.Range(12, 21);
+            for (int i = 0; i < outward; i++)
             {
-                Vector3 dir = RadialDirection(i, dropletCount);
-                ep.position = point;
-                ep.velocity = dir * Random.Range(_radius * 1.4f, _radius * 2.2f) + Vector3.up * Random.Range(1.5f, 3f);
-                ep.startSize = Random.Range(_radius * 0.08f, _radius * 0.18f);
-                ep.startLifetime = dropletLifetime * Random.Range(0.7f, 1.2f);
-                ep.startColor = Color.Lerp(coreColor, waterColor, Random.value);
-                _burst.Emit(ep, 1);
+                float vy = Random.Range(2.4f, 3.2f);
+                float t = 2f * vy / DropletGravity;
+                Vector3 dir = RadialDirection(i, outward);
+                ep.position = point + Vector3.up * 0.03f;
+                ep.velocity = dir * (Random.Range(0.9f, 1.3f) * _radius / t) + Vector3.up * vy;
+                ep.startLifetime = t;
+                EmitDroplet(ref ep);
             }
-
-            if (_flash != null)
+            int rising = Random.Range(4, 7);
+            for (int i = 0; i < rising; i++)
             {
-                var fp = new ParticleSystem.EmitParams
-                {
-                    applyShapeToPosition = false,
-                    position = point,
-                    velocity = Vector3.zero,
-                    startSize = _radius * FlashRadiusFractionOfR * 2f,
-                    startLifetime = 0.18f,
-                    startColor = coreColor,
-                };
-                _flash.Emit(fp, 1);
-            }
-
-            if (_column != null)
-            {
-                // ~1.5 m tall: speeds spread so the particles stack into a column over 0.05-0.25 s.
-                var cp = new ParticleSystem.EmitParams { applyShapeToPosition = false, position = point };
-                const int n = 9;
-                for (int i = 0; i < n; i++)
-                {
-                    float up = Mathf.Lerp(2f, ColumnHeightMetres / 0.25f, (float)i / (n - 1));
-                    cp.velocity = Vector3.up * up;
-                    cp.startSize = Mathf.Clamp(_radius * 0.3f, 0.2f, 0.6f);
-                    cp.startLifetime = 0.25f;
-                    cp.startColor = Color.Lerp(coreColor, waterColor, (float)i / n);
-                    _column.Emit(cp, 1);
-                }
+                float vy = Random.Range(3f, 4f);
+                float t = 2f * vy / DropletGravity;
+                Vector3 dir = RadialDirection(i, rising);
+                ep.position = point + Vector3.up * 0.03f;
+                ep.velocity = dir * (Random.Range(0f, 0.15f) * _radius / t) + Vector3.up * vy;
+                ep.startLifetime = t;
+                EmitDroplet(ref ep);
             }
 
             _stopSeconds = Mathf.Max(0f, DevTuning.Or(DevTuning.WaterBalloonStopDurationSeconds,
@@ -127,56 +124,93 @@ namespace MaxWorlds.VFX
             ApplyGround();
         }
 
-        /// <summary>Radius the splash's ground ring is currently drawn at — 0 when idle.</summary>
-        public float CurrentRingRadius => _ring != null && _ring.Visible && _age >= 0f
-            ? RingRadiusAt(_age) : 0f;
+        private void EmitDroplet(ref ParticleSystem.EmitParams ep)
+        {
+            ep.startSize = Random.Range(DropletMinSize, DropletMaxSize);
+            ep.startColor = Color.Lerp(waterColor, Color.white, Random.value);
+            _burst.Emit(ep, 1);
+        }
+
+        /// <summary>Radius of the spreading water sheet - 0 when idle. Reaches exactly R at 0.45 s.</summary>
+        public float CurrentRingRadius => _sheet != null && _sheet.Visible && _age >= 0f
+            ? SheetRadiusAt(_age) : 0f;
 
         /// <summary>MV-1541: true while the wet patch (the stop zone) is drawn.</summary>
         public bool WetPatchVisible => _patch != null && _patch.Visible;
 
-        private float RingRadiusAt(float age) =>
-            Mathf.Lerp(0.05f, _radius, Mathf.Clamp01(age / RingGrowSeconds));
+        private float SheetRadiusAt(float age)
+        {
+            if (age < CrownEnd) return _radius * CrownRadiusFractionOfR;
+            float t = Mathf.Clamp01((age - CrownEnd) / (SheetEnd - CrownEnd));
+            return Mathf.Lerp(_radius * CrownRadiusFractionOfR, _radius, t * t * (3f - 2f * t));
+        }
 
         private void Update() => Tick(Time.deltaTime);
 
-        /// <summary>Advance the ground telegraphs by <paramref name="dt"/> — split out of
+        /// <summary>Advance the ground layers by <paramref name="dt"/> - split out of
         /// <see cref="Update"/> so an EditMode test can drive time (Unity never ticks Update there).</summary>
         public void Tick(float dt)
         {
-            if (_age < 0f || _ring == null) return;
+            if (_age < 0f || _sheet == null) return;
             _age += dt;
             ApplyGround();
         }
 
+        private static Color WithAlpha(Color c, float a) { c.a *= a; return c; }
+
         private void ApplyGround()
         {
-            if (_age < RingTotalSeconds)
+            float age = _age;
+            if (age < SettleEnd)
             {
-                float fade = _age <= RingHoldUntilSeconds ? 1f
-                    : 1f - Mathf.Clamp01((_age - RingHoldUntilSeconds) / (RingTotalSeconds - RingHoldUntilSeconds));
-                var c = RingColorWhite; c.a *= fade;
-                _ring.Show(_origin, RingRadiusAt(_age), c);
+                float sheetR = SheetRadiusAt(age);
+                float settle = Mathf.Clamp01((age - SheetEnd) / (SettleEnd - SheetEnd));   // 0 until 0.45 s
+                float sheetA = (age < CrownEnd ? 0.6f : SheetAlpha) * (1f - settle);
+                _sheet.Show(_origin, sheetR, WithAlpha(waterColor, sheetA));
+
+                float foamA = 1f - Mathf.Clamp01((age - SheetEnd) / 0.25f);
+                if (foamA > 0f) _foam.Show(_origin, sheetR, WithAlpha(Foam, foamA)); else _foam.Hide();
+
+                float spokeA = age < CrownEnd ? 1f : 1f - Mathf.Clamp01((age - CrownEnd) / (SheetEnd - CrownEnd));
+                if (spokeA > 0f) _spokes.Show(_origin, sheetR * 1.35f, WithAlpha(Foam, spokeA)); else _spokes.Hide();
+
+                if (age >= CrownEnd)
+                {
+                    float rippleA = 0.55f * (1f - settle);
+                    _ripple1.Show(_origin, RippleRadius(1, sheetR, settle), WithAlpha(Foam, rippleA));
+                    _ripple2.Show(_origin, RippleRadius(2, sheetR, settle), WithAlpha(Foam, rippleA));
+                }
+                else { _ripple1.Hide(); _ripple2.Hide(); }
             }
-            else _ring.Hide();
+            else
+            {
+                _sheet.Hide(); _foam.Hide(); _spokes.Hide(); _ripple1.Hide(); _ripple2.Hide();
+            }
 
             float patchEnd = _stopSeconds + PatchFadeSeconds;
-            if (_age < patchEnd)
+            if (age < patchEnd)
             {
-                float a = _age <= _stopSeconds ? 1f : 1f - (_age - _stopSeconds) / PatchFadeSeconds;
-                var pc = WetPatchColor; pc.a *= a;
-                _patch.Show(_origin, _radius, pc);
+                float a = age <= _stopSeconds ? 1f : 1f - (age - _stopSeconds) / PatchFadeSeconds;
+                _patch.Show(_origin, _radius, WithAlpha(WetPatchColor, a));
+                _shine.Show(_origin + new Vector3(-0.35f, 0f, 0.4f) * _radius, _radius * 0.16f,
+                    WithAlpha(new Color(1f, 1f, 1f, 0.22f), a));
             }
             else
             {
                 _patch.Hide();
-                if (_age >= RingTotalSeconds) _age = -1f;
+                _shine.Hide();
+                if (age >= SettleEnd) _age = -1f;
             }
         }
 
+        // Ripple k travels outward with the sheet (1/3 R and 2/3 R at full spread), then expands slightly past R.
+        private float RippleRadius(int k, float sheetR, float settle)
+        {
+            float inner = sheetR * (k / 3f);
+            return Mathf.Lerp(inner, _radius * (1.03f + 0.05f * k), settle);
+        }
 
-        /// <summary>Even coverage around the full circle, not a directional cone — a splash lands in
-        /// every direction from the impact point, unlike the blaster's stream splash (<see cref="WaterVfx.Splash"/>),
-        /// which scatters around the fire direction.</summary>
+        /// <summary>Even coverage around the full circle, not a directional cone.</summary>
         private Vector3 RadialDirection(int i, int count)
         {
             float angle = (float)i / count * 360f + Random.Range(-10f, 10f);
@@ -190,13 +224,19 @@ namespace MaxWorlds.VFX
         {
             var ps = NewSystem("WaterBalloonBurst", VfxMaterials.AlphaBlend(VfxMaterials.Droplet()));
 
+            var r = ps.GetComponent<ParticleSystemRenderer>();
+            r.renderMode = ParticleSystemRenderMode.Stretch;   // streaks along velocity, never a disc
+            r.velocityScale = 0.05f;
+            r.lengthScale = 1.5f;
+            r.cameraVelocityScale = 0f;
+
             var main = ps.main;
             main.startSpeed = 0f;              // velocity comes from EmitParams per droplet
-            main.startLifetime = dropletLifetime;
-            main.startSize = _radius * 0.12f;
+            main.startLifetime = 0.5f;
+            main.startSize = 0.12f;
             main.startColor = waterColor;
-            main.maxParticles = 220;
-            main.gravityModifier = 2.2f;       // a heavier arc than the blaster's fine spray — these are chunks of a burst balloon, not a mist
+            main.maxParticles = 120;
+            main.gravityModifier = 1f;         // real gravity (g = 9.81 m/s^2, matches DropletGravity)
             main.playOnAwake = false;
 
             var emission = ps.emission;
@@ -205,71 +245,18 @@ namespace MaxWorlds.VFX
 
             var col = ps.colorOverLifetime;
             col.enabled = true;
-            col.color = new ParticleSystem.MinMaxGradient(Fade(Color.white, 1f));
-
-            var size = ps.sizeOverLifetime;
-            size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, Curve(1f, 0.85f, 0.3f));
-
-            ps.Play();
-            return ps;
-        }
-
-        private ParticleSystem BuildFlash()
-        {
-            var ps = NewSystem("WaterBalloonFlash", VfxMaterials.Additive(VfxMaterials.Glow()));
-
-            var main = ps.main;
-            main.startSpeed = 0f;
-            main.startLifetime = 0.18f;
-            main.startSize = _radius * FlashRadiusFractionOfR * 2f;
-            main.startColor = Color.white;
-            main.maxParticles = 20;
-            main.playOnAwake = false;
-
-            var emission = ps.emission;
-            emission.rateOverTime = 0f;
-            emission.enabled = false;
-
-            var col = ps.colorOverLifetime;
-            col.enabled = true;
-            col.color = new ParticleSystem.MinMaxGradient(Fade(coreColor, 1f));
-
-            var size = ps.sizeOverLifetime;
-            size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, Curve(1f, 1f, 0.9f));   // a flat disc of radius 0.8 R
+            var g = new Gradient();
+            g.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.8f), new GradientAlphaKey(0f, 1f) });
+            col.color = new ParticleSystem.MinMaxGradient(g);
 
             ps.Play();
             return ps;
         }
 
-        private ParticleSystem BuildColumn()
-        {
-            var ps = NewSystem("WaterBalloonColumn", VfxMaterials.AlphaBlend(VfxMaterials.Droplet()));
-            var main = ps.main;
-            main.startSpeed = 0f;
-            main.startLifetime = 0.25f;
-            main.startSize = 0.4f;
-            main.startColor = coreColor;
-            main.maxParticles = 40;
-            main.gravityModifier = 0f;
-            main.playOnAwake = false;
-
-            var emission = ps.emission;
-            emission.rateOverTime = 0f;
-            emission.enabled = false;
-
-            var col = ps.colorOverLifetime;
-            col.enabled = true;
-            col.color = new ParticleSystem.MinMaxGradient(Fade(Color.white, 1f));
-
-            ps.Play();
-            return ps;
-        }
-
-        /// <summary>A stopped, world-simulated, unparented, material-assigned ParticleSystem — unparented
-        /// so a splash stays exactly where it landed while Max keeps moving, same reasoning as
-        /// <see cref="WaterVfx"/>'s own splash system.</summary>
+        /// <summary>A stopped, world-simulated, unparented, material-assigned ParticleSystem - unparented
+        /// so a splash stays exactly where it landed while Max keeps moving.</summary>
         private ParticleSystem NewSystem(string name, Material material)
         {
             var go = new GameObject(name);
@@ -296,35 +283,9 @@ namespace MaxWorlds.VFX
 
         private void OnDestroy()
         {
-            Dispose(_burst);
-            Dispose(_flash);
-            Dispose(_column);
-        }
-
-        private static void Dispose(ParticleSystem ps)
-        {
-            if (ps == null) return;
-            if (Application.isPlaying) Destroy(ps.gameObject);
-            else DestroyImmediate(ps.gameObject);
-        }
-
-        // --- curve/gradient helpers (same shapes WaterVfx uses) ---
-
-        private static Gradient Fade(Color c, float peak)
-        {
-            var g = new Gradient();
-            g.SetKeys(
-                new[] { new GradientColorKey(c, 0f), new GradientColorKey(c, 1f) },
-                new[] { new GradientAlphaKey(peak, 0f), new GradientAlphaKey(0f, 1f) });
-            return g;
-        }
-
-        private static AnimationCurve Curve(float start, float mid, float end)
-        {
-            return new AnimationCurve(
-                new Keyframe(0f, start),
-                new Keyframe(0.4f, mid),
-                new Keyframe(1f, end));
+            if (_burst == null) return;
+            if (Application.isPlaying) Destroy(_burst.gameObject);
+            else DestroyImmediate(_burst.gameObject);
         }
     }
 }

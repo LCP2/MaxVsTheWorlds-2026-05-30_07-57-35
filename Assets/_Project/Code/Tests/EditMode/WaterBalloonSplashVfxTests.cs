@@ -26,8 +26,8 @@ namespace MaxWorlds.Tests.EditMode
                 // so they can't be found via GetComponentsInChildren; search the scene instead.
                 var systems = Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None)
                     .Where(ps => ps.name.StartsWith("WaterBalloon")).ToArray();
-                Assert.That(systems.Length, Is.GreaterThanOrEqualTo(2),
-                    "expected at least the droplet burst and the impact flash");
+                Assert.That(systems.Length, Is.GreaterThanOrEqualTo(1),
+                    "expected at least the droplet burst (MV-1576: the flash and column are gone)");
 
                 foreach (var ps in systems)
                 {

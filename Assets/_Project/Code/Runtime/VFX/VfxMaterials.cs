@@ -200,6 +200,43 @@ namespace MaxWorlds.VFX
             });
         }
 
+        /// <summary>MV-1576: a filled round disc with a soft rim (water sheet, highlight). Alpha 1 to
+        /// 90% of the radius, feathered to 0 at the quad edge.</summary>
+        public static Texture2D Disc(int size = 128)
+        {
+            return Tex($"disc{size}", size, (nx, ny) =>
+            {
+                float d = Mathf.Sqrt(nx * nx + ny * ny) * 2f;
+                return d >= 1f ? 0f : 1f - Edge(0.88f, 1f, d);
+            });
+        }
+
+        /// <summary>MV-1576: a thin bright foam ring peaking at 92% of the radius, hollow inside
+        /// (splash foam rim and ripples).</summary>
+        public static Texture2D FoamRing(int size = 128)
+        {
+            return Tex($"foamring{size}", size, (nx, ny) =>
+            {
+                float d = Mathf.Sqrt(nx * nx + ny * ny) * 2f;
+                if (d >= 1f) return 0f;
+                return Edge(0.80f, 0.92f, d) * (1f - Edge(0.92f, 1f, d));
+            });
+        }
+
+        /// <summary>MV-1576: short radial spokes (splash crown) - 14 dashes between 62% and 98% of
+        /// the radius.</summary>
+        public static Texture2D Spokes(int size = 128)
+        {
+            return Tex($"spokes{size}", size, (nx, ny) =>
+            {
+                float d = Mathf.Sqrt(nx * nx + ny * ny) * 2f;
+                if (d < 0.62f || d >= 0.98f) return 0f;
+                float a = Mathf.Atan2(ny, nx) / (2f * Mathf.PI) * 14f;
+                float off = Mathf.Abs(a - Mathf.Round(a));          // 0 on a spoke centre line
+                return (1f - Edge(0.03f, 0.08f, off)) * (1f - Edge(0.9f, 0.98f, d));
+            });
+        }
+
         /// <summary>Soft radial glow, no hard core — additive flashes and the muzzle bloom.</summary>
         public static Texture2D Glow(int size = 64)
         {
