@@ -17,8 +17,8 @@ namespace MaxWorlds.UI
         public const float TeleportSize = 150f;
         public const float Radius = 275f;
         public const float RingWidth = 10f;
-        /// <summary>MV-1599: the caption box (32 px bold, e.g. SENTINEL / TELEPORT) - wider than the disc, sits low inside it.</summary>
-        public const float CaptionWidth = 180f, CaptionHeight = 36f, CaptionLift = 10f;
+        /// <summary>MV-1599: the caption box (32 px bold, e.g. SENTINEL / TELEPORT) - wider than the disc, sits low inside it. MV-1607: 196 (was 180; the 24 px Sentinel / booster-tray and Force Field / Sentinel gaps cap it) so TELEPORT / SENTINEL at 32 px bold fit under CI font metrics.</summary>
+        public const float CaptionWidth = 196f, CaptionHeight = 36f, CaptionLift = 10f;
         /// <summary>MV-1599: a control's glyph rides this far above centre when it carries a caption.</summary>
         public const float GlyphLift = 18f;
 
