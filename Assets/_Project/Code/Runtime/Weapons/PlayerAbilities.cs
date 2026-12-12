@@ -364,7 +364,7 @@ namespace MaxWorlds.Weapons
             {
                 // The thrown body (MV-334) — same landing point and timing the coroutine below
                 // waits on, so the picture and the splash never drift apart.
-                WaterBalloonThrowVfx.Fire(transform.position, landing, flightSeconds);
+                WaterBalloonThrowVfx.Fire(MaxWorlds.VFX.MaxSockets.SecondaryOrigin(this, transform.position), landing, flightSeconds);   // MV-1609: from the launcher
                 StartCoroutine(FlyThenLand(landing, flightSeconds));
             }
             return true;

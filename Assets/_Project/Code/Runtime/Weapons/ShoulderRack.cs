@@ -158,7 +158,8 @@ namespace MaxWorlds.Weapons
         /// <summary>MV-842 item 1: the rack's tube tips on Max, not his root — see the fallback offset's
         /// own doc comment above for why this is a fixed offset rather than a rig-sourced transform.</summary>
         private Vector3 MuzzleOrigin() =>
-            transform.position + transform.right * MuzzleRightOffset + transform.up * MuzzleUpOffset;
+            MaxWorlds.VFX.MaxSockets.SecondaryOrigin(this,   // MV-1609: the rack's real tube tips when Max has a rig
+                transform.position + transform.right * MuzzleRightOffset + transform.up * MuzzleUpOffset);
 
         private static float ReloadSecondsNow(int rocketLevel) => AbilityTuning.ShoulderRackReloadSeconds(
             WeaponSystemState.ShoulderRackTrackLevel(ShoulderRackTrackKind.Reload),

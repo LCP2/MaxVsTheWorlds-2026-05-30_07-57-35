@@ -285,7 +285,7 @@ namespace MaxWorlds.Combat
 
         private void FireTick()
         {
-            Vector3 origin = transform.position;
+            Vector3 origin = MaxWorlds.VFX.MaxSockets.PrimaryOrigin(this, transform.position);   // MV-1609
             Vector3 dir = transform.forward;
 
             SeekerPulse pulse = SeekerPulse.Fire(origin, dir, DefaultPulseSpeed, DefaultPulseTurnRateDegPerSec,

@@ -530,6 +530,8 @@ namespace MaxWorlds.VFX
 
         /// <summary>MV-1608: Max's body — the Meshy model, driven from code. Null only if the resource is missing.</summary>
         private MaxModelRig _model;
+        /// <summary>MV-1609: the hand/spine sockets every weapon fires from.</summary>
+        private MaxSockets _sockets;
         private Vector3 _handTargetL, _handTargetR;
         private float _headYawDegrees, _headPitchDegrees;
 
@@ -837,6 +839,16 @@ namespace MaxWorlds.VFX
             // offset from and return to rather than drifting off whatever TickShoulderRackMount last set.
             if (_rackMount != null) _rackMountBasePos = _rackMount.transform.localPosition;
 
+            // MV-1609: each held weapon exposes a Muzzle at its tip (measured now, while the gadgets are still
+            // in their as-built pose: barrel along +Z of the rig). MaxSockets re-parents the gun and the rack
+            // onto the hand and spine sockets below, and these muzzles travel with them.
+            if (_rcdaGadget != null) MaxSockets.AddMuzzle(_rcdaGadget.transform, MaxSockets.ForwardTip(feet, _rcdaGadget));
+            if (_lppeGadget != null) MaxSockets.AddMuzzle(_lppeGadget.transform, MaxSockets.ForwardTip(feet, _lppeGadget));
+            if (_ricochetGadget != null) MaxSockets.AddMuzzle(_ricochetGadget.transform, MaxSockets.ForwardTip(feet, _ricochetGadget));
+            if (_rackMount != null)
+                MaxSockets.AddMuzzle(_rackMount.transform,
+                    MaxSockets.CentreOf(_rackTubeGlow, _rackMount.transform.position));
+
             // MV-717: wire up the moving parts MV-451's fused mesh dropped (see the class doc's "HE
             // CARRIES THE GADGET" section). All of this happens here, in Build, still inside Awake and
             // before torso or feet have ever been rotated by a tick — the worldPositionStays reparents
@@ -863,6 +875,16 @@ namespace MaxWorlds.VFX
 
             // MV-1608: the model (MaxModelRig.Attach, above)
             _model = MaxModelRig.Attach(feet);
+
+            // MV-1609: the sockets. The gun moves onto the right hand's socket and the rack onto the Spine2
+            // socket; MaxSockets.Sync keeps each on the pose this rig already gives it.
+            _sockets = MaxSockets.Create(gameObject, _max.transform,
+                _model != null && _model.HandR != null ? _model.HandR : _torso,
+                _model != null && _model.Spine2 != null ? _model.Spine2 : _torso,
+                _gun, body.Gun,
+                _rackMount != null ? _rackMount.transform.parent : _torso,
+                _rackMount != null ? _rackMount.transform : null,
+                _rcdaGadget, _lppeGadget, _ricochetGadget);
 
             // The gadget glow is the only COOL light in the whole cast, against every robot's warm eye
             // (see the class doc). Coloured once here, the same way the old goggle lenses were.
@@ -908,6 +930,7 @@ namespace MaxWorlds.VFX
         {
             WeaponCatalog.PrimaryKind primary = WeaponSystemState.ActivePrimary;
             ApplyPrimaryVisual(_rcdaGadget, _lppeGadget, _ricochetGadget, primary);
+            if (_sockets != null) _sockets.SelectPrimary(primary);   // MV-1609: the loadout's gun is the mounted one
 
             // MV-1196: the launcher's own rail/drum/vent stage also has to re-fit on every RATE
             // level-up, not just on a primary swap — WeaponSystemState.Changed (this method's own
@@ -971,6 +994,7 @@ namespace MaxWorlds.VFX
             // head/spine read this frame's lag and wave.
             PoseArms();
             PoseModel(dt);
+            if (_sockets != null) _sockets.Sync();   // MV-1609: the bones just moved; land the sockets again
         }
 
         /// <summary>
@@ -1305,6 +1329,7 @@ namespace MaxWorlds.VFX
             if (_gun == null) return;
             _gun.localPosition = pos;
             _gun.localRotation = rot;
+            if (_sockets != null) _sockets.Sync();   // MV-1609: the gun's socket lands on the pose just set, before the hands read the grips
         }
 
         /// <summary>MV-702: shows the Shoulder Rack mount once <see cref="ShoulderRack.IsBought"/> (AC2,

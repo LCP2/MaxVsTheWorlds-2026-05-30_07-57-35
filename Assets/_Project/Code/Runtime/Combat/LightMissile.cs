@@ -204,7 +204,7 @@ namespace MaxWorlds.Combat
         private void FireVolley()
         {
             int count = BallsPerVolley;
-            Vector3 origin = transform.position;
+            Vector3 origin = MaxWorlds.VFX.MaxSockets.PrimaryOrigin(this, transform.position);   // MV-1609
             Vector3 forward = FlattenedForward();
 
             int areaIndex = LightMissileBall.AreaIndexAt(origin);

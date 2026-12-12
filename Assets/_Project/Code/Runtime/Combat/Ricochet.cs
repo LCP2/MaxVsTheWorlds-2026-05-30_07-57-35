@@ -176,7 +176,7 @@ namespace MaxWorlds.Combat
             // one real signal a frozen aim source actually leaves behind.
             bool previewVisible = WeaponSystemState.ActivePrimary == WeaponCatalog.PrimaryKind.Ricochet
                 && IsFiring && (aimSource == null || aimSource.enabled);
-            _aimPreview.Refresh(previewVisible, transform.position, transform.forward, DefaultRadius,
+            _aimPreview.Refresh(previewVisible, MaxWorlds.VFX.MaxSockets.PrimaryOrigin(this, transform.position), transform.forward, DefaultRadius,
                 PreviewMaxLegDistance, AimTurnRateDegPerSec, AimLookaheadMetres);
 
             if (!emitting) { _tickTimer = 0f; return; }
@@ -197,7 +197,7 @@ namespace MaxWorlds.Combat
             // values below, since neither of THOSE values round-trips back to a level number.
             int powerLevel = WeaponSystemState.TrackLevel(WeaponTrackKind.Damage);
             int aimLevel = WeaponSystemState.RicochetTrackLevel(RicochetTrackKind.Aiming);
-            RicochetDisc.Spawn(transform.position, transform.forward, DefaultSpeed, BouncesPerDisc,
+            RicochetDisc.Spawn(MaxWorlds.VFX.MaxSockets.PrimaryOrigin(this, transform.position), transform.forward, DefaultSpeed, BouncesPerDisc,
                 powerLevel, aimLevel,
                 EffectiveDamagePerDisc, BankBonusPerBounce, AimTurnRateDegPerSec, AimLookaheadMetres,
                 DefaultRadius, DefaultLifetimeSeconds);

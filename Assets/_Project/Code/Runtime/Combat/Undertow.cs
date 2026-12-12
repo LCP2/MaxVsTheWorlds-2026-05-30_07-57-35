@@ -385,7 +385,7 @@ namespace MaxWorlds.Combat
                 return;
             }
 
-            Vector3 origin = transform.position;
+            Vector3 origin = MaxWorlds.VFX.MaxSockets.PrimaryOrigin(this, transform.position);   // MV-1609
             Vector3 dir = transform.forward;
             float reach = Range;
             int beamCount = BeamCount;
