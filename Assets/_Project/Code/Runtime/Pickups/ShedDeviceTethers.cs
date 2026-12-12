@@ -43,6 +43,10 @@ namespace MaxWorlds.Pickups
         public Transform[] Dots;
         public Material CableMaterial, CableUnderMaterial;
         public Vector3 CablePathStart, CablePathBend, CablePathEnd;
+        /// <summary>MV-1602: the cable vertices (L-shaped path draped over static surfaces) and the shed position they were built for.</summary>
+        public Vector3[] DrapedPoints;
+        public bool SurfaceProbe;
+        public Vector3 DrapedFor;
         public float DotTravel;
         /// <summary>The shield capsule (its parent group also holds the rim rings).</summary>
         public Renderer Dome;
@@ -440,6 +444,8 @@ namespace MaxWorlds.Pickups
         public const float ShieldClearance = 0.25f, ShieldAlpha = 0.15f;
         public const float CableHeight = 0.05f, CableWidth = 0.16f, CableDotDiameter = 0.3f, CableDotSpeed = 1f;
         public const int CableDotCount = 3;
+        /// <summary>MV-1602: the dark under-stroke runs this far (m) below the neon line.</summary>
+        public const float UnderDrop = 0.01f;
 
         private static readonly Color ShaftColor = new Color(0.55f, 0.58f, 0.62f);
         private static readonly Color ShieldFill = new Color(0.75f, 1f, 0.85f);
@@ -550,6 +556,7 @@ namespace MaxWorlds.Pickups
             darkGo.transform.SetParent(cableGo.transform, false);
             var dark = darkGo.AddComponent<LineRenderer>();
             ConfigureLine(dark, 0.3f);
+            dark.sortingOrder = 0;
             Material under = VfxMaterials.AlphaBlendTinted(VfxMaterials.Solid(), new Color(0f, 0.08f, 0.03f, 0.55f));
             t.CableUnderMaterial = under != null ? new Material(under) { hideFlags = HideFlags.HideAndDontSave } : null;
             dark.sharedMaterial = t.CableUnderMaterial;
@@ -557,6 +564,7 @@ namespace MaxWorlds.Pickups
 
             var lr = cableGo.AddComponent<LineRenderer>();
             ConfigureLine(lr, CableWidth);
+            lr.sortingOrder = 1;   // MV-1602: always drawn after the under-stroke
             lr.sharedMaterial = t.CableMaterial;
             t.Line = lr;
 
@@ -590,8 +598,12 @@ namespace MaxWorlds.Pickups
             lr.textureMode = LineTextureMode.Stretch;
         }
 
-        /// <summary>Re-routes the cable: tower foot -> bend -> the shed (L-shaped, just above the floor). Kept current every tick
-        /// so a mobile shed stays joined.</summary>
+        /// <summary>MV-1602: cable vertices every this many metres, and the world-up height the surface probe starts from.</summary>
+        public const float DrapeStep = 0.1f, DrapeProbeTop = 4f;
+
+        /// <summary>Re-routes the cable: tower foot -> bend -> the shed (L-shaped, just above the floor), draped over any static
+        /// surface in its way (MV-1602). Kept current every tick so a mobile shed stays joined; the (physics-probing) drape is only
+        /// recomputed when the shed has moved.</summary>
         public static void UpdateLine(ShedDeviceTether t)
         {
             if (t.Line == null || t.Shed == null || t.Root == null) return;
@@ -599,8 +611,71 @@ namespace MaxWorlds.Pickups
             Vector3 end = t.Shed.position; end.y = start.y;
             Vector3 bend = new Vector3(start.x, start.y, end.z);   // along z first, then x - the picture's route
             t.CablePathStart = start; t.CablePathBend = bend; t.CablePathEnd = end;
-            t.Line.SetPositions(new[] { start, bend, end });
-            if (t.LineUnder != null) t.LineUnder.SetPositions(new[] { start, bend, end });
+            if (t.DrapedPoints != null && (t.DrapedFor - end).sqrMagnitude < 0.0025f && Mathf.Abs(t.DrapedFor.y - end.y) < 0.001f) return;
+            t.DrapedFor = end;
+
+            var pts = new List<Vector3>();
+            AddLeg(pts, start, bend, true);
+            AddLeg(pts, bend, end, false);
+            // Lift every vertex over (surface probing starts on the first live tick - see EnableSurfaceDrape) the static surface under it (and under its neighbours, so a segment never cuts a cover's edge).
+            //SYNC   // first build only: the map's colliders were just created (a per-tick sync perturbs live physics)
+            var h = new float[pts.Count];
+            if (t.SurfaceProbe) for (int i = 0; i < pts.Count; i++) h[i] = SurfaceHeight(t, pts[i]);
+            var lifted = new Vector3[pts.Count];
+            for (int i = 0; i < pts.Count; i++)
+            {
+                float y = Mathf.Max(pts[i].y, h[i] + CableHeight);
+                if (i > 0) y = Mathf.Max(y, h[i - 1] + CableHeight);
+                if (i < pts.Count - 1) y = Mathf.Max(y, h[i + 1] + CableHeight);
+                lifted[i] = new Vector3(pts[i].x, y, pts[i].z);
+            }
+            t.DrapedPoints = lifted;
+            t.Line.positionCount = lifted.Length;
+            t.Line.SetPositions(lifted);
+            // MV-1602: the dark under-stroke sits UnderDrop below the neon so depth and sortingOrder agree - the neon is never covered.
+            if (t.LineUnder != null)
+            {
+                var under = new Vector3[lifted.Length];
+                for (int i = 0; i < lifted.Length; i++) under[i] = lifted[i] - new Vector3(0f, UnderDrop, 0f);
+                t.LineUnder.positionCount = under.Length;
+                t.LineUnder.SetPositions(under);
+            }
+        }
+
+        /// <summary>MV-1602: switches the cable to draping over static surfaces and re-routes it now. Called on the first live tick
+        /// (the map's colliders are in the physics scene by then); never inside the map build, where syncing transforms perturbs
+        /// live physics. <paramref name="syncTransforms"/> is for EditMode fixtures that never step physics.</summary>
+        public static void EnableSurfaceDrape(ShedDeviceTether t, bool syncTransforms = false)
+        {
+            if (syncTransforms) Physics.SyncTransforms();
+            t.SurfaceProbe = true;
+            t.DrapedPoints = null;
+            UpdateLine(t);
+        }
+
+        private static void AddLeg(List<Vector3> pts, Vector3 a, Vector3 b, bool includeFirst)
+        {
+            float len = Vector3.Distance(a, b);
+            int n = Mathf.Max(1, Mathf.CeilToInt(len / DrapeStep));
+            for (int i = includeFirst ? 0 : 1; i <= n; i++) pts.Add(Vector3.Lerp(a, b, i / (float)n));
+        }
+
+        /// <summary>Top of the first static surface under <paramref name="p"/> (the tether's own parts, its shed, pickups and
+        /// damageable machines are not surfaces); 0 when nothing is hit.</summary>
+        public static float SurfaceHeight(ShedDeviceTether t, Vector3 p)
+        {
+            RaycastHit[] hits = Physics.RaycastAll(new Vector3(p.x, DrapeProbeTop, p.z), Vector3.down, DrapeProbeTop + 1f, ~0, QueryTriggerInteraction.Ignore);
+            if (hits.Length == 0) return 0f;
+            Array.Sort(hits, (x, y) => x.distance.CompareTo(y.distance));
+            foreach (RaycastHit hit in hits)
+            {
+                Transform ht = hit.collider.transform;
+                if (ht.IsChildOf(t.Root.transform) || (t.Shed != null && (ht.IsChildOf(t.Shed) || t.Shed.IsChildOf(ht)))) continue;
+                if (hit.collider.GetComponentInParent<Pickup>() != null) continue;
+                if (hit.collider.GetComponentInParent<IDamageable>() != null) continue;
+                return Mathf.Max(0f, hit.point.y - t.Root.transform.position.y);
+            }
+            return 0f;
         }
 
         /// <summary>Where a dot carrying <paramref name="progress"/> metres (wrapped to the path length) sits on the cable.</summary>
@@ -666,7 +741,8 @@ namespace MaxWorlds.Pickups
             if (t.Line == null || t.CableRoot == null || !t.CableRoot.gameObject.activeSelf) return;
             if (!t.Released)
             {
-                UpdateLine(t);
+                if (!t.SurfaceProbe) EnableSurfaceDrape(t);
+                else UpdateLine(t);
                 t.DotTravel += dt;
                 MoveDots(t);
                 return;
