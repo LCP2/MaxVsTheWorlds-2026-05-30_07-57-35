@@ -530,6 +530,18 @@ namespace MaxWorlds.VFX
         private GameObject _ricochetGadget;
         private MeshRenderer[] _lppeGlow, _rackTubeGlow;
         private ShoulderRack _shoulderRack;
+
+        /// <summary>MV-1612: the mounted Meshy model of each primary (one visible at a time).</summary>
+        private readonly Dictionary<WeaponCatalog.PrimaryKind, Transform> _primaryModels =
+            new Dictionary<WeaponCatalog.PrimaryKind, Transform>();
+        private Transform _waterBombModel, _orbitalsModel, _rackModel;
+
+        /// <summary>MV-1612: the secondary models, for tests.</summary>
+        public Transform WaterBombModel => _waterBombModel;
+        public Transform OrbitalsModel => _orbitalsModel;
+        public Transform RackModel => _rackModel;
+        public Transform PrimaryModel(WeaponCatalog.PrimaryKind kind) =>
+            _primaryModels.TryGetValue(kind, out Transform t) ? t : null;
         private Vector3 _rackMountBasePos;
 
         /// <summary>MV-770: the two weapon-arm recoil kicks (one per LPPE pulse, one per Rack rocket)
@@ -805,6 +817,9 @@ namespace MaxWorlds.VFX
                 MaxSockets.AddMuzzle(_rackMount.transform,
                     MaxSockets.CentreOf(_rackTubeGlow, _rackMount.transform.position));
 
+            // MV-1612: the Meshy weapon models replace the code-built gadget geometry.
+            MountWeaponModels(feet);
+
             // MV-717: wire up the moving parts MV-451's fused mesh dropped (see the class doc's "HE
             // CARRIES THE GADGET" section). All of this happens here, in Build, still inside Awake and
             // before torso or feet have ever been rotated by a tick — the worldPositionStays reparents
@@ -843,6 +858,12 @@ namespace MaxWorlds.VFX
                 _rackMount != null ? _rackMount.transform : null,
                 _rcdaGadget, _lppeGadget, _ricochetGadget);
 
+            // MV-1612: register the mounted models with the sockets, and give ZERO POINT's canister its HipSocket.
+            foreach (var kv in _primaryModels) _sockets.RegisterPrimaryModel(kv.Key, kv.Value);
+            if (_model != null && _model.Hips != null) _sockets.CreateHipSocket(_model.Hips, transform);
+            MountSecondaryModels(feet);
+            ApplyPrimaryVisual();
+
             // The gadget glow is the only COOL light in the whole cast, against every robot's warm eye
             // (see the class doc). Coloured once here, the same way the old goggle lenses were.
             if (_lensMpb == null) _lensMpb = new MaterialPropertyBlock();
@@ -878,6 +899,110 @@ namespace MaxWorlds.VFX
             BodyRenderers = bodyRenderers.ToArray();
         }
 
+        // Where each primary's muzzle sits in its gadget's GunBody space (the old gadget's tip), so the water,
+        // pulses and rockets leave from the same height and distance they always did.
+        private static readonly Vector3 PrimaryMuzzleInGunBody = new Vector3(0f, 0.004f, 0.40f);
+
+        /// <summary>MV-1612: hides the code-built geometry of the three gadgets and the rack, and mounts the
+        /// Meshy model of every primary and secondary in its place.</summary>
+        private void MountWeaponModels(Transform feet)
+        {
+            // the old geometry stops drawing (the objects stay: glow bindings and ricochet stages use them)
+            foreach (var g in new[] { _rcdaGadget, _lppeGadget, _ricochetGadget })
+                HideOld(g, _gadgetGlow, _lppeGlow);
+            HideOld(_rackMount, _rackTubeGlow, null);
+
+            MountPrimary(_rcdaGadget, WeaponCatalog.PrimaryKind.Rcda);
+            MountPrimary(_rcdaGadget, WeaponCatalog.PrimaryKind.Undertow);
+            MountPrimary(_rcdaGadget, WeaponCatalog.PrimaryKind.LightMissile);
+            MountPrimary(_lppeGadget, WeaponCatalog.PrimaryKind.Lppe);
+            MountPrimary(_ricochetGadget, WeaponCatalog.PrimaryKind.Ricochet);
+
+            // the muzzle glow lens of the RCDA/LPPE rides the new muzzle
+            Reglow(_gadgetGlow, WeaponCatalog.PrimaryKind.Rcda);
+            Reglow(_lppeGlow, WeaponCatalog.PrimaryKind.Lppe);
+
+        }
+
+        /// <summary>MV-1612: the rack, the water-bomb launcher and the orbital emitter, mounted on the secondary
+        /// socket (which is synced to the feet pose, so feet-space numbers apply) around Spine2.</summary>
+        private void MountSecondaryModels(Transform feet)
+        {
+            Vector3 spine = _model != null && _model.Spine2 != null
+                ? feet.InverseTransformPoint(_model.Spine2.position) : new Vector3(0f, 0.95f, 0f);
+            Transform socket = _sockets != null ? _sockets.SecondarySocket : feet;
+
+            if (_rackMount != null)
+            {
+                _rackModel = WeaponModelCatalog.Mount(WeaponModelCatalog.ShoulderRack, _rackMount.transform,
+                    spine + new Vector3(0.20f, 0.14f, 0.20f));
+                if (_rackModel != null)
+                {
+                    Transform m = WeaponModelCatalog.MuzzleOf(_rackModel);
+                    Transform old = _rackMount.transform.Find(MaxSockets.MuzzleName);
+                    if (old != null && m != null) { old.SetParent(_rackModel, true); old.position = m.position; }
+                    for (int i = 0; i < _rackTubeGlow.Length; i++)
+                    {
+                        if (_rackTubeGlow[i] == null) continue;
+                        var t = _rackTubeGlow[i].transform;
+                        t.SetParent(_rackModel, false);
+                        t.localPosition = new Vector3(0.95f, 0.26f, (i - 1) * 0.30f);
+                        t.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                        t.localScale = Vector3.one * 1.6f;
+                    }
+                }
+            }
+            _waterBombModel = WeaponModelCatalog.Mount(WeaponModelCatalog.WaterBomb, socket, spine + new Vector3(0.0f, 0.22f, 0.10f));
+            _orbitalsModel = WeaponModelCatalog.Mount(WeaponModelCatalog.Orbitals, socket, spine + new Vector3(0f, 0.05f, -0.18f));
+            if (_sockets != null) _sockets.RegisterSecondaryModels(_rackModel, _waterBombModel, _orbitalsModel);
+            ShowSecondaryModel();
+        }
+
+        /// <summary>The water-bomb launcher and the orbital emitter show only for their own secondary.</summary>
+        private void ShowSecondaryModel()
+        {
+            SecondaryKind k = WeaponSystemState.SecondaryKind;
+            if (_waterBombModel != null) _waterBombModel.gameObject.SetActive(k == SecondaryKind.WaterBalloon);
+            if (_orbitalsModel != null) _orbitalsModel.gameObject.SetActive(k == SecondaryKind.Orbitals);
+            if (_sockets != null) _sockets.SelectSecondary(k);
+        }
+
+        private static void HideOld(GameObject root, MeshRenderer[] keepA, MeshRenderer[] keepB)
+        {
+            if (root == null) return;
+            foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
+                r.enabled = false;
+            // the glow lenses stay (re-seated by Reglow / the rack code)
+            if (keepA != null) foreach (var r in keepA) if (r != null) r.enabled = true;
+            if (keepB != null) foreach (var r in keepB) if (r != null) r.enabled = true;
+        }
+
+        private void MountPrimary(GameObject gadget, WeaponCatalog.PrimaryKind kind)
+        {
+            if (gadget == null) return;
+            Transform body = gadget.transform.Find("GunBody");
+            if (body == null) return;
+            WeaponModelEntry e = WeaponModelCatalog.ForPrimary(kind);
+            Transform m = WeaponModelCatalog.Mount(e, body, PrimaryMuzzleInGunBody);
+            if (m == null) return;
+            _primaryModels[kind] = m;
+        }
+
+        private void Reglow(MeshRenderer[] glow, WeaponCatalog.PrimaryKind kind)
+        {
+            if (glow == null || glow.Length == 0 || !_primaryModels.TryGetValue(kind, out Transform model)) return;
+            // glow[0] is the old top lens (hidden: no emissive region on the model); the last one is the
+            // muzzle lens, overlaid on the new muzzle
+            if (glow[0] != null) glow[0].enabled = false;
+            var lens = glow[glow.Length - 1];
+            Transform muzzle = WeaponModelCatalog.MuzzleOf(model);
+            if (lens == null || muzzle == null) return;
+            lens.transform.SetParent(muzzle, false);
+            lens.transform.localPosition = Vector3.zero;
+            lens.transform.localRotation = Quaternion.identity;
+            lens.transform.localScale = Vector3.one * (0.07f / Mathf.Max(0.01f, model.localScale.x));
+        }
+
         /// <summary>MV-702: shows the gadget submesh matching <see cref="WeaponSystemState.ActivePrimary"/>
         /// and hides the other — both are already built (see <see cref="Build"/>), so this is a
         /// visibility flip, not a rebuild. Runs once at build time and again every time
@@ -888,6 +1013,8 @@ namespace MaxWorlds.VFX
             WeaponCatalog.PrimaryKind primary = WeaponSystemState.ActivePrimary;
             ApplyPrimaryVisual(_rcdaGadget, _lppeGadget, _ricochetGadget, primary);
             if (_sockets != null) _sockets.SelectPrimary(primary);   // MV-1609: the loadout's gun is the mounted one
+            foreach (var kv in _primaryModels) if (kv.Value != null) kv.Value.gameObject.SetActive(kv.Key == primary);   // MV-1612
+            ShowSecondaryModel();
 
             // MV-1196: the launcher's own rail/drum/vent stage also has to re-fit on every RATE
             // level-up, not just on a primary swap — WeaponSystemState.Changed (this method's own

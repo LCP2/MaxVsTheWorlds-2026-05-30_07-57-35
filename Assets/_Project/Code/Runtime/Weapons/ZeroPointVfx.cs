@@ -87,6 +87,7 @@ namespace MaxWorlds.Weapons
     {
         private PlayerAbilities _abilities;
         private Transform _canister;
+        private Transform _model;   // MV-1612: the mounted Meshy canister
         private Material _seamMat;
         private Renderer[] _seamRenderers;
         private Vector3 _lastPos;
@@ -114,6 +115,8 @@ namespace MaxWorlds.Weapons
 
         /// <summary>The canister root (a child of Max).</summary>
         public Transform Canister => _canister;
+        /// <summary>MV-1612: the mounted Meshy canister model.</summary>
+        public Transform CanisterModel => _model;
 
         /// <summary>The material both seam strips share.</summary>
         public Material SeamMaterial => _seamMat;
@@ -174,6 +177,13 @@ namespace MaxWorlds.Weapons
                 float x = i == 0 ? 1f : -1f;
                 seams.Add(Part(PrimitiveType.Cube, "Seam" + i, new Vector3(x * dia * 0.5f, 0f, 0f), new Vector3(0.02f, len * 0.96f, 0.045f), _seamMat));
             }
+            // MV-1612: the Meshy canister model replaces the code-built barrel, bands and strips (they stay,
+            // undrawn: the seam ramp drives a glowing cap on the model's top instead - the model has no
+            // emissive region of its own).
+            seams.Add(Part(PrimitiveType.Cylinder, "SeamCap", new Vector3(0f, len * 0.5f + 0.006f, 0f), new Vector3(dia * 0.9f, 0.006f, dia * 0.9f), _seamMat));
+            foreach (var old in _canister.GetComponentsInChildren<Renderer>(true))
+                if (old.name != "SeamCap") old.enabled = false;
+            _model = WeaponModelCatalog.Mount(WeaponModelCatalog.ZeroPoint, _canister, new Vector3(0f, len * 0.5f, 0f));
             _seamRenderers = seams.ToArray();
             _ = rig;
 
@@ -286,13 +296,34 @@ namespace MaxWorlds.Weapons
 
             // --- canister: in the right hand while running (MaxRig places it), at his side otherwise ---
             MaxRig rigRef = MaxRig.Instance;
-            if (running && rigRef != null && rigRef.RightHand != null) rigRef.SetZeroPointCanister(_canister);
+            MaxSockets sockets = MaxSockets.Active;
+            if (running && rigRef != null && rigRef.RightHand != null)
+            {
+                rigRef.SetZeroPointCanister(_canister);
+                // MV-1612: RAISE start -> PrimarySocket (MaxRig lands it in the hand each frame)
+                if (sockets != null && sockets.PrimarySocket != null && _canister.parent != sockets.PrimarySocket)
+                    _canister.SetParent(sockets.PrimarySocket, true);
+            }
             else
             {
                 if (rigRef != null) rigRef.SetZeroPointCanister(null);
-                ZeroPointLook.CanisterRestPose(out Vector3 pos, out Quaternion rot);
-                _canister.localPosition = pos;
-                _canister.localRotation = rot;
+                if (sockets != null && sockets.HipSocket != null)
+                {
+                    // MV-1612: SETTLE end -> back on the HipSocket at Max's left hip
+                    if (_canister.parent != sockets.HipSocket)
+                    {
+                        _canister.SetParent(sockets.HipSocket, false);
+                    }
+                    _canister.localPosition = Vector3.zero;
+                    _canister.localRotation = Quaternion.Euler(0f, 0f, -8f);
+                }
+                else
+                {
+                    if (_canister.parent != transform) _canister.SetParent(transform, false);
+                    ZeroPointLook.CanisterRestPose(out Vector3 pos, out Quaternion rot);
+                    _canister.localPosition = pos;
+                    _canister.localRotation = rot;
+                }
             }
 
             // --- step entry events (cues, slam feel) ---

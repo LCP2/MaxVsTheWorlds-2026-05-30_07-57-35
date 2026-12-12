@@ -730,6 +730,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1561LppeBolt());
             Add(BuildMv1605ZeroPointWave());
             Add(BuildMv1608MaxModel());
+            Add(BuildMv1612Weapons());
             Add(BuildMv1436A5TopDown());
             return d;
         }
@@ -4094,6 +4095,60 @@ namespace MaxWorlds.Dev
                 TimeoutSeconds = 150,
                 Shots = new List<CaptureShot> { new CaptureShot("MV-1608-standing", Standing), new CaptureShot("MV-1608-stride", Stride) },
                 Cleanup = () => { Time.timeScale = 1f; },
+            };
+        }
+
+        /// <summary>MV-1612: FIVE stills of Max holding each world's primary + secondary (Meshy models on the sockets),
+        /// close in on the play camera's angle. Writes <c>docs/press/MV-1612-w1.png</c> .. <c>-w5.png</c>. Run via
+        /// <c>cc-mv1612-capture.bat</c>.</summary>
+        private static CapturePreset BuildMv1612Weapons()
+        {
+            string outDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "docs", "press"));
+            var loadouts = new[]
+            {
+                (WeaponCatalog.PrimaryKind.Rcda, SecondaryKind.WaterBalloon),
+                (WeaponCatalog.PrimaryKind.Lppe, SecondaryKind.ShoulderRack),
+                (WeaponCatalog.PrimaryKind.Ricochet, SecondaryKind.ShoulderRack),
+                (WeaponCatalog.PrimaryKind.Undertow, SecondaryKind.ShoulderRack),
+                (WeaponCatalog.PrimaryKind.LightMissile, SecondaryKind.Orbitals),
+            };
+
+            IEnumerator Shot(Camera cam, int world)
+            {
+                var max = GameObject.FindGameObjectWithTag("Player");
+                if (max == null) throw new CaptureAbortException("no Max in the scene");
+                var hud = FindFirstObjectByType<HudController>();
+                if (hud != null) hud.gameObject.SetActive(false);
+                WeaponSystemState.ApplyLoadout(world, loadouts[world].Item1, loadouts[world].Item2);
+                foreach (string id in RigBoard.AllCategoryIds) RigState.UnlockCategory(id);
+                WeaponSystemState.AcquireEquippedSecondaryDefaults();
+                for (int i = 0; i < 20; i++) yield return null;
+                var rot = Quaternion.Euler(25f, 300f, 0f);   // from his side-rear, low, so the gun in his hand and the rack / back mounts read
+                cam.transform.SetPositionAndRotation(max.transform.position + Vector3.up * 0.55f - rot * Vector3.forward * 3.4f, rot);
+                for (int i = 0; i < 3; i++) yield return null;
+            }
+
+            var shots = new List<CaptureShot>();
+            for (int w = 0; w < 5; w++)
+            {
+                int world = w;
+                shots.Add(new CaptureShot("MV-1612-w" + (w + 1), cam => Shot(cam, world)));
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1612weapons",
+                LogTag = "[MV1612Capture]",
+                Flag = "-mv1612shot",
+                ArmFile = "Temp/mv1612.arm",
+                HeadlessMarker = "Temp/mv1612.headless",
+                DoneFileName = "_mv1612_done.txt",
+                Width = 1920,
+                Height = 1080,
+                DisableBrain = true,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 180,
+                Shots = shots,
             };
         }
 

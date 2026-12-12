@@ -32,6 +32,14 @@ namespace MaxWorlds.VFX
         public Transform PrimarySocket { get; private set; }
         public Transform SecondarySocket { get; private set; }
 
+        /// <summary>MV-1612: a child of <c>mixamorig:Hips</c> at Max's left hip, where the ZERO POINT canister
+        /// hangs between runs. Null until <see cref="CreateHipSocket"/>.</summary>
+        public Transform HipSocket { get; private set; }
+
+        private readonly Dictionary<WeaponCatalog.PrimaryKind, Transform> _primaryModelMuzzles =
+            new Dictionary<WeaponCatalog.PrimaryKind, Transform>();
+        private Transform _rackMuzzle, _bombMuzzle, _orbitalMuzzle;
+
         /// <summary>The mounted primary's muzzle (follows the loadout via <see cref="SelectPrimary"/>).</summary>
         public Transform PrimaryMuzzle { get; private set; }
 
@@ -100,11 +108,52 @@ namespace MaxWorlds.VFX
         /// Light Missile show the RCDA's housing).</summary>
         public void SelectPrimary(WeaponCatalog.PrimaryKind primary)
         {
+            if (_primaryModelMuzzles.TryGetValue(primary, out Transform own) && own != null)
+            {
+                PrimaryMuzzle = own;   // MV-1612: the mounted Meshy model's own muzzle
+                return;
+            }
             GameObject g = primary == WeaponCatalog.PrimaryKind.Lppe ? _lppe
                          : primary == WeaponCatalog.PrimaryKind.Ricochet ? _ricochet
                          : _rcda;
             Transform m = g != null ? g.transform.Find(MuzzleName) : null;
             if (m != null) PrimaryMuzzle = m;
+        }
+
+        /// <summary>MV-1612: records a mounted primary model's muzzle (the model's <c>WeaponMuzzle</c> child).</summary>
+        public void RegisterPrimaryModel(WeaponCatalog.PrimaryKind kind, Transform model)
+        {
+            Transform m = WeaponModelCatalog.MuzzleOf(model);
+            if (m != null) _primaryModelMuzzles[kind] = m;
+            SelectPrimary(WeaponSystemState.ActivePrimary);
+        }
+
+        /// <summary>MV-1612: records the secondary models' muzzles and mounts the current one.</summary>
+        public void RegisterSecondaryModels(Transform rack, Transform bomb, Transform orbitals)
+        {
+            _rackMuzzle = WeaponModelCatalog.MuzzleOf(rack) ?? SecondaryMuzzle;
+            _bombMuzzle = WeaponModelCatalog.MuzzleOf(bomb);
+            _orbitalMuzzle = WeaponModelCatalog.MuzzleOf(orbitals);
+            SelectSecondary(WeaponSystemState.SecondaryKind);
+        }
+
+        public void SelectSecondary(SecondaryKind kind)
+        {
+            Transform m = kind == SecondaryKind.Orbitals ? _orbitalMuzzle
+                        : kind == SecondaryKind.WaterBalloon ? _bombMuzzle : _rackMuzzle;
+            if (m != null) SecondaryMuzzle = m;
+        }
+
+        /// <summary>MV-1612: the hip socket, on <paramref name="hips"/>, at Max's left hip (his +X is his right).</summary>
+        public void CreateHipSocket(Transform hips, Transform maxRoot)
+        {
+            if (HipSocket != null || hips == null) return;
+            HipSocket = NewSocket("HipSocket", hips);
+            Vector3 world = maxRoot.TransformPoint(new Vector3(-0.22f, 0.62f, 0.02f));
+            HipSocket.SetPositionAndRotation(world, maxRoot.rotation);
+            Vector3 l = HipSocket.lossyScale;
+            if (l.x > 1e-5f && l.y > 1e-5f && l.z > 1e-5f)
+                HipSocket.localScale = new Vector3(1f / l.x, 1f / l.y, 1f / l.z);
         }
 
         private void OnDestroy()
