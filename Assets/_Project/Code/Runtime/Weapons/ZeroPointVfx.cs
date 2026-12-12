@@ -65,34 +65,14 @@ namespace MaxWorlds.Weapons
         /// <summary>The shimmer ring that contracts 5 m -> 0.8 m over DRAW.</summary>
         public static float ShimmerRadius(float drawProgress) => Mathf.Lerp(ArcRingRadius, ShimmerEndRadius, Mathf.Clamp01(drawProgress));
 
-        /// <summary>Unit-space (Max-local) canister pose: hanging at his side at rest, overhead after RAISE,
-        /// driven to the floor by SLAM, swung back by SETTLE.</summary>
-        public static void CanisterPose(ZeroPointStep step, float p, bool running, out Vector3 pos, out Quaternion rot)
+        /// <summary>Unit-space (Max-local) canister pose hanging at his side. MV-1610: while a run is going the
+        /// canister rides in the right hand instead (MaxRig.SetZeroPointCanister) and the arm is the slam clip's.</summary>
+        public static void CanisterRestPose(out Vector3 pos, out Quaternion rot)
         {
-            Vector3 rest = new Vector3(0.34f, 0.56f, 0.04f);
-            Quaternion restRot = Quaternion.Euler(0f, 0f, -14f);
-            Vector3 up = new Vector3(0.14f, 1.95f, 0.02f);
-            Vector3 floor = new Vector3(0.30f, 0.30f, 0.45f);
-            Quaternion floorRot = Quaternion.Euler(18f, 0f, 0f);
-            p = Mathf.Clamp01(p);
-            pos = rest; rot = restRot;
-            if (!running) return;
-            switch (step)
-            {
-                case ZeroPointStep.Raise:
-                    pos = Vector3.Lerp(rest, up, Smooth(p)); rot = Quaternion.Slerp(restRot, Quaternion.identity, Smooth(p)); break;
-                case ZeroPointStep.Draw:
-                    pos = up; rot = Quaternion.identity; break;
-                case ZeroPointStep.Slam:
-                    pos = Vector3.Lerp(up, floor, p * p); rot = Quaternion.Slerp(Quaternion.identity, floorRot, p); break;
-                case ZeroPointStep.Wave:
-                    pos = floor; rot = floorRot; break;
-                case ZeroPointStep.Settle:
-                    pos = Vector3.Lerp(floor, rest, Smooth(p)); rot = Quaternion.Slerp(floorRot, restRot, Smooth(p)); break;
-            }
+            pos = new Vector3(0.34f, 0.56f, 0.04f);
+            rot = Quaternion.Euler(0f, 0f, -14f);
         }
 
-        private static float Smooth(float t) => t * t * (3f - 2f * t);
     }
 
     /// <summary>
@@ -304,12 +284,16 @@ namespace MaxWorlds.Weapons
             if (_seamMat.HasProperty(BaseColorId)) _seamMat.SetColor(BaseColorId, seam);
             if (_seamMat.HasProperty(ColorId)) _seamMat.SetColor(ColorId, seam);
 
-            // --- canister pose (Max-local) ---
-            ZeroPointLook.CanisterPose(step, p, running, out Vector3 pos, out Quaternion rot);
-            _canister.localPosition = pos;
-            _canister.localRotation = rot;
+            // --- canister: in the right hand while running (MaxRig places it), at his side otherwise ---
             MaxRig rigRef = MaxRig.Instance;
-            if (rigRef != null) rigRef.SetZeroPointHand(running ? (Vector3?)_canister.position : null);
+            if (running && rigRef != null && rigRef.RightHand != null) rigRef.SetZeroPointCanister(_canister);
+            else
+            {
+                if (rigRef != null) rigRef.SetZeroPointCanister(null);
+                ZeroPointLook.CanisterRestPose(out Vector3 pos, out Quaternion rot);
+                _canister.localPosition = pos;
+                _canister.localRotation = rot;
+            }
 
             // --- step entry events (cues, slam feel) ---
             if (step != _lastStep)

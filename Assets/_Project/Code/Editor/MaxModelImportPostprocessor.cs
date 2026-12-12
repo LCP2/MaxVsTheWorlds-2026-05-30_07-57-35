@@ -11,17 +11,13 @@ namespace MaxWorlds.Editor
     ///
     ///   * Max_rigged.fbx: Humanoid, avatar created from this model, materials via the URP Lit
     ///     material-description path (M4 replaces the shader).
-    ///   * Max_clips.fbx: Humanoid, copying the rigged avatar. The clips file imports BEFORE the rigged
-    ///     one (alphabetical), so the copy is wired in <see cref="OnPostprocessAllAssets"/> once the
-    ///     rigged avatar exists; until then it creates its own humanoid avatar.
+    ///   * Max_clips.fbx: Humanoid, avatar created from this model (MV-1610: copying the rigged avatar fails).
     ///
     /// No Animator Controller is created. This ticket drives the bones from code.
     /// </summary>
     internal sealed class MaxModelImportPostprocessor : AssetPostprocessor
     {
         private const string Folder = "Assets/_Project/Resources/Models/Max/";
-        private const string RiggedPath = Folder + "Max_rigged.fbx";
-        private const string ClipsPath = Folder + "Max_clips.fbx";
 
         private void OnPreprocessTexture()
         {
@@ -44,45 +40,11 @@ namespace MaxWorlds.Editor
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
             importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
 
-            if (path == ClipsPath)
-            {
-                var avatar = LoadAvatar(RiggedPath);
-                if (avatar != null)
-                {
-                    importer.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
-                    importer.sourceAvatar = avatar;
-                }
-                else importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
-            }
-            else
-            {
-                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
-            }
-        }
-
-        private static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
-        {
-            bool riggedTouched = false;
-            foreach (var a in imported)
-                if (a.Replace('\\', '/') == RiggedPath) riggedTouched = true;
-            if (!riggedTouched) return;
-
-            var clips = AssetImporter.GetAtPath(ClipsPath) as ModelImporter;
-            var avatar = LoadAvatar(RiggedPath);
-            if (clips == null || avatar == null) return;
-            if (clips.avatarSetup == ModelImporterAvatarSetup.CopyFromOther && clips.sourceAvatar == avatar) return;
-
-            clips.animationType = ModelImporterAnimationType.Human;
-            clips.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
-            clips.sourceAvatar = avatar;
-            clips.SaveAndReimport();
-        }
-
-        private static Avatar LoadAvatar(string path)
-        {
-            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(path))
-                if (o is Avatar a) return a;
-            return null;
+            // MV-1610: both files make their OWN humanoid avatar. Copying the rigged avatar into the clips file
+            // fails ("Copied Avatar Rig Configuration mis-match": the clips file has no SmartRigArmature parent
+            // over mixamorig:Hips), and a failed import yields no AnimationClips at all. Humanoid clips retarget
+            // onto Max_rigged's avatar at play time, so the two avatars need not be the same asset.
+            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
         }
     }
 }

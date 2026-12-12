@@ -112,6 +112,7 @@ namespace MaxWorlds.Weapons
         {
             if (!ZeroPointReady) return false;
             _zeroPoint = new ZeroPointSequence(() => transform.position);
+            if (MaxRig.Instance != null && MaxRig.Instance.Gestures != null) MaxRig.Instance.Gestures.BeginSlam();   // MV-1610: full-body slam clip, impact at 1.06 s
             // Reuse the existing suspension mechanism (intro/teleport/finale): disable PlayerController.
             if (_playerController != null && _playerController.enabled)
             {
@@ -160,6 +161,7 @@ namespace MaxWorlds.Weapons
         {
             ReleaseZeroPointLock();
             _zeroPoint = null;
+            if (MaxRig.Instance != null && MaxRig.Instance.Gestures != null) MaxRig.Instance.Gestures.EndSlam();
             _zeroPointRechargeTotal = ZeroPointTuning.RechargeSeconds();
             _zeroPointRecharge = _zeroPointRechargeTotal;
         }

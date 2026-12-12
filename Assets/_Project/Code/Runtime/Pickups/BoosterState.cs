@@ -86,6 +86,9 @@ namespace MaxWorlds.Pickups
             return true;
         }
 
+        /// <summary>MV-1610: <see cref="Use"/> would succeed right now.</summary>
+        public static bool CanUse(BoosterKind kind) => !Active.HasValue && HeldCounts[(int)kind] > 0;
+
         /// <summary>MV-1526: true only if one is held AND nothing is running; spends it and runs it for <see cref="Duration"/>.</summary>
         public static bool Use(BoosterKind kind)
         {

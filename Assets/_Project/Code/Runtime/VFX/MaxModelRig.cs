@@ -156,6 +156,9 @@ namespace MaxWorlds.VFX
             _foreLenR = Vector3.Distance(ForeArmR.position, HandR.position);
         }
 
+        /// <summary>True for the bones <see cref="Pose"/> writes every call (everything else keeps whatever it was last given).</summary>
+        public bool IsPoseDriven(Transform t) => System.Array.IndexOf(_bones, t) >= 0;
+
         private Transform Find(string name)
         {
             foreach (var t in Root.GetComponentsInChildren<Transform>(true))

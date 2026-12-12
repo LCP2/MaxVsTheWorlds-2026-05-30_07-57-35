@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using MaxWorlds.Pickups;
+using MaxWorlds.VFX;
 
 namespace MaxWorlds.UI
 {
@@ -111,7 +112,7 @@ namespace MaxWorlds.UI
                 s.Button.transition = Selectable.Transition.None;
                 BoosterKind kind = Order[i];
                 var slot = s;
-                s.Button.onClick.AddListener(() => { if (BoosterState.Use(kind)) slot.Flash = TapFlashSeconds; });
+                s.Button.onClick.AddListener(() => { if (PressBooster(kind)) slot.Flash = TapFlashSeconds; });
 
                 s.Fill = NewImage(s.Root, hex, new Color(0.05f, 0.06f, 0.09f, HexAlpha), "Hex", HexWidth, SlotSize);
                 s.Outline = NewImage(s.Root, ring, Color.white, "Outline", HexWidth, SlotSize);
@@ -227,6 +228,15 @@ namespace MaxWorlds.UI
                 _ghost.anchoredPosition = Vector2.Lerp(_ghostFrom, _ghostTo, t * t * (3f - 2f * t));
                 if (_ghostAge >= GhostSeconds) _ghost.gameObject.SetActive(false);
             }
+        }
+
+        /// <summary>MV-1610: Max plays Booster_Activate and the booster's effect starts at the clip's 0.45 s beat,
+        /// not at the press. Movement is not locked. With no rig (or no gesture clip) it is used at once.</summary>
+        private static bool PressBooster(BoosterKind kind)
+        {
+            MaxGestureMachine g = MaxRig.Instance != null ? MaxRig.Instance.Gestures : null;
+            if (g != null && BoosterState.CanUse(kind)) return g.BeginBooster(() => BoosterState.Use(kind));
+            return BoosterState.Use(kind);
         }
 
         private static RectTransform NewRect(string name, Transform parent)
