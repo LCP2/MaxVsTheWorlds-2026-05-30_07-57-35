@@ -11,16 +11,17 @@ using MaxWorlds.Player;
 namespace MaxWorlds.Tests.EditMode
 {
     /// <summary>
-    /// MV-1538 — the standard (non-marksman) Bolter fires one bolt every 3.0 s. ONE test (MV-465 Rule 1), Tier 2
+    /// MV-1538 — the standard (non-marksman) Bolter fires one bolt every 2.25 s (MV-1603; was 3.0 s). ONE test (MV-465 Rule 1), Tier 2
     /// resolved behaviour: a real spawned Bolter is ticked through <see cref="RobotEnemy.Tick"/> with Max
     /// stationary 6 m away, and the <see cref="BolterBolt"/> instances it actually fires are counted over 10 s
-    /// from its first shot. Expected 4 (t = 0, 3, 6, 9); the base cadence (~1.25 s) fires 8.
+    /// from its first shot. Expected 5 (t = 0, 2.25, 4.5, 6.75, 9.0); the base cadence (~1.25 s) fires 8.
     /// </summary>
     public sealed class MV1538BolterCadenceTests
     {
         private static readonly MethodInfo OnEnableMethod =
             typeof(RobotEnemy).GetMethod("OnEnable", BindingFlags.NonPublic | BindingFlags.Instance);
 
+        private const float ExpectedPeriodSeconds = 2.25f;
         private const float Dt = 0.02f;
         private static readonly Vector3 Origin = new Vector3(-74123f, 0f, 56789f);
 
@@ -34,7 +35,7 @@ namespace MaxWorlds.Tests.EditMode
         }
 
         [Test]
-        public void StandardBolter_FiresOneBoltEveryThreeSeconds_MV1538()
+        public void StandardBolter_FiresOneBoltEveryTwoPointTwoFiveSeconds_MV1538()
         {
             GameObject groundGo = null, maxGo = null, spawnerGo = null;
             LogAssert.ignoreFailingMessages = true;   // a fired bolt's Destroy is edit-mode-illegal (MV-1105)
@@ -78,7 +79,7 @@ namespace MaxWorlds.Tests.EditMode
                     if (firstShotAt >= 0f && t - firstShotAt >= 10f) break;
                 }
                 Assert.GreaterOrEqual(firstShotAt, 0f, "the Bolter fired at least one bolt at Max in range and sight");
-                Assert.AreEqual(4, fired, "bolts fired in the 10 s from its first shot (t = 0, 3, 6, 9)");
+                Assert.AreEqual(5, fired, "bolts fired in the 10 s from its first shot at a " + ExpectedPeriodSeconds + " s period (t = 0, 2.25, 4.5, 6.75, 9.0)");
             }
             finally
             {

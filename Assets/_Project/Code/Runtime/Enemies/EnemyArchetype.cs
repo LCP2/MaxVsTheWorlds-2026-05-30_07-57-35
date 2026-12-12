@@ -441,7 +441,7 @@ namespace MaxWorlds.Enemies
             telegraphTime: 0.35f, // aim wind-up / dodge tell
             lungeSpeed: 14f,      // bolt flight speed
             lungeTime: 0f,        // instant release — the whole cadence is telegraph + recover (3.0s)
-            recoverTime: 2.65f,   // MV-1538: 0.9 -> 2.65 — 0.35s telegraph + 2.65s = one bolt every 3.0s (~12 DPS, was ~28), slower than the Launcher's 2.2s; bolt damage unchanged
+            recoverTime: 1.9f,    // MV-1603: 2.65 -> 1.9 (MV-1538 had 0.9 -> 2.65) — 0.35s telegraph + 1.9s = one bolt every 2.25s (~15.6 DPS vs 500 HP at 7%/bolt); bolt damage unchanged
             knockbackDecay: 28f,
             standoffRange: 4.5f,
             displayName: "BOLTER");
