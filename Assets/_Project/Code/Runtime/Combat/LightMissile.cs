@@ -201,10 +201,13 @@ namespace MaxWorlds.Combat
             return forward;
         }
 
+        /// <summary>MV-1619: where damage, hit tests and spawned projectiles start - Max's centre line. The mounted muzzle (MV-1609) is VISUAL only.</summary>
+        public Vector3 GameplayOrigin => transform.position;
+
         private void FireVolley()
         {
             int count = BallsPerVolley;
-            Vector3 origin = MaxWorlds.VFX.MaxSockets.PrimaryOrigin(this, transform.position);   // MV-1609
+            Vector3 origin = GameplayOrigin;   // MV-1619
             Vector3 forward = FlattenedForward();
 
             int areaIndex = LightMissileBall.AreaIndexAt(origin);

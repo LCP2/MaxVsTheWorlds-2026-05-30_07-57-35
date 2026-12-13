@@ -385,7 +385,7 @@ namespace MaxWorlds.Combat
                 return;
             }
 
-            Vector3 origin = MaxWorlds.VFX.MaxSockets.PrimaryOrigin(this, transform.position);   // MV-1609
+            Vector3 origin = GameplayOrigin;   // MV-1619
             Vector3 dir = transform.forward;
             float reach = Range;
             int beamCount = BeamCount;
@@ -425,7 +425,7 @@ namespace MaxWorlds.Combat
                     }
                     if (_branch.LatchedTarget == null && FireAimedGateOnlyTick(origin, dir, reach)) anyFired = true;
 
-                    if (anyFired && _vfx != null) _vfx.OnTick(origin, origin + dir * reach, dir);
+                    if (anyFired && _vfx != null) _vfx.OnTick(MaxWorlds.VFX.MaxSockets.PrimaryOrigin(this, origin), origin + dir * reach, dir);
                 }
             }
 
@@ -460,6 +460,9 @@ namespace MaxWorlds.Combat
                 }
             }
         }
+
+        /// <summary>MV-1619: where damage, hit tests and spawned projectiles start - Max's centre line. The mounted muzzle (MV-1609) is VISUAL only.</summary>
+        public Vector3 GameplayOrigin => transform.position;
 
         /// <summary>Same growing-buffer idiom <see cref="WaterBlaster.OverlapSphereGrowing"/> uses
         /// (MV-666): a fixed-size buffer risks silently dropping robots in a crowded room the moment a

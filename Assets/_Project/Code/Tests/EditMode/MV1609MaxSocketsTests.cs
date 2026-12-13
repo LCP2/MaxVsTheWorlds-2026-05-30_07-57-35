@@ -69,18 +69,18 @@ namespace MaxWorlds.Tests.EditMode
                 Assert.That(Descends(s.PrimaryMuzzle, "RightHand"), Is.True, $"{kind}: the muzzle is not under mixamorig:RightHand");
                 foreach (Component w in new Component[] { blaster, laser, ricochet, undertow, missile })
                     Assert.That(Vector3.Distance(MaxSockets.PrimaryOrigin(w, fallback), s.PrimaryMuzzle.position),
-                        Is.LessThan(0.05f), $"{kind}: {w.GetType().Name} does not fire from the muzzle");
+                        Is.LessThan(0.05f), $"{kind}: {w.GetType().Name} muzzle visual origin");
                 Assert.That(Vector3.Distance(s.PrimaryMuzzle.position, fallback), Is.GreaterThan(0.2f),
                     $"{kind}: the muzzle sits on Max's root, not at the gun");
             }
 
-            // a real shot: the LPPE pulse spawns at the muzzle
+            // a real shot: the LPPE pulse spawns on Max's centre line (MV-1619: the muzzle is visual only)
             WeaponSystemState.ActivePrimary = WeaponCatalog.PrimaryKind.Lppe;
             s.SelectPrimary(WeaponCatalog.PrimaryKind.Lppe);
             typeof(PulseLaser).GetMethod("Awake", NonPublicInstance).Invoke(laser, null);
             typeof(PulseLaser).GetMethod("FireTick", NonPublicInstance).Invoke(laser, null);
             Assert.That(laser.LastSpawnedPulseForTests, Is.Not.Null);
-            Assert.That(Vector3.Distance(laser.LastSpawnedPulseForTests.transform.position, s.PrimaryMuzzle.position),
+            Assert.That(Vector3.Distance(laser.LastSpawnedPulseForTests.transform.position, laser.GameplayOrigin),
                 Is.LessThan(0.05f));
 
             // the secondary: the rack launches from its muzzle, which hangs off Spine2

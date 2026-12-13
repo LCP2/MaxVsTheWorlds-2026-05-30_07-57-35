@@ -176,7 +176,7 @@ namespace MaxWorlds.Combat
             // one real signal a frozen aim source actually leaves behind.
             bool previewVisible = WeaponSystemState.ActivePrimary == WeaponCatalog.PrimaryKind.Ricochet
                 && IsFiring && (aimSource == null || aimSource.enabled);
-            _aimPreview.Refresh(previewVisible, MaxWorlds.VFX.MaxSockets.PrimaryOrigin(this, transform.position), transform.forward, DefaultRadius,
+            _aimPreview.Refresh(previewVisible, GameplayOrigin, transform.forward, DefaultRadius,
                 PreviewMaxLegDistance, AimTurnRateDegPerSec, AimLookaheadMetres);
 
             if (!emitting) { _tickTimer = 0f; return; }
@@ -190,6 +190,9 @@ namespace MaxWorlds.Combat
             }
         }
 
+        /// <summary>MV-1619: where damage, hit tests and spawned projectiles start - Max's centre line. The mounted muzzle (MV-1609) is VISUAL only.</summary>
+        public Vector3 GameplayOrigin => transform.position;
+
         private void FireOneDisc()
         {
             // MV-1196: the disc's own look reads POWER's raw level (for its mark) and AIMING's raw
@@ -197,7 +200,7 @@ namespace MaxWorlds.Combat
             // values below, since neither of THOSE values round-trips back to a level number.
             int powerLevel = WeaponSystemState.TrackLevel(WeaponTrackKind.Damage);
             int aimLevel = WeaponSystemState.RicochetTrackLevel(RicochetTrackKind.Aiming);
-            RicochetDisc.Spawn(MaxWorlds.VFX.MaxSockets.PrimaryOrigin(this, transform.position), transform.forward, DefaultSpeed, BouncesPerDisc,
+            RicochetDisc.Spawn(GameplayOrigin, transform.forward, DefaultSpeed, BouncesPerDisc,
                 powerLevel, aimLevel,
                 EffectiveDamagePerDisc, BankBonusPerBounce, AimTurnRateDegPerSec, AimLookaheadMetres,
                 DefaultRadius, DefaultLifetimeSeconds);

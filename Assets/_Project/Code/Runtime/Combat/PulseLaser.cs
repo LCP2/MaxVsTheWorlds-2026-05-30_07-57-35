@@ -283,9 +283,13 @@ namespace MaxWorlds.Combat
             }
         }
 
+        /// <summary>MV-1619: where damage, hit tests and spawned projectiles start - Max's centre line. The mounted muzzle (MV-1609) is VISUAL only.</summary>
+        public Vector3 GameplayOrigin => transform.position;
+
         private void FireTick()
         {
-            Vector3 origin = MaxWorlds.VFX.MaxSockets.PrimaryOrigin(this, transform.position);   // MV-1609
+            Vector3 origin = GameplayOrigin;   // MV-1619
+            Vector3 muzzle = MaxWorlds.VFX.MaxSockets.PrimaryOrigin(this, origin);   // visual only
             Vector3 dir = transform.forward;
 
             SeekerPulse pulse = SeekerPulse.Fire(origin, dir, DefaultPulseSpeed, DefaultPulseTurnRateDegPerSec,
@@ -296,11 +300,11 @@ namespace MaxWorlds.Combat
             _timeSinceLastPulse = 0f;
 
             // MV-758: the muzzle punctuation — one per shot, under 0.22s cadence so it can't smear.
-            if (_vfx != null) _vfx.Muzzle(origin, dir, RateVisualStrength);
+            if (_vfx != null) _vfx.Muzzle(muzzle, dir, RateVisualStrength);
 
             // MV-770 spec part 2, item 2: one weapon-arm recoil kick per pulse — MaxRig owns the actual
             // kick (same "signal in, presentation elsewhere" split as ShockPulseLanded/RocketMuzzle).
-            HudSignals.EmitLppePulseFired(origin, dir);
+            HudSignals.EmitLppePulseFired(muzzle, dir);
         }
 
         /// <summary>Shock: every <see cref="ShockHitInterval"/>th pulse to land on the SAME robot within

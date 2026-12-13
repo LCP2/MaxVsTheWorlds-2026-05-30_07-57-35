@@ -401,9 +401,12 @@ namespace MaxWorlds.Combat
             return count;
         }
 
+        /// <summary>MV-1619: where damage, hit tests and spawned projectiles start - Max's centre line. The mounted muzzle (MV-1609) is VISUAL only.</summary>
+        public Vector3 GameplayOrigin => transform.position;
+
         private void FireTick()
         {
-            Vector3 origin = MaxWorlds.VFX.MaxSockets.PrimaryOrigin(this, transform.position);   // MV-1609: the mounted gun's muzzle
+            Vector3 origin = GameplayOrigin;   // MV-1619: centre line; the muzzle is visual only
             Vector3 dir = transform.forward;
             // Effective reach/spread after any nozzle upgrades (YT-133) — the hit test, the reticle
             // and the VFX all read these same numbers, so the beam you see is the beam that hits.
