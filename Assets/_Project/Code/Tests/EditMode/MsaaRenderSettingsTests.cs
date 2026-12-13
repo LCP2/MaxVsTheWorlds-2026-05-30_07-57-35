@@ -10,7 +10,7 @@ namespace MaxWorlds.Tests.EditMode
     /// MV-507 turned MSAA on in every render tier (m_MSAA: 1 = disabled, was the prior state). Every
     /// surface in MAX is flat-tinted with no texture, normal map or gradient, so an aliased silhouette
     /// edge is the single most visible artefact on screen — this was the largest share of "Max is low
-    /// res and clunky". MV-574 reverses that for the Mobile tier only: MSAA 4x at full native iPhone
+    /// res and clunky". MV-574 reversed that for the Mobile tier only (MV-1616 then put 4x back, because WebGL and iOS both render Max with the Mobile asset): MSAA 4x at full native iPhone
     /// resolution with HDR was found to be the largest bandwidth item on a tile-based mobile GPU and the
     /// leading cause of iOS heat/battery drain, while <c>BackyardLighting.EnablePostProcessingOnCamera</c>'s
     /// FXAA pass (untouched by this ticket) keeps the image anti-aliased at near-zero extra cost. PC and
@@ -49,17 +49,17 @@ namespace MaxWorlds.Tests.EditMode
         }
 
         [Test]
-        public void MobileTier_DropsMsaaForHeat_WithoutDroppingSsao()
+        public void MobileTier_RunsMsaaForMaxsEdges_WithoutDroppingSsao()
         {
             var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(MobileRpAsset);
             Assert.IsNotNull(pipeline, $"URP asset missing: {MobileRpAsset}");
 
-            // MV-574: MSAA 4x at native iPhone resolution was the largest bandwidth item on a
-            // tile-based mobile GPU and the leading cause of the reported heat/battery drain. Resolved
-            // value, not the "m_MSAA: N" source line.
-            Assert.AreEqual(1, pipeline.msaaSampleCount,
-                "MSAA must resolve to disabled (1x) on Mobile — 4x at native res + HDR is what generates " +
-                "the heat; FXAA (BackyardLighting.EnablePostProcessingOnCamera) is the AA pass this tier keeps.");
+            // MV-1616 supersedes MV-574 here: WebGL and iPhone both use quality level 0 (this asset), so with
+            // MSAA off Max's thin geometry and his 0.012 m inverted-hull outline crawled on both. Lee's
+            // order is 4x; MV-574's heat concern (4x at native res + HDR is the biggest bandwidth item on a
+            // tile-based GPU) is accepted and flagged on the ticket. Resolved value, not the source line.
+            Assert.AreEqual(4, pipeline.msaaSampleCount,
+                "MSAA must resolve to 4x on Mobile (MV-1616) - WebGL and iOS render Max with this asset.");
 
             // MV-969: SSAO is now the mobile tier's own OFF dial, not a thing that must survive
             // untouched — a depth copy plus AO passes every frame, mostly invisible under Stormdrain's

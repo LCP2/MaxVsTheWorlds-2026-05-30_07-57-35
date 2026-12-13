@@ -175,7 +175,9 @@ namespace MaxWorlds.VFX
             for (int i = 0; i < _live.Length; i++)
             {
                 if (!full && !_upper[i]) continue;   // the legs keep the code-driven gait
-                _live[i].localPosition = Vector3.Lerp(_live[i].localPosition, _copy[i].localPosition, w);
+                // MV-1616: the clip animates Hips absolutely; add back how far the shortened legs lowered it
+                Vector3 target = _copy[i].localPosition + (_live[i] == _rig.Hips ? _rig.HipsLocalOffset : Vector3.zero);
+                _live[i].localPosition = Vector3.Lerp(_live[i].localPosition, target, w);
                 _live[i].localRotation = Quaternion.Slerp(_live[i].localRotation, _copy[i].localRotation, w);
             }
             _dirty = true;

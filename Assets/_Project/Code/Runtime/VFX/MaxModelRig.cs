@@ -24,11 +24,17 @@ namespace MaxWorlds.VFX
         /// <summary>The upper body may twist this far from the hips toward the aim; beyond it the hips turn.</summary>
         public const float MaxSpineTwist = 60f;
 
-        public const float LegSwingDegrees = 28f;
         public const float KneeFlexRange = 58f;
-        public const float KneeFlexBase = 6f;
         public const float BreathHz = 0.25f;
         public const float BreathAmount = 0.012f;
+
+        /// <summary>MV-1616: the pre-MV-1608 code-built body's hip-joint height (0.74 m) over its total
+        /// height (<see cref="TargetHeight"/>). The model's legs are shortened to this ratio.</summary>
+        public const float LegacyHipRatio = 0.74f / TargetHeight;
+
+        /// <summary>MV-1616: stride length = 2 x leg length x this, so a planted foot slides back exactly as
+        /// fast as the ground goes by.</summary>
+        public const float StrideFactor = 0.6f;
 
         // ---------------------------------------------------------------- pure pose maths
 
@@ -37,20 +43,51 @@ namespace MaxWorlds.VFX
             public float UpLegL, UpLegR, KneeL, KneeR, FootL, FootR;
         }
 
-        /// <summary>Leg angles (degrees about the rig's right axis) at a gait phase in cycles
-        /// [0, 1) and a speed 0..1. Left and right are half a cycle apart.</summary>
-        public static Gait SolveGait(float phase01, float speed01)
+        /// <summary>Metres of ground covered by one full left+right stride for a leg of this reach.</summary>
+        public static float StrideLength(float legReach) => 2f * legReach * StrideFactor;
+
+        /// <summary>Gait cycles per second that keep the planted foot still against the ground.</summary>
+        public static float StrideFrequency(float speed, float legReach) =>
+            legReach > 0.01f ? speed / StrideLength(legReach) : 0f;
+
+        /// <summary>
+        /// Leg angles (degrees about the rig's right axis) at a gait phase in cycles [0, 1), a speed 0..1
+        /// and the hip-to-ankle <paramref name="legReach"/>. Left and right are half a cycle apart.
+        /// MV-1616: the stance half (the foot travelling back) moves the ankle at constant speed
+        /// (+/- stride/4 about the hip) so, driven at <see cref="StrideFrequency"/>, it stays planted; the
+        /// swing half eases it forward with the knee flexed. Below a small speed the legs blend to idle.
+        /// </summary>
+        public static Gait SolveGait(float phase01, float speed01, float legReach)
         {
-            float q = phase01 * Mathf.PI * 2f;
-            float swing = Mathf.Sin(q) * LegSwingDegrees * speed01;
-            float kneeL = (Mathf.Max(0f, Mathf.Cos(q)) * KneeFlexRange + KneeFlexBase) * speed01;
-            float kneeR = (Mathf.Max(0f, Mathf.Cos(q + Mathf.PI)) * KneeFlexRange + KneeFlexBase) * speed01;
+            float blend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.1f, 0.2f, speed01));
+            float a = StrideLength(legReach) * 0.25f * blend;
+            LegAngles(phase01, legReach, a, blend, out float thL, out float kL);
+            LegAngles(phase01 + 0.5f, legReach, a, blend, out float thR, out float kR);
             return new Gait
             {
-                UpLegL = swing, UpLegR = -swing, KneeL = kneeL, KneeR = kneeR,
-                // keep the soles roughly level while the leg swings
-                FootL = -(swing * 0.5f) - kneeL * 0.3f, FootR = swing * 0.5f - kneeR * 0.3f,
+                UpLegL = thL, UpLegR = thR, KneeL = kL, KneeR = kR,
+                FootL = -(thL + kL), FootR = -(thR + kR),   // soles stay level
             };
+        }
+
+        private static void LegAngles(float phase01, float reach, float a, float blend, out float thigh, out float knee)
+        {
+            float p = Mathf.Repeat(phase01 - 0.25f, 1f);   // 0..0.5 stance (forward extreme to back extreme), 0.5..1 swing
+            float zf, k;
+            if (p < 0.5f)
+            {
+                zf = Mathf.Lerp(a, -a, p / 0.5f);
+                k = 0f;
+            }
+            else
+            {
+                float s = (p - 0.5f) / 0.5f;
+                zf = -a * Mathf.Cos(Mathf.PI * s);
+                k = KneeFlexRange * Mathf.Sin(Mathf.PI * s) * blend;
+            }
+            float chord = reach * Mathf.Cos(k * 0.5f * Mathf.Deg2Rad);
+            thigh = -Mathf.Asin(Mathf.Clamp(zf / Mathf.Max(0.01f, chord), -1f, 1f)) * Mathf.Rad2Deg - k * 0.5f;
+            knee = k;
         }
 
         /// <summary>
@@ -134,9 +171,16 @@ namespace MaxWorlds.VFX
         private float _hipsYawLocal, _spineTwist;
         private bool _seeded;
 
-        private MaxModelRig(Transform axes, Transform root, SkinnedMeshRenderer skin, Animator animator, float height)
+        /// <summary>MV-1616: how far the Hips bone was lowered (in its parent's local space) when the legs were
+        /// shortened. The gesture clips animate Hips absolutely, so they add this back.</summary>
+        public Vector3 HipsLocalOffset { get; private set; }
+
+        /// <summary>MV-1616: hip joint to ankle distance, metres (the leg the gait is planted on).</summary>
+        public float LegReach { get; private set; }
+
+        private MaxModelRig(Transform axes, Transform root, SkinnedMeshRenderer skin, Animator animator, float height, Vector3 hipsOffset)
         {
-            _axes = axes; Root = root; Skin = skin; Animator = animator; Height = height;
+            _axes = axes; Root = root; Skin = skin; Animator = animator; Height = height; HipsLocalOffset = hipsOffset;
 
             Hips = Find("Hips"); Spine = Find("Spine"); Spine2 = Find("Spine2"); Head = Find("Head");
             UpLegL = Find("LeftUpLeg"); LegL = Find("LeftLeg"); FootL = Find("LeftFoot");
@@ -154,6 +198,7 @@ namespace MaxWorlds.VFX
             _foreLenL = Vector3.Distance(ForeArmL.position, HandL.position);
             _upperLenR = Vector3.Distance(ArmR.position, ForeArmR.position);
             _foreLenR = Vector3.Distance(ForeArmR.position, HandR.position);
+            LegReach = Vector3.Distance(axes.InverseTransformPoint(UpLegL.position), axes.InverseTransformPoint(FootL.position));
         }
 
         /// <summary>True for the bones <see cref="Pose"/> writes every call (everything else keeps whatever it was last given).</summary>
@@ -191,14 +236,82 @@ namespace MaxWorlds.VFX
                 axes.InverseTransformPoint(rUp.position).x < axes.InverseTransformPoint(lUp.position).x)
                 wrapper.localRotation = Quaternion.Euler(0f, 180f, 0f);
 
-            Bounds b = skin.bounds;
-            float h = Mathf.Max(0.01f, b.size.y);
-            wrapper.localScale = Vector3.one * (TargetHeight / h);
-            b = skin.bounds;
-            wrapper.localPosition = new Vector3(0f, -b.min.y, 0f);   // feet on y = 0
-            b = skin.bounds;
+            // MV-1616: shorten the legs to the pre-MV-1608 body's hip-height ratio, keeping his overall
+            // height. The thigh bones are scaled (the shin and foot follow) and the Hips bone dropped by the
+            // same amount so the soles stay on the floor; the whole model is then scaled back up to
+            // TargetHeight.
+            Measure(skin, axes, out float minY, out float maxY);
+            float total = Mathf.Max(0.01f, maxY - minY);
+            Vector3 hipsOffset = Vector3.zero;
+            Transform hips = FindIn(go.transform, "Hips");
+            float dropped = 0f;
+            if (hips != null && rUp != null && lUp != null)
+            {
+                float h0 = 0.5f * (axes.InverseTransformPoint(lUp.position).y + axes.InverseTransformPoint(rUp.position).y) - minY;
+                float x = LegacyHipRatio * (total - h0) / (1f - LegacyHipRatio);
+                if (h0 > 0.01f && x > 0.1f * h0 && x < h0 - 0.005f)
+                {
+                    float f = x / h0;
+                    dropped = h0 - x;
+                    Vector3 before = hips.localPosition;
+                    lUp.localScale *= f;
+                    rUp.localScale *= f;
+                    hips.position -= axes.TransformVector(Vector3.up * dropped);
+                    hipsOffset = hips.localPosition - before;
+                }
+            }
 
-            return new MaxModelRig(axes, wrapper, skin, animator, b.size.y);
+            if (!Measure(skin, axes, out minY, out maxY, fitLocalBounds: true))
+            {
+                maxY = minY + total - dropped;
+            }
+            // Scale from the renderer's own bounds, as before MV-1616 (they read a few percent taller than the
+            // mesh because the root bone is tilted, and the height contract is stated against them).
+            float reported = Mathf.Max(0.01f, skin.bounds.size.y);
+            float scale = TargetHeight / reported;
+            wrapper.localScale = Vector3.one * scale;
+            wrapper.localPosition = new Vector3(0f, -minY * scale, 0f);   // feet on y = 0
+
+            return new MaxModelRig(axes, wrapper, skin, animator, reported * scale, hipsOffset);
+        }
+
+        /// <summary>The posed mesh's lowest and highest point in <paramref name="axes"/> space (a CPU bake), or
+        /// the renderer's bounds if the mesh cannot be baked. With <paramref name="fitLocalBounds"/> the
+        /// skinned renderer's local bounds are refit to the baked mesh.</summary>
+        private static bool Measure(SkinnedMeshRenderer skin, Transform axes, out float minY, out float maxY, bool fitLocalBounds = false)
+        {
+            var baked = new Mesh();
+            try
+            {
+                skin.BakeMesh(baked, false);
+                Vector3[] v = baked.vertices;
+                if (v.Length > 0)
+                {
+                    minY = float.MaxValue; maxY = float.MinValue;
+                    Transform rb = skin.rootBone != null ? skin.rootBone : skin.transform;
+                    var lb = new Bounds(rb.InverseTransformPoint(skin.transform.TransformPoint(v[0])), Vector3.zero);
+                    for (int i = 0; i < v.Length; i++)
+                    {
+                        Vector3 w = skin.transform.TransformPoint(v[i]);
+                        float y = axes.InverseTransformPoint(w).y;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                        if (fitLocalBounds) lb.Encapsulate(rb.InverseTransformPoint(w));
+                    }
+                    if (fitLocalBounds)
+                    {
+                        skin.localBounds = lb;
+                    }
+                    return true;
+                }
+            }
+            catch (System.Exception) { /* fall through to the renderer's bounds */ }
+            finally { Object.DestroyImmediate(baked); }
+
+            Bounds b = skin.bounds;
+            minY = axes.InverseTransformPoint(b.min).y;
+            maxY = axes.InverseTransformPoint(b.max).y;
+            return false;
         }
 
         /// <summary>The FBX's embedded PNGs are not picked up by Unity's importer, so they live beside it
@@ -235,7 +348,7 @@ namespace MaxWorlds.VFX
 
             for (int n = 0; n < _bones.Length; n++) _bones[n].localRotation = _rest[n];
 
-            Gait g = SolveGait(i.GaitPhase01, i.Speed01);
+            Gait g = SolveGait(i.GaitPhase01, i.Speed01, LegReach);
             float roll = -Mathf.Sin(i.GaitPhase01 * Mathf.PI * 2f) * 1.2f * i.Speed01;
 
             Turn(Hips, 0, Quaternion.Euler(0f, _hipsYawLocal, roll));

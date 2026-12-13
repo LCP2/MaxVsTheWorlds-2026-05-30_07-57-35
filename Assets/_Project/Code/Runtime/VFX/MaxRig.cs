@@ -355,10 +355,9 @@ namespace MaxWorlds.VFX
 
         // ---------------------------------------------------------------- tuning
 
-        [Header("Run cycle (MV-851)")]
-        [Tooltip("Strides per second at full stick. The legs swing at this rate and he bobs twice per " +
-                 "stride, which is what a step is. MV-851: 1.75 Hz, the approved prototype's own number.")]
-        [SerializeField] private float strideRate = 1.75f;   // MV-851: was 1.85 (MV-678's own tune, now superseded)
+        [Header("Run cycle (MV-851, MV-1616)")]
+        // MV-1616: the stride rate is no longer a constant. The gait advances at ground speed / stride length
+        // (MaxModelRig.StrideFrequency), so the planted foot stays still against the ground.
 
         [Tooltip("How far he bobs, in metres, peak-to-peak at full stick — MV-851's own formula: " +
                  "(1 - |sin(phase)|) * bobAmplitude - bobOffset, so he rises as his legs pass under him " +
@@ -1121,17 +1120,26 @@ namespace MaxWorlds.VFX
             Vector3 moveLocal = transform.InverseTransformDirection(
                 new Vector3(_max.MoveInput.x, 0f, _max.MoveInput.y));
 
-            // MV-678: moveLocal.z is signed — positive forwards, negative back — so the legs can now
-            // run backwards when he does, instead of always playing a forwards cycle while he
-            // backpedals. A raw sign flip would flicker every frame during a pure strafe, where
-            // moveLocal.z hovers around zero: only cross StrideDeadband to change direction, and hold
-            // the last direction while inside it.
-            if (moveLocal.z > StrideDeadband) _strideDir = 1f;
-            else if (moveLocal.z < -StrideDeadband) _strideDir = -1f;
+            // MV-678 / MV-1616: the legs cycle in the direction of travel relative to his HIPS (which face the
+            // move direction while aiming, see MaxModelRig.SolveYaw), so moving forward plays a forward walk
+            // and backing away plays it in reverse. Hold the last direction inside StrideDeadband so a pure
+            // strafe does not flip it every frame.
+            bool movingNow = _max.MoveInput.sqrMagnitude > 0.01f;
+            float facingYaw = transform.eulerAngles.y;
+            float moveYaw = movingNow ? Mathf.Atan2(_max.MoveInput.x, _max.MoveInput.y) * Mathf.Rad2Deg : facingYaw;
+            bool aimingNow = _max.IsAiming && !(_gestures != null && _gestures.Machine.SuspendsAim);
+            MaxModelRig.SolveYaw(moveYaw, facingYaw, aimingNow, movingNow, out float hipsYaw, out _);
+            float forward01 = speed01 * Mathf.Cos(Mathf.DeltaAngle(hipsYaw, moveYaw) * Mathf.Deg2Rad);
 
-            // The stride only advances while he is actually moving, so he stops mid-step instead of
-            // marching on the spot.
-            _stride += strideRate * speed01 * dt * Mathf.PI * 2f * _strideDir;
+            if (forward01 > StrideDeadband) _strideDir = 1f;
+            else if (forward01 < -StrideDeadband) _strideDir = -1f;
+
+            // The stride advances at the rate that keeps the planted foot still on the ground: frequency =
+            // forward ground speed / stride length (2 x leg length x 0.6). At rest it does not advance, so
+            // he stops mid-step instead of marching on the spot.
+            float legReach = _model != null && _model.LegReach > 0.01f ? _model.LegReach : 0.74f;
+            float groundSpeed = Mathf.Abs(forward01) * _max.WalkSpeed;
+            _stride += MaxModelRig.StrideFrequency(groundSpeed, legReach) * dt * Mathf.PI * 2f * _strideDir;
             if (_stride > Mathf.PI * 2f) _stride -= Mathf.PI * 2f;
             else if (_stride < -Mathf.PI * 2f) _stride += Mathf.PI * 2f;
 
