@@ -8,8 +8,8 @@ namespace MaxWorlds.VFX
     /// MV-1620: Max's locomotion is motion-captured (<c>Resources/Models/Max/Max_locomotion</c>), not a
     /// hand-written gait. Six clips sit in one <see cref="AnimationMixerPlayable"/> (no Animator Controller):
     /// Combat_Stance, Walk_Forward_While_Shooting, Run_and_Shoot, Walk_Backward_While_Shooting,
-    /// Walk_Left_with_Gun and its Humanoid-mirrored twin (the importer's mirror flag, see
-    /// <c>MaxModelImportPostprocessor</c>). Max always faces his aim, so the weights come from his velocity in
+    /// Walk_Left_with_Gun and Walk_Right_with_Gun (MV-1621: a real take, Generic, no mirror;
+    /// see <c>MaxModelImportPostprocessor</c>). Max always faces his aim, so the weights come from his velocity in
     /// that frame: <see cref="SolveWeights"/> (pure) blends the four directions by the velocity angle, splits
     /// forward between walk and run, fades to Combat_Stance below 0.1 of max speed; <see cref="Update"/>
     /// smooths them over 0.15 s, scales each clip's playback speed to the ground speed (no skating) and
@@ -97,7 +97,7 @@ namespace MaxWorlds.VFX
             _maxSpeed = maxSpeed;
             for (int i = 0; i < SlotCount; i++) _speed[i] = 1f;
             if (rig == null || rig.Animator == null) return;
-            var prefab = Resources.Load<GameObject>(MaxModelRig.ResourcePath);
+            var prefab = Resources.Load<GameObject>(MaxModelRig.ClipsPrefabResource);   // MV-1621: the clips' own skeleton
             var clips = Resources.LoadAll<AnimationClip>(GestureTable.ClipsResource);
             if (prefab == null || clips.Length == 0) return;
 
@@ -117,9 +117,8 @@ namespace MaxWorlds.VFX
             ghostAnimator.applyRootMotion = false;
             ghostAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
-            _live = rig.Animator.GetComponentsInChildren<Transform>(true);
-            _copy = _ghost.GetComponentsInChildren<Transform>(true);
-            if (_live.Length != _copy.Length) { Kill(_ghost); _ghost = null; return; }
+            MaxModelRig.MapBones(rig.Animator.transform, _ghost.transform, out _live, out _copy);
+            if (_live.Length == 0) { Kill(_ghost); _ghost = null; return; }
 
             _graph = PlayableGraph.Create("MaxLocomotion");
             _graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);

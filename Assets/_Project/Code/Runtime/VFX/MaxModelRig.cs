@@ -103,6 +103,21 @@ namespace MaxWorlds.VFX
         /// <summary>True for the bones <see cref="Pose"/> writes every call (everything else keeps whatever it was last given).</summary>
         public bool IsPoseDriven(Transform t) => PoseFromClips || System.Array.IndexOf(_bones, t) >= 0;
 
+        /// <summary>MV-1621: the locomotion/gesture clips are Generic and their paths start at mixamorig:Hips
+        /// (Max_locomotion has no SmartRigArmature parent), so they animate a copy of Max_locomotion's own
+        /// skeleton. Pairs every live bone with the copy bone of the same name (live-only nodes are skipped).</summary>
+        public static void MapBones(Transform live, Transform copy, out Transform[] liveBones, out Transform[] copyBones)
+        {
+            var byName = new System.Collections.Generic.Dictionary<string, Transform>();
+            foreach (var t in copy.GetComponentsInChildren<Transform>(true)) byName[t.name] = t;
+            var l = new System.Collections.Generic.List<Transform>(); var c = new System.Collections.Generic.List<Transform>();
+            foreach (var t in live.GetComponentsInChildren<Transform>(true))
+                if (t.name.StartsWith("mixamorig:") && byName.TryGetValue(t.name, out var m)) { l.Add(t); c.Add(m); }
+            liveBones = l.ToArray(); copyBones = c.ToArray();
+        }
+
+        public const string ClipsPrefabResource = "Models/Max/Max_locomotion";
+
         private Transform Find(string name)
         {
             foreach (var t in Root.GetComponentsInChildren<Transform>(true))

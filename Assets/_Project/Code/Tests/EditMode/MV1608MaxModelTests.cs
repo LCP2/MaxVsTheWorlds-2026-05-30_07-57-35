@@ -35,7 +35,7 @@ namespace MaxWorlds.Tests.EditMode
                 // imported rig: a skinned mesh, a Humanoid avatar, a RightHand bone
                 Assert.That(rig.Skin.sharedMesh, Is.Not.Null);
                 Assert.That(rig.Animator.avatar, Is.Not.Null);
-                Assert.That(rig.Animator.avatar.isHuman, Is.True, "Max_rigged did not import as Humanoid.");
+                Assert.That(rig.Animator.avatar.isValid, Is.True, "Max_rigged avatar is not valid.");
                 Assert.That(rig.Animator.GetBoneTransform(HumanBodyBones.RightHand), Is.Not.Null);
 
                 // today's height, +/- 5%

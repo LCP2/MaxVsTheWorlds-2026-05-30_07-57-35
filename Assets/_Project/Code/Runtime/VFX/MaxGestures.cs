@@ -45,7 +45,7 @@ namespace MaxWorlds.VFX
         {
             _rig = rig;
             if (rig == null || rig.Animator == null) return;
-            var prefab = Resources.Load<GameObject>(MaxModelRig.ResourcePath);
+            var prefab = Resources.Load<GameObject>(MaxModelRig.ClipsPrefabResource);   // MV-1621: the clips' own skeleton
             var clips = Resources.LoadAll<AnimationClip>(GestureTable.ClipsResource);
             if (prefab == null || clips.Length == 0) return;
 
@@ -61,9 +61,8 @@ namespace MaxWorlds.VFX
             ghostAnimator.applyRootMotion = false;
             ghostAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;   // no renderers left: "based on renderers" would cull it forever
 
-            _live = rig.Animator.GetComponentsInChildren<Transform>(true);
-            _copy = _ghost.GetComponentsInChildren<Transform>(true);
-            if (_live.Length != _copy.Length) { Kill(_ghost); _ghost = null; return; }
+            MaxModelRig.MapBones(rig.Animator.transform, _ghost.transform, out _live, out _copy);
+            if (_live.Length == 0) { Kill(_ghost); _ghost = null; return; }
             int n = _live.Length;
             _restPos = new Vector3[n]; _restRot = new Quaternion[n];
             _upper = new bool[n]; _driven = new bool[n];
@@ -78,8 +77,8 @@ namespace MaxWorlds.VFX
                 if (_live[i] == rig.HandR) _handR = i;
             }
 
-            _upperMask = NewMask(fullBody: false);
-            _fullMask = NewMask(fullBody: true);
+            _upperMask = NewMask(_ghost.transform, GhostSpineSet(_ghost.transform, upperSet, _live, _copy));
+            _fullMask = NewMask(_ghost.transform, null);
 
             _graph = PlayableGraph.Create("MaxGestures");
             _graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
@@ -109,15 +108,26 @@ namespace MaxWorlds.VFX
                 Machine.SetSlamImpactClipTime(LowestHandClipTime(GestureId.Slam));
         }
 
-        private static AvatarMask NewMask(bool fullBody)
+        private static HashSet<Transform> GhostSpineSet(Transform ghostRoot, HashSet<Transform> liveUpper, Transform[] live, Transform[] copy)
         {
-            var m = new AvatarMask();
-            foreach (AvatarMaskBodyPart part in System.Enum.GetValues(typeof(AvatarMaskBodyPart)))
+            var set = new HashSet<Transform>();
+            for (int i = 0; i < live.Length; i++) if (liveUpper.Contains(live[i])) set.Add(copy[i]);
+            return set;
+        }
+
+        /// <summary>MV-1621: the clips are Generic (no Humanoid body parts), so the mask is a list of transform
+        /// paths under the ghost root: every bone for the full-body mask, the Spine subtree for the upper one.</summary>
+        private static AvatarMask NewMask(Transform root, HashSet<Transform> only)
+        {
+            var all = new List<Transform>(root.GetComponentsInChildren<Transform>(true));
+            var m = new AvatarMask { transformCount = all.Count };
+            for (int i = 0; i < all.Count; i++)
             {
-                if (part == AvatarMaskBodyPart.LastBodyPart) continue;
-                bool legsOrRoot = part == AvatarMaskBodyPart.Root || part == AvatarMaskBodyPart.LeftLeg
-                               || part == AvatarMaskBodyPart.RightLeg;
-                m.SetHumanoidBodyPartActive(part, fullBody || !legsOrRoot);
+                var path = new System.Text.StringBuilder(all[i].name);
+                if (all[i] == root) path.Clear();
+                else for (var t = all[i].parent; t != null && t != root; t = t.parent) path.Insert(0, t.name + "/");
+                m.SetTransformPath(i, path.ToString());
+                m.SetTransformActive(i, only == null || only.Contains(all[i]));
             }
             return m;
         }
