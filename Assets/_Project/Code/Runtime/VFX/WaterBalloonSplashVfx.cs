@@ -42,15 +42,13 @@ namespace MaxWorlds.VFX
         private const float SheetLift = 0.034f;
         private const float RippleLift = 0.036f;
         private const float FoamLift = 0.040f;
-        private const float SpokeLift = 0.042f;
 
-        private static readonly Color Foam = new Color(1f, 1f, 1f, 0.95f);
+        private static readonly Color Foam = new Color(0.82f, 0.95f, 1f, 0.8f);
         private static readonly Color WetPatchColor = new Color(40f / 255f, 85f / 255f, 70f / 255f, 0.6f);
 
         private ParticleSystem _burst;   // droplets only - stretched along velocity, real gravity
         private GroundRing _sheet;       // translucent hose-blue disc (also the crown pool)
         private GroundRing _foam;        // bright foam rim on the sheet's edge
-        private GroundRing _spokes;      // short crown spokes
         private GroundRing _ripple1, _ripple2;
         private GroundRing _patch;       // wet patch: the stop zone, lasting the halt duration
         private GroundRing _shine;       // one soft highlight on the wet patch
@@ -71,11 +69,10 @@ namespace MaxWorlds.VFX
             _burst = BuildBurst();
             _patch = MakeLayer("SplashWetPatch", VfxMaterials.Splat(), PatchLift);
             _shine = MakeLayer("SplashShine", VfxMaterials.Disc(), ShineLift);
-            _sheet = MakeLayer("SplashSheet", VfxMaterials.Disc(), SheetLift);
+            _sheet = MakeLayer("SplashSheet", VfxMaterials.WaterSheet(), SheetLift);
             _ripple1 = MakeLayer("SplashRipple1", VfxMaterials.FoamRing(), RippleLift);
             _ripple2 = MakeLayer("SplashRipple2", VfxMaterials.FoamRing(), RippleLift);
-            _foam = MakeLayer("SplashFoam", VfxMaterials.FoamRing(), FoamLift);
-            _spokes = MakeLayer("SplashSpokes", VfxMaterials.Spokes(), SpokeLift);
+            _foam = MakeLayer("SplashFoam", VfxMaterials.WaterRim(), FoamLift);
         }
 
         private GroundRing MakeLayer(string name, Texture2D tex, float lift)
@@ -171,9 +168,6 @@ namespace MaxWorlds.VFX
                 float foamA = 1f - Mathf.Clamp01((age - SheetEnd) / 0.25f);
                 if (foamA > 0f) _foam.Show(_origin, sheetR, WithAlpha(Foam, foamA)); else _foam.Hide();
 
-                float spokeA = age < CrownEnd ? 1f : 1f - Mathf.Clamp01((age - CrownEnd) / (SheetEnd - CrownEnd));
-                if (spokeA > 0f) _spokes.Show(_origin, sheetR * 1.35f, WithAlpha(Foam, spokeA)); else _spokes.Hide();
-
                 if (age >= CrownEnd)
                 {
                     float rippleA = 0.55f * (1f - settle);
@@ -184,7 +178,7 @@ namespace MaxWorlds.VFX
             }
             else
             {
-                _sheet.Hide(); _foam.Hide(); _spokes.Hide(); _ripple1.Hide(); _ripple2.Hide();
+                _sheet.Hide(); _foam.Hide(); _ripple1.Hide(); _ripple2.Hide();
             }
 
             float patchEnd = _stopSeconds + PatchFadeSeconds;

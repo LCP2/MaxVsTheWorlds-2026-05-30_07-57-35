@@ -223,18 +223,35 @@ namespace MaxWorlds.VFX
             });
         }
 
-        /// <summary>MV-1576: short radial spokes (splash crown) - 14 dashes between 62% and 98% of
-        /// the radius.</summary>
-        public static Texture2D Spokes(int size = 128)
+        /// <summary>MV-1617: the water sheet - an irregular (lumpy, never a perfect circle) soft-edged
+        /// disc, no radial structure. Lumps are low harmonics so the outline stays a puddle.</summary>
+        public static Texture2D WaterSheet(int size = 128)
         {
-            return Tex($"spokes{size}", size, (nx, ny) =>
+            return Tex($"watersheet{size}", size, (nx, ny) =>
             {
                 float d = Mathf.Sqrt(nx * nx + ny * ny) * 2f;
-                if (d < 0.62f || d >= 0.98f) return 0f;
-                float a = Mathf.Atan2(ny, nx) / (2f * Mathf.PI) * 14f;
-                float off = Mathf.Abs(a - Mathf.Round(a));          // 0 on a spoke centre line
-                return (1f - Edge(0.03f, 0.08f, off)) * (1f - Edge(0.9f, 0.98f, d));
+                float r = WaterOutline(Mathf.Atan2(ny, nx));
+                if (d >= r) return 0f;
+                return 1f - Edge(r * 0.55f, r, d);
             });
+        }
+
+        /// <summary>MV-1617: a thin, brighter, soft rim following the same irregular outline as
+        /// <see cref="WaterSheet"/>; hollow inside.</summary>
+        public static Texture2D WaterRim(int size = 128)
+        {
+            return Tex($"waterrim{size}", size, (nx, ny) =>
+            {
+                float d = Mathf.Sqrt(nx * nx + ny * ny) * 2f;
+                float r = WaterOutline(Mathf.Atan2(ny, nx));
+                if (d >= r) return 0f;
+                return Edge(r * 0.80f, r * 0.92f, d) * (1f - Edge(r * 0.92f, r, d));
+            });
+        }
+
+        private static float WaterOutline(float angle)
+        {
+            return 0.93f + 0.04f * Mathf.Sin(angle * 3f + 0.7f) + 0.025f * Mathf.Sin(angle * 5f + 2.1f);
         }
 
         /// <summary>Soft radial glow, no hard core — additive flashes and the muzzle bloom.</summary>
@@ -295,6 +312,8 @@ namespace MaxWorlds.VFX
             if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f);          // 0 opaque, 1 transparent
             if (m.HasProperty("_Blend")) m.SetFloat("_Blend", additive ? 2f : 0f); // 2 additive, 0 alpha
             if (m.HasProperty("_ZWrite")) m.SetFloat("_ZWrite", 0f);
+            // MV-1617: always depth-tested, so robots/props/Max in front of a ground mark hide it.
+            if (m.HasProperty("_ZTest")) m.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.LessEqual);
             if (m.HasProperty("_Cull")) m.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off);
             if (m.HasProperty("_SrcBlend"))
                 m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
