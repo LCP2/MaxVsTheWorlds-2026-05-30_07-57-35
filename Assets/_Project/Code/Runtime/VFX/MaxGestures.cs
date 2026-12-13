@@ -15,8 +15,8 @@ namespace MaxWorlds.VFX
     /// and an Animator evaluated over bones something else has just written does not reliably overwrite them.
     /// <see cref="Apply"/> then blends the copy's masked bones (the upper body - Spine and everything under it -
     /// or, for the slam, the whole body) into the live ones by <see cref="MaxGestureMachine.Weight"/> (fade in
-    /// 0.15 s, out 0.2 s). The legs keep Pose's code-driven gait. Bones Pose never writes (fingers, shoulders,
-    /// ...) return to rest each frame so a finished gesture leaves nothing behind.
+    /// 0.15 s, out 0.2 s). The legs keep the MV-1620 locomotion clips (<see cref="MaxLocomotion"/>), which write every bone each
+    /// frame, so a finished gesture leaves nothing behind.
     /// </summary>
     public sealed class MaxGestures
     {
@@ -174,10 +174,8 @@ namespace MaxWorlds.VFX
             bool full = GestureTable.Of(id).FullBody;
             for (int i = 0; i < _live.Length; i++)
             {
-                if (!full && !_upper[i]) continue;   // the legs keep the code-driven gait
-                // MV-1616: the clip animates Hips absolutely; add back how far the shortened legs lowered it
-                Vector3 target = _copy[i].localPosition + (_live[i] == _rig.Hips ? _rig.HipsLocalOffset : Vector3.zero);
-                _live[i].localPosition = Vector3.Lerp(_live[i].localPosition, target, w);
+                if (!full && !_upper[i]) continue;   // the legs keep the locomotion clips
+                _live[i].localPosition = Vector3.Lerp(_live[i].localPosition, _copy[i].localPosition, w);
                 _live[i].localRotation = Quaternion.Slerp(_live[i].localRotation, _copy[i].localRotation, w);
             }
             _dirty = true;

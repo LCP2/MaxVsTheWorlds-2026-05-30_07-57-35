@@ -11,7 +11,9 @@ namespace MaxWorlds.Editor
     ///
     ///   * Max_rigged.fbx: Humanoid, avatar created from this model, materials via the URP Lit
     ///     material-description path (M4 replaces the shader).
-    ///   * Max_clips.fbx: Humanoid, avatar created from this model (MV-1610: copying the rigged avatar fails).
+    ///   * Max_locomotion.fbx (MV-1620, replaces Max_clips.fbx): Humanoid, avatar created from this model
+    ///     (MV-1610: copying the rigged avatar fails). Its .meta carries the clip list: the locomotion takes
+    ///     loop, and Walk_Right_with_Gun is Walk_Left_with_Gun with the Humanoid mirror flag on.
     ///
     /// No Animator Controller is created. This ticket drives the bones from code.
     /// </summary>

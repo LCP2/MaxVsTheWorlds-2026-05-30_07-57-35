@@ -46,7 +46,7 @@ namespace MaxWorlds.VFX
         public static GestureDef Of(GestureId id) =>
             id == GestureId.Wave ? Wave : id == GestureId.Booster ? Booster : Slam;
 
-        public const string ClipsResource = "Models/Max/Max_clips";
+        public const string ClipsResource = "Models/Max/Max_locomotion";
     }
 
     /// <summary>
@@ -69,7 +69,7 @@ namespace MaxWorlds.VFX
 
         public GestureId Active { get; private set; } = GestureId.None;
         public bool IsPlaying => Active != GestureId.None;
-        /// <summary>True from the first gesture frame; the legs keep the code-driven gait either way.</summary>
+        /// <summary>True from the first gesture frame; the legs keep the locomotion clips either way.</summary>
         public bool IsLocomotion => Active == GestureId.None;
         public float Time => _time;
         public float IdleTime => _idle;

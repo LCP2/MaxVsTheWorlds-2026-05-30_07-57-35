@@ -52,9 +52,9 @@ namespace MaxWorlds.Tests.EditMode
                 MaxModelRig rig = MaxModelRig.Attach(axes);
                 Assert.That(rig, Is.Not.Null);
                 MaxGestures g = MaxGestures.Create(rig);
-                Assert.That(g.HasClips, Is.True, "Resources/Models/Max/Max_clips gave no gesture clips");
+                Assert.That(g.HasClips, Is.True, "Resources/Models/Max/Max_locomotion gave no gesture clips");
 
-                var inp = new MaxModelRig.Inputs { HandTargetL = rig.HandL.position, HandTargetR = rig.HandR.position };
+                var inp = new MaxModelRig.Inputs();
                 g.Machine.BeginSlam();
                 float lowest = float.MaxValue, lowestAt = 0f;
                 for (float t = 0f; t < 2.1f; t += Dt)

@@ -24,7 +24,7 @@ namespace MaxWorlds.Tests.EditMode
         }
 
         [Test]
-        public void MaxIsTheRiggedModelAtHisOldHeightAndTheBonesFollowTheGaitAndTheAim()
+        public void MaxIsTheRiggedModelAtHisOldHeightAndTheSpineFollowsTheAim()
         {
             var axes = new GameObject("MV1608-axes").transform;
             try
@@ -41,25 +41,9 @@ namespace MaxWorlds.Tests.EditMode
                 // today's height, +/- 5%
                 Assert.That(rig.Skin.bounds.size.y, Is.EqualTo(LegacyHeight).Within(LegacyHeight * 0.05f));
 
-                Vector3 restHandL = rig.HandL.position, restHandR = rig.HandR.position;
+                // MV-1620: the legs are the locomotion clips'; the spine twist toward the aim stays
                 Quaternion restHips = rig.Hips.rotation, restSpine2 = rig.Spine2.rotation;
-
-                // gait phase 0.25 vs 0.75: the left thigh swings to opposite extremes
-                var inp = new MaxModelRig.Inputs { Speed01 = 1f, HandTargetL = restHandL, HandTargetR = restHandR };
-                inp.GaitPhase01 = 0.25f;
-                rig.Pose(inp, -1f);
-                Quaternion a = rig.UpLegL.localRotation;
-                inp.GaitPhase01 = 0.75f;
-                rig.Pose(inp, -1f);
-                Quaternion b = rig.UpLegL.localRotation;
-                Assert.That(Quaternion.Angle(a, b), Is.GreaterThanOrEqualTo(20f));
-
-                // aim 45 degrees right of the move direction: the upper body is 45 off the hips
-                inp = new MaxModelRig.Inputs
-                {
-                    Speed01 = 1f, Aiming = true, Moving = true, MoveYaw = 0f, AimYaw = 45f,
-                    HandTargetL = restHandL, HandTargetR = restHandR,
-                };
+                var inp = new MaxModelRig.Inputs { Speed01 = 1f, Moving = true, MoveYaw = 0f, AimYaw = 45f };
                 rig.Pose(inp, -1f);
                 float hipsYaw = YawOf(rig.Hips.rotation * Quaternion.Inverse(restHips));
                 float spineYaw = YawOf(rig.Spine2.rotation * Quaternion.Inverse(restSpine2));
