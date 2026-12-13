@@ -41,8 +41,7 @@ namespace MaxWorlds.Tests.EditMode
                         Assert.That(bars.SecondaryAmmoText.text, Is.EqualTo(want), $"{kind} with {ammo} ammo");
                     }
                 }
-                Assert.That(bars.SecondaryRect.rect.width, Is.GreaterThanOrEqualTo(88f), "ring width, ref px");
-                Assert.That(bars.SecondaryRect.rect.height, Is.GreaterThanOrEqualTo(88f), "ring height, ref px");
+                // MV-1615: the 88 px ring-size floor was dropped - the readout was too big; size is covered by MV1615AmmoReadoutOneLineTests.
 
                 var hud = hudGo.AddComponent<HudController>();
                 Invoke(hud, "Awake"); Invoke(hud, "OnEnable");
