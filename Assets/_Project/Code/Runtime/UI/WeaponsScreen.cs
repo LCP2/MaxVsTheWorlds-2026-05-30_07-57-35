@@ -396,6 +396,7 @@ namespace MaxWorlds.UI
                 ModalFrameRateGate.Exit();
                 MaxWorlds.Audio.RigAudioMix.RigOpen = false;
             }
+            if (_turntable != null) _turntable.Release();
             if (_canvas != null) Destroy(_canvas.gameObject);
         }
 
@@ -992,6 +993,7 @@ namespace MaxWorlds.UI
             Time.timeScale = _prevTimeScale;
             ModalFrameRateGate.Exit();
             _screenRoot.gameObject.SetActive(false);
+            ReleaseTurntable();   // MV-1613: stop rendering and free the RenderTexture the moment the RIG closes
         }
 
         /// <summary>A Morphing Module was collected (MV-424, replacing the old shed → badge → BUILD
@@ -2126,6 +2128,7 @@ namespace MaxWorlds.UI
             _treePanel = null; _treePanelBorder = null; _treeSlotText = null; _treeNameText = null;
             _detailDesc = null; _detailPanel = null; _detailPath = null; _detailName = null; _detailEffect = null; _detailValue = null; _detailLevel = null;
             _detailUpgrade = null; _detailUpgradeBg = null; _detailUpgradeText = null; _selectionRing = null; _detailPips.Clear();
+            _turntableImage = null;   // MV-1613: the RawImage dies with the panel; the stage itself lives on the screen and is re-shown by RefreshDetail
             for (int i = 0; i < 3; i++) { _costLabel[i] = null; _costValue[i] = null; _costIcon[i] = null; }
             if (_quitDialog != null)
             {
@@ -2544,6 +2547,17 @@ namespace MaxWorlds.UI
         private readonly Image[] _costIcon = new Image[3];
         private const float DetailPad = 20f, DetailButtonH = 110f, CostRowH = 40f;
 
+        // MV-1613: the weapon close-up lives in the free band of the detail panel, between the description (ends at
+        // frame y 348) and the cost block. A band shorter than TurntableMinBandH (the 852x393 phone canvas leaves
+        // ~70) hides it entirely and never creates the stage or its RenderTexture.
+        private const float TurntableTop = 352f, TurntableBottomGap = 4f, TurntableMinBandH = 160f;
+        private RawImage _turntableImage;
+        private WeaponTurntableStage _turntable;
+        /// <summary>MV-1613: test access - the live turntable stage (null until the RIG has opened on a node with a weapon model and room for it).</summary>
+        public WeaponTurntableStage Turntable => _turntable;
+        /// <summary>MV-1613: the RawImage showing the turntable, null in phone layout.</summary>
+        public RawImage TurntableImage => _turntableImage;
+
         /// <summary>MV-1411: test access - the detail panel's name line, level line, effect line (empty
         /// until MV-1400), UPGRADE/UNLOCK/MAXED button and its label.</summary>
         public TextMeshProUGUI DetailNameText => _detailName;
@@ -2672,6 +2686,18 @@ namespace MaxWorlds.UI
                 _costIcon[i].raycastTarget = false;
             }
 
+            // MV-1613: the turntable band - a square as wide as the panel allows, centred, only when it fits.
+            _turntableImage = null;
+            float bandH = rowsTop - TurntableBottomGap - TurntableTop;
+            if (bandH >= TurntableMinBandH)
+            {
+                float side = Mathf.Min(inner, bandH);
+                _turntableImage = AddRaw(tr, "Weapon Turntable");
+                PlaceTopLeft(_turntableImage.rectTransform, new Rect(DetailPad + (inner - side) * 0.5f, TurntableTop + (bandH - side) * 0.5f, side, side));
+                _turntableImage.raycastTarget = false;
+                _turntableImage.gameObject.SetActive(false);
+            }
+
             var btnRect = new Rect(DetailPad, d.height - DetailPad - DetailButtonH, inner, DetailButtonH);
             _detailUpgradeBg = AddImage(tr, CrispUi.RoundedBox(64, 0.3f), Color.white, "Detail Upgrade");
             _detailUpgradeBg.type = Image.Type.Sliced;
@@ -2686,6 +2712,59 @@ namespace MaxWorlds.UI
             _detailUpgradeText.enableAutoSizing = true;
             _detailUpgradeText.fontSizeMin = 20f; _detailUpgradeText.fontSizeMax = 36f;
             _detailUpgradeText.raycastTarget = false;
+        }
+
+        private static RawImage AddRaw(RectTransform parent, string name)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+            go.transform.SetParent(parent, false);
+            return go.GetComponent<RawImage>();
+        }
+
+        /// <summary>MV-1613: the weapon model the close-up shows for <paramref name="node"/>, or null when the node
+        /// has none (MOVE / SUPPORT / the other ENERGY nodes): PRIMARY shows the active primary, SECONDARY the
+        /// equipped secondary, the ZERO POINT nodes (e_zp*) the canister.</summary>
+        public static bool TryTurntableEntry(RigAbilityLayout node, out WeaponModelEntry entry)
+        {
+            entry = default;
+            if (node == null) return false;
+            if (node.Id.StartsWith("e_zp", StringComparison.Ordinal)) { entry = WeaponModelCatalog.ZeroPoint; return true; }
+            if (node.Category == "PRIMARY") { entry = WeaponModelCatalog.ForPrimary(WeaponSystemState.ActivePrimary); return true; }
+            if (node.Category == "SECONDARY")
+            {
+                switch (WeaponSystemState.SecondaryKind)
+                {
+                    case SecondaryKind.ShoulderRack: entry = WeaponModelCatalog.ShoulderRack; return true;
+                    case SecondaryKind.Orbitals: entry = WeaponModelCatalog.Orbitals; return true;
+                    default: entry = WeaponModelCatalog.WaterBomb; return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>MV-1613: shows / hides / releases the close-up for the selected node (called from RefreshDetail).</summary>
+        private void RefreshTurntable(RigAbilityLayout node, int level, int max, Color accent)
+        {
+            bool show = _open && _turntableImage != null && node != null && TryTurntableEntry(node, out var entry);
+            if (show)
+            {
+                if (_turntable == null) _turntable = WeaponTurntableStage.Create(transform);
+                show = _turntable.Show(TurntableEntryFor(node), accent, level, max);
+            }
+            if (_turntableImage != null)
+            {
+                _turntableImage.gameObject.SetActive(show);
+                if (show) _turntableImage.texture = _turntable.Texture;
+            }
+            if (!show) ReleaseTurntable();
+        }
+
+        private static WeaponModelEntry TurntableEntryFor(RigAbilityLayout node) { TryTurntableEntry(node, out var e); return e; }
+
+        private void ReleaseTurntable()
+        {
+            if (_turntableImage != null) _turntableImage.texture = null;
+            if (_turntable != null) _turntable.Release();
         }
 
         private void BuildSelectionRing(RectTransform parent)
@@ -2794,7 +2873,7 @@ namespace MaxWorlds.UI
             {
                 _costLabel[i].gameObject.SetActive(false); _costValue[i].gameObject.SetActive(false); _costIcon[i].gameObject.SetActive(false);
             }
-            if (!has) return;
+            if (!has) { RefreshTurntable(null, 0, 0, Color.white); return; }
 
             string category = node.Category;
             string family = RigBoardLayout.CategoryFamily(category);
@@ -2845,6 +2924,10 @@ namespace MaxWorlds.UI
                     buttonText = !live && short_ > 0 ? $"NEED {short_} MORE PARTS" : (RigState.IsOwned(id) ? "UPGRADE   " : "UNLOCK   ") + price;
                 }
             }
+            {
+                int tMax = Mathf.Max(1, RigBoard.Exists(id) ? RigBoard.MaxLevel(id) : node.MaxLevel);
+                RefreshTurntable(node, RigState.Level(id), tMax, fam);
+            }
             _detailLevel.color = Dim;
             _detailUpgradeText.text = buttonText;
             // MV-1424: affordable = family colour with dark text; otherwise dark grey with light text (#E6E8EF on #2A2D38,
@@ -2887,8 +2970,10 @@ namespace MaxWorlds.UI
             if (id == null || _draftActive) return;
             if (RigState.IsOwned(id) && !RigState.CanSpendPart(id)) return;   // MAXED
             if (IsCeremonySuppressingAbility(id)) return;
+            int levelBefore = RigState.Level(id);
             OnRigNodeTapped(id);
             Refresh();   // the wallet/level events repaint too; this keeps the panel right even when they have not fired yet
+            if (_turntable != null && _turntable.IsActive && RigState.Level(id) > levelBefore) _turntable.Flourish();   // MV-1613
         }
 
         private static void PlaceTopLeft(RectTransform r, Rect rect)

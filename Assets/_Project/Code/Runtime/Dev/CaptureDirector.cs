@@ -731,6 +731,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1605ZeroPointWave());
             Add(BuildMv1608MaxModel());
             Add(BuildMv1612Weapons());
+            Add(BuildMv1613RigTurntable());
             Add(BuildMv1436A5TopDown());
             return d;
         }
@@ -4149,6 +4150,92 @@ namespace MaxWorlds.Dev
                 OutputDirs = new[] { outDir },
                 TimeoutSeconds = 180,
                 Shots = shots,
+            };
+        }
+
+        /// <summary>MV-1613: FIVE stills of THE RIG on PRIMARY, one per world, showing the weapon turntable in the detail
+        /// panel's free band (16:9). Writes <c>docs/press/MV-1613-w1.png</c> .. <c>-w5.png</c>. Run via
+        /// <c>cc-mv1613-capture.bat</c>.</summary>
+        private static CapturePreset BuildMv1613RigTurntable()
+        {
+            string outDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "docs", "press"));
+            var loadouts = new[]
+            {
+                (WeaponCatalog.PrimaryKind.Rcda, SecondaryKind.WaterBalloon),
+                (WeaponCatalog.PrimaryKind.Lppe, SecondaryKind.ShoulderRack),
+                (WeaponCatalog.PrimaryKind.Ricochet, SecondaryKind.ShoulderRack),
+                (WeaponCatalog.PrimaryKind.Undertow, SecondaryKind.ShoulderRack),
+                (WeaponCatalog.PrimaryKind.LightMissile, SecondaryKind.Orbitals),
+            };
+
+            IEnumerator Shot(Camera cam, int world)
+            {
+                var hud = FindFirstObjectByType<HudController>();
+                if (hud != null) hud.gameObject.SetActive(false);
+                var screen = FindFirstObjectByType<WeaponsScreen>();
+                if (screen == null) throw new CaptureAbortException("no WeaponsScreen in the scene");
+                if (screen.IsOpen) screen.Close();   // the previous world's shot
+                screen.Open(); screen.Close();       // first-ever Build() happens here, not mid-shot
+                for (int i = 0; i < 3; i++) yield return null;
+                WeaponSystemState.ApplyLoadout(world, loadouts[world].Item1, loadouts[world].Item2);
+                for (int i = 0; i < 3; i++) yield return null;
+                screen.Open();
+                screen.ApplyBoardScale(16f / 9f, 1080);   // lay the RIG out for the 1920x1080 target, not the headless player's ambient window
+                for (int i = 0; i < 3; i++) yield return null;
+                // The RIG's own ScreenSpaceOverlay canvas is invisible to cam.Render(): flip it for the shot (same fix as MV-1245).
+                int ui = LayerMask.NameToLayer("UI");
+                if (ui >= 0) cam.cullingMask |= (1 << ui);
+                Canvas canvas = screen.RootCanvas;
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = cam;
+                canvas.planeDistance = 1f;
+                for (int i = 0; i < 40; i++)   // the stage renders by hand at 30 fps on unscaled time
+                {
+                    screen.ApplyBoardScale(16f / 9f, 1080);   // any RIG refresh re-reads the ambient aspect; hold the 16:9 layout
+                    yield return null;
+                }
+                var stage = screen.Turntable;
+                string diag = "stage=" + (stage != null) + " image=" + (screen.TurntableImage != null && screen.TurntableImage.gameObject.activeInHierarchy);
+                if (stage != null)
+                {
+                    diag += " model=" + (stage.Model != null ? stage.Model.name : "null") + " renders=" + stage.RenderCount + " rt=" + (stage.Texture != null && stage.Texture.IsCreated());
+                    if (stage.Texture != null)
+                    {
+                        var prev = RenderTexture.active;
+                        RenderTexture.active = stage.Texture;
+                        var probe = new Texture2D(stage.Texture.width, stage.Texture.height, TextureFormat.RGBA32, false);
+                        probe.ReadPixels(new Rect(0, 0, stage.Texture.width, stage.Texture.height), 0, 0);
+                        RenderTexture.active = prev;
+                        int lit = 0; foreach (var px in probe.GetPixels32()) if (px.a > 8) lit++;
+                        diag += " litPixels=" + lit + "/" + (stage.Texture.width * stage.Texture.height);
+                        Destroy(probe);
+                    }
+                }
+                Debug.Log("[MV1613Capture] world " + (world + 1) + " " + diag);
+            }
+
+            var shots = new List<CaptureShot>();
+            for (int w = 0; w < 5; w++)
+            {
+                int world = w;
+                shots.Add(new CaptureShot("MV-1613-w" + (w + 1), cam => Shot(cam, world)));
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1613rig",
+                LogTag = "[MV1613Capture]",
+                Flag = "-mv1613shot",
+                ArmFile = "Temp/mv1613.arm",
+                HeadlessMarker = "Temp/mv1613.headless",
+                DoneFileName = "_mv1613_done.txt",
+                Width = 1920,
+                Height = 1080,
+                DisableBrain = true,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 240,
+                Shots = shots,
+                Cleanup = () => { Time.timeScale = 1f; },
             };
         }
 
