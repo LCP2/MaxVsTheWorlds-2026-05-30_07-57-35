@@ -105,9 +105,10 @@ namespace MaxWorlds.Pickups
                 if (t.Root != null) { if (Application.isPlaying) UnityEngine.Object.Destroy(t.Root); else UnityEngine.Object.DestroyImmediate(t.Root); }
             _all.Clear();
             _collectedShedIds.Clear();
+            _scenery = null;
         }
 
-        public static void Register(ShedDeviceTether t) => _all.Add(t);
+        public static void Register(ShedDeviceTether t) { _all.Add(t); _scenery = null; }
 
         public static bool IsCollected(string shedId) => !string.IsNullOrEmpty(shedId) && _collectedShedIds.Contains(shedId);
 
@@ -442,7 +443,7 @@ namespace MaxWorlds.Pickups
         /// <summary>Booster hex is 0.8 m tall; its centre rests this far above the tower top.</summary>
         public const float BoosterAboveTower = 0.45f;
         public const float ShieldClearance = 0.25f, ShieldAlpha = 0.15f;
-        public const float CableHeight = 0.05f, CableWidth = 0.16f, CableDotDiameter = 0.3f, CableDotSpeed = 1f;
+        public const float CableHeight = 0.12f, CableWidth = 0.16f, CableDotDiameter = 0.3f, CableDotSpeed = 1f;
         public const int CableDotCount = 3;
         /// <summary>MV-1602: the dark under-stroke runs this far (m) below the neon line.</summary>
         public const float UnderDrop = 0.01f;
@@ -609,10 +610,14 @@ namespace MaxWorlds.Pickups
             if (t.Line == null || t.Shed == null || t.Root == null) return;
             Vector3 start = t.Root.transform.position; start.y += CableHeight;
             Vector3 end = t.Shed.position; end.y = start.y;
+            Vector3 shedCentre = end;
             Vector3 bend = new Vector3(start.x, start.y, end.z);   // along z first, then x - the picture's route
+            // MV-1624: the cable ends at the edge of the shed's visible footprint, not under its body.
+            end = FootprintEdge(t, bend, shedCentre);
+            if (end == shedCentre && FootprintContains(t, bend)) { end = FootprintEdge(t, start, bend); bend = end; }   // the tower stands in the shed's shadow line: the cable comes straight in along z
             t.CablePathStart = start; t.CablePathBend = bend; t.CablePathEnd = end;
-            if (t.DrapedPoints != null && (t.DrapedFor - end).sqrMagnitude < 0.0025f && Mathf.Abs(t.DrapedFor.y - end.y) < 0.001f) return;
-            t.DrapedFor = end;
+            if (t.DrapedPoints != null && (t.DrapedFor - shedCentre).sqrMagnitude < 0.0025f && Mathf.Abs(t.DrapedFor.y - shedCentre.y) < 0.001f) return;
+            t.DrapedFor = shedCentre;
 
             var pts = new List<Vector3>();
             AddLeg(pts, start, bend, true);
@@ -620,7 +625,12 @@ namespace MaxWorlds.Pickups
             // Lift every vertex over (surface probing starts on the first live tick - see EnableSurfaceDrape) the static surface under it (and under its neighbours, so a segment never cuts a cover's edge).
             //SYNC   // first build only: the map's colliders were just created (a per-tick sync perturbs live physics)
             var h = new float[pts.Count];
-            if (t.SurfaceProbe) for (int i = 0; i < pts.Count; i++) h[i] = SurfaceHeight(t, pts[i]);
+            if (t.SurfaceProbe)
+            {
+                List<Bounds> near = NearScenery(t, pts);
+                for (int i = 0; i < pts.Count; i++)
+                    h[i] = Mathf.Max(SurfaceHeight(t, pts[i]), SceneryTop(t, near, pts[i]));
+            }
             var lifted = new Vector3[pts.Count];
             for (int i = 0; i < pts.Count; i++)
             {
@@ -678,23 +688,123 @@ namespace MaxWorlds.Pickups
             return 0f;
         }
 
+        private static List<Bounds> _scenery;
+
+        private static bool IsCableOrFx(Renderer r) => r is LineRenderer || r is ParticleSystemRenderer || r is TrailRenderer;
+
+        /// <summary>MV-1624: renderer bounds of static scenery that can hide a cable - everything drawn that is not ground (a flat
+        /// slab at or below <see cref="GroundTop"/>, or a huge backdrop), a tether, a shed, a pickup, a machine or Max.
+        /// Built once per level (cleared by <see cref="Reset"/>/<see cref="Register"/>).</summary>
+        public const float GroundTop = 0.2f, BackdropSize = 30f;
+
+        private static List<Bounds> Scenery()
+        {
+            if (_scenery != null) return _scenery;
+            var list = new List<Bounds>();
+            foreach (Renderer r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if (r == null || !r.gameObject.activeInHierarchy || IsCableOrFx(r)) continue;
+                Bounds b = r.bounds;
+                if (b.max.y <= GroundTop || b.size.x > BackdropSize || b.size.z > BackdropSize || b.size.y > 20f) continue;
+                if (r.GetComponentInParent<Pickup>() != null || r.GetComponentInParent<IDamageable>() != null) continue;
+                if (r.GetComponentInParent<MaxWorlds.Player.PlayerController>() != null) continue;
+                bool own = false;
+                foreach (ShedDeviceTether o in _all) if (o.Root != null && r.transform.IsChildOf(o.Root.transform)) { own = true; break; }
+                if (!own) list.Add(b);
+            }
+            _scenery = list;
+            return list;
+        }
+
+        /// <summary>Scenery bounds near the cable's path (and not part of its own shed).</summary>
+        private static List<Bounds> NearScenery(ShedDeviceTether t, List<Vector3> pts)
+        {
+            var near = new List<Bounds>();
+            if (pts.Count == 0) return near;
+            Vector3 lo = pts[0], hi = pts[0];
+            foreach (Vector3 p in pts) { lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p); }
+            Renderer[] own = t.Shed != null ? t.Shed.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
+            foreach (Bounds b in Scenery())
+            {
+                if (b.max.x < lo.x || b.min.x > hi.x || b.max.z < lo.z || b.min.z > hi.z) continue;
+                bool isShed = false;
+                foreach (Renderer r in own) if (r != null && r.bounds == b) { isShed = true; break; }
+                if (!isShed) near.Add(b);
+            }
+            return near;
+        }
+
+        /// <summary>Top (relative to the tether root) of the highest scenery bounds covering the ground point of <paramref name="p"/>.</summary>
+        private static float SceneryTop(ShedDeviceTether t, List<Bounds> near, Vector3 p)
+        {
+            float top = 0f;
+            foreach (Bounds b in near)
+                if (p.x >= b.min.x && p.x <= b.max.x && p.z >= b.min.z && p.z <= b.max.z)
+                    top = Mathf.Max(top, b.max.y - t.Root.transform.position.y);
+            return top;
+        }
+
+        /// <summary>MV-1624: where the cable's last leg meets the edge of the shed's visible footprint (union of its renderer bounds,
+        /// a hair of margin); the shed's centre when it has no renderers or the bend already lies inside it.</summary>
+        private static bool Footprint(ShedDeviceTether t, float y, out Bounds fp)
+        {
+            bool any = false;
+            fp = default;
+            foreach (Renderer r in t.Shed.GetComponentsInChildren<Renderer>(false))
+            {
+                if (r == null || IsCableOrFx(r)) continue;
+                if (!any) { fp = r.bounds; any = true; } else fp.Encapsulate(r.bounds);
+            }
+            if (!any) return false;
+            fp.Expand(new Vector3(0.1f, 0f, 0.1f));
+            fp.center = new Vector3(fp.center.x, y, fp.center.z);
+            fp.size = new Vector3(fp.size.x, 1000f, fp.size.z);
+            return true;
+        }
+
+        private static bool FootprintContains(ShedDeviceTether t, Vector3 p) => Footprint(t, p.y, out Bounds fp) && fp.Contains(p);
+
+        private static Vector3 FootprintEdge(ShedDeviceTether t, Vector3 bend, Vector3 shedCentre)
+        {
+            if (!Footprint(t, bend.y, out Bounds fp)) return shedCentre;
+            Vector3 d = shedCentre - bend;
+            float len = d.magnitude;
+            if (len < 0.01f || fp.Contains(bend)) return shedCentre;
+            var ray = new Ray(bend, d / len);
+            if (fp.IntersectRay(ray, out float dist) && dist < len) return bend + ray.direction * dist;
+            return shedCentre;
+        }
+
         /// <summary>Where a dot carrying <paramref name="progress"/> metres (wrapped to the path length) sits on the cable.</summary>
         public static Vector3 PointAlongCable(ShedDeviceTether t, float progress)
         {
-            float leg1 = Vector3.Distance(t.CablePathStart, t.CablePathBend);
-            float leg2 = Vector3.Distance(t.CablePathBend, t.CablePathEnd);
-            float total = leg1 + leg2;
-            if (total < 0.01f) return t.CablePathStart;
+            Vector3[] pl = t.DrapedPoints;
+            if (pl == null || pl.Length < 2) pl = new[] { t.CablePathStart, t.CablePathBend, t.CablePathEnd };
+            float total = PolyLength(pl);
+            if (total < 0.01f) return pl[0];
             float d = Mathf.Repeat(progress, total);
-            return d <= leg1
-                ? Vector3.Lerp(t.CablePathStart, t.CablePathBend, leg1 > 0f ? d / leg1 : 0f)
-                : Vector3.Lerp(t.CablePathBend, t.CablePathEnd, leg2 > 0f ? (d - leg1) / leg2 : 0f);
+            for (int i = 1; i < pl.Length; i++)
+            {
+                float seg = Vector3.Distance(pl[i - 1], pl[i]);
+                if (d <= seg || i == pl.Length - 1) return Vector3.Lerp(pl[i - 1], pl[i], seg > 0f ? Mathf.Clamp01(d / seg) : 0f);
+                d -= seg;
+            }
+            return pl[pl.Length - 1];
+        }
+
+        private static float PolyLength(Vector3[] pl)
+        {
+            float total = 0f;
+            for (int i = 1; i < pl.Length; i++) total += Vector3.Distance(pl[i - 1], pl[i]);
+            return total;
         }
 
         private static void MoveDots(ShedDeviceTether t)
         {
             if (t.Dots == null) return;
-            float total = Vector3.Distance(t.CablePathStart, t.CablePathBend) + Vector3.Distance(t.CablePathBend, t.CablePathEnd);
+            float total = t.DrapedPoints != null && t.DrapedPoints.Length > 1
+                ? PolyLength(t.DrapedPoints)
+                : Vector3.Distance(t.CablePathStart, t.CablePathBend) + Vector3.Distance(t.CablePathBend, t.CablePathEnd);
             float spacing = total / Mathf.Max(1, t.Dots.Length);
             for (int i = 0; i < t.Dots.Length; i++)
                 if (t.Dots[i] != null) t.Dots[i].position = PointAlongCable(t, t.DotTravel * CableDotSpeed + spacing * i);

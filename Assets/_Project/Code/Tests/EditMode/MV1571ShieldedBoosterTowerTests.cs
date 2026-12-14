@@ -73,8 +73,8 @@ namespace MaxWorlds.Tests.EditMode
             Vector3 first = t.Line.GetPosition(0), last = t.Line.GetPosition(t.Line.positionCount - 1);
             Assert.That(Vector2.Distance(new Vector2(first.x, first.z), new Vector2(t.Root.transform.position.x, t.Root.transform.position.z)), Is.LessThanOrEqualTo(0.1f),
                 "cable's first point must be at the tower");
-            Assert.That(Vector2.Distance(new Vector2(last.x, last.z), new Vector2(t.Shed.position.x, t.Shed.position.z)), Is.LessThanOrEqualTo(0.1f),
-                "cable's last point must be at the shed");
+            Assert.That(Vector2.Distance(new Vector2(last.x, last.z), new Vector2(t.Shed.position.x, t.Shed.position.z)), Is.LessThanOrEqualTo(1.5f),
+                "cable's last point must be at the shed's edge (MV-1624: it ends at the visible footprint, no longer under the body)");
             int dots = t.Root.GetComponentsInChildren<Transform>(true).Count(x => x.name.StartsWith("Dot"));
             Assert.That(dots, Is.GreaterThanOrEqualTo(3), "cable needs >= 3 travelling dots");
         }
