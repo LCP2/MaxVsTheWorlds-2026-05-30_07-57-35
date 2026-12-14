@@ -59,6 +59,13 @@ namespace MaxWorlds.UI
         // MV-1537: frame lengths as a share of W - target set by SetBarRatios, drawn grows toward it.
         private float _healthRatioTarget = 1f, _weaponRatioTarget = 1f, _healthRatio = 1f, _weaponRatio = 1f;
         private RectTransform _healthGhost, _weaponGhost;
+        // MV-1628: HEALTH / CAPACITY captions above the bars; strings rebuilt only when an integer changes.
+        public const int BarCaptionSize = 16;
+        private Text _healthCaption, _weaponCaption;
+        private int _capHealthCur = int.MinValue, _capHealthMax = int.MinValue;
+        private int _capWeaponCur = int.MinValue, _capWeaponMax = int.MinValue;
+        public Text HealthCaption => _healthCaption;
+        public Text WeaponCaption => _weaponCaption;
 
         /// <summary>The state the view is drawing from - what the blink/vignette key off.</summary>
         public MaxStatusState State { get; private set; } = MaxStatusState.Normal;
@@ -266,8 +273,53 @@ namespace MaxWorlds.UI
             lr.anchoredPosition = new Vector2(0f, 2f);   // name + m:ss ride ABOVE the pill (the tray is below)
             _capsuleRoot.gameObject.SetActive(false);
 
+            _healthCaption = BuildBarCaption("Health Caption", safeRoot, "HEALTH");
+            _weaponCaption = BuildBarCaption("Capacity Caption", safeRoot, "CAPACITY");
+            ((RectTransform)_weaponCaption.transform.parent).anchoredPosition = new Vector2(BarCentreOffset, -(TopEdge - 2f));
+
             BuildSecondaryIcon(safeRoot);
             ApplyLayout();
+        }
+
+        /// <summary>MV-1628: caption sitting just above a bar, left-aligned to the bar's left edge.</summary>
+        private static Text BuildBarCaption(string name, RectTransform safeRoot, string text)
+        {
+            var t = NewLabel(NewRect(name, safeRoot), text, TextAnchor.LowerLeft, BarCaptionSize);
+            var holder = (RectTransform)t.transform.parent;
+            holder.anchorMin = holder.anchorMax = new Vector2(0.5f, 1f);
+            holder.pivot = new Vector2(0f, 0f);
+            holder.sizeDelta = new Vector2(220f, BarCaptionSize + 2f);
+            holder.anchoredPosition = new Vector2(-(BarCentreOffset + BarWidth), -(TopEdge - 2f));
+            t.fontStyle = FontStyle.BoldAndItalic;
+            return t;
+        }
+
+        /// <summary>MV-1628: "HEALTH 500 / 500" - rebuilt only when either integer changes.</summary>
+        public static string CaptionText(string label, int current, int max) => label + "  " + current + " / " + max;
+
+        private void TickCaptions(PlayerHealth health, float gauge)
+        {
+            if (health != null)
+            {
+                int cur = Mathf.RoundToInt(health.Current), max = Mathf.RoundToInt(health.Max);
+                if (cur != _capHealthCur || max != _capHealthMax)
+                {
+                    _capHealthCur = cur; _capHealthMax = max;
+                    _healthCaption.text = CaptionText("HEALTH", cur, max);
+                }
+            }
+            var kind = MaxWorlds.Weapons.WeaponSystemState.ActivePrimary;
+            float cap = HudBarScale.WeaponCapacity(kind, Mathf.Max(0, HudBarScale.CapacityLevel(kind)));
+            int wMax = Mathf.RoundToInt(cap), wCur = Mathf.RoundToInt(cap * Mathf.Clamp01(gauge));
+            if (wCur != _capWeaponCur || wMax != _capWeaponMax)
+            {
+                _capWeaponCur = wCur; _capWeaponMax = wMax;
+                _weaponCaption.text = CaptionText("CAPACITY", wCur, wMax);
+            }
+            // The health bar's RIGHT end stays at the badge, so its left edge (and caption) moves with its length.
+            float left = -(BarCentreOffset + HealthLen);
+            _healthRoot.anchoredPosition = new Vector2(left, _healthRoot.anchoredPosition.y);
+            ((RectTransform)_healthCaption.transform.parent).anchoredPosition = new Vector2(left, -(TopEdge - 2f));
         }
 
         // ---------- layout ----------
@@ -403,6 +455,7 @@ namespace MaxWorlds.UI
                 r.offsetMin = new Vector2(0f, 2f); r.offsetMax = new Vector2(0f, -2f);
             }
 
+            TickCaptions(health, _bottomless ? 1f : gauge);
             TickBadge(time);
             TickCapsule(time);
             TickSecondary(dt);

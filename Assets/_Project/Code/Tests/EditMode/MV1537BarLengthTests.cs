@@ -12,7 +12,7 @@ namespace MaxWorlds.Tests.EditMode
     /// <summary>
     /// MV-1577 (supersedes the MV-1537 capacity-proportional lengths): the top-HUD bars' LENGTH goes by
     /// upgrade LEVEL, not raw capacity. Asserts the resolved frame widths of the real
-    /// <see cref="MaxStatusBars"/>: health and weapon both draw 0.625 W at level 0, 0.8125 W at half the
+    /// <see cref="MaxStatusBars"/>: health and weapon both draw 0.25 W at level 0 (MV-1628; was 0.625), 0.625 W at half the
     /// levels and W at the top level, for RCDA, LPPE and Ricochet; and no MV-1537 outline Image is active.
     ///
     /// Fails on base (this test updated alone): the RCDA weapon frame at level 0 is ~0.2 W and health ~0.67 W,
@@ -65,12 +65,12 @@ namespace MaxWorlds.Tests.EditMode
                 Assert.That(hTop, Is.GreaterThan(1), "sanity: e_hp has levels");
 
                 var w = Widths(bars);
-                Assert.That(w.health, Is.EqualTo(0.625f * W).Within(1f), "health at level 0");
-                Assert.That(w.weapon, Is.EqualTo(0.625f * W).Within(1f), "weapon at level 0");
+                Assert.That(w.health, Is.EqualTo(0.25f * W).Within(1f), "health at level 0");
+                Assert.That(w.weapon, Is.EqualTo(0.25f * W).Within(1f), "weapon at level 0");
 
                 RaiseTo(capId, wTop / 2); RaiseTo("e_hp", hTop / 2);
                 w = Widths(bars);
-                float wHalf = (0.625f + 0.375f * (wTop / 2) / wTop) * W, hHalf = (0.625f + 0.375f * (hTop / 2) / hTop) * W;
+                float wHalf = (0.25f + 0.75f * (wTop / 2) / wTop) * W, hHalf = (0.25f + 0.75f * (hTop / 2) / hTop) * W;
                 Assert.That(w.weapon, Is.EqualTo(wHalf).Within(1f), "weapon at half the levels");
                 Assert.That(w.health, Is.EqualTo(hHalf).Within(1f), "health at half the levels");
 

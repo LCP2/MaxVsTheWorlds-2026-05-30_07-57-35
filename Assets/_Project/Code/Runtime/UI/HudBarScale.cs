@@ -68,15 +68,15 @@ namespace MaxWorlds.UI
             }
         }
 
-        /// <summary>MV-1577: every bar starts at this share of W at upgrade level 0.</summary>
-        public const float StartRatio = 0.625f;
+        /// <summary>MV-1628: every bar starts at this share of W at upgrade level 0 (was 0.625, MV-1577).</summary>
+        public const float StartRatio = 0.25f;
 
-        /// <summary>MV-1577: frame share of W for an upgrade LEVEL: linear from 0.625 (L0) to 1 (top).</summary>
+        /// <summary>MV-1577: frame share of W for an upgrade LEVEL: linear from 0.25 (L0) to 1 (top).</summary>
         public static float LevelRatio(int level, int topLevel) =>
             topLevel <= 0 ? StartRatio
                 : StartRatio + (1f - StartRatio) * Mathf.Clamp01((float)Mathf.Max(0, level) / topLevel);
 
-        /// <summary>Weapon bar frame length as a share of W, for a CAPACITY level (no track = 0.625).</summary>
+        /// <summary>Weapon bar frame length as a share of W, for a CAPACITY level (no track = StartRatio).</summary>
         public static float WeaponFrameRatio(WeaponCatalog.PrimaryKind kind, int level) =>
             LevelRatio(level, CapacityTopLevel(kind));
 
