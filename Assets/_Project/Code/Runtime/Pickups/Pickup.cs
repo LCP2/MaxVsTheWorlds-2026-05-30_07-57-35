@@ -257,7 +257,9 @@ namespace MaxWorlds.Pickups
             Booster = kind;
             if (_boosterCapsule == null) return;
             Color c = BoosterState.ColorOf(kind);
-            _boosterCapsule.sharedMaterial = MaterialLibrary.Tinted(SurfaceKind.Metal, c);
+            // MV-1632: unlit, so the capsule is the same apparent brightness in every world (a lit metal
+            // capsule reads dark under World 2's dim LDR key light). The pillar below is already unlit.
+            _boosterCapsule.sharedMaterial = StormdrainKit.Unlit(c, "Booster_" + kind);
             _boosterPillar.sharedMaterial = VfxMaterials.AlphaBlendTinted(VfxMaterials.Glow(), new Color(c.r, c.g, c.b, 0.3f));
             _boosterGlyph.text = BoosterState.GlyphOf(kind);
             if (_boosterGlyphIcon != null)
