@@ -1012,7 +1012,11 @@
      "x": 40,
      "z": 128,
      "produces": "reinforcements + power-up on destroy",
-     "mobile": false
+     "mobile": false,
+     "tower": {
+      "x": 34.5,
+      "z": 123.5
+     }
     }
    ]
   },
@@ -1223,22 +1227,12 @@
      "dressing": "hedge"
     },
     {
-     "id": "a5_h2",
-     "x": 63.5,
-     "z": 142.5,
-     "width": 5.0,
-     "height": 1.8,
-     "depth": 1.0,
-     "shape": "box",
-     "dressing": "hedge"
-    },
-    {
      "id": "a5_h3",
      "x": 61.5,
-     "z": 144.5,
+     "z": 143.0,
      "width": 1.0,
      "height": 1.8,
-     "depth": 3.0,
+     "depth": 6.0,
      "shape": "box",
      "dressing": "hedge"
     },
@@ -1299,6 +1293,16 @@
      "width": 4.0,
      "height": 1.8,
      "depth": 2.0,
+     "shape": "box",
+     "dressing": "hedge"
+    },
+    {
+     "id": "a5_h10",
+     "x": 66.5,
+     "z": 142.5,
+     "width": 3.0,
+     "height": 1.8,
+     "depth": 1.0,
      "shape": "box",
      "dressing": "hedge"
     }

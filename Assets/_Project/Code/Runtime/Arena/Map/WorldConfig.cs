@@ -61,6 +61,18 @@ namespace MaxWorlds.Arena
         /// <see cref="MapEntity"/> by <see cref="WorldMapLoader"/> and read by
         /// <see cref="MapRuntime.Build"/>/<see cref="MaxWorlds.Factories.MowerHutch"/>.</summary>
         public bool mobile;
+
+        /// <summary>MV-1626: optional authored spot for this shed's tethered ability tower. Absent (JsonUtility
+        /// default-constructs it at 0,0) means the planner searches; any non-origin value is used exactly.</summary>
+        public WorldShedTower tower;
+    }
+
+    /// <summary>MV-1626: an authored tower position (world x, z).</summary>
+    [Serializable]
+    public sealed class WorldShedTower
+    {
+        public float x;
+        public float z;
     }
 
     /// <summary>Corner weapon-fitting tier a shed carries (MV-547, shed roadmap stage 2) — fixed per

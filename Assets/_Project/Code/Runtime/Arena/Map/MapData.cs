@@ -172,6 +172,10 @@ namespace MaxWorlds.Arena
         public float x;
         public float z;
 
+        /// <summary>Shed only (MV-1626) - an authored tether-tower spot; <see cref="hasTower"/> false = planner searches.</summary>
+        public bool hasTower;
+        public float towerX, towerZ;
+
         /// <summary>Boss only (MV-1145) — the authored <see cref="WorldBoss.kind"/>, resolved by
         /// <see cref="WorldMapLoader"/>. Named separately from <see cref="kind"/> above, which already
         /// means the ENTITY kind ("boss", "cover", ...), not which row of

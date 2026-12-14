@@ -224,7 +224,20 @@ namespace MaxWorlds.Pickups
                 if (hasBooster)
                 {
                     MapZone zone = map.ZoneAt(shed.x, shed.z);
-                    spot = FindSpot(map, shed, zone, taken, grids, out fallback);
+                    if (shed.hasTower)
+                    {
+                        // MV-1626: Lee placed this tower - use it exactly, warn (never move it) if it breaks the search's rules.
+                        spot = new Vector3(shed.towerX, 0f, shed.towerZ);
+                        MapZone tz = map.ZoneAt(spot.x, spot.z);
+                        if (zone == null || tz == null || tz.id != zone.id)
+                            Debug.LogWarning($"[ShedDeviceTethers] authored tower of shed '{shed.id}' at ({spot.x}, {spot.z}) is outside the shed's zone");
+                        else
+                            foreach (MapEntity e in map.entities)
+                                if (e != null && Blocks(e.Kind) && e.width > 0f && e.depth > 0f && Hit(spot.x, spot.z, e.x, e.z, e.width * 0.5f, e.depth * 0.5f))
+                                { Debug.LogWarning($"[ShedDeviceTethers] authored tower of shed '{shed.id}' is within clearance of '{e.id}'"); break; }
+                    }
+                    else
+                        spot = FindSpot(map, shed, zone, taken, grids, out fallback);
                     taken.Add(new Vector2(spot.x, spot.z));
                 }
                 result.Add(new Assignment { Shed = shed, Area = area, Spot = spot, Fallback = fallback, GrantsDevice = deviceSet.Contains(i), HasBooster = hasBooster });

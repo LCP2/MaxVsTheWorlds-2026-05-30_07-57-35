@@ -250,6 +250,9 @@ namespace MaxWorlds.Arena
                         depth = ShedFootprint,  // MV-541: 25% smaller (0.75x the pre-541 3 m body)
                         dressing = "shed",
                         mobile = s.mobile,  // MV-548
+                        hasTower = s.tower != null && (s.tower.x != 0f || s.tower.z != 0f),  // MV-1626
+                        towerX = s.tower != null ? s.tower.x : 0f,
+                        towerZ = s.tower != null ? s.tower.z : 0f,
                         fittingKind = fittingKind.ToString().ToLowerInvariant(),  // MV-547
                         fittingCount = fittingCount,  // MV-547
                     });
