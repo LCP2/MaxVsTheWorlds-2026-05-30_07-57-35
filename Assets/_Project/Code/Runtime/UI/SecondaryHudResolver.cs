@@ -41,6 +41,8 @@ namespace MaxWorlds.UI
                     s.Color = OrbGold; s.Glyph = "O";
                     break;
             }
+            // MV-1629: nothing to rearm - an empty store holds the ring at zero for every kind.
+            if (s.Ammo == 0) s.Fraction = 0f;
             return s;
         }
     }

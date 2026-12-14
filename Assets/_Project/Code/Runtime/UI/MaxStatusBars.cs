@@ -170,9 +170,13 @@ namespace MaxWorlds.UI
             _secFlashT = Mathf.Min(SecondaryFlashSeconds, _secFlashT + dt);
 
             _secRing.fillAmount = f;
+            // MV-1629: at zero ammo the disc and glyph dim to ~40%; full again as soon as Ammo > 0.
+            float dim = _sec.Ammo == 0 ? 0.4f : 1f;
+            _secDisc.color = new Color(0.05f, 0.06f, 0.09f, 0.6f * dim);
             _secRing.color = _sec.Color;
             _secGlyph.text = _sec.Glyph ?? "";
-            _secGlyph.color = _sec.Color;
+            var gc = _sec.Color; gc.a *= dim;
+            _secGlyph.color = gc;
             float flash = _secFlashT < SecondaryFlashSeconds ? 1f - _secFlashT / SecondaryFlashSeconds : 0f;
             _secFlash.color = new Color(1f, 1f, 1f, 0.6f * flash);
             bool ammo = _sec.Ammo >= 0;
