@@ -203,6 +203,7 @@ namespace MaxWorlds.Tests.EditMode
                 if (other.bounds.max.y <= groundY + 0.05f) continue; // the floor itself, not an obstacle
                 if (other.transform == body.transform || other.transform.IsChildOf(body.transform)) continue;
                 if (other.transform == door.transform || other.transform.IsChildOf(door.transform)) continue;
+                if (other.GetComponentInParent<MaxWorlds.Pickups.ShedTetherCableMarker>() != null) continue;   // MV-1631: a shed tether's cable is drawn over the ramp (draped on the first live tick), not dressing
 
                 if (ReallyOverlaps(rampBounds, other.bounds, 0.05f))
                     violations.Add($"{label}: ramp overlaps enabled renderer '{other.name}' rampBounds=[{rampBounds.min},{rampBounds.max}] otherBounds=[{other.bounds.min},{other.bounds.max}]");

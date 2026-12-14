@@ -740,6 +740,8 @@ namespace MaxWorlds.VFX
                 // MV-1409: a pylon's power cable (line + dots) is neither dressing nor structure - it was
                 // being switched off here whenever it crossed a relay's ramp footprint, so it never drew.
                 if (r.GetComponentInParent<PylonCableMarker>() != null) continue;
+                // MV-1631: likewise a shed tether's booster cable (long line, so its bounds overlap many ramps).
+                if (r.GetComponentInParent<MaxWorlds.Pickups.ShedTetherCableMarker>() != null) continue;
 
                 // MV-1107: a collider alone isn't "structural or authored" — MV-1087's channel kerbs
                 // and crossing decks are decorative dressing that ALSO carry one, purely so something

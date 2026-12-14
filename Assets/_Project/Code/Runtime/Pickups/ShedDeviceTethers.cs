@@ -560,6 +560,7 @@ namespace MaxWorlds.Pickups
             var cableGo = new GameObject("TetherCable");
             cableGo.transform.SetParent(root.transform, false);
             cableGo.AddComponent<KeepsOwnMaterial>();
+            cableGo.AddComponent<ShedTetherCableMarker>();   // MV-1631: FactoryDoorway's dressing sweep must leave this alone
             t.CableRoot = cableGo.transform;
             // Private clones, never VfxMaterials' shared cache: the death fade mutates their colour.
             Material glow = VfxMaterials.AdditiveTinted(Green);
@@ -888,4 +889,8 @@ namespace MaxWorlds.Pickups
             }
         }
     }
+
+    /// <summary>MV-1631: tags a shed tether's cable (neon line, under-stroke, dots) so <c>FactoryDoorway.SuppressConflictingDressing</c>
+    /// does not switch it off as "dressing" when it crosses a replicator's entry-ramp footprint (same idiom as PylonCableMarker).</summary>
+    public sealed class ShedTetherCableMarker : MonoBehaviour { }
 }

@@ -453,6 +453,15 @@ namespace MaxWorlds.Arena
             _dressedHidden.Add(r);
         }
 
+        /// <summary>MV-1631 diagnostics: the zone ids <paramref name="r"/> is gated by, and whether the gate treats it as permanently hidden.</summary>
+        public string DescribeGate(Renderer r)
+        {
+            if (r == null) return "null";
+            string zones = _rendererZones != null && _rendererZones.TryGetValue(r, out List<string> z) ? string.Join("+", z) : "UNTAGGED";
+            bool dressed = _dressedHidden != null && _dressedHidden.Contains(r);
+            return "zones=" + zones + (dressed ? " DRESSED-HIDDEN" : "");
+        }
+
         private void Start()
         {
             // MV-887 change 5, widened by MV-904: the dressing kit (StormdrainDressing) is a SIBLING of

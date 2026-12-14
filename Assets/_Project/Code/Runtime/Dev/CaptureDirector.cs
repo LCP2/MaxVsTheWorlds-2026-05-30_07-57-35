@@ -682,6 +682,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1321Vault());
             Add(BuildMv1403RealVault());
             Add(BuildMv1532ShieldedDevice());
+            Add(BuildMv1631TetherInventory());
             Add(BuildMv1404VaultKey());
             Add(BuildMv1409PylonCable());
             Add(BuildMv1412Wedge());
@@ -2035,6 +2036,121 @@ namespace MaxWorlds.Dev
                 },
                 Prepare = Prepare,
                 Shots = new List<CaptureShot> { new CaptureShot("MV-1532-sealed-device", NoSetup) },
+            };
+        }
+
+        // ---- Mv1631TetherInventory (MV-1631) --------------------------------------------------
+
+        /// <summary>MV-1631: boots World 2, stands Max in a13 then a11, logs every tether of those areas every 0.5 s
+        /// (released / alive / cable active / line enabled / gate zones) and takes ONE top-down shot of a13.</summary>
+        private static CapturePreset BuildMv1631TetherInventory()
+        {
+            const string outDir = @"C:\Dev\MaxVsTheWorlds-Images\_screens";
+            const string tag = "[MV1631Capture]";
+
+            Vector3? ZoneCenter(string zoneId)
+            {
+                var path = FindFirstObjectByType<BackyardPath>();
+                if (path == null || path.Map == null || path.Map.zones == null) return null;
+                foreach (MapZone z in path.Map.zones) if (z != null && z.id == zoneId) return z.Center;
+                return null;
+            }
+
+            void MoveMax(Vector3 at)
+            {
+                var max = GameObject.FindGameObjectWithTag("Player");
+                if (max == null) throw new CaptureAbortException("no Player-tagged Max in the scene");
+                var cc = max.GetComponent<CharacterController>();
+                bool was = cc != null && cc.enabled;
+                if (cc != null) cc.enabled = false;
+                max.transform.position = new Vector3(at.x, max.transform.position.y, at.z);
+                if (cc != null) cc.enabled = was;
+                Physics.SyncTransforms();
+            }
+
+            void LogTethers(string label, float t, params int[] areas)
+            {
+                var batch = MapStaticBatchRoot.Active;
+                foreach (Pickups.ShedDeviceTether s in Pickups.ShedDeviceTethers.All)
+                {
+                    if (Array.IndexOf(areas, s.Area) < 0 || s.Line == null) continue;
+                    bool al = s.Alive != null && s.Alive();
+                    Debug.Log($"{tag} {label} t={t:0.0} area={s.Area} shed={s.ShedId} released={s.Released} seenAlive={s.SeenAlive} alive={al} " +
+                              $"cableActive={s.CableRoot != null && s.CableRoot.gameObject.activeInHierarchy} line.enabled={s.Line.enabled} under.enabled={(s.LineUnder != null && s.LineUnder.enabled)} " +
+                              $"pts={s.Line.positionCount} line:{(batch != null ? batch.DescribeGate(s.Line) : "no-batch")} under:{(batch != null ? batch.DescribeGate(s.LineUnder) : "-")}");
+                }
+            }
+
+            IEnumerator Prepare(Camera cam)
+            {
+                for (int i = 0; i < 6; i++) yield return null;
+                if (Pickups.ShedDeviceTethers.All.Count == 0) throw new CaptureAbortException("World 2 built no shed tether");
+                var batchRoot = FindFirstObjectByType<MapStaticBatchRoot>();
+                if (batchRoot == null) throw new CaptureAbortException("built no MapStaticBatchRoot");
+
+                Vector3? a13 = ZoneCenter("area13");
+                Vector3? a11 = ZoneCenter("area11");
+                if (a13 == null || a11 == null) throw new CaptureAbortException("World 2 map lacks area13/area11");
+
+                foreach (var step in new[] { ("a13", a13.Value), ("a11", a11.Value) })
+                {
+                    MoveMax(step.Item2);
+                    float start = Time.unscaledTime;
+                    float next = 0f;
+                    while (Time.unscaledTime - start < 10f)
+                    {
+                        float el = Time.unscaledTime - start;
+                        if (el >= next) { LogTethers(step.Item1, el, 11, 13); next += 0.5f; }
+                        yield return null;
+                    }
+                    if (step.Item1 == "a13") break;   // a13 first for the 10 s log; a11 follows after the shot (see below)
+                }
+
+                var rig = FindFirstObjectByType<FixedAngleCameraRig>();
+                float pitch = 80f;
+                var rot = Quaternion.Euler(pitch, 0f, 0f);
+                cam.transform.SetPositionAndRotation(a13.Value - rot * Vector3.forward * 60f, rot);
+                for (int i = 0; i < 4; i++) yield return null;
+                CaptureDirector.WarmUpRender(cam);
+                for (int i = 0; i < 3; i++) yield return null;
+                LogTethers("shot", 0f, 13);
+
+                MoveMax(a11.Value);
+                float s2 = Time.unscaledTime, n2 = 0f;
+                while (Time.unscaledTime - s2 < 10f)
+                {
+                    float el = Time.unscaledTime - s2;
+                    if (el >= n2) { LogTethers("a11", el, 11); n2 += 0.5f; }
+                    yield return null;
+                }
+                MoveMax(a13.Value);
+                for (int i = 0; i < 20; i++) yield return null;
+                cam.transform.SetPositionAndRotation(a13.Value - rot * Vector3.forward * 60f, rot);
+                CaptureDirector.WarmUpRender(cam);
+                for (int i = 0; i < 3; i++) yield return null;
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1631tethers",
+                LogTag = tag,
+                Flag = "-mv1631shot",
+                ArmFile = "Temp/mv1631.arm",
+                HeadlessMarker = "Temp/mv1631.headless",
+                DoneFileName = "_mv1631_done.txt",
+                Width = 1600,
+                Height = 1000,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 150,
+                BeforeSceneLoad = () =>
+                {
+                    SaveSlotData data = SaveSystem.Load(0);
+                    data.WorldIndex = WorldCatalog.IndexOf(WorldIds.Stormdrain);
+                    SaveSystem.Save(0, data);
+                    SaveSystem.ActiveSlot = 0;
+                },
+                Prepare = Prepare,
+                Shots = new List<CaptureShot> { new CaptureShot("MV-1631-a13", NoSetup) },
             };
         }
 
