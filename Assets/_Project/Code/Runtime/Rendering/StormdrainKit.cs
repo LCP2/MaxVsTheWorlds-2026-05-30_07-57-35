@@ -309,7 +309,7 @@ namespace MaxWorlds.Rendering
         private const float ChannelWallThickness = 0.10f;
         private const float ChannelLipHeight = 0.10f;
         private const float ChannelKerbWidth = 0.44f;
-        private const float ChannelKerbHeight = 0.20f;
+        private const float ChannelKerbHeight = 0.03f;   // MV-1633: flush paving, Max walks over it (was 0.20)
 
         /// <summary>MV-803: both drop edges of a channel get hazard banding, full length, this tall —
         /// the ticket's own figure.</summary>
