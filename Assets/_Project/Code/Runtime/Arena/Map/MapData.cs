@@ -176,6 +176,10 @@ namespace MaxWorlds.Arena
         public bool hasTower;
         public float towerX, towerZ;
 
+        /// <summary>Replicator only (MV-1635) - an authored booster spot; see WorldReplicator.boosterSpot.</summary>
+        public bool hasBoosterSpot;
+        public float boosterX, boosterZ;
+
         /// <summary>Boss only (MV-1145) — the authored <see cref="WorldBoss.kind"/>, resolved by
         /// <see cref="WorldMapLoader"/>. Named separately from <see cref="kind"/> above, which already
         /// means the ENTITY kind ("boss", "cover", ...), not which row of

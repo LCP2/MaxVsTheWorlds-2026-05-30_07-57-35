@@ -1,7 +1,7 @@
 {
   "$schema": "MaxVsTheWorlds/world-config@0.6-draft",
   "world": "World 2 \u2014 Stormdrain",
-  "revision": "WORLD 2 V11 2026-10-07: ten new areas a22-a31 appended after a21 (approved by Lee 7 Oct 2026); final area and Sludgequeen move from a21 to a31; g24 now lists the replicator areas before it. Built on 'WORLD 2 V10 2026-09-24'. MV-1545: added \"rocketCrates\" to a3-a31 (35 crates: one per area, two where an area holds 3+ replicators) via Tools/MV1545/add_world2_rocket_crates.py.",
+  "revision": "WORLD 2 V14 2026-12-14: Lee's V14 sheet edits (booster spots authored per replicator, a6/a7/a9/a14/a19/a21/a31 changes, a31 re-authored). Built on WORLD 2 V11 2026-10-07: ten new areas a22-a31 appended after",
   "note": "DESIGN v1 2026-09-07 \u2014 authored by the build chat from the World 2 brief; not yet approved",
   "units": "1 world unit = 1 metre",
   "wallHeight": 3,
@@ -822,7 +822,11 @@
           "x": 47,
           "z": 121,
           "capacity": 6,
-          "facing": "E"
+          "facing": "E",
+          "boosterSpot": {
+            "x": 40.5,
+            "z": 106.5
+          }
         }
       ],
       "garrison": [
@@ -981,7 +985,11 @@
           "x": 71,
           "z": 122,
           "capacity": 6,
-          "facing": "E"
+          "facing": "E",
+          "boosterSpot": {
+            "x": 79.5,
+            "z": 122.5
+          }
         }
       ],
       "garrison": [
@@ -1204,7 +1212,11 @@
           "x": 89,
           "z": 79,
           "capacity": 5,
-          "facing": "E"
+          "facing": "E",
+          "boosterSpot": {
+            "x": 77.5,
+            "z": 79.5
+          }
         }
       ],
       "garrison": [
@@ -1470,7 +1482,7 @@
         "rusher": 7,
         "charger": 3,
         "sludger": 3,
-        "heavy": 3
+        "heavy": 2
       },
       "cover": [
         {
@@ -1572,14 +1584,22 @@
           "x": 135,
           "z": 89,
           "capacity": 6,
-          "facing": "N"
+          "facing": "N",
+          "boosterSpot": {
+            "x": 139.5,
+            "z": 95.5
+          }
         },
         {
           "id": "a6_rep2",
           "x": 151,
           "z": 89,
           "capacity": 6,
-          "facing": "N"
+          "facing": "N",
+          "boosterSpot": {
+            "x": 146.5,
+            "z": 95.5
+          }
         }
       ],
       "garrison": [
@@ -1672,12 +1692,6 @@
           "x": 152.5,
           "z": 97.5,
           "level": 0
-        },
-        {
-          "kind": "heavy",
-          "x": 151.5,
-          "z": 98.5,
-          "level": 0
         }
       ]
     },
@@ -1715,8 +1729,8 @@
       "cover": [
         {
           "id": "a7_cover1",
-          "x": 169,
-          "z": 92,
+          "x": 169.0,
+          "z": 92.0,
           "width": 2,
           "height": 1,
           "depth": 2,
@@ -1725,8 +1739,8 @@
         },
         {
           "id": "a7_cover2",
-          "x": 159,
-          "z": 77,
+          "x": 161.0,
+          "z": 92.0,
           "width": 2,
           "height": 1,
           "depth": 2,
@@ -1745,7 +1759,7 @@
         },
         {
           "id": "a7_cover4",
-          "x": 172,
+          "x": 172.0,
           "z": 80.5,
           "width": 6,
           "height": 1,
@@ -1765,7 +1779,11 @@
           "x": 170,
           "z": 79,
           "capacity": 5,
-          "facing": "E"
+          "facing": "E",
+          "boosterSpot": {
+            "x": 159.5,
+            "z": 76.5
+          }
         }
       ],
       "garrison": [
@@ -2093,9 +2111,9 @@
       "targetThreatBudget": 39.43,
       "composition": {
         "brute": 1,
+        "bolter": 2,
         "charger": 3,
-        "rusher": 4,
-        "bolter": 2
+        "rusher": 4
       },
       "cover": [
         {
@@ -2200,8 +2218,8 @@
       "replicators": [
         {
           "id": "a9_rep1",
-          "x": 219,
-          "z": 83,
+          "x": 218.0,
+          "z": 81.0,
           "capacity": 6,
           "facing": "S"
         }
@@ -2966,21 +2984,33 @@
           "x": 239,
           "z": 105,
           "capacity": 5,
-          "facing": "E"
+          "facing": "E",
+          "boosterSpot": {
+            "x": 243.5,
+            "z": 99.5
+          }
         },
         {
           "id": "a11_rep2",
           "x": 239,
           "z": 107,
           "capacity": 5,
-          "facing": "E"
+          "facing": "E",
+          "boosterSpot": {
+            "x": 243.5,
+            "z": 107.5
+          }
         },
         {
           "id": "a11_rep3",
           "x": 239,
           "z": 109,
           "capacity": 5,
-          "facing": "E"
+          "facing": "E",
+          "boosterSpot": {
+            "x": 243.5,
+            "z": 116.5
+          }
         }
       ],
       "garrison": [
@@ -3532,14 +3562,22 @@
           "x": 256,
           "z": 104,
           "capacity": 6,
-          "facing": "S"
+          "facing": "S",
+          "boosterSpot": {
+            "x": 262.5,
+            "z": 99.5
+          }
         },
         {
           "id": "a12_rep2",
           "x": 266,
           "z": 115,
           "capacity": 6,
-          "facing": "S"
+          "facing": "S",
+          "boosterSpot": {
+            "x": 261.5,
+            "z": 113.5
+          }
         }
       ],
       "garrison": [
@@ -3976,7 +4014,11 @@
           "x": 278,
           "z": 111,
           "capacity": 6,
-          "facing": "S"
+          "facing": "S",
+          "boosterSpot": {
+            "x": 274.5,
+            "z": 111.5
+          }
         },
         {
           "id": "a13_rep5",
@@ -4018,14 +4060,22 @@
           "x": 287,
           "z": 105,
           "capacity": 6,
-          "facing": "E"
+          "facing": "E",
+          "boosterSpot": {
+            "x": 288.5,
+            "z": 108.5
+          }
         },
         {
           "id": "a13_rep6",
           "x": 289,
           "z": 102,
           "capacity": 6,
-          "facing": "W"
+          "facing": "W",
+          "boosterSpot": {
+            "x": 293.5,
+            "z": 102.5
+          }
         },
         {
           "id": "a13_rep16",
@@ -4452,7 +4502,7 @@
         "turret": 3,
         "lurker": 3,
         "rusher": 15,
-        "sludger": 18,
+        "sludger": 19,
         "heavy": 1,
         "charger": 2,
         "brute": 1
@@ -4587,14 +4637,22 @@
           "x": 321,
           "z": 113,
           "capacity": 8,
-          "facing": "S"
+          "facing": "S",
+          "boosterSpot": {
+            "x": 322.5,
+            "z": 106.5
+          }
         },
         {
           "id": "a14_rep2",
           "x": 323,
           "z": 113,
           "capacity": 8,
-          "facing": "S"
+          "facing": "S",
+          "boosterSpot": {
+            "x": 324.5,
+            "z": 107.5
+          }
         },
         {
           "id": "a14_rep3",
@@ -4615,7 +4673,11 @@
           "x": 330,
           "z": 100,
           "capacity": 8,
-          "facing": "S"
+          "facing": "S",
+          "boosterSpot": {
+            "x": 324.5,
+            "z": 105.5
+          }
         },
         {
           "id": "a14_rep6",
@@ -4882,6 +4944,12 @@
           "kind": "turret",
           "x": 335.5,
           "z": 119.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 330.5,
+          "z": 115.5,
           "level": 0
         }
       ]
@@ -5985,11 +6053,11 @@
       "targetThreatBudget": 72.41,
       "composition": {
         "heavy": 1,
+        "charger": 2,
         "brute": 2,
-        "gunner": 2,
         "turret": 5,
-        "lurker": 1,
-        "charger": 2
+        "gunner": 2,
+        "lurker": 1
       },
       "cover": [
         {
@@ -6059,7 +6127,21 @@
           "x": 9,
           "z": 0,
           "w": 6,
-          "d": 28
+          "d": 25
+        },
+        {
+          "id": "a18_sludge2",
+          "x": 9,
+          "z": 25,
+          "w": 3,
+          "d": 3
+        },
+        {
+          "id": "a18_sludge3",
+          "x": 12,
+          "z": 27,
+          "w": 3,
+          "d": 1
         }
       ],
       "decks": [
@@ -6095,13 +6177,21 @@
           "id": "a18_rep1",
           "x": 52,
           "z": 77,
-          "capacity": 6
+          "capacity": 6,
+          "boosterSpot": {
+            "x": 57.5,
+            "z": 76.5
+          }
         },
         {
           "id": "a18_rep2",
           "x": 72,
           "z": 77,
-          "capacity": 6
+          "capacity": 6,
+          "boosterSpot": {
+            "x": 66.5,
+            "z": 76.5
+          }
         }
       ],
       "garrison": [
@@ -6210,6 +6300,36 @@
           "id": "a19_rocketcrate2",
           "x": 62.5,
           "z": 29.5
+        },
+        {
+          "id": "a19_rocketcrate3",
+          "x": 70.5,
+          "z": 26.5
+        },
+        {
+          "id": "a19_rocketcrate4",
+          "x": 70.5,
+          "z": 28.5
+        },
+        {
+          "id": "a19_rocketcrate5",
+          "x": 70.5,
+          "z": 30.5
+        },
+        {
+          "id": "a19_rocketcrate6",
+          "x": 70.5,
+          "z": 54.5
+        },
+        {
+          "id": "a19_rocketcrate7",
+          "x": 70.5,
+          "z": 56.5
+        },
+        {
+          "id": "a19_rocketcrate8",
+          "x": 70.5,
+          "z": 58.5
         }
       ],
       "hasShed": false,
@@ -6218,9 +6338,9 @@
       "composition": {
         "turret": 7,
         "lurker": 2,
-        "charger": 11,
         "sludger": 5,
         "bolter": 2,
+        "charger": 11,
         "bruiser": 2,
         "brute": 1,
         "blinker": 1,
@@ -6760,6 +6880,306 @@
           "id": "a21_rocketcrate2",
           "x": 153.5,
           "z": 27.5
+        },
+        {
+          "id": "a21_rocketcrate3",
+          "x": 96.5,
+          "z": -1.5
+        },
+        {
+          "id": "a21_rocketcrate4",
+          "x": 97.5,
+          "z": -1.5
+        },
+        {
+          "id": "a21_rocketcrate5",
+          "x": 98.5,
+          "z": -1.5
+        },
+        {
+          "id": "a21_rocketcrate6",
+          "x": 103.5,
+          "z": -7.5
+        },
+        {
+          "id": "a21_rocketcrate7",
+          "x": 103.5,
+          "z": -6.5
+        },
+        {
+          "id": "a21_rocketcrate8",
+          "x": 103.5,
+          "z": -5.5
+        },
+        {
+          "id": "a21_rocketcrate9",
+          "x": 110.5,
+          "z": 39.5
+        },
+        {
+          "id": "a21_rocketcrate10",
+          "x": 110.5,
+          "z": 40.5
+        },
+        {
+          "id": "a21_rocketcrate11",
+          "x": 110.5,
+          "z": 41.5
+        },
+        {
+          "id": "a21_rocketcrate12",
+          "x": 110.5,
+          "z": 42.5
+        },
+        {
+          "id": "a21_rocketcrate13",
+          "x": 110.5,
+          "z": 43.5
+        },
+        {
+          "id": "a21_rocketcrate14",
+          "x": 110.5,
+          "z": 44.5
+        },
+        {
+          "id": "a21_rocketcrate15",
+          "x": 110.5,
+          "z": 45.5
+        },
+        {
+          "id": "a21_rocketcrate16",
+          "x": 111.5,
+          "z": 39.5
+        },
+        {
+          "id": "a21_rocketcrate17",
+          "x": 111.5,
+          "z": 40.5
+        },
+        {
+          "id": "a21_rocketcrate18",
+          "x": 111.5,
+          "z": 41.5
+        },
+        {
+          "id": "a21_rocketcrate19",
+          "x": 111.5,
+          "z": 42.5
+        },
+        {
+          "id": "a21_rocketcrate20",
+          "x": 111.5,
+          "z": 43.5
+        },
+        {
+          "id": "a21_rocketcrate21",
+          "x": 111.5,
+          "z": 44.5
+        },
+        {
+          "id": "a21_rocketcrate22",
+          "x": 111.5,
+          "z": 45.5
+        },
+        {
+          "id": "a21_rocketcrate23",
+          "x": 112.5,
+          "z": 39.5
+        },
+        {
+          "id": "a21_rocketcrate24",
+          "x": 112.5,
+          "z": 40.5
+        },
+        {
+          "id": "a21_rocketcrate25",
+          "x": 112.5,
+          "z": 41.5
+        },
+        {
+          "id": "a21_rocketcrate26",
+          "x": 112.5,
+          "z": 42.5
+        },
+        {
+          "id": "a21_rocketcrate27",
+          "x": 112.5,
+          "z": 43.5
+        },
+        {
+          "id": "a21_rocketcrate28",
+          "x": 112.5,
+          "z": 44.5
+        },
+        {
+          "id": "a21_rocketcrate29",
+          "x": 112.5,
+          "z": 45.5
+        },
+        {
+          "id": "a21_rocketcrate30",
+          "x": 113.5,
+          "z": 39.5
+        },
+        {
+          "id": "a21_rocketcrate31",
+          "x": 113.5,
+          "z": 40.5
+        },
+        {
+          "id": "a21_rocketcrate32",
+          "x": 113.5,
+          "z": 41.5
+        },
+        {
+          "id": "a21_rocketcrate33",
+          "x": 113.5,
+          "z": 42.5
+        },
+        {
+          "id": "a21_rocketcrate34",
+          "x": 113.5,
+          "z": 43.5
+        },
+        {
+          "id": "a21_rocketcrate35",
+          "x": 113.5,
+          "z": 44.5
+        },
+        {
+          "id": "a21_rocketcrate36",
+          "x": 113.5,
+          "z": 45.5
+        },
+        {
+          "id": "a21_rocketcrate37",
+          "x": 114.5,
+          "z": 39.5
+        },
+        {
+          "id": "a21_rocketcrate38",
+          "x": 114.5,
+          "z": 40.5
+        },
+        {
+          "id": "a21_rocketcrate39",
+          "x": 114.5,
+          "z": 41.5
+        },
+        {
+          "id": "a21_rocketcrate40",
+          "x": 114.5,
+          "z": 42.5
+        },
+        {
+          "id": "a21_rocketcrate41",
+          "x": 114.5,
+          "z": 43.5
+        },
+        {
+          "id": "a21_rocketcrate42",
+          "x": 114.5,
+          "z": 44.5
+        },
+        {
+          "id": "a21_rocketcrate43",
+          "x": 114.5,
+          "z": 45.5
+        },
+        {
+          "id": "a21_rocketcrate44",
+          "x": 115.5,
+          "z": 39.5
+        },
+        {
+          "id": "a21_rocketcrate45",
+          "x": 115.5,
+          "z": 40.5
+        },
+        {
+          "id": "a21_rocketcrate46",
+          "x": 115.5,
+          "z": 41.5
+        },
+        {
+          "id": "a21_rocketcrate47",
+          "x": 115.5,
+          "z": 42.5
+        },
+        {
+          "id": "a21_rocketcrate48",
+          "x": 115.5,
+          "z": 43.5
+        },
+        {
+          "id": "a21_rocketcrate49",
+          "x": 115.5,
+          "z": 44.5
+        },
+        {
+          "id": "a21_rocketcrate50",
+          "x": 115.5,
+          "z": 45.5
+        },
+        {
+          "id": "a21_rocketcrate51",
+          "x": 157.5,
+          "z": -8.5
+        },
+        {
+          "id": "a21_rocketcrate52",
+          "x": 158.5,
+          "z": -8.5
+        },
+        {
+          "id": "a21_rocketcrate53",
+          "x": 159.5,
+          "z": -8.5
+        },
+        {
+          "id": "a21_rocketcrate54",
+          "x": 161.5,
+          "z": 62.5
+        },
+        {
+          "id": "a21_rocketcrate55",
+          "x": 162.5,
+          "z": 62.5
+        },
+        {
+          "id": "a21_rocketcrate56",
+          "x": 163.5,
+          "z": 62.5
+        },
+        {
+          "id": "a21_rocketcrate57",
+          "x": 165.5,
+          "z": -8.5
+        },
+        {
+          "id": "a21_rocketcrate58",
+          "x": 165.5,
+          "z": -7.5
+        },
+        {
+          "id": "a21_rocketcrate59",
+          "x": 165.5,
+          "z": -6.5
+        },
+        {
+          "id": "a21_rocketcrate60",
+          "x": 165.5,
+          "z": 58.5
+        },
+        {
+          "id": "a21_rocketcrate61",
+          "x": 165.5,
+          "z": 59.5
+        },
+        {
+          "id": "a21_rocketcrate62",
+          "x": 165.5,
+          "z": 60.5
         }
       ],
       "hasShed": false,
@@ -6767,18 +7187,38 @@
       "targetThreatBudget": 16.2,
       "composition": {
         "rusher": 8,
-        "bruiser": 34,
+        "charger": 15,
+        "sludger": 8,
+        "bruiser": 31,
         "bolter": 24,
         "turret": 160,
-        "sludger": 8,
-        "charger": 15,
-        "launcher": 8
+        "launcher": 12
       },
       "cover": [
         {
           "id": "a21_cover1",
-          "x": 112,
-          "z": 40,
+          "x": 160.0,
+          "z": 2.0,
+          "width": 4,
+          "height": 1.6,
+          "depth": 4,
+          "shape": "box",
+          "dressing": "tree"
+        },
+        {
+          "id": "a21_cover2",
+          "x": 122.0,
+          "z": 4.0,
+          "width": 4,
+          "height": 1.6,
+          "depth": 4,
+          "shape": "box",
+          "dressing": "tree"
+        },
+        {
+          "id": "a21_cover3",
+          "x": 100.0,
+          "z": 8.0,
           "width": 4,
           "height": 1.6,
           "depth": 4,
@@ -6786,29 +7226,9 @@
           "dressing": "planter"
         },
         {
-          "id": "a21_cover2",
-          "x": 144,
-          "z": 58,
-          "width": 4,
-          "height": 1.6,
-          "depth": 4,
-          "shape": "box",
-          "dressing": "machinery"
-        },
-        {
-          "id": "a21_cover3",
-          "x": 160,
-          "z": 44,
-          "width": 4,
-          "height": 1.6,
-          "depth": 4,
-          "shape": "box",
-          "dressing": "pipe"
-        },
-        {
           "id": "a21_cover4",
-          "x": 150,
-          "z": 26,
+          "x": 150.0,
+          "z": 26.0,
           "width": 4,
           "height": 1.6,
           "depth": 4,
@@ -6817,28 +7237,8 @@
         },
         {
           "id": "a21_cover5",
-          "x": 100,
-          "z": 8,
-          "width": 4,
-          "height": 1.6,
-          "depth": 4,
-          "shape": "box",
-          "dressing": "planter"
-        },
-        {
-          "id": "a21_cover6",
-          "x": 122,
-          "z": 4,
-          "width": 4,
-          "height": 1.6,
-          "depth": 4,
-          "shape": "box",
-          "dressing": "tree"
-        },
-        {
-          "id": "a21_cover7",
-          "x": 144,
-          "z": 10,
+          "x": 144.0,
+          "z": 10.0,
           "width": 4,
           "height": 1.6,
           "depth": 4,
@@ -6846,14 +7246,24 @@
           "dressing": "machinery"
         },
         {
-          "id": "a21_cover8",
-          "x": 160,
-          "z": 2,
+          "id": "a21_cover6",
+          "x": 144.0,
+          "z": 58.0,
           "width": 4,
           "height": 1.6,
           "depth": 4,
           "shape": "box",
-          "dressing": "tree"
+          "dressing": "machinery"
+        },
+        {
+          "id": "a21_cover7",
+          "x": 160.0,
+          "z": 44.0,
+          "width": 4,
+          "height": 1.6,
+          "depth": 4,
+          "shape": "box",
+          "dressing": "pipe"
         }
       ],
       "sludge": [
@@ -7290,19 +7700,19 @@
           "level": 0
         },
         {
-          "kind": "bruiser",
+          "kind": "launcher",
           "x": 100.5,
           "z": 60.5,
           "level": 0
         },
         {
-          "kind": "bruiser",
+          "kind": "launcher",
           "x": 96.5,
           "z": 59.5,
           "level": 0
         },
         {
-          "kind": "bruiser",
+          "kind": "launcher",
           "x": 96.5,
           "z": 57.5,
           "level": 0
@@ -8424,12 +8834,6 @@
           "level": 0
         },
         {
-          "kind": "bolter",
-          "x": 165.5,
-          "z": -5.5,
-          "level": 0
-        },
-        {
           "kind": "bruiser",
           "x": 99.5,
           "z": -6.5,
@@ -8462,12 +8866,6 @@
         {
           "kind": "bolter",
           "x": 159.5,
-          "z": -7.5,
-          "level": 0
-        },
-        {
-          "kind": "bolter",
-          "x": 165.5,
           "z": -7.5,
           "level": 0
         },
@@ -8480,30 +8878,6 @@
         {
           "kind": "bruiser",
           "x": 93.5,
-          "z": -9.5,
-          "level": 0
-        },
-        {
-          "kind": "bolter",
-          "x": 159.5,
-          "z": -9.5,
-          "level": 0
-        },
-        {
-          "kind": "bolter",
-          "x": 161.5,
-          "z": -9.5,
-          "level": 0
-        },
-        {
-          "kind": "bolter",
-          "x": 163.5,
-          "z": -9.5,
-          "level": 0
-        },
-        {
-          "kind": "bolter",
-          "x": 165.5,
           "z": -9.5,
           "level": 0
         },
@@ -8523,6 +8897,48 @@
           "kind": "bruiser",
           "x": 99.5,
           "z": -10.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 98.5,
+          "z": 60.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 155.5,
+          "z": -5.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 161.5,
+          "z": -1.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 159.5,
+          "z": -1.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 155.5,
+          "z": -9.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 155.5,
+          "z": -7.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 157.5,
+          "z": -1.5,
           "level": 0
         }
       ]
@@ -13967,574 +14383,896 @@
       "garrisonDensity": "heavy",
       "targetThreatBudget": 83.86,
       "composition": {
+        "sludger": 43,
+        "brute": 2,
+        "turret": 1,
+        "charger": 4,
         "rusher": 6,
-        "brute": 4,
-        "gunner": 4,
-        "bolter": 4,
-        "turret": 2,
-        "sludger": 4,
-        "charger": 7
+        "heavy": 48,
+        "bruiser": 69,
+        "launcher": 12,
+        "bolter": 23
       },
       "cover": [
         {
           "id": "a31_cover1",
-          "x": 305.5,
-          "z": 42.5,
-          "width": 1,
-          "height": 1,
-          "depth": 3,
+          "x": 309.0,
+          "z": 63.0,
+          "width": 4,
+          "height": 1.6,
+          "depth": 2,
           "shape": "box",
-          "dressing": "pipe"
+          "dressing": "tree"
         },
         {
           "id": "a31_cover2",
-          "x": 305.5,
-          "z": 53.5,
-          "width": 1,
-          "height": 1,
-          "depth": 3,
+          "x": 341.0,
+          "z": 63.0,
+          "width": 4,
+          "height": 1.6,
+          "depth": 2,
           "shape": "box",
-          "dressing": "pipe"
+          "dressing": "tree"
         },
         {
           "id": "a31_cover3",
-          "x": 306.5,
-          "z": 41.0,
-          "width": 1,
-          "height": 1,
+          "x": 302.0,
+          "z": 30.0,
+          "width": 4,
+          "height": 1.6,
           "depth": 4,
           "shape": "box",
-          "dressing": "pipe"
+          "dressing": "planter"
         },
         {
           "id": "a31_cover4",
-          "x": 306.5,
-          "z": 55.0,
+          "x": 300.5,
+          "z": 66.0,
           "width": 1,
-          "height": 1,
+          "height": 1.6,
           "depth": 4,
           "shape": "box",
-          "dressing": "pipe"
+          "dressing": "machinery"
         },
         {
           "id": "a31_cover5",
-          "x": 307.5,
-          "z": 39.5,
+          "x": 326.5,
+          "z": 23.5,
           "width": 1,
-          "height": 1,
+          "height": 1.6,
           "depth": 3,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover6",
-          "x": 307.5,
-          "z": 56.5,
-          "width": 1,
-          "height": 1,
-          "depth": 3,
+          "x": 328.0,
+          "z": 25.0,
+          "width": 2,
+          "height": 1.6,
+          "depth": 2,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover7",
-          "x": 309.5,
-          "z": 36.5,
-          "width": 3,
-          "height": 1,
+          "x": 330.0,
+          "z": 25.5,
+          "width": 2,
+          "height": 1.6,
           "depth": 1,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover8",
-          "x": 309.0,
-          "z": 37.5,
-          "width": 2,
-          "height": 1,
+          "x": 342.5,
+          "z": 25.5,
+          "width": 13,
+          "height": 1.6,
           "depth": 1,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover9",
-          "x": 308.5,
-          "z": 38.5,
-          "width": 1,
-          "height": 1,
+          "x": 331.0,
+          "z": 26.5,
+          "width": 2,
+          "height": 1.6,
           "depth": 1,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover10",
-          "x": 308.5,
-          "z": 58.5,
-          "width": 1,
-          "height": 1,
-          "depth": 3,
+          "x": 338.5,
+          "z": 26.5,
+          "width": 3,
+          "height": 1.6,
+          "depth": 1,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover11",
-          "x": 310.5,
-          "z": 35.5,
-          "width": 3,
-          "height": 1,
-          "depth": 1,
+          "x": 321.0,
+          "z": 28.0,
+          "width": 8,
+          "height": 1.6,
+          "depth": 2,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover12",
-          "x": 309.5,
-          "z": 59.5,
-          "width": 1,
-          "height": 1,
-          "depth": 3,
-          "shape": "box",
-          "dressing": "pipe"
-        },
-        {
-          "id": "a31_cover13",
-          "x": 311.5,
-          "z": 34.5,
+          "x": 332.5,
+          "z": 27.5,
           "width": 3,
-          "height": 1,
+          "height": 1.6,
           "depth": 1,
           "shape": "box",
           "dressing": "pipe"
         },
         {
-          "id": "a31_cover14",
-          "x": 310.5,
-          "z": 60.5,
+          "id": "a31_cover13",
+          "x": 340.5,
+          "z": 28.5,
           "width": 1,
-          "height": 1,
+          "height": 1.6,
+          "depth": 3,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover14",
+          "x": 316.5,
+          "z": 29.5,
+          "width": 1,
+          "height": 1.6,
           "depth": 3,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover15",
-          "x": 312.0,
-          "z": 61.5,
+          "x": 326.0,
+          "z": 28.5,
           "width": 2,
-          "height": 1,
+          "height": 1.6,
           "depth": 1,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover16",
-          "x": 313.5,
-          "z": 33.5,
-          "width": 3,
-          "height": 1,
-          "depth": 1,
+          "x": 334.5,
+          "z": 29.5,
+          "width": 1,
+          "height": 1.6,
+          "depth": 3,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover17",
-          "x": 313.5,
-          "z": 62.5,
-          "width": 3,
-          "height": 1,
-          "depth": 1,
+          "x": 348.5,
+          "z": 29.0,
+          "width": 1,
+          "height": 1.6,
+          "depth": 2,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover18",
-          "x": 315.0,
-          "z": 32.5,
-          "width": 4,
-          "height": 1,
-          "depth": 1,
+          "x": 315.5,
+          "z": 30.0,
+          "width": 1,
+          "height": 1.6,
+          "depth": 2,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover19",
-          "x": 315.0,
-          "z": 63.5,
-          "width": 4,
-          "height": 1,
+          "x": 317.5,
+          "z": 29.5,
+          "width": 1,
+          "height": 1.6,
           "depth": 1,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover20",
-          "x": 316.5,
-          "z": 31.5,
-          "width": 3,
-          "height": 1,
+          "x": 327.0,
+          "z": 29.5,
+          "width": 2,
+          "height": 1.6,
           "depth": 1,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover21",
-          "x": 316.5,
-          "z": 64.5,
-          "width": 3,
-          "height": 1,
-          "depth": 1,
+          "x": 335.5,
+          "z": 30.5,
+          "width": 1,
+          "height": 1.6,
+          "depth": 3,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover22",
-          "x": 327.5,
-          "z": 31.5,
-          "width": 3,
-          "height": 1,
-          "depth": 1,
+          "x": 341.5,
+          "z": 31.0,
+          "width": 1,
+          "height": 1.6,
+          "depth": 4,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover23",
-          "x": 326.5,
-          "z": 64.5,
-          "width": 1,
-          "height": 1,
+          "x": 350.5,
+          "z": 29.5,
+          "width": 3,
+          "height": 1.6,
           "depth": 1,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover24",
-          "x": 329.0,
-          "z": 32.5,
-          "width": 4,
-          "height": 1,
-          "depth": 1,
+          "x": 314.0,
+          "z": 31.0,
+          "width": 2,
+          "height": 1.6,
+          "depth": 2,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover25",
-          "x": 328.0,
-          "z": 63.5,
-          "width": 2,
-          "height": 1,
+          "x": 328.5,
+          "z": 30.5,
+          "width": 3,
+          "height": 1.6,
           "depth": 1,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover26",
-          "x": 328.0,
-          "z": 64.5,
-          "width": 2,
-          "height": 1,
-          "depth": 1,
+          "x": 312.5,
+          "z": 32.0,
+          "width": 1,
+          "height": 1.6,
+          "depth": 2,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover27",
           "x": 330.0,
-          "z": 62.5,
+          "z": 32.0,
           "width": 2,
-          "height": 1,
-          "depth": 1,
-          "shape": "box",
-          "dressing": "pipe"
-        },
-        {
-          "id": "a31_cover28",
-          "x": 330.0,
-          "z": 63.5,
-          "width": 2,
-          "height": 1,
-          "depth": 1,
-          "shape": "box",
-          "dressing": "pipe"
-        },
-        {
-          "id": "a31_cover29",
-          "x": 331.5,
-          "z": 62.0,
-          "width": 1,
-          "height": 1,
+          "height": 1.6,
           "depth": 2,
           "shape": "box",
           "dressing": "pipe"
         },
         {
-          "id": "a31_cover30",
-          "x": 332.5,
-          "z": 61.0,
+          "id": "a31_cover28",
+          "x": 336.5,
+          "z": 32.5,
           "width": 1,
-          "height": 1,
+          "height": 1.6,
+          "depth": 3,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover29",
+          "x": 342.5,
+          "z": 35.0,
+          "width": 1,
+          "height": 1.6,
+          "depth": 8,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover30",
+          "x": 311.0,
+          "z": 33.0,
+          "width": 2,
+          "height": 1.6,
           "depth": 2,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover31",
-          "x": 333.5,
-          "z": 35.5,
-          "width": 1,
-          "height": 1,
-          "depth": 3,
-          "shape": "box",
-          "dressing": "pipe"
-        },
-        {
-          "id": "a31_cover32",
-          "x": 334.0,
-          "z": 59.5,
-          "width": 2,
-          "height": 1,
+          "x": 321.5,
+          "z": 32.5,
+          "width": 5,
+          "height": 1.6,
           "depth": 1,
           "shape": "box",
           "dressing": "pipe"
         },
         {
+          "id": "a31_cover32",
+          "x": 337.5,
+          "z": 34.0,
+          "width": 1,
+          "height": 1.6,
+          "depth": 4,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
           "id": "a31_cover33",
-          "x": 334.0,
-          "z": 60.5,
-          "width": 2,
-          "height": 1,
+          "x": 346.0,
+          "z": 32.5,
+          "width": 6,
+          "height": 1.6,
           "depth": 1,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover34",
-          "x": 333.5,
-          "z": 61.5,
+          "x": 309.5,
+          "z": 34.5,
           "width": 1,
-          "height": 1,
-          "depth": 1,
+          "height": 1.6,
+          "depth": 3,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover35",
-          "x": 334.5,
-          "z": 36.5,
+          "x": 318.5,
+          "z": 34.0,
           "width": 1,
-          "height": 1,
-          "depth": 3,
+          "height": 1.6,
+          "depth": 2,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover36",
-          "x": 335.5,
-          "z": 37.5,
+          "x": 323.5,
+          "z": 34.0,
           "width": 1,
-          "height": 1,
-          "depth": 3,
+          "height": 1.6,
+          "depth": 2,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover37",
-          "x": 335.5,
-          "z": 58.5,
-          "width": 1,
-          "height": 1,
-          "depth": 3,
+          "x": 331.0,
+          "z": 33.5,
+          "width": 2,
+          "height": 1.6,
+          "depth": 1,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover38",
-          "x": 336.5,
-          "z": 39.5,
+          "x": 308.5,
+          "z": 35.5,
           "width": 1,
-          "height": 1,
+          "height": 1.6,
           "depth": 3,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover39",
-          "x": 337.0,
-          "z": 55.5,
-          "width": 2,
-          "height": 1,
+          "x": 310.5,
+          "z": 34.5,
+          "width": 1,
+          "height": 1.6,
           "depth": 1,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover40",
-          "x": 337.0,
-          "z": 56.5,
-          "width": 2,
-          "height": 1,
+          "x": 317.5,
+          "z": 34.5,
+          "width": 1,
+          "height": 1.6,
           "depth": 1,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover41",
-          "x": 336.5,
-          "z": 57.5,
-          "width": 1,
-          "height": 1,
+          "x": 332.0,
+          "z": 34.5,
+          "width": 2,
+          "height": 1.6,
           "depth": 1,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover42",
-          "x": 337.5,
-          "z": 41.0,
+          "x": 338.5,
+          "z": 35.0,
           "width": 1,
-          "height": 1,
-          "depth": 4,
+          "height": 1.6,
+          "depth": 2,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover43",
-          "x": 338.0,
-          "z": 53.5,
-          "width": 2,
-          "height": 1,
+          "x": 316.5,
+          "z": 35.5,
+          "width": 1,
+          "height": 1.6,
           "depth": 1,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover44",
-          "x": 338.0,
-          "z": 54.5,
-          "width": 2,
-          "height": 1,
+          "x": 324.5,
+          "z": 35.5,
+          "width": 1,
+          "height": 1.6,
           "depth": 1,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover45",
-          "x": 338.5,
-          "z": 42.0,
-          "width": 1,
-          "height": 1,
+          "x": 333.0,
+          "z": 36.0,
+          "width": 2,
+          "height": 1.6,
           "depth": 2,
           "shape": "box",
           "dressing": "pipe"
         },
         {
           "id": "a31_cover46",
-          "x": 302.0,
-          "z": 30.0,
-          "width": 4,
+          "x": 348.5,
+          "z": 35.5,
+          "width": 7,
           "height": 1.6,
-          "depth": 4,
+          "depth": 1,
           "shape": "box",
-          "dressing": "planter"
+          "dressing": "pipe"
         },
         {
           "id": "a31_cover47",
-          "x": 302.0,
-          "z": 66.0,
-          "width": 4,
+          "x": 307.5,
+          "z": 37.5,
+          "width": 1,
           "height": 1.6,
-          "depth": 4,
+          "depth": 3,
           "shape": "box",
-          "dressing": "machinery"
+          "dressing": "pipe"
         },
         {
           "id": "a31_cover48",
-          "x": 311.0,
-          "z": 43.0,
-          "width": 4,
+          "x": 315.5,
+          "z": 36.5,
+          "width": 1,
           "height": 1.6,
-          "depth": 4,
+          "depth": 1,
           "shape": "box",
-          "dressing": "tree"
+          "dressing": "pipe"
         },
         {
           "id": "a31_cover49",
-          "x": 313.0,
-          "z": 59.0,
-          "width": 4,
+          "x": 325.5,
+          "z": 36.5,
+          "width": 1,
           "height": 1.6,
-          "depth": 4,
+          "depth": 1,
           "shape": "box",
-          "dressing": "planter"
+          "dressing": "pipe"
         },
         {
           "id": "a31_cover50",
-          "x": 331.0,
-          "z": 35.0,
-          "width": 4,
+          "x": 306.5,
+          "z": 39.0,
+          "width": 1,
           "height": 1.6,
           "depth": 4,
           "shape": "box",
-          "dressing": "machinery"
+          "dressing": "pipe"
         },
         {
           "id": "a31_cover51",
-          "x": 333.0,
-          "z": 57.0,
-          "width": 4,
+          "x": 314.5,
+          "z": 37.5,
+          "width": 1,
           "height": 1.6,
-          "depth": 4,
+          "depth": 1,
           "shape": "box",
-          "dressing": "tree"
+          "dressing": "pipe"
         },
         {
           "id": "a31_cover52",
-          "x": 344.0,
-          "z": 30.0,
-          "width": 4,
+          "x": 326.5,
+          "z": 37.5,
+          "width": 1,
           "height": 1.6,
-          "depth": 4,
+          "depth": 1,
           "shape": "box",
-          "dressing": "planter"
+          "dressing": "pipe"
         },
         {
           "id": "a31_cover53",
+          "x": 333.5,
+          "z": 38.0,
+          "width": 1,
+          "height": 1.6,
+          "depth": 2,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover54",
+          "x": 312.5,
+          "z": 38.5,
+          "width": 3,
+          "height": 1.6,
+          "depth": 1,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover55",
+          "x": 327.5,
+          "z": 38.5,
+          "width": 1,
+          "height": 1.6,
+          "depth": 1,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover56",
+          "x": 338.0,
+          "z": 38.5,
+          "width": 8,
+          "height": 1.6,
+          "depth": 1,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover57",
+          "x": 346.0,
+          "z": 38.5,
+          "width": 6,
+          "height": 1.6,
+          "depth": 1,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover58",
+          "x": 301.0,
+          "z": 39.5,
+          "width": 10,
+          "height": 1.6,
+          "depth": 1,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover59",
+          "x": 311.5,
+          "z": 39.5,
+          "width": 1,
+          "height": 1.6,
+          "depth": 1,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover60",
+          "x": 328.5,
+          "z": 40.0,
+          "width": 1,
+          "height": 1.6,
+          "depth": 2,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover61",
+          "x": 305.5,
+          "z": 41.0,
+          "width": 1,
+          "height": 1.6,
+          "depth": 2,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover62",
+          "x": 310.5,
+          "z": 41.5,
+          "width": 1,
+          "height": 1.6,
+          "depth": 3,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover63",
+          "x": 329.5,
+          "z": 41.5,
+          "width": 1,
+          "height": 1.6,
+          "depth": 1,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover64",
+          "x": 341.0,
+          "z": 42.5,
+          "width": 22,
+          "height": 1.6,
+          "depth": 1,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover65",
+          "x": 302.0,
+          "z": 58.0,
+          "width": 2,
+          "height": 1.6,
+          "depth": 2,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover66",
+          "x": 346.0,
+          "z": 59.0,
+          "width": 2,
+          "height": 1.6,
+          "depth": 2,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover67",
+          "x": 303.0,
+          "z": 60.0,
+          "width": 2,
+          "height": 1.6,
+          "depth": 2,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover68",
+          "x": 345.0,
+          "z": 61.0,
+          "width": 2,
+          "height": 1.6,
+          "depth": 2,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover69",
+          "x": 304.0,
+          "z": 61.5,
+          "width": 2,
+          "height": 1.6,
+          "depth": 1,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover70",
+          "x": 305.0,
+          "z": 63.0,
+          "width": 2,
+          "height": 1.6,
+          "depth": 2,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover71",
           "x": 344.0,
-          "z": 68.0,
+          "z": 62.5,
+          "width": 2,
+          "height": 1.6,
+          "depth": 1,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover72",
+          "x": 306.5,
+          "z": 64.5,
+          "width": 1,
+          "height": 1.6,
+          "depth": 3,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover73",
+          "x": 343.5,
+          "z": 64.0,
+          "width": 1,
+          "height": 1.6,
+          "depth": 2,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover74",
+          "x": 305.5,
+          "z": 64.5,
+          "width": 1,
+          "height": 1.6,
+          "depth": 1,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover75",
+          "x": 342.0,
+          "z": 65.0,
+          "width": 2,
+          "height": 1.6,
+          "depth": 2,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover76",
+          "x": 308.0,
+          "z": 65.5,
+          "width": 2,
+          "height": 1.6,
+          "depth": 1,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover77",
+          "x": 340.5,
+          "z": 66.0,
+          "width": 1,
+          "height": 1.6,
+          "depth": 2,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover78",
+          "x": 309.5,
+          "z": 66.5,
+          "width": 3,
+          "height": 1.6,
+          "depth": 1,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover79",
+          "x": 339.5,
+          "z": 67.0,
+          "width": 1,
+          "height": 1.6,
+          "depth": 2,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover80",
+          "x": 341.5,
+          "z": 66.5,
+          "width": 1,
+          "height": 1.6,
+          "depth": 1,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover81",
+          "x": 311.0,
+          "z": 67.5,
           "width": 4,
           "height": 1.6,
-          "depth": 4,
+          "depth": 1,
           "shape": "box",
-          "dressing": "machinery"
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover82",
+          "x": 338.0,
+          "z": 68.0,
+          "width": 2,
+          "height": 1.6,
+          "depth": 2,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover83",
+          "x": 312.5,
+          "z": 68.5,
+          "width": 3,
+          "height": 1.6,
+          "depth": 1,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover84",
+          "x": 336.0,
+          "z": 69.0,
+          "width": 2,
+          "height": 1.6,
+          "depth": 2,
+          "shape": "box",
+          "dressing": "pipe"
+        },
+        {
+          "id": "a31_cover85",
+          "x": 334.5,
+          "z": 69.5,
+          "width": 1,
+          "height": 1.6,
+          "depth": 1,
+          "shape": "box",
+          "dressing": "pipe"
         }
       ],
       "sludge": [
         {
           "id": "a31_sludge1",
-          "x": 18,
-          "z": 13,
-          "w": 6,
-          "d": 11
+          "x": 47,
+          "z": 11,
+          "w": 2,
+          "d": 5
         },
         {
           "id": "a31_sludge2",
-          "x": 28,
-          "z": 16,
-          "w": 11,
-          "d": 6
+          "x": 49,
+          "z": 14,
+          "w": 7,
+          "d": 2
         },
         {
           "id": "a31_sludge3",
-          "x": 28,
-          "z": 28,
+          "x": 1,
+          "z": 20,
           "w": 6,
-          "d": 11
+          "d": 15
         },
         {
           "id": "a31_sludge4",
-          "x": 13,
-          "z": 30,
-          "w": 11,
-          "d": 6
+          "x": 49,
+          "z": 21,
+          "w": 6,
+          "d": 15
         }
       ],
       "decks": [],
@@ -14581,18 +15319,6 @@
           "level": 0
         },
         {
-          "kind": "charger",
-          "x": 305.5,
-          "z": 68.5,
-          "level": 0
-        },
-        {
-          "kind": "turret",
-          "x": 340.5,
-          "z": 66.5,
-          "level": 0
-        },
-        {
           "kind": "turret",
           "x": 348.5,
           "z": 66.5,
@@ -14611,30 +15337,6 @@
           "level": 0
         },
         {
-          "kind": "charger",
-          "x": 302.5,
-          "z": 62.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 304.5,
-          "z": 62.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 306.5,
-          "z": 62.5,
-          "level": 0
-        },
-        {
-          "kind": "charger",
-          "x": 308.5,
-          "z": 62.5,
-          "level": 0
-        },
-        {
           "kind": "rusher",
           "x": 298.5,
           "z": 35.5,
@@ -14656,36 +15358,6 @@
           "kind": "rusher",
           "x": 304.5,
           "z": 35.5,
-          "level": 0
-        },
-        {
-          "kind": "rusher",
-          "x": 306.5,
-          "z": 35.5,
-          "level": 0
-        },
-        {
-          "kind": "gunner",
-          "x": 338.5,
-          "z": 34.5,
-          "level": 0
-        },
-        {
-          "kind": "gunner",
-          "x": 341.5,
-          "z": 34.5,
-          "level": 0
-        },
-        {
-          "kind": "gunner",
-          "x": 344.5,
-          "z": 34.5,
-          "level": 0
-        },
-        {
-          "kind": "gunner",
-          "x": 347.5,
-          "z": 34.5,
           "level": 0
         },
         {
@@ -14695,46 +15367,1174 @@
           "level": 0
         },
         {
-          "kind": "bolter",
-          "x": 305.5,
-          "z": 31.5,
-          "level": 0
-        },
-        {
-          "kind": "bolter",
-          "x": 308.5,
-          "z": 31.5,
-          "level": 0
-        },
-        {
-          "kind": "bolter",
-          "x": 305.5,
-          "z": 28.5,
-          "level": 0
-        },
-        {
-          "kind": "bolter",
-          "x": 308.5,
-          "z": 28.5,
-          "level": 0
-        },
-        {
-          "kind": "brute",
-          "x": 348.5,
-          "z": 28.5,
-          "level": 0
-        },
-        {
-          "kind": "brute",
+          "kind": "sludger",
           "x": 340.5,
           "z": 26.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 346.5,
+          "z": 28.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 338.5,
+          "z": 24.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 311.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 311.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 325.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 304.5,
+          "z": 26.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 337.5,
+          "z": 23.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 321.5,
+          "z": 51.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 340.5,
+          "z": 23.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 341.5,
+          "z": 24.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 313.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 349.5,
+          "z": 23.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 333.5,
+          "z": 33.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 344.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 309.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 331.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 332.5,
+          "z": 32.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 344.5,
+          "z": 24.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 325.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "rusher",
+          "x": 306.5,
+          "z": 33.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 312.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 306.5,
+          "z": 28.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 319.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 347.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 343.5,
+          "z": 31.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 313.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 335.5,
+          "z": 32.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 347.5,
+          "z": 24.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 328.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 343.5,
+          "z": 26.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 315.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 331.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 312.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 334.5,
+          "z": 35.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 346.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 338.5,
+          "z": 23.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 335.5,
+          "z": 35.5,
+          "level": 0
+        },
+        {
+          "kind": "charger",
+          "x": 304.5,
+          "z": 66.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 339.5,
+          "z": 23.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 333.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 342.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 345.5,
+          "z": 34.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 315.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 329.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 341.5,
+          "z": 23.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 342.5,
+          "z": 24.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 345.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 333.5,
+          "z": 32.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 310.5,
+          "z": 30.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 345.5,
+          "z": 24.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 334.5,
+          "z": 33.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 317.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 318.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 332.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 336.5,
+          "z": 37.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 341.5,
+          "z": 26.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 313.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 348.5,
+          "z": 24.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 343.5,
+          "z": 30.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 344.5,
+          "z": 31.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 344.5,
+          "z": 26.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 316.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 332.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 336.5,
+          "z": 35.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 319.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 347.5,
+          "z": 31.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 335.5,
+          "z": 34.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 347.5,
+          "z": 26.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 328.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 343.5,
+          "z": 28.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 334.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 307.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 335.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 300.5,
+          "z": 26.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 343.5,
+          "z": 23.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 322.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 346.5,
+          "z": 34.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 319.5,
+          "z": 34.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 316.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 330.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 342.5,
+          "z": 23.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 345.5,
+          "z": 28.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 334.5,
+          "z": 37.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 346.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 335.5,
+          "z": 37.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 333.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 345.5,
+          "z": 23.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 334.5,
+          "z": 32.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 346.5,
+          "z": 24.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 322.5,
+          "z": 34.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 306.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 321.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 300.5,
+          "z": 24.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 342.5,
+          "z": 26.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 345.5,
+          "z": 31.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 322.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 336.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 349.5,
+          "z": 24.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 333.5,
+          "z": 34.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 330.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 345.5,
+          "z": 26.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 317.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 310.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 318.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 324.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 341.5,
+          "z": 28.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 305.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 336.5,
+          "z": 34.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 306.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 320.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 336.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 343.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 344.5,
+          "z": 28.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 336.5,
+          "z": 24.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 308.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 344.5,
+          "z": 23.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 338.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 319.5,
+          "z": 51.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 320.5,
+          "z": 34.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 339.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 326.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 335.5,
+          "z": 36.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 347.5,
+          "z": 28.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 339.5,
+          "z": 24.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 320.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 334.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 346.5,
+          "z": 23.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 307.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 335.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 347.5,
+          "z": 23.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 342.5,
+          "z": 30.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 322.5,
+          "z": 51.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 314.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 350.5,
+          "z": 24.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 345.5,
+          "z": 30.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 346.5,
+          "z": 31.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 323.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 337.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 310.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 334.5,
+          "z": 34.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 346.5,
+          "z": 26.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 326.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 311.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 303.5,
+          "z": 23.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 321.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 341.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 342.5,
+          "z": 28.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 345.5,
+          "z": 33.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 337.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 310.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 310.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 324.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 344.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 336.5,
+          "z": 23.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 337.5,
+          "z": 24.5,
+          "level": 0
+        },
+        {
+          "kind": "charger",
+          "x": 302.5,
+          "z": 66.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 321.5,
+          "z": 34.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 309.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 305.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 302.5,
+          "z": 25.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 336.5,
+          "z": 36.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 340.5,
+          "z": 24.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 320.5,
+          "z": 51.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 312.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 348.5,
+          "z": 23.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 327.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 347.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 343.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 344.5,
+          "z": 30.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 308.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 343.5,
+          "z": 24.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 332.5,
+          "z": 33.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 334.5,
+          "z": 36.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 338.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 350.5,
+          "z": 23.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 309.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 305.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 346.5,
+          "z": 30.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 347.5,
+          "z": 30.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 312.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 311.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 305.5,
+          "z": 24.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 335.5,
+          "z": 33.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 327.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 314.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "bolter",
+          "x": 308.5,
+          "z": 29.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 342.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "launcher",
+          "x": 346.5,
+          "z": 33.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 315.5,
+          "z": 27.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 323.5,
+          "z": 49.5,
+          "level": 0
+        },
+        {
+          "kind": "bruiser",
+          "x": 329.5,
+          "z": 47.5,
+          "level": 0
+        },
+        {
+          "kind": "heavy",
+          "x": 308.5,
+          "z": 24.5,
+          "level": 0
+        },
+        {
+          "kind": "sludger",
+          "x": 345.5,
+          "z": 27.5,
           "level": 0
         }
       ],
       "boss": {
         "id": "sludgequeen",
-        "x": 340,
-        "z": 48,
+        "x": 321.5,
+        "z": 67.5,
         "size": {
           "w": 4.8,
           "d": 4.8

@@ -557,6 +557,11 @@ namespace MaxWorlds.Arena
         /// by <see cref="WorldMapLoader"/> (reusing its otherwise-ramp-only <see cref="MapEntity.facing"/>
         /// field) and applied by <see cref="MaxWorlds.Factories.Replicator.SetFacing"/>.</summary>
         public string facing = "S";
+
+        /// <summary>MV-1635: optional authored spot (absolute world x, z) for this replicator's tethered booster. Absent
+        /// (JsonUtility default-constructs it at 0,0) = not authored. If ANY replicator in an area authors one, exactly
+        /// the replicators that do carry a booster, at that spot.</summary>
+        public WorldShedTower boosterSpot;
     }
 
     /// <summary>One Assembly Cradle (MV-1223/1227 behaviour+look; schema wiring is MV-1232's own —
