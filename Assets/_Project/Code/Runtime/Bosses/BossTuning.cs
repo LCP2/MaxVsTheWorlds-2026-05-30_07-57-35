@@ -115,8 +115,9 @@ namespace MaxWorlds.Bosses
 
         /// <summary>Seconds alive before the spawn level steps up. Level = 1 + floor(aliveSeconds /
         /// this), capped at <see cref="MaxSpawnLevel"/>. MV-668: reverted to 30s (was raised to 60s by
-        /// MV-614) at Lee's request, 2026-09-02.</summary>
-        public const float SpawnLevelInterval = 30f;
+        /// MV-614) at Lee's request, 2026-09-02. MV-1630: 30s -> 10s at Lee's 2026-12-14 request - he kills
+        /// Big Bermuda in under ~40s, so the escalation (L2 at 10s, L3 at 20s, L4 at 30s) never showed.</summary>
+        public const float SpawnLevelInterval = 10f;
 
         /// <summary>The ceiling the spawn level climbs to — L4 draws from the whole roster.</summary>
         public const int MaxSpawnLevel = 4;

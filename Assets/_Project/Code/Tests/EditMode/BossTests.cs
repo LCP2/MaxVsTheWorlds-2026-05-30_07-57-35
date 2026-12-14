@@ -324,24 +324,24 @@ namespace MaxWorlds.Tests.EditMode
 
         /// <summary>
         /// MV-588's whole spec in one parameterized test: ticking a woken boss's brain, the spawn level
-        /// escalates purely by seconds alive (1 + floor(aliveSeconds / 30), capped at 4 — MV-668 reverted
-        /// MV-614's halving back to a 30s climb rate) — never by anything the player does — each level's
+        /// escalates purely by seconds alive (1 + floor(aliveSeconds / 10), capped at 4 — MV-1630 sped the
+        /// climb from 30s to 10s per level) — never by anything the player does — each level's
         /// brood volley composition draws only from that level's own set, and the brain's public surface
         /// no longer carries anything named "Charge" at all (not merely unreachable — gone).
         /// </summary>
         [TestCase(0f, 1)]
-        [TestCase(29f, 1)]
-        [TestCase(30f, 2)]
-        [TestCase(59f, 2)]
-        [TestCase(60f, 3)]
-        [TestCase(89f, 3)]
-        [TestCase(90f, 4)]
-        [TestCase(300f, 4)]   // past the cap — must hold at 4, not keep climbing
+        [TestCase(9f, 1)]
+        [TestCase(10f, 2)]
+        [TestCase(19f, 2)]
+        [TestCase(20f, 3)]
+        [TestCase(29f, 3)]
+        [TestCase(30f, 4)]
+        [TestCase(100f, 4)]   // past the cap — must hold at 4, not keep climbing
         public void Brain_SpawnLevelEscalatesByTimeAlive_CompositionStaysWithinLevel_AndTheChargeIsGone(
             float aliveSeconds, int expectedLevel)
         {
             var b = new BigBermudaBrain();
-            const float dt = 0.1f;
+            const float dt = 0.125f;
             for (float t = 0f; t < aliveSeconds; t += dt) b.Tick(dt, hpNormalized: 1f);
 
             Assert.AreEqual(expectedLevel, b.SpawnLevel,
