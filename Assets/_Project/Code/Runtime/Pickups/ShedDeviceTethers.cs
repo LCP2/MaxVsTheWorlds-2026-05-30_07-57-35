@@ -202,8 +202,8 @@ namespace MaxWorlds.Pickups
                 for (int i = 0; i < sheds.Count; i++) picks.Add(i);
             }
 
-            // MV-1585: machine play order within each AREA (a27's 4 machines under "1 of every 2" = 2 boosters).
-            var seenInArea = new Dictionary<int, int>();
+            // MV-1634: machine play order counted across each thinning BAND (per-area counting never thinned one-machine areas).
+            var seenInBand = new Dictionary<int, int>();
             var perArea = new Dictionary<int, int>();
             foreach (int i in picks)
             {
@@ -212,8 +212,9 @@ namespace MaxWorlds.Pickups
                 bool hasBooster = true;
                 if (thinning != null && allSheds)
                 {
-                    seenInArea.TryGetValue(area, out int ord);
-                    seenInArea[area] = ord + 1;
+                    int band = thinning.BandIndexOf(area);
+                    seenInBand.TryGetValue(band, out int ord);
+                    seenInBand[band] = ord + 1;
                     hasBooster = thinning.Carries(area, ord);
                     perArea.TryGetValue(area, out int inArea);
                     if (hasBooster && thinning.MaxPerArea > 0 && inArea >= thinning.MaxPerArea) hasBooster = false;

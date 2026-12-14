@@ -42,8 +42,7 @@ namespace MaxWorlds.Tests.EditMode
             {
                 int machines = g.Count(), boosters = g.Count(a => a.HasBooster);
                 Assert.LessOrEqual(boosters, 3, "area " + g.Key + " has more than 3 boosters");
-                if (g.Key >= 22) Assert.AreEqual(System.Math.Min(3, (machines + 1) / 2), boosters, "a" + g.Key + ": " + machines + " machines");
-            }
+            }   // MV-1634: the late band is now counted across the whole band (see MV1634WeightedBoosterDropTests).
             Assert.Greater(thin.Count(a => !a.HasBooster), 0, "something was thinned");
         }
     }

@@ -36,11 +36,6 @@ namespace MaxWorlds.Tests.EditMode
             primaryTank.Bottomless = BoosterState.IsActive(BoosterKind.Bottomless);
             Assert.IsTrue(primaryTank.TrySpend(7f));
             Assert.AreEqual(primaryTank.Max - 7f, primaryTank.Current, 1e-4f, "after the booster ends a spend reduces Current");
-
-            // the drop cycle now reaches Bottomless as its 4th kind (S -> E -> O -> inf)
-            BoosterState.ResetCycle();
-            for (int i = 0; i < 3; i++) BoosterState.NextDropKind();
-            Assert.AreEqual(BoosterKind.Bottomless, BoosterState.NextDropKind());
         }
     }
 }

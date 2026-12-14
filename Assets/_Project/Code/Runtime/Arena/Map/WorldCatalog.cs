@@ -338,8 +338,8 @@ namespace MaxWorlds.Arena
         public Func<int, float> KillBudget;
     }
 
-    /// <summary>MV-1585: World-level booster placement data. Within each band of areas, of every <c>Of</c> machines in an area (in play
-    /// order) the first <c>Keep</c> carry a booster; no area carries more than <see cref="MaxPerArea"/> (0 = no cap).</summary>
+    /// <summary>MV-1585: World-level booster placement data. Within each band of areas, of every <c>Of</c> machines in the band (play
+    /// order across the whole band, MV-1634) the first <c>Keep</c> carry a booster; no area carries more than <see cref="MaxPerArea"/> (0 = no cap).</summary>
     public sealed class BoosterThinning
     {
         public struct Band
@@ -351,16 +351,22 @@ namespace MaxWorlds.Arena
         public Band[] Bands = System.Array.Empty<Band>();
         public int MaxPerArea;
 
-        /// <summary>Whether the machine at 0-based play-order <paramref name="ordinalInArea"/> within its area carries a booster
-        /// (before the <see cref="MaxPerArea"/> cap).</summary>
-        public bool Carries(int area, int ordinalInArea)
+        /// <summary>MV-1634: the band index <paramref name="area"/> falls in, or -1 (no band = every machine carries one).</summary>
+        public int BandIndexOf(int area)
         {
-            foreach (Band b in Bands)
-            {
-                if (area < b.FirstArea || area > b.LastArea) continue;
-                return b.Of <= 0 || (ordinalInArea % b.Of) < b.Keep;
-            }
-            return true;
+            for (int i = 0; i < Bands.Length; i++)
+                if (area >= Bands[i].FirstArea && area <= Bands[i].LastArea) return i;
+            return -1;
+        }
+
+        /// <summary>Whether the machine at 0-based play-order <paramref name="ordinalInBand"/> counted across the WHOLE band
+        /// (MV-1634: not within one area) carries a booster (before the <see cref="MaxPerArea"/> cap).</summary>
+        public bool Carries(int area, int ordinalInBand)
+        {
+            int bi = BandIndexOf(area);
+            if (bi < 0) return true;
+            Band b = Bands[bi];
+            return b.Of <= 0 || (ordinalInBand % b.Of) < b.Keep;
         }
     }
 
@@ -749,11 +755,11 @@ namespace MaxWorlds.Arena
                 DevStartParts = 30,
                 DevStartCells = 15,
                 RocketCapacity = 0,
-                // MV-1585 (Lee, 10 Dec): a1-a21 three of every four machines carry a booster, a22-a31 one of every two, never
-                // more than 3 in any one area.
+                // MV-1585 (Lee, 10 Dec) / MV-1634 (Lee, 2026-12-14): a1-a23 three of every four machines carry a booster, a24-a31
+                // one of every three (counted across the whole band, not per area), never more than 3 in any one area.
                 BoosterThinning = new BoosterThinning
                 {
-                    Bands = new[] { new BoosterThinning.Band(1, 21, 3, 4), new BoosterThinning.Band(22, 31, 1, 2) },
+                    Bands = new[] { new BoosterThinning.Band(1, 23, 3, 4), new BoosterThinning.Band(24, 31, 1, 3) },
                     MaxPerArea = 3,
                 },
                 // MV-1587 (Lee, 10 Dec): the Stormdrain's kills pay a capped, evenly shaped per-area budget.

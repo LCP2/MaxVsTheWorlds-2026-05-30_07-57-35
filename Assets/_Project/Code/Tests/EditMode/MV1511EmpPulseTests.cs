@@ -63,13 +63,6 @@ namespace MaxWorlds.Tests.EditMode
             // a robot that spawns after the pulse is unaffected
             var late = Robot(2f);
             Assert.That(late.IsStunned, Is.False);
-
-            // the drop cycle alternates the two implemented kinds
-            BoosterState.Register(BoosterKind.Overshield);
-            BoosterState.Register(BoosterKind.EmpPulse);
-            BoosterState.ResetCycle();
-            Assert.That(BoosterState.NextDropKind(), Is.EqualTo(BoosterKind.Overshield));
-            Assert.That(BoosterState.NextDropKind(), Is.EqualTo(BoosterKind.EmpPulse));
         }
     }
 }

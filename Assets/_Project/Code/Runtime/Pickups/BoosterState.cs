@@ -143,15 +143,22 @@ namespace MaxWorlds.Pickups
         /// <summary>The kind the next machine drop carries - advances the cycle, skipping unimplemented kinds.</summary>
         public static BoosterKind NextDropKind()
         {
-            int count = Enum.GetValues(typeof(BoosterKind)).Length;
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < DropSequence.Length; i++)
             {
-                var kind = (BoosterKind)(_cycleIndex % count);
+                BoosterKind kind = DropSequence[_cycleIndex % DropSequence.Length];
                 _cycleIndex++;
                 if (Implemented.Contains(kind)) return kind;
             }
             return BoosterKind.Overshield;
         }
+
+        /// <summary>MV-1634 (Lee, 2026-12-14): the fixed 10-slot drop order - Bottomless 4, Overdrive 3, EMP 2, Overshield 1,
+        /// spread out. Deterministic, so a checkpoint restore or rebuild assigns the same kinds.</summary>
+        private static readonly BoosterKind[] DropSequence =
+        {
+            BoosterKind.Bottomless, BoosterKind.Overdrive, BoosterKind.EmpPulse, BoosterKind.Bottomless, BoosterKind.Overdrive,
+            BoosterKind.Bottomless, BoosterKind.Overshield, BoosterKind.EmpPulse, BoosterKind.Overdrive, BoosterKind.Bottomless,
+        };
 
         /// <summary>Restart the per-world drop cycle (world change / run end).</summary>
         public static void ResetCycle() => _cycleIndex = 0;

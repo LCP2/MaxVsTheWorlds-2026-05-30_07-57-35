@@ -84,7 +84,7 @@ namespace MaxWorlds.Tests.EditMode
             }
 
             Assert.IsEmpty(problems, string.Join("\n", problems.Take(40)));
-            var expected = new Dictionary<int, int> { { 6, 2 }, { 11, 3 }, { 12, 2 }, { 13, 3 }, { 14, 3 }, { 18, 2 }, { 19, 3 }, { 21, 3 }, { 27, 2 } };
+            var expected = new Dictionary<int, int> { { 6, 1 }, { 11, 2 }, { 12, 2 }, { 13, 3 }, { 14, 3 }, { 18, 2 }, { 19, 3 }, { 21, 3 }, { 27, 2 } };
             foreach (var kv in expected)
             {
                 boostersByArea.TryGetValue(kv.Key, out int have); visibleByArea.TryGetValue(kv.Key, out int vis);
