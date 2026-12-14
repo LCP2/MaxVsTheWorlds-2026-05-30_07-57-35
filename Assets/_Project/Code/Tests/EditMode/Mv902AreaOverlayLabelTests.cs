@@ -75,8 +75,8 @@ namespace MaxWorlds.Tests.EditMode
         private static Text IndexLabelFor(GameObject screenGo, int rawAreaIndex)
         {
             foreach (Transform t in screenGo.GetComponentsInChildren<Transform>(true))
-                if (t.name == $"Area {rawAreaIndex}")
-                    return t.GetComponentInChildren<Text>(true);
+                if (t.name == $"Index Label Area {rawAreaIndex}")
+                    return t.GetComponent<Text>();
             return null;
         }
 

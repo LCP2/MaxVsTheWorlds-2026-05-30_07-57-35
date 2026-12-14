@@ -460,39 +460,6 @@ namespace MaxWorlds.UI
                 if (entity != null && entity.Kind == EntityKind.PartsCache && CacheIsUnsealed(entity))
                     AddCacheDotMarker(entity);
 
-            // Area index + name labels (item 8) — anchored to each room's own bottom-left corner (item
-            // 3): the top-left is where cover clusters, and drawn last so a label is never buried under
-            // a shed or boss glow that happens to sit near it.
-            foreach ((RectTransform room, Vector2 roomSize, string displayLabel, string name, bool isBoss) in roomLabels)
-            {
-                Color labelColor = isBoss ? MapScreenDesign.BossLabelText : MapScreenDesign.LabelText;
-                // Bounded to the room's OWN width (MV-567 fidelity fix, not in the original seven
-                // changes): with 30 areas packed edge to edge, AddText's shared Overflow setting let a
-                // long area name bleed sideways straight into whichever neighbour sat alongside it —
-                // that cross-room bleed, not the (correctly tiny, ~11 px) font height, is what actually
-                // made the map illegible against the reference.
-                float labelWidth = Mathf.Max(4f, roomSize.x - MapScreenDesign.LabelInset * 2f);
-
-                var indexLabel = AddWorldMetreLabel(room, MapScreenDesign.IndexLabelHeight,
-                    new Vector2(labelWidth, MapScreenDesign.IndexLabelHeight * 1.3f),
-                    new Vector2(MapScreenDesign.LabelInset, MapScreenDesign.LabelInset),
-                    labelColor, TextAnchor.LowerLeft);
-                indexLabel.text = displayLabel;
-                indexLabel.fontStyle = FontStyle.Bold;
-                indexLabel.raycastTarget = false;
-
-                if (!string.IsNullOrEmpty(name))
-                {
-                    var nameLabel = AddWorldMetreLabel(room, MapScreenDesign.NameLabelHeight,
-                        new Vector2(labelWidth, MapScreenDesign.NameLabelHeight * 1.3f),
-                        new Vector2(MapScreenDesign.LabelInset, MapScreenDesign.LabelInset + MapScreenDesign.IndexLabelHeight * 1.2f),
-                        labelColor, TextAnchor.LowerLeft);
-                    nameLabel.horizontalOverflow = HorizontalWrapMode.Wrap;   // wraps within the room, never bleeds sideways
-                    nameLabel.text = name;
-                    nameLabel.raycastTarget = false;
-                }
-            }
-
             float typicalAreaWorldHeight = zoneCount > 0 ? totalAreaWidth / zoneCount : 1f;
             Vector2 viewportSize = ViewportSize();
             _fitScale = MapPanZoomModel.FitScale(viewportSize, _contentSize) * (1f - MapScreenDesign.FitMargin);
@@ -513,6 +480,67 @@ namespace MaxWorlds.UI
             var dot = AddImage(_playerMarker, HudTextures.Disc(24), MapScreenDesign.Player, "Dot");
             Center(dot.rectTransform, MapScreenDesign.PlayerRadius);
             dot.raycastTarget = false;
+
+            // Area index + name labels (item 8, MV-1627): ONE "Area Labels" layer, the LAST child of the
+            // content (after every marker pass and the player marker - nothing is added after it), so no
+            // marker can ever draw over a label. Labels used to be children of their own room, which are
+            // earlier siblings than every marker, so cover/gates/sheds/pipes buried them and the next
+            // room painted over the bottom of the previous row's.
+            var labelLayer = NewRect("Area Labels", _content);
+            Anchor(labelLayer, Vector2.zero, Vector2.zero, Vector2.zero);
+            labelLayer.sizeDelta = Vector2.zero;
+            labelLayer.anchoredPosition = Vector2.zero;
+            const float platePad = 0.8f; // ~2.5 px at the opening fit scale
+            foreach ((RectTransform room, Vector2 roomSize, string displayLabel, string name, bool isBoss) in roomLabels)
+            {
+                Color labelColor = isBoss ? MapScreenDesign.BossLabelText : MapScreenDesign.LabelText;
+                float inset = MapScreenDesign.LabelInset;
+                Vector2 roomPos = room.anchoredPosition;
+                // Bounded to the room's OWN width (MV-567) and now also its own height (MV-1627): every
+                // label rect lies at least LabelInset inside the room on all four sides.
+                float labelWidth = Mathf.Max(1f, roomSize.x - inset * 2f);
+                float availH = Mathf.Max(1f, roomSize.y - inset * 2f);
+
+                float indexH = Mathf.Min(MapScreenDesign.IndexLabelHeight * 1.3f, availH - platePad * 2f);
+                indexH = Mathf.Max(1f, indexH);
+                float estW = displayLabel.Length * MapScreenDesign.IndexLabelHeight * 0.65f + 0.5f;
+                float indexW = Mathf.Max(1f, Mathf.Min(estW, labelWidth - platePad * 2f));
+                float plateW = indexW + platePad * 2f, plateH = indexH + platePad * 2f;
+
+                var plate = AddImage(_content, HudTextures.RoundedBox(16, 0.3f), new Color(0f, 0f, 0f, 0.6f), $"Index Plate {room.name}");
+                plate.rectTransform.SetParent(labelLayer, false);
+                Anchor(plate.rectTransform, Vector2.zero, Vector2.zero, Vector2.zero);
+                plate.rectTransform.sizeDelta = new Vector2(plateW, plateH);
+                plate.rectTransform.anchoredPosition = roomPos + new Vector2(inset, inset);
+                plate.type = Image.Type.Sliced;
+                plate.raycastTarget = false;
+
+                var indexLabel = AddWorldMetreLabel(labelLayer, MapScreenDesign.IndexLabelHeight,
+                    new Vector2(indexW, indexH),
+                    roomPos + new Vector2(inset + platePad, inset + platePad),
+                    labelColor, TextAnchor.MiddleLeft);
+                indexLabel.name = $"Index Label {room.name}";
+                indexLabel.text = displayLabel;
+                indexLabel.fontStyle = FontStyle.Bold;
+                indexLabel.raycastTarget = false;
+
+                if (!string.IsNullOrEmpty(name))
+                {
+                    float nameY = inset + plateH + 0.4f;
+                    float nameH = Mathf.Min(MapScreenDesign.NameLabelHeight * 1.3f, roomSize.y - inset - nameY);
+                    if (nameH >= MapScreenDesign.NameLabelHeight)
+                    {
+                        var nameLabel = AddWorldMetreLabel(labelLayer, MapScreenDesign.NameLabelHeight,
+                            new Vector2(labelWidth, nameH),
+                            roomPos + new Vector2(inset, nameY),
+                            labelColor, TextAnchor.LowerLeft);
+                        nameLabel.name = $"Name Label {room.name}";
+                        nameLabel.horizontalOverflow = HorizontalWrapMode.Wrap;   // wraps within the room, never bleeds sideways
+                        nameLabel.text = name;
+                        nameLabel.raycastTarget = false;
+                    }
+                }
+            }
         }
 
         /// <summary>Fill+border for an area's role (MV-566 AC 2) — boss beats shed beats ordinary, so a
