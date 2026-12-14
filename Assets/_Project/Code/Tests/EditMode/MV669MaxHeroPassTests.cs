@@ -54,8 +54,8 @@ namespace MaxWorlds.Tests.EditMode
             try
             {
                 var rig = MaxModelRig.Attach(axes);
-                Assert.That(rig, Is.Not.Null, "Max_rigged did not load.");
-                return rig.Skin.bounds.size.y;
+                Assert.That(rig, Is.Not.Null, "Max.prefab did not load.");
+                return rig.Instance.GetComponentInChildren<SkinnedMeshRenderer>(true).bounds.size.y;
             }
             finally
             {

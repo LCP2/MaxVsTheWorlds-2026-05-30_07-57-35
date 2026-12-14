@@ -465,11 +465,8 @@ namespace MaxWorlds.VFX
         private PlayerHealth _playerHealth;
 
         /// <summary>MV-1610: the gesture clips (idle wave, booster use, ZERO POINT slam) and their state.</summary>
-        private MaxGestures _gestures;
-        private MaxLocomotion _locomotion;
-        private Vector3 _locoVelocity;
         /// <summary>The gesture state (null only if the model is missing).</summary>
-        public MaxGestureMachine Gestures => _gestures != null ? _gestures.Machine : null;
+        public MaxGestureMachine Gestures => null;   // MV-1623: gestures are no-ops until they return as a signed-off asset
 
         /// <summary>MV-1162: health/alive read back every frame rather than through a new PlayerHealth
         /// event — a drop in <see cref="PlayerHealth.Current"/> or a flip in <see
@@ -847,9 +844,6 @@ namespace MaxWorlds.VFX
 
             // MV-1608: the model (MaxModelRig.Attach, above)
             _model = MaxModelRig.Attach(feet);
-            _locomotion = _model != null ? MaxLocomotion.Create(_model, _max != null ? _max.WalkSpeed : 2.42f) : null;   // MV-1620
-            if (_model != null) _model.PoseFromClips = _locomotion != null && _locomotion.IsValid;
-            _gestures = _model != null ? MaxGestures.Create(_model) : null;   // MV-1610
 
             // MV-1609: the sockets. The gun moves onto the right hand's socket and the rack onto the Spine2
             // socket; MaxSockets.Sync keeps each on the pose this rig already gives it.
@@ -1131,8 +1125,6 @@ namespace MaxWorlds.VFX
             float facingYaw = transform.eulerAngles.y;
             float moveYaw = movingNow ? Mathf.Atan2(_max.MoveInput.x, _max.MoveInput.y) * Mathf.Rad2Deg : facingYaw;
             float forward01 = speed01 * Mathf.Cos(Mathf.DeltaAngle(facingYaw, moveYaw) * Mathf.Deg2Rad);
-            // MV-1620: the locomotion clips are chosen from the ground velocity in the aim (= facing) frame
-            _locoVelocity = new Vector3(moveLocal.x, 0f, moveLocal.z) * _max.WalkSpeed;
 
             if (forward01 > StrideDeadband) _strideDir = 1f;
             else if (forward01 < -StrideDeadband) _strideDir = -1f;
@@ -1140,9 +1132,9 @@ namespace MaxWorlds.VFX
             // The stride advances at the rate that keeps the planted foot still on the ground: frequency =
             // forward ground speed / stride length (2 x leg length x 0.6). At rest it does not advance, so
             // he stops mid-step instead of marching on the spot.
-            float legReach = _model != null && _model.LegReach > 0.01f ? _model.LegReach : 0.74f;
+            const float legReach = 0.74f;
             float groundSpeed = Mathf.Abs(forward01) * _max.WalkSpeed;
-            _stride += MaxModelRig.StrideFrequency(groundSpeed, legReach) * dt * Mathf.PI * 2f * _strideDir;
+            _stride += groundSpeed / (2f * legReach * 0.6f) * dt * Mathf.PI * 2f * _strideDir;
             if (_stride > Mathf.PI * 2f) _stride -= Mathf.PI * 2f;
             else if (_stride < -Mathf.PI * 2f) _stride += Mathf.PI * 2f;
 
@@ -1232,7 +1224,7 @@ namespace MaxWorlds.VFX
 
             // MV-1162: step 2/6 of the idle wave - the further chin-up and its own return - as an additive
             // pitch on top of the yaw-only head-lag (0 outside a wave). The model's Head bone takes both.
-            _headPitchDegrees = _gestures != null ? _gestures.Machine.HeadPitchDegrees : 0f;
+            _headPitchDegrees = 0f;
             _headYawDegrees = Mathf.DeltaAngle(facingYaw, _laggedFacingYaw) + _headStrideYaw;
         }
 
@@ -1252,27 +1244,14 @@ namespace MaxWorlds.VFX
             bool tookDamage = health < _lastHealth - 0.01f;
             _lastHealth = health;
 
-            if (_gestures == null) return;
-            if (!alive || ModalFrameRateGate.OpenCount > 0)
-            {
-                _gestures.Machine.Tick(dt, hasInput: true);
-                if (!alive) _gestures.Machine.EndSlam();
-                return;
-            }
-
-            bool hasInput = diedOrRevived || tookDamage
-                           || _max.MoveInput.sqrMagnitude > 0.0001f
-                           || _max.IsAiming
-                           || (_blaster != null && _blaster.IsFiring);
-            _gestures.Machine.Tick(dt, hasInput);
+            // MV-1623: the idle wave/gesture clock is gone with the gesture clips (no-ops until re-signed-off).
+            _ = diedOrRevived; _ = tookDamage;
         }
 
         /// <summary>The extra torso yaw, degrees, that turns him toward the camera (0 outside a wave).</summary>
         private float WaveBodyYaw()
         {
-            if (_gestures == null) return 0f;
-            float yaw = transform.eulerAngles.y;
-            return _gestures.Machine.ApplyFacing(yaw, WaveFacingYawDegrees) - yaw;
+            return 0f;   // MV-1623: no wave facing
         }
 
         /// <summary>
@@ -1441,29 +1420,14 @@ namespace MaxWorlds.VFX
             _handTargetR = _torso.TransformPoint(targetR);
         }
 
-        /// <summary>MV-1608: hands the pose numbers this frame to the model, which writes the bones.
-        /// Gait phase is the stride in cycles; the whole body faces the aim and the clips are picked from
-        /// the velocity in that frame (<see cref="MaxLocomotion"/>).</summary>
+        /// <summary>MV-1623: feeds the signed-off Animator drive (<see cref="MaxAnimatorDriver"/>); no bone is written here.</summary>
         private void PoseModel(float dt)
         {
             if (_model == null) return;
 
-            Vector3 mv = new Vector3(_max.MoveInput.x, 0f, _max.MoveInput.y);
-            bool moving = mv.sqrMagnitude > 0.01f;
-            float facing = transform.eulerAngles.y;
-
-            var inputs = new MaxModelRig.Inputs
-            {
-                Speed01 = Mathf.Clamp01(_max.MoveInput.magnitude),
-                MoveYaw = moving ? Mathf.Atan2(mv.x, mv.z) * Mathf.Rad2Deg : facing,
-                AimYaw = facing,
-                Moving = moving,
-                HeadYaw = _headYawDegrees,
-                HeadPitch = _headPitchDegrees,
-            };
-            _locomotion?.Update(_locoVelocity, dt);   // MV-1620: the motion-captured pose, every bone
-            _model.Pose(inputs, dt);
-            if (_gestures != null) _gestures.Apply();   // MV-1610: the gesture clip over the code pose
+            // MV-1623: the exact reel drive. Max's world velocity, the aim direction, walk speed, dt.
+            Vector3 worldVelocity = new Vector3(_max.MoveInput.x, 0f, _max.MoveInput.y) * _max.WalkSpeed;
+            if (_model.Driver != null) _model.Driver.Tick(worldVelocity, transform.forward, _max.WalkSpeed, dt);
             if (_zeroPointCanister != null && _model.HandR != null)
             {
                 // the canister rides in the right hand, upright (its barrel axis is local Y)
@@ -1481,8 +1445,6 @@ namespace MaxWorlds.VFX
             HudSignals.RocketMuzzle -= OnRocketMuzzle;
             HudSignals.ShockPulseLanded -= OnShockPulseLanded;
 
-            _gestures?.Destroy();
-            _locomotion?.Destroy();
             _model?.Destroy();
 
             // Instances, and ours: nothing else points at them, so nothing else has to be told.
