@@ -12,9 +12,9 @@ using MaxWorlds.Weapons;
 namespace MaxWorlds.Tests.EditMode
 {
     /// <summary>
-    /// MV-1550 (the one new test): World 1 authors deviceAreas a3, a11, a15, a20. Destroying one shed per area through
-    /// the live path (tethered Device released on shed death) opens a Device at a3, a11, a15 and a20 only; a18 yields
-    /// a cell cache; SUPPORT stays locked after a18 and unlocks only via the a20 Device.
+    /// MV-1550 (the one new test): World 1 authors deviceAreas a3, a11, a16, a24. Destroying one shed per area through
+    /// the live path (tethered Device released on shed death) opens a Device at a3, a11, a16 and a24 only; a18 yields
+    /// a cell cache; SUPPORT stays locked after a18 and unlocks only via the a24 Device.
     /// </summary>
     public sealed class MV1550World1DeviceAreasTests
     {
@@ -42,7 +42,7 @@ namespace MaxWorlds.Tests.EditMode
         }
 
         [Test]
-        public void World1_DevicesOnlyAtAreas3_11_15_20_SentinelFromArea20()
+        public void World1_DevicesOnlyAtAreas3_11_16_24_SentinelFromArea24()
         {
             WorldConfig cfg = WorldLibrary.Load(WorldLibrary.World1);
             Assert.IsTrue(WorldMapLoader.TryLoad(cfg, out MapData map, out string reason), reason);
@@ -57,7 +57,7 @@ namespace MaxWorlds.Tests.EditMode
 
             var devicesAt = new List<int>();
             bool supportLockedAfterA18 = false;
-            foreach (int area in new[] { 3, 7, 11, 12, 15, 16, 18, 19, 20 })
+            foreach (int area in new[] { 3, 7, 11, 12, 15, 16, 18, 19, 20, 24 })
             {
                 MapEntity shed = map.entities.Where(e => e != null && e.Kind == EntityKind.Factory && map.ZoneAt(e.x, e.z).AreaIndex == area).First();
                 MowerHutch hutch = built.Factories.First(h => h.name == shed.id);
@@ -83,12 +83,12 @@ namespace MaxWorlds.Tests.EditMode
                 if (area == 18) supportLockedAfterA18 = RigState.LockedCategoryIds().Contains("SUPPORT");
             }
 
-            Assert.AreEqual(new[] { 3, 11, 15, 20 }, devicesAt.ToArray(), "Devices open at a3, a11, a15, a20 only");
+            Assert.AreEqual(new[] { 3, 11, 16, 24 }, devicesAt.ToArray(), "Devices open at a3, a11, a16, a24 only");
             Assert.IsTrue(supportLockedAfterA18, "SUPPORT must still be locked after the a18 shed");
-            Assert.IsFalse(RigState.LockedCategoryIds().Contains("SUPPORT"), "SUPPORT unlocked via the a20 Device");
+            Assert.IsFalse(RigState.LockedCategoryIds().Contains("SUPPORT"), "SUPPORT unlocked via the a24 Device");
 
-            // A rebuild before RESUME still sees the abandoned run's unlocks: the plan must not shrink and lose a20.
-            Assert.AreEqual(new[] { 3, 11, 15, 20 }, ShedDeviceTethers.Plan(map, 2).Select(a => a.Area).ToArray(),
+            // A rebuild before RESUME still sees the abandoned run's unlocks: the plan must not shrink and lose a24.
+            Assert.AreEqual(new[] { 3, 11, 16, 24 }, ShedDeviceTethers.Plan(map, 2).Select(a => a.Area).ToArray(),
                 "authored Device areas must not depend on how many categories are still locked");
         }
     }
