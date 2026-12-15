@@ -42,7 +42,7 @@ namespace MaxWorlds.Enemies
         public static bool FitsInterior(MapData map, MapZone zone, Vector3 p)
         {
             if (zone == null) return true;
-            float m = InnerInset(map) + RobotClearance;
+            float m = InnerInset(map) + RobotClearance - 0.001f;   // MV-1638: a clamped point sits exactly on the edge; 1 mm of float tolerance
             return p.x >= zone.XMin + m && p.x <= zone.XMax - m && p.z >= zone.ZMin + m && p.z <= zone.ZMax - m;
         }
 

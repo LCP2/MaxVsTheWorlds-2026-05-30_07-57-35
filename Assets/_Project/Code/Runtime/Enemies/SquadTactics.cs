@@ -114,12 +114,13 @@ namespace MaxWorlds.Enemies
 
         /// <summary>Where a Blinker lands: <see cref="BlinkBehindMeters"/> behind Max (opposite his facing),
         /// or the nearest clear spot round that circle if the ideal one is blocked.</summary>
-        public static Vector3 BlinkBehindPoint(MapData map, Vector3 maxPos, Vector3 maxFacing, float clearRadius)
+        public static Vector3 BlinkBehindPoint(MapData map, Vector3 maxPos, Vector3 maxFacing, float clearRadius, MapZone area = null)
         {
             Vector3 back = -maxFacing; back.y = 0f;
             back = back.sqrMagnitude < 1e-4f ? Vector3.back : back.normalized;
             Vector3 ideal = maxPos + back * BlinkBehindMeters;
             if (map == null) return ideal;
+            if (area == null) area = map.ZoneAt(maxPos.x, maxPos.y, maxPos.z);   // MV-1638: the landing stays in Max's area
 
             for (float ang = 0f; ang <= 90f; ang += 15f)
                 for (int s = 0; s < 2; s++)
@@ -127,9 +128,13 @@ namespace MaxWorlds.Enemies
                     if (ang == 0f && s == 1) continue;
                     Vector3 c = maxPos + Quaternion.AngleAxis(s == 0 ? ang : -ang, Vector3.up) * back * BlinkBehindMeters;
                     c.y = maxPos.y;
-                    if (SkitterHop.IsClearLanding(map, maxPos, c, clearRadius)) return c;
+                    if (SkitterHop.IsClearLanding(map, maxPos, c, clearRadius) && (area == null || AreaContainment.FitsInterior(map, area, c))) return c;
                 }
-            return ideal;
+            // MV-1638: never the raw ideal - it can be past the wall when Max stands against it.
+            if (area == null || AreaContainment.FitsInterior(map, area, ideal)) return ideal;
+            Vector3 free = AreaContainment.NearestFreeInterior(map, area, ideal);
+            free.y = maxPos.y;
+            return free;
         }
 
         private static float FlatDist(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;

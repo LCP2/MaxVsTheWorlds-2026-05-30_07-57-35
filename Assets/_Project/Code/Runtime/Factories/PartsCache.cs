@@ -511,6 +511,7 @@ namespace MaxWorlds.Factories
             foreach (RobotEnemy r in RobotEnemy.All)   // MV-1493: registry, not a scene-wide scan
             {
                 if (r == null || !r.IsAlive || r.AreaIndex != AreaIndex) continue;
+                r.RescueIfEscaped();   // MV-1638: a stranded robot is pulled back in so Max can reach and kill it
                 if (maxHere && !r.gameObject.activeSelf) r.SetParked(false);
                 robots++;
                 RobotPositionsLeft.Add(r.transform.position);

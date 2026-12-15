@@ -617,6 +617,7 @@ namespace MaxWorlds.Enemies
         {
             _all.Add(this);
             AreaIndex = area;
+            if (area > 0) _spawnAreaIndex = area;
             if (area > 0)
                 MapStaticBatchRoot.Active?.RegisterGatedActor(this, $"area{area}");
         }
@@ -3692,6 +3693,7 @@ namespace MaxWorlds.Enemies
                             _cc != null ? _cc.radius : 0.5f)   // MV-1427: land 2.5 m behind Max
                         : BlinkerTeleport.FlankPoint(
                         target.position, transform.position, lungeRange * 0.85f, sign);
+                    _teleportTarget = KeepLandingInArea(_teleportTarget);   // MV-1638
                     _teleportTarget = RobotProofCover.ClampDestination(_cc, _teleportTarget);   // MV-1542: resolve once, warn + land at the same point
                     Current = State.Teleport;
                     _stateTimer = 0f;
@@ -3716,7 +3718,7 @@ namespace MaxWorlds.Enemies
                     if (SkitterHop.TryResolveLanding(EnemyNavigation.Map, transform.position, target.position,
                             _skitterHopSign, _cc.radius, out Vector3 landing))
                     {
-                        _teleportTarget = landing;
+                        _teleportTarget = KeepLandingInArea(landing);   // MV-1638
                         Current = State.Teleport;
                         _stateTimer = 0f;
                         SetTell(windupTell);
@@ -5478,7 +5480,7 @@ namespace MaxWorlds.Enemies
         {
             if (Kind != EnemyKind.Blinker || Current != State.Chase) return false;
 
-            _teleportTarget = RobotProofCover.ClampDestination(_cc, destination);   // MV-1542: resolve once, warn + land at the same point
+            _teleportTarget = RobotProofCover.ClampDestination(_cc, KeepLandingInArea(destination));   // MV-1542 / MV-1638: resolve once, warn + land at the same point
             Current = State.Teleport;
             _stateTimer = 0f;
             SetTell(windupTell);
@@ -5759,6 +5761,7 @@ namespace MaxWorlds.Enemies
         /// falling and immediately start re-accumulating gravity from a large negative <see cref="_verticalVel"/>.
         /// Named distinctly from <see cref="State.Recover"/>/<see cref="TickRecover"/> above — that state
         /// is this robot's post-attack wind-down, an unrelated mechanic that happens to share the word.</summary>
+        private int _spawnAreaIndex;   // MV-1638: last non-zero AreaIndex, survives nothing but this life
         private float _areaNetTimer;
         private bool _areaNetLogged;
 
@@ -5770,11 +5773,20 @@ namespace MaxWorlds.Enemies
             _areaNetTimer += dt;
             if (_areaNetTimer < AreaContainment.CheckInterval) return;
             _areaNetTimer = 0f;
-            if (AreaIndex <= 0 || _cc == null || !_cc.enabled || IsBeingDrawnIn || _trapHeld || _walkOutActive) return;
+            RescueIfEscaped();
+        }
+
+        /// <summary>MV-1638: the 1 s net's body, also run by the Parts Cache census. Rescues an escaped robot whatever its
+        /// state - only a dead robot or one being drawn in / held by a trap is excluded. A disabled controller is bypassed by
+        /// moving the transform directly; an unstamped <see cref="AreaIndex"/> falls back to the zone the robot spawned in.</summary>
+        public bool RescueIfEscaped()
+        {
+            if (!IsAlive || IsBeingDrawnIn || _trapHeld) return false;
             MapData map = EnemyNavigation.Map;
-            MapZone zone = AreaContainment.ZoneOfArea(map, AreaIndex);
+            int area = AreaIndex > 0 ? AreaIndex : _spawnAreaIndex;
+            MapZone zone = AreaContainment.ZoneOfArea(map, area);
             Vector3 p = transform.position;
-            if (zone == null || !AreaContainment.IsEscaped(map, zone, p)) return;
+            if (zone == null || !AreaContainment.IsEscaped(map, zone, p)) return false;
 
             Vector3 to = AreaContainment.NearestFreeInterior(map, zone, p);
             if (!_areaNetLogged)
@@ -5783,10 +5795,26 @@ namespace MaxWorlds.Enemies
                 string cause = _seekElapsedSeconds >= GuaranteedArrivalSeconds && Current == State.ReplicatorSeeking
                     ? "replicator guaranteed-arrival glide"
                     : Current == State.ReplicatorSeeking ? "replicator seek" : IsHitHeld ? "weapon push" : "unknown";
-                Debug.LogWarning($"[AreaContainment] {Kind} of area {AreaIndex} escaped to {p} (state {Current}, cause {cause}); moved to {to}");
+                Debug.LogWarning($"[AreaContainment] {Kind} of area {area} escaped to {p} (state {Current}, cause {cause}); moved to {to}");
             }
-            CharacterControllerSafety.SafeReposition(_cc, ProofClamp(to), "RobotEnemy.AreaContainment");   // MV-1501
+            _walkOutActive = false;
+            if (_cc != null && _cc.enabled)
+                CharacterControllerSafety.SafeReposition(_cc, ProofClamp(to), "RobotEnemy.AreaContainment");   // MV-1501
+            else
+                transform.position = to;
             _verticalVel = 0f;
+            return true;
+        }
+
+        /// <summary>MV-1638: a teleport/blink destination is always inside this robot's own area interior.</summary>
+        private Vector3 KeepLandingInArea(Vector3 dest)
+        {
+            MapData map = EnemyNavigation.Map;
+            MapZone zone = AreaContainment.ZoneOfArea(map, AreaIndex > 0 ? AreaIndex : _spawnAreaIndex);
+            if (zone == null || AreaContainment.FitsInterior(map, zone, dest)) return dest;
+            Vector3 q = AreaContainment.NearestFreeInterior(map, zone, dest);
+            q.y = dest.y;
+            return q;
         }
 
         private void RecoverFromFall(Vector3 position)
