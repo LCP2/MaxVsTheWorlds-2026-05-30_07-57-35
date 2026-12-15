@@ -546,14 +546,8 @@ namespace MaxWorlds.Arena
         /// (pre-MV-655) was roughly double the widest body (the Brute's 0.6 m radius) and rejected ANY
         /// robot the designer drew against cover, because a cell centre on the 1 m design grid sits
         /// exactly 0.5 m from an adjacent hedge face.</summary>
-        private static float MinGarrisonCoverGap(EnemyKind kind) =>
-            Mathf.Min(EnemyArchetype.Of(kind).ColliderRadius + 0.1f, MaxGarrisonCoverGap);
-
-        /// <summary>MV-1636: ceiling on <see cref="MinGarrisonCoverGap"/> — the 0.5 m half-cell of the
-        /// design sheet's grid. Lee draws entries on cell centres, so an entry beside cover is exactly
-        /// 0.5 m from its face; the per-robot gap (Sludger 0.6, Heavy 0.7) refused his authored a31.
-        /// Authored data is authority; anything nearer than a half-cell is still refused.</summary>
-        public const float MaxGarrisonCoverGap = 0.5f;
+        public static float MinGarrisonCoverGap(EnemyKind kind) =>
+            EnemyArchetype.Of(kind).ColliderRadius + 0.1f;
 
         /// <summary>Clearance a non-robot placement (<see cref="WorldMapLoader.IsClearForCache"/>'s
         /// parts-cache pickup) must keep from cover — unrelated to any specific robot's collider, so
