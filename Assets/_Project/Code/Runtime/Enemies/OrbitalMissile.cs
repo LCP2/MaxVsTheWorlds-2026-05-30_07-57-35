@@ -250,8 +250,11 @@ namespace MaxWorlds.Enemies
                 if (_target != null && _target.TryGetComponent(out PlayerController player))
                     {
                     // MV-1505: exactly PushRadii x the shield radius AT IMPACT, over ShoveSeconds, shield up or not.
+                    // MV-1639: the rule bounds the TOTAL - only what is left of the budget in the last 1.0 s shoves.
                     float metres = OrbitalTuning.PushRadii * PlayerAbilities.ForceFieldRadius;
-                    player.ApplyForcedMove(_dir * (metres / OrbitalTuning.ShoveSeconds), OrbitalTuning.ShoveSeconds, ForcedMoveSource.Knockback);
+                    metres = OrbitalShoveLedger.Take(player.gameObject, metres);
+                    if (metres > 0.0005f)
+                        player.ApplyForcedMove(_dir * (metres / OrbitalTuning.ShoveSeconds), OrbitalTuning.ShoveSeconds, ForcedMoveSource.Knockback);
                 }
             }
             Pop(dealt);
@@ -354,6 +357,34 @@ namespace MaxWorlds.Enemies
             var mr = go.GetComponent<MeshRenderer>();
             if (mat != null) mr.sharedMaterial = mat;
             return mr;
+        }
+    }
+
+    /// <summary>MV-1639: rolling 1.0 s budget of orbital-missile shove on Max (one per Max, added on demand).
+    /// Only orbital shoves are recorded here; other knockback sources never touch it.</summary>
+    public sealed class OrbitalShoveLedger : MonoBehaviour
+    {
+        public const float WindowSeconds = 1f;
+        /// <summary>Test seam: the clock. Null = <see cref="Time.time"/>.</summary>
+        public static System.Func<float> Clock;
+
+        private readonly List<Vector2> _used = new List<Vector2>();   // x = time, y = metres
+
+        /// <summary>Grants up to <paramref name="wanted"/> metres of what the last second has not already spent.</summary>
+        public static float Take(GameObject max, float wanted)
+        {
+            var ledger = max.GetComponent<OrbitalShoveLedger>();
+            if (ledger == null) ledger = max.AddComponent<OrbitalShoveLedger>();
+            float now = Clock != null ? Clock() : Time.time;
+            float spent = 0f;
+            for (int i = ledger._used.Count - 1; i >= 0; i--)
+            {
+                if (now - ledger._used[i].x >= WindowSeconds) ledger._used.RemoveAt(i);
+                else spent += ledger._used[i].y;
+            }
+            float grant = Mathf.Clamp(wanted - spent, 0f, wanted);
+            if (grant > 0f) ledger._used.Add(new Vector2(now, grant));
+            return grant;
         }
     }
 

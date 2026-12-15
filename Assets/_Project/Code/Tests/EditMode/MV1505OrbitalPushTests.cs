@@ -21,12 +21,14 @@ namespace MaxWorlds.Tests.EditMode
         private PlayerController _player;
         private PlayerHealth _health;
         private MethodInfo _tickForced;
+        private float _now;   // MV-1639: the shove ledger's clock; each phase below is >1 s apart
 
         [SetUp]
         public void SetUp()
         {
             DevTuning.Reset();
             OrbitalMissile.DestroyPoolForTests();
+            OrbitalShoveLedger.Clock = () => _now;
             _max = new GameObject("MV-1505 Max", typeof(CharacterController), typeof(PlayerController), typeof(PlayerHealth));
             _max.transform.position = RigOrigin;
             _player = _max.GetComponent<PlayerController>();
@@ -41,6 +43,7 @@ namespace MaxWorlds.Tests.EditMode
         public void TearDown()
         {
             DevTuning.Reset();
+            OrbitalShoveLedger.Clock = null;
             OrbitalMissile.DestroyPoolForTests();
             if (_max != null) Object.DestroyImmediate(_max);
         }
@@ -72,6 +75,7 @@ namespace MaxWorlds.Tests.EditMode
             Assert.AreEqual(0.625f, Vector3.Distance(p0, _max.transform.position), 0.05f, "push at 1.25 m shield");
 
             // shield upgraded to 2.0 m -> 1.0 m
+            _now += 2f;
             DevTuning.ForceFieldRadius = 2f;
             _max.transform.position = RigOrigin; Physics.SyncTransforms();
             Fire().Tick(0.01f);
@@ -79,6 +83,7 @@ namespace MaxWorlds.Tests.EditMode
             Assert.AreEqual(1.0f, Vector3.Distance(RigOrigin, _max.transform.position), 0.05f, "push at 2.0 m shield");
 
             // a missile that keeps overlapping Max for 0.5 s hits exactly once
+            _now += 2f;
             DevTuning.ForceFieldRadius = null;
             _max.transform.position = RigOrigin; Physics.SyncTransforms();
             float before = _health.Current;
@@ -86,6 +91,7 @@ namespace MaxWorlds.Tests.EditMode
             for (int i = 0; i < 50; i++) { m.transform.position = RigOrigin + new Vector3(0f, 1.7f, 0.1f); m.Tick(0.01f); }
             Assert.AreEqual(0.05f * _health.Max, before - _health.Current, 0.001f * _health.Max, "one hit's damage only");
 
+            _now += 2f;
             // three missiles within 0.3 s move Max no more than 3 x 0.625 m
             RunForcedMove();
             _max.transform.position = RigOrigin; Physics.SyncTransforms();
