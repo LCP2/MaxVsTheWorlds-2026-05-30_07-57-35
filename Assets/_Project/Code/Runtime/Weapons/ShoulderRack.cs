@@ -200,6 +200,8 @@ namespace MaxWorlds.Weapons
                 // Team.Enemy (IsTrapHeld catches it), captured flips to Team.Player (the Team check
                 // catches it), same two-part exclusion WaterBlaster/Undertow already apply.
                 if (robot.Team != Team.Enemy || robot.IsTrapHeld) continue;
+                // MV-1642: a robot standing outside its own area (behind a wall, in the void) is never a target.
+                if (robot.IsOutsideOwnArea) continue;
                 // MV-944: the rack never locks a robot standing on the other combat level.
                 if (!CombatLevel.SameLevel(map, transform.position, robot.transform.position)) continue;
 

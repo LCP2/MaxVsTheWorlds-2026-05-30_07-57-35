@@ -5799,11 +5799,23 @@ namespace MaxWorlds.Enemies
             }
             _walkOutActive = false;
             if (_cc != null && _cc.enabled)
-                CharacterControllerSafety.SafeReposition(_cc, ProofClamp(to), "RobotEnemy.AreaContainment");   // MV-1501
+                CharacterControllerSafety.SafeReposition(_cc, RobotProofCover.ClampDestination(_cc, to), "RobotEnemy.AreaContainment");   // MV-1501; MV-1642: a rescue is a jump - the walk-style ProofClamp refused to cross the wall it was rescuing the robot from
             else
                 transform.position = to;
             _verticalVel = 0f;
             return true;
+        }
+
+        /// <summary>MV-1642: true when this live robot stands outside its own area's interior (in a wall's volume or the
+        /// void included; a void point is never a zone). Doorway-linked zones do not count as outside.</summary>
+        public bool IsOutsideOwnArea
+        {
+            get
+            {
+                MapData map = EnemyNavigation.Map;
+                MapZone zone = AreaContainment.ZoneOfArea(map, AreaIndex > 0 ? AreaIndex : _spawnAreaIndex);
+                return zone != null && AreaContainment.IsEscaped(map, zone, transform.position);
+            }
         }
 
         /// <summary>MV-1638: a teleport/blink destination is always inside this robot's own area interior.</summary>
