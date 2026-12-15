@@ -183,13 +183,15 @@ namespace MaxWorlds.Tests.EditMode
                     Assert.GreaterOrEqual(Vector3.Distance(beam.GetPosition(0), beam.GetPosition(1)), 1.0f, "beam length");
                 });
 
-            // ---- Orbital missile: blue-white ----
+            // ---- Orbital missile: always pink (MV-1641) ----
             Scenario(EnemyKind.Orbital, true, 1, 6f,
                 r => r.Orbital != null && r.Orbital.InFlight > 0,
                 r =>
                 {
                     Assert.Greater(r.Orbital.InFlight, 0, "the Orbital launched");
-                    AssertRule(r.Orbital.Live[0].ResolvedLook(), HostileShotLook.BlueWhite, "Orbital missile");
+                    // MV-1641: ORBITAL missiles ignore the dial and are always the pink orb.
+                    Assert.IsFalse(Near(r.Orbital.Live[0].ResolvedLook().Color, HostileShotLook.BlueWhite),
+                        "bright dial on: the Orbital missile is still the pink orb");
                 });
             Scenario(EnemyKind.Orbital, false, 1, 6f,
                 r => r.Orbital != null && r.Orbital.InFlight > 0,

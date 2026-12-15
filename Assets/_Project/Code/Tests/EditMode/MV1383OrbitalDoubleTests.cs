@@ -50,7 +50,7 @@ namespace MaxWorlds.Tests.EditMode
             Assert.IsNotNull(m, "missile spawned");
             for (int i = 0; i < 200 && stub.LastAmount < 0f; i++) m.Tick(0.02f);
 
-            Assert.That(stub.LastAmount, Is.EqualTo(16f), "damage Max actually takes from one ORBITAL missile");
+            Assert.That(stub.LastAmount, Is.EqualTo(19.2f).Within(0.001f), "damage Max actually takes from one ORBITAL missile");
         }
     }
 }

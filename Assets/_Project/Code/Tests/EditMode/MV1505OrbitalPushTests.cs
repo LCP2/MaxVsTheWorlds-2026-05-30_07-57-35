@@ -89,7 +89,7 @@ namespace MaxWorlds.Tests.EditMode
             float before = _health.Current;
             var m = Fire();
             for (int i = 0; i < 50; i++) { m.transform.position = RigOrigin + new Vector3(0f, 1.7f, 0.1f); m.Tick(0.01f); }
-            Assert.AreEqual(0.05f * _health.Max, before - _health.Current, 0.001f * _health.Max, "one hit's damage only");
+            Assert.AreEqual(0.06f * _health.Max, before - _health.Current, 0.001f * _health.Max, "one hit's damage only");
 
             _now += 2f;
             // three missiles within 0.3 s move Max no more than 3 x 0.625 m

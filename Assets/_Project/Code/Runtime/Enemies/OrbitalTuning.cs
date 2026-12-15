@@ -10,7 +10,7 @@ namespace MaxWorlds.Enemies
     /// </summary>
     public static class OrbitalTuning
     {
-        public const float DefaultMissileSpeed = 6.5f;
+        public const float DefaultMissileSpeed = 5.2f;       // MV-1641: was 6.5, -20% (Lee 2026-12-15)
         public const float DefaultTurnAtLaunch = 45f;       // deg/s
         public const float DefaultTurnGrowth = 10f;         // deg/s gained per second airborne
         public const float DefaultLife = 5f;
@@ -18,11 +18,11 @@ namespace MaxWorlds.Enemies
         public const float DefaultMaxInFlight = 4f;
         public const float DefaultOuterAngle = 110f;
         public const float DefaultInnerAngle = 70f;
-        public const float DefaultDamage = 16f;
+        public const float DefaultDamage = 19.2f;              // MV-1641: was 16, +20% (Lee 2026-12-15)
         public const float DefaultTrailSeconds = 0.8f;
         public const float DefaultRobotHp = 90f;
         /// <summary>MV-1496: a missile hit on Max costs this percent of his max health, in every world.</summary>
-        public const float DefaultHitPercent = 5f;
+        public const float DefaultHitPercent = 6f;   // MV-1641: was 5, +20% (Lee 2026-12-15)
         /// <summary>MV-1505: each hit pushes Max this many shield radii (0.5 = half the radius), over <see cref="ShoveSeconds"/>.</summary>
         public const float DefaultPushRadii = 0.5f;
         public const float ShoveSeconds = 0.1f;

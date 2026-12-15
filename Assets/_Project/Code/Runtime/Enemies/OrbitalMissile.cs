@@ -317,17 +317,18 @@ namespace MaxWorlds.Enemies
         // --- MV-1428: bright hostile look. The missile is pooled, so the look is (re)applied on every Spawn. ---
         private MeshRenderer _bodyR, _coreR, _haloR;
 
+        // MV-1641 (Lee 2026-12-15): ORBITAL missiles are ALWAYS the pink orb, whatever the battery's
+        // Bright flag or the world's brightHostileProjectiles dial (garrison robots never got the flag,
+        // so City showed a mix of white and pink). The parameter is kept for call-site compatibility.
         private void ApplyLook(bool bright)
         {
-            Color body = bright ? HostileShotLook.BlueWhite : BallColor;
-            Color core = bright ? HostileShotLook.BlueWhite : CoreColor;
+            Color body = BallColor;
+            Color core = CoreColor;
             Color halo = body * 0.4f;
-            if (bright) halo.a = 1f;
             _bodyR.sharedMaterial = VfxMaterials.AdditiveTinted(body);
             _coreR.sharedMaterial = VfxMaterials.AdditiveTinted(core);
             _haloR.sharedMaterial = VfxMaterials.AdditiveTinted(halo);
-            _coreR.transform.localScale = Vector3.one *
-                (bright ? HostileShotLook.CoreDiameter : OrbitalTuning.BallDiameter * 0.45f);
+            _coreR.transform.localScale = Vector3.one * (OrbitalTuning.BallDiameter * 0.45f);
 
             var gradient = new Gradient();
             gradient.SetKeys(

@@ -56,7 +56,7 @@ namespace MaxWorlds.Tests.EditMode
             m.Tick(0.01f);
 
             float lost = before - health.Current;
-            Assert.AreEqual(0.05f * health.Max, lost, 0.001f * health.Max, "health lost to one hit (5% of max, +-0.1%)");
+            Assert.AreEqual(0.06f * health.Max, lost, 0.001f * health.Max, "health lost to one hit (6% of max, +-0.1%)");
 
             MethodInfo tick = typeof(PlayerController).GetMethod("TickForcedMove", BindingFlags.NonPublic | BindingFlags.Instance);
             for (int i = 0; i < 100 && player.IsForcedMoveActive; i++) tick.Invoke(player, new object[] { 0.02f });
