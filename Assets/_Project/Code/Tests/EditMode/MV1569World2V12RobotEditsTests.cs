@@ -95,7 +95,7 @@ namespace MaxWorlds.Tests.EditMode
         {
             { "a3", new Dictionary<string,int>{ {"turret", 6}, {"rusher", 6}, {"charger", 2}, {"lurker", 1}, {"bolter", 1} } },
             { "a4", new Dictionary<string,int>{ {"lurker", 4}, {"rusher", 4}, {"blinker", 2}, {"gunner", 1}, {"turret", 1} } },
-            { "a6", new Dictionary<string,int>{ {"rusher", 7}, {"charger", 3}, {"sludger", 3}, {"heavy", 3} } },
+            { "a6", new Dictionary<string,int>{ {"rusher", 7}, {"charger", 3}, {"sludger", 3}, {"heavy", 2} } },   // MV-1635: V14 removes 1 Heavy
             { "a7", new Dictionary<string,int>{ {"bruiser", 3}, {"bolter", 2}, {"charger", 2}, {"blinker", 2} } },
             { "a8", new Dictionary<string,int>{ {"launcher", 2}, {"heavy", 2}, {"gunner", 2}, {"turret", 4}, {"rusher", 5}, {"lurker", 1}, {"sludger", 1}, {"bruiser", 2} } },
             { "a9", new Dictionary<string,int>{ {"brute", 1}, {"charger", 3}, {"rusher", 4}, {"bolter", 2} } },
@@ -108,7 +108,7 @@ namespace MaxWorlds.Tests.EditMode
         {
             { "a3", 16 },
             { "a4", 12 },
-            { "a6", 16 },
+            { "a6", 15 },   // MV-1635: V14 removes 1 Heavy
             { "a7", 9 },
             { "a8", 19 },
             { "a9", 10 },

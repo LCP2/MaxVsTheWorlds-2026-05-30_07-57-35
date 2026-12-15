@@ -77,7 +77,7 @@ namespace MaxWorlds.Tests.EditMode
                     $"sludge rect '{e.id}' ({e.width}x{e.depth}) must resolve a flow axis parallel to its own " +
                     $"long axis ({(expectAxisX ? "X" : "Z")}), resolved {flow}");
             }
-            Assert.AreEqual(92, sludgeCount, "World 2 must author all 92 sludge rects (MV-1140 appended a22-a31)");
+            Assert.AreEqual(94, sludgeCount, "World 2 must author all 94 sludge rects (MV-1140 appended a22-a31; MV-1635 V14 a31 rebuild 92 -> 94)");
 
             // ---- AC3: a built tile's two lip children run along its own long side ----
             var lipHost = new GameObject("MV792 lip host").transform;

@@ -15,7 +15,8 @@ namespace MaxWorlds.Tests.EditMode
         private static readonly int[][] Before =
         {
             new[] { 22, 0, 6, 7 }, new[] { 23, 1, 7, 9 }, new[] { 24, 2, 10, 5 }, new[] { 25, 0, 0, 10 }, new[] { 26, 1, 3, 7 },
-            new[] { 27, 3, 10, 15 }, new[] { 28, 6, 14, 9 }, new[] { 29, 4, 11, 11 }, new[] { 30, 6, 9, 13 }, new[] { 31, 2, 9, 6 },
+            new[] { 27, 3, 10, 15 }, new[] { 28, 6, 14, 9 }, new[] { 29, 4, 11, 11 }, new[] { 30, 6, 9, 13 }, new[] { 31, 0, 6, 6 },  // a31: MV-1635 re-authored it (Lee V14), so its row is re-based to what the V14 sheet holds (2 brutes incl. the elite, 4 chargers, 6 rushers)
+           
         };
 
         [Test]

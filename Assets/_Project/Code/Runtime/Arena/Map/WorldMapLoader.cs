@@ -286,6 +286,9 @@ namespace MaxWorlds.Arena
                         facing = string.IsNullOrEmpty(r.facing) ? "S" : r.facing,  // MV-860
                         fittingKind = repFittingKind.ToString().ToLowerInvariant(),  // MV-1547
                         fittingCount = repFittingCount,  // MV-1547
+                        hasBoosterSpot = r.boosterSpot != null && (r.boosterSpot.x != 0f || r.boosterSpot.z != 0f),  // MV-1635
+                        boosterX = r.boosterSpot != null ? r.boosterSpot.x : 0f,
+                        boosterZ = r.boosterSpot != null ? r.boosterSpot.z : 0f,
                     });
                 }
             }

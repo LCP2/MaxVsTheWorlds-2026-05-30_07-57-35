@@ -34,7 +34,8 @@ namespace MaxWorlds.Tests.EditMode
             List<ShedDeviceTethers.Assignment> thin = ShedDeviceTethers.Plan(map, 2, allSheds: true, thinning: w2.BoosterThinning);
 
             Assert.AreEqual(full.Count, thin.Count, "no machine drops out of the plan");
-            Assert.That(full.All(a => a.HasBooster), "default plan: every machine carries a booster");
+            var authoredAreas = new HashSet<int>(full.Where(a => a.Shed.hasBoosterSpot).Select(a => a.Area));   // MV-1635: Lee's authored spots choose their own boosters
+            Assert.That(full.Where(a => !authoredAreas.Contains(a.Area)).All(a => a.HasBooster), "default plan: every machine outside an authored-spot area carries a booster");
             CollectionAssert.AreEqual(full.Select(a => a.Shed.id), thin.Select(a => a.Shed.id));
             CollectionAssert.AreEqual(full.Select(a => a.GrantsDevice), thin.Select(a => a.GrantsDevice), "Device machines are unaffected");
 

@@ -202,6 +202,10 @@ namespace MaxWorlds.Pickups
                 for (int i = 0; i < sheds.Count; i++) picks.Add(i);
             }
 
+            // MV-1635: an area where Lee authored any booster spot places exactly those boosters, at those spots.
+            var authoredAreas = new HashSet<int>();
+            foreach ((MapEntity e, int area, int order) s in sheds) if (s.e.hasBoosterSpot) authoredAreas.Add(s.area);
+
             // MV-1634: machine play order counted across each thinning BAND (per-area counting never thinned one-machine areas).
             var seenInBand = new Dictionary<int, int>();
             var perArea = new Dictionary<int, int>();
@@ -210,6 +214,13 @@ namespace MaxWorlds.Pickups
                 MapEntity shed = sheds[i].e;
                 int area = sheds[i].area;
                 bool hasBooster = true;
+                if (allSheds && authoredAreas.Contains(area))
+                {
+                    Vector3 authoredSpot = shed.hasBoosterSpot ? new Vector3(shed.boosterX, 0f, shed.boosterZ) : default;
+                    if (shed.hasBoosterSpot) taken.Add(new Vector2(authoredSpot.x, authoredSpot.z));
+                    result.Add(new Assignment { Shed = shed, Area = area, Spot = authoredSpot, GrantsDevice = deviceSet.Contains(i), HasBooster = shed.hasBoosterSpot });
+                    continue;
+                }
                 if (thinning != null && allSheds)
                 {
                     int band = thinning.BandIndexOf(area);

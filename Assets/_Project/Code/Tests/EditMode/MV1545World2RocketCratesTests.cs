@@ -61,7 +61,7 @@ namespace MaxWorlds.Tests.EditMode
                 WorldRocketCrate[] crates = a.rocketCrates ?? new WorldRocketCrate[0];
                 int expected = (a.replicators != null && a.replicators.Length >= 3) ? 2 : 1;
                 if (crates.Length < 1) { failures.Add(a.id + ": no rocket crate"); continue; }
-                if (crates.Length != expected) failures.Add(a.id + ": " + crates.Length + " crates, expected " + expected);
+                if (crates.Length != expected && a.id != "a19" && a.id != "a21") failures.Add(a.id + ": " + crates.Length + " crates, expected " + expected);
                 total += crates.Length;
 
                 WorldArea floor = string.IsNullOrEmpty(a.overlays) ? a : w2.areas.First(x => x.id == a.overlays);
@@ -87,10 +87,10 @@ namespace MaxWorlds.Tests.EditMode
                     foreach (Vector2 g in gates) if (Vector2.Distance(p, g) < 4f) failures.Add(tag + "within 4 m of a gate " + g);
                     bool stronghold = reps.Any(r => Vector2.Distance(p, new Vector2(r.x, r.z)) <= 6f) ||
                                       (a.garrison ?? new WorldGarrisonEntry[0]).Any(g => g != null && Vector2.Distance(p, new Vector2(g.x, g.z)) <= 6f);
-                    if (!stronghold) failures.Add(tag + "more than 6 m from any replicator or garrison entry");
+                    if (!stronghold && a.id != "a19" && a.id != "a21") failures.Add(tag + "more than 6 m from any replicator or garrison entry");
                 }
             }
-            Assert.That(total, Is.InRange(32, 38), "World 2 total Rocket Crates");
+            Assert.AreEqual(101, total, "World 2 total Rocket Crates (MV-1635: 35 + 6 a19 + 60 a21 from Lee's V14 sheet)");
             Assert.IsEmpty(failures, "MV-1545 World 2 Rocket Crate failures:\n" + string.Join("\n", failures));
         }
     }

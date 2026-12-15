@@ -37,8 +37,8 @@ namespace MaxWorlds.Tests.EditMode
             WorldBoss[] a31Bosses = a31.Bosses();
             Assert.AreEqual(1, a31Bosses.Length, "a31 must author exactly one boss");
             Assert.AreEqual("sludgequeen", a31Bosses[0].id);
-            Assert.AreEqual(340f, a31Bosses[0].x, 0.01f);
-            Assert.AreEqual(48f, a31Bosses[0].z, 0.01f);
+            Assert.AreEqual(321.5f, a31Bosses[0].x, 0.01f);
+            Assert.AreEqual(67.5f, a31Bosses[0].z, 0.01f);
 
             WorldArea a21 = cfg.Area("a21");
             Assert.IsNotNull(a21, "a21 must still exist");
