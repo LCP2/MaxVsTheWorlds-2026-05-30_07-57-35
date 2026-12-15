@@ -93,12 +93,12 @@ namespace MaxWorlds.Tests.EditMode
                 const float step = 0.1f;
 
                 // === AC1: Max at floor level (y 0) inside a3_sludge1, Force Field down, 2.0s -> loses
-                // === 40 HP (4% of 500 per s, MV-1568), within the AC's own ±1.5 tolerance. ===
+                // === 80 HP (8% of 500 per s, MV-1640), within a ±3 tolerance. ===
                 float beforeFloor = health.Current;
                 for (float t = 0f; t < simulatedSeconds; t += step) runner.TickSludgeDamage(step);
                 float lost = beforeFloor - health.Current;
-                Assert.AreEqual(40f, lost, 1.5f,
-                    "MV-1568: 2s standing in floor-level map sludge with the Force Field down must cost ~40 HP (4% of 500 max per second)");
+                Assert.AreEqual(80f, lost, 3f,
+                    "MV-1568: 2s standing in floor-level map sludge with the Force Field down must cost ~80 HP (8% of 500 max per second, MV-1640)");
 
                 // === AC3: Max on a17_deck1 (y == map.deckHeight), above the same a3 sludge channel,
                 // === 2.0s -> 0 damage. Force Field is still down here. (a17 was a19 before MV-865

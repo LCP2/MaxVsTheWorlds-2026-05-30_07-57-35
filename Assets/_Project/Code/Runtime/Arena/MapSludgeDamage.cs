@@ -16,10 +16,10 @@ namespace MaxWorlds.Arena
         public const float DamagePerSecond = 7.5f;
 
         /// <summary>MV-1568: Max's sludge damage is a percent of his CURRENT max health per second
-        /// (default 4 -> 20 HP/s at 500 HP), tunable in Settings (FEEL tab). The flat
+        /// (default 8 -> 40 HP/s at 500 HP), tunable in Settings (FEEL tab). The flat
         /// <see cref="DamagePerSecond"/> now only applies to receivers with no max-health reading
-        /// (the Sentinel ally).</summary>
-        public const float DefaultPercentOfMaxPerSecond = 4f;
+        /// (the Sentinel ally). MV-1640: doubled 4 -> 8 at Lee's 2026-12-14 request.</summary>
+        public const float DefaultPercentOfMaxPerSecond = 8f;
 
         /// <summary>Resolved percent: the Settings override, else <see cref="DefaultPercentOfMaxPerSecond"/>.</summary>
         public static float PercentOfMaxPerSecond => DevTuning.Or(DevTuning.SludgePercentOfMaxPerSecond, DefaultPercentOfMaxPerSecond);

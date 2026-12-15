@@ -65,10 +65,10 @@ namespace MaxWorlds.Tests.EditMode
                 }
 
                 DevTuning.PlayerMaxHealth = 500f; health.Revive();
-                Assert.AreEqual(20f, Second(), 0.5f, "500 max HP: 1 s in sludge must cost 20 HP");
+                Assert.AreEqual(40f, Second(), 0.5f, "500 max HP: 1 s in sludge must cost 40 HP (MV-1640: 8%)");
 
                 DevTuning.PlayerMaxHealth = 700f; health.Revive();
-                Assert.AreEqual(28f, Second(), 0.5f, "700 max HP: 1 s in sludge must cost 28 HP");
+                Assert.AreEqual(56f, Second(), 0.5f, "700 max HP: 1 s in sludge must cost 56 HP (MV-1640: 8%)");
 
                 health.Revive();
                 abilities.ForceActivateForceFieldForTuning();
