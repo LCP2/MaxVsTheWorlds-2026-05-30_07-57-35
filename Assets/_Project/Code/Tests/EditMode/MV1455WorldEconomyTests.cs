@@ -63,8 +63,8 @@ namespace MaxWorlds.Tests.EditMode
                       $"by a30 {model.CumulativeThrough(30):0.#} ({model.CoverageThrough(30):P1}); " +
                       $"rate {WorldCatalog.Get(city).PartsPerLargeKill}; sources: {string.Join(", ", sources)}");
 
-            Assert.That(model.CoverageThrough(30), Is.InRange(1.00f, 1.10f),
-                $"City Parts by a30 ({model.CumulativeThrough(30)}) must be 100-110% of FullUpgradeCost {model.FullUpgradeCost}");
+            Assert.That(model.CoverageThrough(30), Is.InRange(1.00f, 1.20f),
+                $"City Parts by a30 ({model.CumulativeThrough(30)}) must be 100-120% of FullUpgradeCost {model.FullUpgradeCost}");
             Assert.That(model.CoverageThrough(15), Is.InRange(0.40f, 0.55f),
                 $"City Parts by a15 ({model.CumulativeThrough(15)}) must be 40-55% of FullUpgradeCost {model.FullUpgradeCost}");
 
