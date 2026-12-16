@@ -779,6 +779,14 @@ namespace MaxWorlds.Arena
         public string id;
         public float x;
         public float z;
+
+        /// <summary>MV-1649: the pad is a rectangle <see cref="w"/> (X) by <see cref="d"/> (Z) metres, centred on
+        /// <see cref="x"/>/<see cref="z"/>. Absent in the JSON = 3 x 3 m. Under <see cref="MinSide"/> is rejected.</summary>
+        public float w = DefaultSide;
+        public float d = DefaultSide;
+
+        public const float DefaultSide = 3f;
+        public const float MinSide = 1f;
     }
 
     /// <summary>A repair bay (MV-1319) — a player-triggered, one-shot full heal: Max standing inside its

@@ -109,6 +109,21 @@ namespace MaxWorlds.VFX
             _renderer.SetPropertyBlock(_mpb);
         }
 
+        /// <summary>MV-1649: place and tint the quad as a flat rectangle <paramref name="sizeX"/> by
+        /// <paramref name="sizeZ"/> metres (world X / Z), centred on <paramref name="groundPos"/>.</summary>
+        public void ShowRect(Vector3 groundPos, float sizeX, float sizeZ, Color color)
+        {
+            if (!gameObject.activeSelf) gameObject.SetActive(true);
+
+            transform.position = new Vector3(groundPos.x, groundPos.y + Lift, groundPos.z);
+            transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            transform.localScale = new Vector3(sizeX, sizeZ, 1f);
+
+            _renderer.GetPropertyBlock(_mpb);
+            _mpb.SetColor(BaseColorId, color);
+            _renderer.SetPropertyBlock(_mpb);
+        }
+
         /// <summary>MV-969: place-only, for a ring built with <see cref="CreateFixedTint"/> — its
         /// colour is already baked into <see cref="_renderer"/>'s material, so there is no property
         /// block to write every frame.</summary>

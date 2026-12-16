@@ -869,6 +869,8 @@ namespace MaxWorlds.Arena
                         x = c.x,
                         z = c.z,
                         challengeComposition = composition,
+                        padW = c.w,
+                        padD = c.d,
                     });
                 }
             }

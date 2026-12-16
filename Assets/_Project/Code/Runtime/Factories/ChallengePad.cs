@@ -33,7 +33,10 @@ namespace MaxWorlds.Factories
         public enum ChallengeState { Ready, Running, Won, Failed }
 
         // --- Ticket's own numbers ---
-        private const float PadRadius = 2.5f;              // "radius 2.5 m (~120 px)"
+        // MV-1649: the pad is a w x d rectangle (default 3 x 3 m) - no radius any more.
+        private const float BorderWidth = 0.15f;             // dark border, the same at every pad size
+        private const float SpillMargin = 0.3f;              // soft red light spill beyond the border
+        private const float HighlightThickness = 0.05f;
         private const float IconHeight = 2f;                // "floating 2 m above it"
         private const float IconDiameter = 0.8f;             // ">= 32 px" at 48 px/m (docs/DECISIONS.md)
         private const float FailDistance = 15f;              // "more than 15 m from the pad"
@@ -51,8 +54,12 @@ namespace MaxWorlds.Factories
         private const float WonGoldHoldSeconds = 1.5f;       // "WON (ring turns gold, then dark)"
         private const float NoHitBannerSeconds = 2.5f;       // "NO HIT — DOUBLE" hold before the strip clears
         private const float PulseHz = 1.4f;
-        private const float OuterRingRadiusFraction = 1f;
-        private const float InnerRingRadiusFraction = 0.65f; // the image's double-ring look
+        private static readonly Color BorderColor = new Color32(92, 12, 14, 255);
+        private static readonly Color InnerCentreColor = new Color32(255, 70, 45, 255);
+        private static readonly Color InnerEdgeColor = new Color32(215, 25, 20, 255);
+        private static readonly Color HighlightColor = new Color32(255, 110, 90, 255);
+        private static readonly Color SpillColor = new Color(0.35f, 0.03f, 0.03f, 1f);
+        private static readonly Color CentreGlowColor = new Color(0.16f, 0.18f, 0.10f, 1f);
 
         private static readonly Color ReadyColor = new Color(0.86f, 0.14f, 0.14f);
         private static readonly Color RunningColor = new Color(0.95f, 0.35f, 0.22f);
@@ -61,8 +68,13 @@ namespace MaxWorlds.Factories
         private static readonly Color BeamColor = new Color(1f, 0.5f, 0.35f);
 
         private EnemySpawner _spawner;
-        private GroundRing _ringOuter;
-        private GroundRing _ringInner;
+        private GroundRing _spill;
+        private GroundRing _border;
+        private GroundRing _inner;
+        private GroundRing _centreGlow;
+        private GroundRing _highlight;
+        private float _w = WorldChallenge.DefaultSide;
+        private float _d = WorldChallenge.DefaultSide;
         private CameraFacingFlare _icon;
 
         private WorldComposition _composition;
@@ -98,6 +110,31 @@ namespace MaxWorlds.Factories
         /// calls this immediately after <c>AddComponent</c>, same ordering <see cref="MaxWorlds.Arena.MapRuntime.BuildCradle"/>
         /// already uses for <see cref="EnemySpawner.ConfigureAreaComposition"/>).</summary>
         public void SetComposition(WorldComposition composition) => _composition = composition;
+
+        /// <summary>MV-1649: the pad rectangle's X / Z size in metres, centred on this transform. Call before
+        /// <see cref="Build"/> (or after - the visual is refreshed). Each side is clamped to at least
+        /// <see cref="WorldChallenge.MinSide"/>.</summary>
+        public void SetSize(float w, float d)
+        {
+            _w = Mathf.Max(WorldChallenge.MinSide, w);
+            _d = Mathf.Max(WorldChallenge.MinSide, d);
+            if (_spawner != null) UpdateVisual();
+        }
+
+        /// <summary>Resolved footprint in metres (Tier 2 readout).</summary>
+        public Vector2 Size => new Vector2(_w, _d);
+
+        /// <summary>MV-1649: true when <paramref name="worldPos"/>'s XZ is inside the pad rectangle.</summary>
+        public bool ContainsXZ(Vector3 worldPos) => DistanceToRect(worldPos) <= 0f;
+
+        /// <summary>MV-1649: XZ distance from <paramref name="worldPos"/> to the nearest point of the rectangle (0 inside).</summary>
+        private float DistanceToRect(Vector3 worldPos)
+        {
+            Vector3 c = transform.position;
+            float dx = Mathf.Max(Mathf.Abs(worldPos.x - c.x) - _w * 0.5f, 0f);
+            float dz = Mathf.Max(Mathf.Abs(worldPos.z - c.z) - _d * 0.5f, 0f);
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
 
         /// <summary>Post-build readout, never an authored constant — same "Tier 2" idiom as
         /// <see cref="Canister.IsFusing"/>.</summary>
@@ -193,8 +230,17 @@ namespace MaxWorlds.Factories
             _spawner = GetComponent<EnemySpawner>();
             _spawner.Stop(); // this pad drives its own wave cadence, never the spawner's own timer (AssemblyCradle's own idiom)
 
-            _ringOuter = GroundRing.Create($"{name} Ring Outer");
-            _ringInner = GroundRing.Create($"{name} Ring Inner");
+            Texture2D solid = VfxMaterials.Solid();
+            _spill = GroundRing.Create($"{name} Spill", VfxMaterials.Glow(), additive: true);
+            _border = GroundRing.Create($"{name} Border", solid);
+            _inner = GroundRing.Create($"{name} Inner", solid);
+            _centreGlow = GroundRing.Create($"{name} Centre Glow", VfxMaterials.Glow(), additive: true);
+            _highlight = GroundRing.Create($"{name} Highlight", solid);
+            _spill.Lift = 0.060f;
+            _border.Lift = 0.064f;
+            _inner.Lift = 0.068f;
+            _centreGlow.Lift = 0.072f;
+            _highlight.Lift = 0.076f;
             _icon = CameraFacingFlare.Create($"{name} Icon");
 
             if (!Registered.Contains(this)) Registered.Add(this);
@@ -243,8 +289,7 @@ namespace MaxWorlds.Factories
         {
             Transform player = ResolvePlayer();
             if (player == null) return;
-            float d = Vector3.Distance(Flat(player.position), Flat(transform.position));
-            if (d <= PadRadius) StartChallenge(player);
+            if (ContainsXZ(player.position)) StartChallenge(player);
         }
 
         private void StartChallenge(Transform player)
@@ -291,8 +336,7 @@ namespace MaxWorlds.Factories
             if (_playerHealth != null && !_playerHealth.IsAlive) { Fail(); return; }
 
             Transform player = ResolvePlayer();
-            if (player != null &&
-                Vector3.Distance(Flat(player.position), Flat(transform.position)) > FailDistance)
+            if (player != null && DistanceToRect(player.position) > FailDistance)
             {
                 Fail();
                 return;
@@ -356,10 +400,16 @@ namespace MaxWorlds.Factories
 
         private Vector3 ResolveRingPoint()
         {
-            float angle = Random.Range(0f, Mathf.PI * 2f);
-            float radius = Random.Range(RingMinRadius, RingMaxRadius);
-            Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
-            Vector3 raw = transform.position + offset;
+            // MV-1649: a random point on the rectangle's perimeter (side picked by length), pushed
+            // straight outward 6-9 m - so the distance to the nearest point of the rectangle is 6-9 m.
+            float hw = _w * 0.5f, hd = _d * 0.5f;
+            float t = Random.Range(0f, 2f * (_w + _d));
+            Vector3 edge, normal;
+            if (t < _w) { edge = new Vector3(-hw + t, 0f, hd); normal = Vector3.forward; }
+            else if (t < 2f * _w) { edge = new Vector3(-hw + (t - _w), 0f, -hd); normal = Vector3.back; }
+            else if (t < 2f * _w + _d) { edge = new Vector3(hw, 0f, -hd + (t - 2f * _w)); normal = Vector3.right; }
+            else { edge = new Vector3(-hw, 0f, -hd + (t - 2f * _w - _d)); normal = Vector3.left; }
+            Vector3 raw = transform.position + edge + normal * Random.Range(RingMinRadius, RingMaxRadius);
 
             MapData map = EnemyNavigation.Map;
             return map != null ? map.SnapToWalkableSurface(transform.position, raw, RingEdgeMargin) : raw;
@@ -441,19 +491,19 @@ namespace MaxWorlds.Factories
             switch (_state)
             {
                 case ChallengeState.Ready:
-                    ShowRings(ReadyColor);
+                    ShowPad(1f, true);
                     _icon.Show(IconCenter, IconDiameter, ReadyColor);
                     break;
                 case ChallengeState.Running:
-                    ShowRings(RunningColor);
+                    ShowPad(1f, true);
                     _icon.Show(IconCenter, IconDiameter, RunningColor);
                     break;
                 case ChallengeState.Won:
-                    ShowRings(WonColor);
+                    ShowSpent(WonColor);
                     _icon.Hide();
                     break;
                 case ChallengeState.Failed:
-                    ShowRings(UsedColor);
+                    ShowSpent(UsedColor);
                     _icon.Hide();
                     break;
             }
@@ -461,21 +511,44 @@ namespace MaxWorlds.Factories
 
         private Vector3 IconCenter => transform.position + Vector3.up * IconHeight;
 
-        private void ShowRings(Color c)
+        /// <summary>The lit look (READY / RUNNING): light spill, dark-red border, red inner brightest at the
+        /// centre, thin highlight line just inside the border. <paramref name="brightness"/> scales the inner.</summary>
+        private void ShowPad(float brightness, bool lit)
         {
-            _ringOuter.Show(transform.position, PadRadius * OuterRingRadiusFraction, c);
-            _ringInner.Show(transform.position, PadRadius * InnerRingRadiusFraction, c);
+            Vector3 c = transform.position;
+            float iw = Mathf.Max(_w - 2f * BorderWidth, 0.05f);
+            float id = Mathf.Max(_d - 2f * BorderWidth, 0.05f);
+
+            _spill.ShowRect(c, _w + 2f * SpillMargin, _d + 2f * SpillMargin, SpillColor);
+            _border.ShowRect(c, _w, _d, BorderColor);
+            _inner.ShowRect(c, iw, id, Scale(InnerEdgeColor, brightness));
+            _centreGlow.ShowRect(c, iw, id, Scale(CentreGlowColor, brightness));
+            _highlight.ShowRect(c + new Vector3(0f, 0f, id * 0.5f - HighlightThickness * 0.5f),
+                iw, HighlightThickness, Scale(HighlightColor, brightness));
         }
 
-        /// <summary>RUNNING (ticket: "ring pulses") — a plain sine alpha oscillation. Cosmetic only;
+        /// <summary>WON (gold inner) or used (dark grey inner): no spill, no centre glow, no highlight.</summary>
+        private void ShowSpent(Color inner)
+        {
+            Vector3 c = transform.position;
+            float iw = Mathf.Max(_w - 2f * BorderWidth, 0.05f);
+            float id = Mathf.Max(_d - 2f * BorderWidth, 0.05f);
+            _spill.Hide();
+            _centreGlow.Hide();
+            _highlight.Hide();
+            _border.ShowRect(c, _w, _d, Scale(BorderColor, 0.7f));
+            _inner.ShowRect(c, iw, id, inner);
+        }
+
+        private static Color Scale(Color c, float k) => new Color(Mathf.Clamp01(c.r * k), Mathf.Clamp01(c.g * k), Mathf.Clamp01(c.b * k), c.a);
+
+        /// <summary>RUNNING (ticket: "inner pulses") - a plain sine brightness oscillation. Cosmetic only;
         /// nothing in this codebase asserts a rendered pixel outside the conformance harness (MV-465
         /// Rule 2/Tier 3), so this never needs to be deterministic for a test.</summary>
         private void PulseRunningVisual()
         {
-            float pulse = 0.65f + 0.35f * Mathf.Sin(Time.time * PulseHz * Mathf.PI * 2f);
-            Color c = RunningColor;
-            c.a *= pulse;
-            ShowRings(c);
+            float pulse = 0.85f + 0.2f * Mathf.Sin(Time.time * PulseHz * Mathf.PI * 2f);
+            ShowPad(pulse, true);
         }
 
         private void TickWonFade(float dt)
@@ -486,7 +559,7 @@ namespace MaxWorlds.Factories
                 if (_wonHoldElapsed >= WonGoldHoldSeconds)
                 {
                     _wonFaded = true;
-                    ShowRings(UsedColor);
+                    ShowSpent(UsedColor);
                 }
             }
 

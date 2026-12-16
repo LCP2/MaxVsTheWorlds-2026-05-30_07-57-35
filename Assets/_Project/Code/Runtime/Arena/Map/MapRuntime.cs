@@ -3203,6 +3203,7 @@ namespace MaxWorlds.Arena
             var pad = go.AddComponent<ChallengePad>();
             pad.SetId(e.id);
             pad.SetComposition(e.challengeComposition);
+            pad.SetSize(e.padW, e.padD);
 
             TagStatic(map, go, rendererZones);
 

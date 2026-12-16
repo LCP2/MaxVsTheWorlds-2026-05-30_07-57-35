@@ -595,9 +595,19 @@ namespace MaxWorlds.Arena
             WorldReachability(cfg, violations);
             WorldVerticality(cfg, violations);
             WorldBridges(cfg, violations);
+            WorldChallengePads(cfg, violations);
 
             reason = Join(violations);
             return violations.Count == 0;
+        }
+
+        /// <summary>MV-1649: a challenge pad's w and d must each be at least <see cref="WorldChallenge.MinSide"/>.</summary>
+        private static void WorldChallengePads(WorldConfig cfg, List<string> violations)
+        {
+            foreach (WorldArea a in cfg.areas ?? Array.Empty<WorldArea>())
+                foreach (WorldChallenge c in a?.challenges ?? Array.Empty<WorldChallenge>())
+                    if (c != null && (c.w < WorldChallenge.MinSide || c.d < WorldChallenge.MinSide))
+                        violations.Add($"challenge pad '{c.id}' is {c.w} x {c.d} m - each side must be at least {WorldChallenge.MinSide} m");
         }
 
         /// <summary>World-level bridges (MV-711): every violation across every bridge is collected and

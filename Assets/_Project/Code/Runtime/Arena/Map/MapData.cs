@@ -308,6 +308,9 @@ namespace MaxWorlds.Arena
         /// load, consumed at build" shape as <see cref="cradleComposition"/>. Null for every other kind.</summary>
         public WorldComposition challengeComposition;
 
+        /// <summary>Challenge pad only (MV-1649) - the pad rectangle's X / Z size in metres.</summary>
+        public float padW = 3f, padD = 3f;
+
         /// <summary>Parts Cache only (MV-1478) - the 0-based <see cref="WorldCatalog"/> index of the world this cache is in
         /// (resolved by <see cref="WorldMapLoader"/>, which alone holds the <see cref="WorldConfig"/>), or -1 if unresolved.</summary>
         public int worldIndex = -1;
