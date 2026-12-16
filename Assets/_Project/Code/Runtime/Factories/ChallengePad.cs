@@ -47,9 +47,14 @@ namespace MaxWorlds.Factories
         private const float RingEdgeMargin = 0.5f;           // same margin AssemblyCradle.PlaceOnOutPad uses
         private static readonly int[] WaveSizes = { 4, 6, 8 };
 
-        private const float BeamWidth = 0.6f;
+        // MV-1651: arrival sequence - telegraph ring, beam, materialise; inert until fully landed.
+        private const float TelegraphSeconds = 0.6f;
+        private const float TelegraphDiameter = 1.2f;
+        private const float BeamWidth = 1.2f;
         private const float BeamHeight = 3f;
-        private const float BeamLifeSeconds = 0.4f;
+        private const float BeamLifeSeconds = 0.5f;
+        private const float MaterialiseSeconds = 0.3f;
+        private static readonly Color FlashColor = new Color(1f, 0.95f, 0.85f);
 
         private const float WonGoldHoldSeconds = 1.5f;       // "WON (ring turns gold, then dark)"
         private const float NoHitBannerSeconds = 2.5f;       // "NO HIT — DOUBLE" hold before the strip clears
@@ -85,6 +90,7 @@ namespace MaxWorlds.Factories
         private readonly Queue<EnemyKind> _beamQueue = new Queue<EnemyKind>();
         private readonly List<RobotEnemy> _waveLive = new List<RobotEnemy>(8);
         private float _beamTimer;
+        private readonly List<Arrival> _arrivals = new List<Arrival>(8);
         private bool _waveClearPending;
         private float _waveClearTimer;
 
@@ -250,6 +256,7 @@ namespace MaxWorlds.Factories
         private void OnDestroy()
         {
             Registered.Remove(this);
+            FinishAllArrivals();
             if (_waveBanner != null) _waveBanner.DestroySelf();
         }
 
@@ -343,6 +350,7 @@ namespace MaxWorlds.Factories
             }
 
             TickBeamIn(dt);
+            TickArrivals(dt);
 
             if (_beamQueue.Count == 0 && _waveLive.Count == 0 && !_waveClearPending)
             {
@@ -395,7 +403,27 @@ namespace MaxWorlds.Factories
             e.Died += OnWaveRobotDied;
             _waveLive.Add(e);
 
-            PlayBeam(point);
+            // MV-1651: counts as live at once (wave-clear), but is frozen/untouchable and scaled to 0 until landed.
+            _arrivals.Add(new Arrival(this, e, point));
+        }
+
+        private void TickArrivals(float dt)
+        {
+            for (int i = _arrivals.Count - 1; i >= 0; i--)
+                if (_arrivals[i].Tick(dt)) _arrivals.RemoveAt(i);
+        }
+
+        /// <summary>Ends every in-flight arrival at once - robot unfrozen at full size, effects gone.</summary>
+        private void FinishAllArrivals()
+        {
+            foreach (Arrival a in _arrivals) a.Finish();
+            _arrivals.Clear();
+        }
+
+        private static void DestroyObject(Object o)
+        {
+            if (o == null) return;
+            if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o);
         }
 
         private Vector3 ResolveRingPoint()
@@ -413,13 +441,6 @@ namespace MaxWorlds.Factories
 
             MapData map = EnemyNavigation.Map;
             return map != null ? map.SnapToWalkableSurface(transform.position, raw, RingEdgeMargin) : raw;
-        }
-
-        private void PlayBeam(Vector3 point)
-        {
-            LightPillar pillar = LightPillar.Create($"{name} Beam");
-            pillar.Show(point, BeamWidth, BeamHeight, BeamColor);
-            pillar.gameObject.AddComponent<BeamLifetimeVfx>().Begin(pillar, BeamLifeSeconds);
         }
 
         private void OnWaveRobotDied(RobotEnemy e)
@@ -465,6 +486,7 @@ namespace MaxWorlds.Factories
         {
             _state = ChallengeState.Failed;
             StopListening();
+            FinishAllArrivals();
             _beamQueue.Clear();
             _waveLive.Clear();
             HudSignals.EmitObjective(null, default);
@@ -577,29 +599,97 @@ namespace MaxWorlds.Factories
             }
         }
 
-        /// <summary>Grows/fades a beam-in column of light then destroys its own GameObject — self-
-        /// contained, same shape as <see cref="Canister"/>'s own <c>BlastRingLifetimeVfx</c>.</summary>
-        [MaxWorlds.Core.PerfSection("factories")]
-        private sealed class BeamLifetimeVfx : MonoBehaviour
+        /// <summary>MV-1651: one robot's arrival. 0 - 0.6 s: floor ring grows to 1.2 m. 0.6 s: beam (1.2 m x 3 m,
+        /// 0.5 s) starts and the robot scales 0 -> full over 0.3 s with a white-hot flash at its feet. The robot is
+        /// frozen (no move/fire/contact, <see cref="RobotEnemy.TakeDamage"/> ignored) until it reaches full size.</summary>
+        private sealed class Arrival
         {
+            private readonly RobotEnemy _robot;
+            private readonly Vector3 _point;
+            private readonly Vector3 _fullScale;
+            private readonly GroundRing _ring;
             private LightPillar _pillar;
-            private float _life;
+            private GroundRing _flash;
             private float _t;
+            private bool _done;
+            private bool _landed;
 
-            public void Begin(LightPillar pillar, float life)
+            public Arrival(ChallengePad pad, RobotEnemy robot, Vector3 point)
             {
-                _pillar = pillar;
-                _life = life;
+                _robot = robot;
+                _point = point;
+                _fullScale = robot.transform.localScale;
+                robot.SetCutsceneFrozen(true);
+                robot.transform.localScale = Vector3.zero;
+                _ring = GroundRing.Create($"{pad.name} Arrival Telegraph", VfxMaterials.Glow(), additive: true);
+                _ring.Show(point, 0.0f, BeamColor);
             }
 
-            private void Update()
+            /// <summary>Advances by <paramref name="dt"/>; true once finished.</summary>
+            public bool Tick(float dt)
             {
-                _t += Time.deltaTime;
-                if (_t >= _life)
+                if (_done) return true;
+                _t += dt;
+                if (_robot == null) { Cleanup(); return true; }
+
+                if (_t < TelegraphSeconds)
                 {
-                    if (_pillar != null) _pillar.Hide();
-                    Destroy(gameObject);
+                    _ring.Show(_point, TelegraphDiameter * 0.5f * (_t / TelegraphSeconds), BeamColor);
+                    return false;
                 }
+
+                float since = _t - TelegraphSeconds;
+                if (_pillar == null)
+                {
+                    _ring.Hide();
+                    _pillar = LightPillar.Create("Challenge Arrival Beam");
+                    _pillar.Show(_point, BeamWidth, BeamHeight, BeamColor);
+                    _flash = GroundRing.Create("Challenge Arrival Flash", VfxMaterials.Glow(), additive: true);
+                }
+                if (since >= BeamLifeSeconds && _pillar.Visible) _pillar.Hide();
+
+                if (since < MaterialiseSeconds)
+                {
+                    float k = since / MaterialiseSeconds;
+                    _robot.transform.localScale = _fullScale * k;
+                    _flash.Show(_point, 0.9f * (1f - 0.5f * k), FlashColor);
+                    return false;
+                }
+
+                Land();
+                // Beam may outlast the landing; keep ticking only for the visuals.
+                if (since >= BeamLifeSeconds) { Cleanup(); return true; }
+                return false;
+            }
+
+            private void Land()
+            {
+                if (_landed) return;
+                _landed = true;
+                _robot.transform.localScale = _fullScale;
+                _robot.SetCutsceneFrozen(false);
+                if (_flash != null) _flash.Hide();
+            }
+
+            /// <summary>Immediate end (pad failed / destroyed): robot lands now, effects removed.</summary>
+            public void Finish()
+            {
+                if (_done) return;
+                if (_robot != null && !_landed)
+                {
+                    _landed = true;
+                    _robot.transform.localScale = _fullScale;
+                    _robot.SetCutsceneFrozen(false);
+                }
+                Cleanup();
+            }
+
+            private void Cleanup()
+            {
+                _done = true;
+                if (_ring != null) DestroyObject(_ring.gameObject);
+                if (_pillar != null) DestroyObject(_pillar.gameObject);
+                if (_flash != null) DestroyObject(_flash.gameObject);
             }
         }
     }

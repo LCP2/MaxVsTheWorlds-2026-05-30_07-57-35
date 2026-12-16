@@ -100,6 +100,7 @@ namespace MaxWorlds.Tests.EditMode
             for (int i = 0; i < 400 && pad.LiveWaveRobots.Count < 4; i++) pad.Tick(dt);
             Assert.AreEqual(4, pad.LiveWaveRobots.Count, "setup failure: wave 1 must have beamed in");
             Assert.AreEqual("WAVE 1", pad.Banner.Text, "wave 1 must announce itself when it begins");
+            for (int i = 0; i < 25; i++) pad.Tick(dt);   // MV-1651: let the last arrival land (0.9 s) - arriving robots take no damage
 
             foreach (RobotEnemy e in new List<RobotEnemy>(pad.LiveWaveRobots))
                 e.TakeDamage(new DamageInfo(99999f, e.transform.position, Vector3.up, Team.Player));
