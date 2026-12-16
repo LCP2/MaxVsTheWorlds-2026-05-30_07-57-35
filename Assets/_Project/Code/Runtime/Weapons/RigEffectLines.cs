@@ -64,6 +64,7 @@ namespace MaxWorlds.Weapons
                         case "p_dmg": v = WeaponCatalog.EffectiveDamagePerTick(Undertow.DefaultDamagePerTick, l, WeaponCatalog.DefaultRcdaDamagePerLevel); return true;
                         case "p_rng": v = WeaponCatalog.EffectiveRange(Undertow.DefaultRange, l, WeaponCatalog.DefaultRcdaRangePerLevel); u = "m"; return true;
                         case "p_spr": v = Mathf.Clamp(l, Undertow.MinBeamCount, Undertow.MaxBeamCount); return true;
+                        case "p_cap": v = WeaponCatalog.EffectiveMaxEnergy(BlasterTuning.MaxEnergy, l, WeaponCatalog.DefaultLppeCapacityPerLevel); return true;
                     }
                     return false;
                 case WeaponCatalog.PrimaryKind.Ricochet:

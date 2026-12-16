@@ -34,6 +34,7 @@ namespace MaxWorlds.UI
                     return BlasterTuning.MaxEnergy / RcdaDrainFactor(level);
                 case WeaponCatalog.PrimaryKind.Lppe:
                 case WeaponCatalog.PrimaryKind.Ricochet:
+                case WeaponCatalog.PrimaryKind.Undertow:
                 case WeaponCatalog.PrimaryKind.LightMissile:
                     return WeaponCatalog.EffectiveMaxEnergy(BlasterTuning.MaxEnergy, level,
                         WeaponCatalog.DefaultLppeCapacityPerLevel);
@@ -50,6 +51,7 @@ namespace MaxWorlds.UI
                 case WeaponCatalog.PrimaryKind.Rcda: return WeaponSystemState.TrackLevel(WeaponTrackKind.Capacity);
                 case WeaponCatalog.PrimaryKind.Lppe: return WeaponSystemState.LppeTrackLevel(LppeTrackKind.Capacity);
                 case WeaponCatalog.PrimaryKind.Ricochet: return WeaponSystemState.RicochetTrackLevel(RicochetTrackKind.Capacity);
+                case WeaponCatalog.PrimaryKind.Undertow: return WeaponSystemState.UndertowTrackLevel(UndertowTrackKind.Capacity);
                 case WeaponCatalog.PrimaryKind.LightMissile: return WeaponSystemState.LightMissileTrackLevel(LightMissileTrackKind.Capacity);
                 default: return -1;
             }
@@ -63,6 +65,7 @@ namespace MaxWorlds.UI
                 case WeaponCatalog.PrimaryKind.Rcda: return WeaponCatalog.MaxLevel(WeaponTrackKind.Capacity);
                 case WeaponCatalog.PrimaryKind.Lppe: return WeaponCatalog.MaxLevel(LppeTrackKind.Capacity);
                 case WeaponCatalog.PrimaryKind.Ricochet: return 5;
+                case WeaponCatalog.PrimaryKind.Undertow: return 5;
                 case WeaponCatalog.PrimaryKind.LightMissile: return WeaponCatalog.MaxLevel(LightMissileTrackKind.Capacity);
                 default: return -1;
             }

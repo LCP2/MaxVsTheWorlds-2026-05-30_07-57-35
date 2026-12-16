@@ -36,6 +36,7 @@ namespace MaxWorlds.Weapons
             // Undertow lance.
             { "Undertow.p_dmg", new Entry("How hard the lance hits.") },
             { "Undertow.p_rng", new Entry("How far the lance reaches.") },
+            { "Undertow.p_cap", new Entry("How long you can fire before recharging.") },
             { "Undertow.p_spr", new Entry("Splits the lance into more beams.") },
             { "Undertow.p_trp", new Entry("Lets you trap robots in place.") },
             { "Undertow.p_tcap", new Entry("How many traps you can have out.") },

@@ -142,10 +142,10 @@ namespace MaxWorlds.Tests.EditMode
 
             if (RigBoard.Category(id) == "PRIMARY")
             {
-                var before = (undertow.Range, undertow.EffectiveDamagePerTick, undertow.ConeHalfAngle);
+                var before = (undertow.Range, undertow.EffectiveDamagePerTick, undertow.ConeHalfAngle, undertow.EffectiveMaxEnergy); // MV-1654: p_cap moves the tank max
                 Assert.IsTrue(RaiseToMaxLevel(id), $"test precondition: {id} must be raisable to its own max level");
                 UndertowUpdate.Invoke(undertow, null);
-                var after = (undertow.Range, undertow.EffectiveDamagePerTick, undertow.ConeHalfAngle);
+                var after = (undertow.Range, undertow.EffectiveDamagePerTick, undertow.ConeHalfAngle, undertow.EffectiveMaxEnergy); // MV-1654: p_cap moves the tank max
                 Assert.AreNotEqual(before, after,
                     $"{id}: raising it must change something UNDERTOW itself reads " +
                     "(Range/EffectiveDamagePerTick/ConeHalfAngle) -- a dead PRIMARY node");

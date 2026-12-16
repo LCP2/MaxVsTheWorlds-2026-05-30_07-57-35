@@ -118,6 +118,13 @@ namespace MaxWorlds.Weapons
             _ => null,
         };
 
+        /// <summary>MV-1654: UNDERTOW's own PRIMARY-family tracks - see <see cref="UndertowTrackKind"/>.</summary>
+        private static string MapId(UndertowTrackKind kind) => kind switch
+        {
+            UndertowTrackKind.Capacity => "p_cap",
+            _ => null,
+        };
+
         /// <summary>MV-1210: World 5's LIGHT MISSILE own PRIMARY-family tracks with no legacy enum
         /// equivalent — see <see cref="LightMissileTrackKind"/>'s class doc for why these aren't folded
         /// into <see cref="MapId(WeaponTrackKind)"/>/<see cref="MapId(RicochetTrackKind)"/>.</summary>
@@ -581,6 +588,9 @@ namespace MaxWorlds.Weapons
         /// <see cref="RicochetTrackKind"/>) — same role for <see cref="MaxWorlds.Combat.Ricochet"/> that
         /// <see cref="LppeTrackLevel"/> plays for the LPPE.</summary>
         public static int RicochetTrackLevel(RicochetTrackKind kind) => RigState.Level(MapId(kind));
+
+        /// <summary>MV-1654: an UNDERTOW-only track's current level (CAPACITY, <see cref="UndertowTrackKind"/>).</summary>
+        public static int UndertowTrackLevel(UndertowTrackKind kind) => RigState.Level(MapId(kind));
 
         /// <summary>MV-1210: a LIGHT MISSILE-only track's current level (COUNT/TRACKING/RATE/CAPACITY,
         /// <see cref="LightMissileTrackKind"/>) — same role for <see cref="MaxWorlds.Combat.LightMissile"/>

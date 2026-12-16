@@ -194,7 +194,7 @@
     {
       "id": "p_rng",
       "category": "PRIMARY",
-      "x": 175,
+      "x": 75,
       "y": 580,
       "icon": "rng",
       "label": "RANGE",
@@ -208,7 +208,7 @@
     {
       "id": "p_spr",
       "category": "PRIMARY",
-      "x": 345,
+      "x": 175,
       "y": 580,
       "icon": "spr",
       "label": "SPLIT",
@@ -222,8 +222,8 @@
     {
       "id": "p_trp",
       "category": "PRIMARY",
-      "x": 130,
-      "y": 740,
+      "x": 275,
+      "y": 580,
       "icon": "trp",
       "label": "CAPTURE",
       "effect": "Traps robots",
@@ -236,7 +236,7 @@
     {
       "id": "p_tcap",
       "category": "PRIMARY",
-      "x": 250,
+      "x": 225,
       "y": 740,
       "icon": "flw",
       "label": "SLOTS",
@@ -250,7 +250,7 @@
     {
       "id": "p_trad",
       "category": "PRIMARY",
-      "x": 370,
+      "x": 325,
       "y": 740,
       "icon": "rng",
       "label": "RADIUS",
@@ -260,6 +260,20 @@
       "parent": "p_trp",
       "startLevel": 0,
       "$comment": "MV-1035: trap catch radius, 3.0m + 0.75m/level (3.0 -> 6.0m) — PlayerAbilities.TryDropTrap reads this track directly."
+    },
+    {
+      "id": "p_cap",
+      "category": "PRIMARY",
+      "x": 375,
+      "y": 580,
+      "icon": "flw",
+      "label": "CAPACITY",
+      "effect": "Tank size",
+      "maxLevel": 5,
+      "kind": "cap",
+      "parent": "p_dmg",
+      "startLevel": 0,
+      "$comment": "MV-1654, Lee: UNDERTOW had no capacity upgrade, so the tank was stuck at 140 whenever it was equipped. Same node as rig_board.city.json's p_cap (140 -> 315 over 5 levels, 140*(1+0.25*L)), read by Undertow.EffectiveMaxEnergy (UndertowTrackKind.Capacity). Lives on UNDERTOW's own board so it follows the weapon into any world. Tier2 now holds RANGE/SPLIT/CAPTURE/CAPACITY evenly at 100px; CAPTURE's SLOTS/RADIUS stay under it on tier3."
     },
     {
       "id": "s_rkt",

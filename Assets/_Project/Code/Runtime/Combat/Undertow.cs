@@ -293,9 +293,15 @@ namespace MaxWorlds.Combat
         private static readonly List<IDamageable> s_buffer = new List<IDamageable>(4);
         private static readonly List<float> s_dist = new List<float>(4);
 
+        /// <summary>MV-1654 CAPACITY (<c>p_cap</c>): the tank's own max right now - 140 at level 0,
+        /// 315 at level 5. Same formula as <see cref="Ricochet.EffectiveMaxEnergy"/>.</summary>
+        public float EffectiveMaxEnergy => WeaponCatalog.EffectiveMaxEnergy(
+            BlasterTuning.MaxEnergy, WeaponSystemState.UndertowTrackLevel(UndertowTrackKind.Capacity),
+            WeaponCatalog.DefaultLppeCapacityPerLevel);
+
         private void Awake()
         {
-            _tank = new EnergyPool(BlasterTuning.MaxEnergy, BlasterTuning.RegenPerSec, BlasterTuning.RegenDelay);
+            _tank = new EnergyPool(EffectiveMaxEnergy, BlasterTuning.RegenPerSec, BlasterTuning.RegenDelay);
 
             // VFX attaches itself — no scene wiring, no prefab (code-driven scenes rule), same idiom
             // WaterVfx/LppeVfx use for their own weapons.
@@ -344,6 +350,8 @@ namespace MaxWorlds.Combat
         /// <see cref="Time.deltaTime"/> (MV-1034's stream test).</summary>
         private void Tick(float dt)
         {
+            // MV-1654: buying a CAPACITY level raises the tank max at once (same shape as Ricochet.Tick).
+            _tank.Retune(EffectiveMaxEnergy);
             _tank.Tick(dt);
 
             if (aimSource != null)
