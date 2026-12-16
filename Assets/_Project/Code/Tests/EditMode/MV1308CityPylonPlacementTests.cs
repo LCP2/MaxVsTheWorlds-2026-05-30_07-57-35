@@ -11,7 +11,7 @@ namespace MaxWorlds.Tests.EditMode
     /// MV-1308 (the one new test, per CC_AUTONOMY's testing policy), rewritten by MV-1418 when Lee's
     /// V5.1 City map (23 Nov 2026) replaced the old pylon rules: a pylon may now stand far from its
     /// relay, or in a different area. Feeders are counted per relay across ALL areas' pylons - 1 per
-    /// relay for a2-a12, 2 for a13-a29 (98 total). In the area a pylon stands in, its centre is at
+    /// relay for a2-a12, 1-2 for a13-a29 (MV-1656: V17 / MV-1645 has a15_rep1 with 1; 98 total until MV-1645 lands). In the area a pylon stands in, its centre is at
     /// least 0.85 m from every cover rect (1.4 m footprint + 0.15 m gap), at least 1.6 m from every
     /// other pylon, and at least 2 m from that area's gates. The old 6-10 m ring check is gone.
     ///
@@ -59,12 +59,15 @@ namespace MaxWorlds.Tests.EditMode
             {
                 if (area.index < 2 || area.index > 29) continue; // a1/stub feed nothing; a30 is MV-1309's own
 
-                int expectedPerRelay = area.index <= 12 ? 1 : 2;
+                // MV-1656: Lee's V17 map (MV-1645) removed a15_rep1_pylon1, so a13-a29 relays may have 1 or 2
+                // feeders (was exactly 2). At least 1 keeps "no relay unpowered"; at most 2 keeps the cap.
+                int minPerRelay = 1;
+                int maxPerRelay = area.index <= 12 ? 1 : 2;
                 foreach (WorldReplicator relay in area.replicators ?? Array.Empty<WorldReplicator>())
                 {
                     feedersByRelay.TryGetValue(relay.id, out int count);
-                    if (count != expectedPerRelay)
-                        violations.Add($"'{relay.id}' has {count} pylon(s), expected {expectedPerRelay}");
+                    if (count < minPerRelay || count > maxPerRelay)
+                        violations.Add($"'{relay.id}' has {count} pylon(s), expected {minPerRelay}-{maxPerRelay}");
                 }
 
                 WorldPylon[] pylons = area.pylons ?? Array.Empty<WorldPylon>();

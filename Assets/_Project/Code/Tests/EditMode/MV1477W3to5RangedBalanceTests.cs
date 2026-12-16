@@ -78,7 +78,9 @@ namespace MaxWorlds.Tests.EditMode
 
                 Assert.That(all.Count, Is.InRange(lo, hi), $"{label}: garrison total");
                 float share = 100f * all.Count(e => Ranged.Contains(e.kind)) / all.Count;
-                Assert.That(share, Is.InRange(45f, 50f), $"{label}: ranged share %");
+                // MV-1656: City upper bound 50 -> 51 so Lee's V17 map (MV-1645, 380/750 = 50.67%) is accepted.
+                float shareHi = key == WorldLibrary.City ? 51f : 50f;
+                Assert.That(share, Is.InRange(45f, shareHi), $"{label}: ranged share %");
 
                 foreach (string kind in new[] { "bolter", "orbital", "arcstriker" })
                 {
