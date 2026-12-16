@@ -299,9 +299,9 @@ namespace MaxWorlds.Tests.EditMode
                     ["a9_c17"] = new PreExistingCoverFields(95.57f, 152.2f, 1.9f, 1.4f, 0.5f, "box", "roadSign"),
                     ["a13_c28"] = new PreExistingCoverFields(129.15f, // MV-1450 then MV-1521 (City V15)
                          233.53f, 0.6f, 0.9f, 0.6f, "cylinder", "bin"),
-                    ["a17_c5"] = new PreExistingCoverFields(97.45f, 323.0f, 1.7f, 1.0f, 0.6f, "box", "barrier"),
-                    ["a23_c10"] = new PreExistingCoverFields(245f, 439.0f, 0.65f, 1.0f, 0.6f, "box", "aBoard"),
-                    ["a27_c16"] = new PreExistingCoverFields(224.0f, 526.5f, 2.0f, 1.0f, 0.6f, "box", "barrier"),
+                    ["a17_d10"] = new PreExistingCoverFields(123.0f, 327.5f, 2.0f, 1.5f, 1.0f, "box", "barrier"), // MV-1645 (City V17, option B)
+                    ["a24_d13"] = new PreExistingCoverFields(242.5f, 485.0f, 1.0f, 1.5f, 2.0f, "box", "barrier"),
+                    ["a29_d9"] = new PreExistingCoverFields(276.5f, 545.0f, 1.0f, 1.5f, 2.0f, "box", "barrier"),
                 };
             }
 

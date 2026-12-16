@@ -80,7 +80,7 @@ namespace MaxWorlds.Tests.EditMode
             Assert.IsTrue(built.RepairBays.Any(b => Near(b.transform.position, 55.5f, 177.5f)), "no repair bay at (55.5, 177.5)");
 
             Rect a3 = city.Area("a3").Footprint;
-            Assert.AreEqual(13, built.Canisters.Count(c =>
+            Assert.AreEqual(16, built.Canisters.Count(c => // MV-1645: City V17 a3
                 a3.Contains(new Vector2(c.transform.position.x, c.transform.position.z))), "a3 built canister count");
 
             DevTuning.MaxActiveRobots = 1f;

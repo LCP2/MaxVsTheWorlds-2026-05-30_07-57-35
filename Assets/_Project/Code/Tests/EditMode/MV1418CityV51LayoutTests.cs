@@ -15,18 +15,18 @@ namespace MaxWorlds.Tests.EditMode
     public sealed class MV1418CityV51LayoutTests
     {
         // area, non-wedge cover, wedges, relays, pylons standing here, garrison, canisters
-        // MV-1477: the garrison column for a6+ holds the post-cut counts (City 918 -> ~640); a2/a3/a5 are untouched.
+        // MV-1645: City V17 values (generated from city_config.json). MV-1477: the garrison column for a6+ holds the post-cut counts (City 918 -> ~640); a2/a3/a5 are untouched.
         private static readonly object[][] Expected =
         {
             new object[] { "a2", 42, 5, 1, 1, 8, 4 },
-            new object[] { "a3", 40, 4, 1, 1, 16, 13 },
-            new object[] { "a5", 35, 4, 2, 2, 15, 18 },
-            new object[] { "a6", 52, 0, 1, 1, 16, 13 }, // MV-1426: +1 arcstriker at the back wall; MV-1430: -1 cut kind (a welder/jammer/projector)
-            new object[] { "a7", 19, 5, 2, 1, 18, 7 },
-            new object[] { "a8", 108, 0, 3, 4, 40, 15 },
-            new object[] { "a9", 34, 0, 2, 0, 16, 3 },
+            new object[] { "a3", 44, 6, 1, 1, 20, 16 },
+            new object[] { "a5", 36, 4, 2, 2, 15, 11 },
+            new object[] { "a6", 58, 0, 1, 1, 16, 13 }, // MV-1426: +1 arcstriker at the back wall; MV-1430: -1 cut kind (a welder/jammer/projector)
+            new object[] { "a7", 33, 11, 2, 1, 44, 11 },
+            new object[] { "a8", 117, 0, 3, 4, 61, 16 },
+            new object[] { "a9", 34, 0, 2, 0, 16, 2 },
             new object[] { "a10", 43, 1, 1, 3, 20, 3 },
-            new object[] { "a11", 127, 12, 2, 2, 24, 3 },
+            new object[] { "a11", 128, 12, 2, 2, 24, 2 },
             new object[] { "a13", 22, 18, 2, 4, 39, 4 },
         };
 
