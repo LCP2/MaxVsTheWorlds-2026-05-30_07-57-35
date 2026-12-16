@@ -54,11 +54,12 @@ namespace MaxWorlds.Tests.EditMode
                     if (area.id != "stub" && area.index >= 3)
                     {
                         int n = area.canisters?.Length ?? 0;
-                        // MV-1490: Lee's V11 sheet wins for City a1-a8 (a3 has 12 canisters): no upper bound there.
-                        // The lower bound holds everywhere; Reef and Mothership keep 2-4.
-                        int maxHere = key == WorldLibrary.City && area.index <= 8 ? int.MaxValue : MaxCanisters;
-                        Assert.That(n, Is.InRange(MinCanisters, maxHere),
-                            $"'{key}' area '{area.id}' (index {area.index}) has {n} canisters");
+                        // MV-1646: Lee's City sheet is authoritative for canister count in every City area
+                        // (MV-1490 for a1-a8, V17 for the rest): no bound, min or max. 2-4 is a chosen
+                        // density default, not a physical constraint. Reef and Mothership keep 2-4.
+                        if (key != WorldLibrary.City)
+                            Assert.That(n, Is.InRange(MinCanisters, MaxCanisters),
+                                $"'{key}' area '{area.id}' (index {area.index}) has {n} canisters");
                     }
 
                     bool hasDestructible = false;
