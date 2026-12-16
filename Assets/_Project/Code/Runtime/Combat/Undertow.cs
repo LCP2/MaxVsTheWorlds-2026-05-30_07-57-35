@@ -620,7 +620,9 @@ namespace MaxWorlds.Combat
             for (int i = 0; i < count; i++)
             {
                 if (_hits[i] == null) continue;
-                if (!_hits[i].TryGetComponent<IDamageable>(out var d) || !d.IsAlive || d.Team != Team.Enemy) continue;
+                if (!_hits[i].TryGetComponent<IDamageable>(out var d) || !d.IsAlive) continue;
+                // MV-1650: a live Canister (Team.Neutral) seeks/latches like a robot; walls/gates do not.
+                if (d.Team != Team.Enemy && !(d is MaxWorlds.Factories.Canister)) continue;
                 if (d is AreaGate) continue;
                 if (d is RobotEnemy robot && robot.IsTrapHeld) continue;
                 if (s_buffer.Contains(d)) continue; // same collider set can report a multi-collider body twice
@@ -713,7 +715,7 @@ namespace MaxWorlds.Combat
         {
             if (b.LatchedTarget == null) return false;
             if (!b.LatchedTarget.IsAlive) return false;
-            if (b.LatchedTarget.Team != Team.Enemy) return false;
+            if (b.LatchedTarget.Team != Team.Enemy && !(b.LatchedTarget is MaxWorlds.Factories.Canister)) return false;
             if (b.LatchedTarget is RobotEnemy robot && robot.IsTrapHeld) return false;
 
             Vector3 centre = SeekCentre(b);
