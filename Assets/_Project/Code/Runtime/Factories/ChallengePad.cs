@@ -76,6 +76,7 @@ namespace MaxWorlds.Factories
         private bool _waveClearPending;
         private float _waveClearTimer;
 
+        private WaveBanner _waveBanner;
         private bool _tookHit;
         private PlayerHealth _playerHealth;
         private Transform _player;
@@ -200,7 +201,11 @@ namespace MaxWorlds.Factories
             UpdateVisual();
         }
 
-        private void OnDestroy() => Registered.Remove(this);
+        private void OnDestroy()
+        {
+            Registered.Remove(this);
+            if (_waveBanner != null) _waveBanner.DestroySelf();
+        }
 
         private void Update() => Tick(Time.deltaTime);
 
@@ -272,7 +277,14 @@ namespace MaxWorlds.Factories
                 if (_cadence.TryNextKind(out EnemyKind kind)) _beamQueue.Enqueue(kind);
 
             HudSignals.EmitObjective($"WAVE {_waveIndex + 1}/{WaveSizes.Length}", ReadyColor);
+
+            // MV-1647: the big centre-screen banner, shown as each wave begins.
+            if (_waveBanner == null) _waveBanner = WaveBanner.Create(ReadyColor);
+            _waveBanner.Show($"WAVE {_waveIndex + 1}", WaveBanner.HoldSeconds);
         }
+
+        /// <summary>MV-1647: the centre "WAVE n" banner (null until the first wave begins).</summary>
+        public WaveBanner Banner => _waveBanner;
 
         private void TickRunning(float dt)
         {
