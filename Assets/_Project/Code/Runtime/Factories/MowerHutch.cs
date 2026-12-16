@@ -1130,6 +1130,7 @@ namespace MaxWorlds.Factories
             img.sprite = sprite;
             img.color = color;
             img.raycastTarget = false;
+            img.material = WorldHealthBar.OnTopMaterial; // MV-1652: bars draw over Reef geometry
             return img;
         }
 
@@ -1196,6 +1197,7 @@ namespace MaxWorlds.Factories
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.color = new Color(1f, 0.85f, 0.4f);
             t.raycastTarget = false;
+            t.material = WorldHealthBar.OnTopMaterial; // MV-1652
             _label = t;
         }
     }

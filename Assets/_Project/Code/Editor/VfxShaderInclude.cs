@@ -36,6 +36,7 @@ namespace MaxWorlds.Editor
             "MaxWorlds/StylizedSurface",                   // MaterialLibrary wood/stone/dirt/metal (YT-77)
             "MaxWorlds/ForceFieldShield",                  // ForceFieldBubble shield rim (MV-391)
             "MaxWorlds/MaxToon",                           // MaxToon.CreateMaterial (MV-1611)
+            "MaxWorlds/WorldBarOnTop",                      // WorldHealthBar shared canvases (MV-1652)
 
             // YT-59. URP builds its post-processing material library EAGERLY — it creates the FSR
             // upscaling material whether or not FSR is ever selected. If that shader is stripped

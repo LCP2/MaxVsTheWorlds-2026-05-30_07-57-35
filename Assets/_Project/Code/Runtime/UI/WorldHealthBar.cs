@@ -135,6 +135,26 @@ namespace MaxWorlds.UI
             return canvas;
         }
 
+        /// <summary>MV-1652: the shared UI material for every bar graphic — UI/Default with ZTest
+        /// Always (<c>MaxWorlds/WorldBarOnTop</c>). A world-space canvas depth-tests against the scene
+        /// (UI/Default reads unity_GUIZTestMode = LEqual), so Reef geometry in front of a bar cut
+        /// through it. One material shared by every Image and Text of every bar; created once.</summary>
+        private static Material _onTopMaterial;
+        public static Material OnTopMaterial
+        {
+            get
+            {
+                if (_onTopMaterial == null)
+                {
+                    var shader = Shader.Find("MaxWorlds/WorldBarOnTop");
+                    _onTopMaterial = shader != null
+                        ? new Material(shader) { name = "WorldBarOnTop (shared)" }
+                        : Canvas.GetDefaultCanvasMaterial();
+                }
+                return _onTopMaterial;
+            }
+        }
+
         // Height of the optional secondary gauge (Max's water), as a fraction of the health bar's.
         private const float SecondaryHeightFraction = 0.62f;
 
@@ -580,7 +600,7 @@ namespace MaxWorlds.UI
             _keyIcon.sizeDelta = new Vector2(LabelPixelHeight, LabelPixelHeight);
             _keyIcon.anchoredPosition = new Vector2(0f, nameLift + LabelPixelHeight * 2f);
             var kimg = kgo.GetComponent<UnityEngine.UI.Image>();
-            kimg.color = KeyGold; kimg.raycastTarget = false;
+            kimg.color = KeyGold; kimg.raycastTarget = false; kimg.material = OnTopMaterial;
             Text kt = NewText(_keyIcon, LabelFontSize, new Color(0.15f, 0.1f, 0f), TextAnchor.MiddleCenter);
             kt.text = "K";
             var ktr = (RectTransform)kt.transform;
@@ -1225,6 +1245,7 @@ namespace MaxWorlds.UI
             img.type = Image.Type.Sliced;
             img.color = color;
             img.raycastTarget = false;
+            img.material = OnTopMaterial;
             return img;
         }
 
@@ -1241,6 +1262,7 @@ namespace MaxWorlds.UI
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.raycastTarget = false;
+            t.material = OnTopMaterial;
             return t;
         }
     }
