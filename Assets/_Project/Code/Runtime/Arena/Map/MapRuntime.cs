@@ -1775,6 +1775,8 @@ namespace MaxWorlds.Arena
         private static void BuildProps(MapData map, Transform root, List<GameObject> staticGeometry, MapBuild built,
             Dictionary<Renderer, List<string>> rendererZones)
         {
+            if (IsReefMap(map)) BuildReefSludgePatches(map, root, rendererZones);
+
             foreach (MapEntity e in map.entities)
             {
                 if (e == null) continue;
@@ -1853,6 +1855,9 @@ namespace MaxWorlds.Arena
                     {
                         // MV-882: excluded from the static batch — it flows (SludgeFlow scrolls its
                         // own material's UVs every frame).
+                        // MV-1648: the Reef merges its rects into organic patches (BuildReefSludgePatches,
+                        // run once below) instead of one flat cube per rect.
+                        if (IsReefMap(map)) break;
                         GameObject sludgeGo = BuildSludge(map, root, e);
                         TagStatic(map, sludgeGo, rendererZones);
                         break;
@@ -2031,6 +2036,50 @@ namespace MaxWorlds.Arena
 
             float t = 1f - distance / OutfallGradeRadius;
             return Color.Lerp(SludgeColor, SludgeTealColor, t);
+        }
+
+        /// <summary>MV-1648: the Reef is the only world whose sludge is built as merged organic patches.
+        /// Identified by its authored world name (WorldMapLoader copies <c>cfg.world</c> into
+        /// <see cref="MapData.name"/>: "World 4 - The Reef").</summary>
+        internal static bool IsReefMap(MapData map)
+            => map != null && map.name != null && map.name.IndexOf("Reef", System.StringComparison.OrdinalIgnoreCase) >= 0;
+
+        /// <summary>MV-1648: one <see cref="ReefSludgePatch"/> per 4-connected set of authored sludge rects,
+        /// with the acid-green bubbles scattered inside each source rect. Damage and slow still read the
+        /// authored rects (<see cref="MapSludgeDamage"/>/<see cref="MapSlowZones"/>) — this is visual only.</summary>
+        private static void BuildReefSludgePatches(MapData map, Transform root, Dictionary<Renderer, List<string>> rendererZones)
+        {
+            var sludge = new List<MapEntity>();
+            foreach (MapEntity e in map.entities)
+                if (e != null && e.Kind == EntityKind.Sludge) sludge.Add(e);
+            if (sludge.Count == 0) return;
+
+            var rects = new List<Rect>(sludge.Count);
+            foreach (MapEntity e in sludge)
+                rects.Add(new Rect(e.x - e.width * 0.5f, e.z - e.depth * 0.5f, e.width, e.depth));
+
+            foreach (List<int> group in ReefSludgeKit.MergePatches(rects))
+            {
+                var groupRects = new List<Rect>(group.Count);
+                var ids = new string[group.Count];
+                for (int k = 0; k < group.Count; k++) { groupRects.Add(rects[group[k]]); ids[k] = sludge[group[k]].id; }
+
+                MapEntity first = sludge[group[0]];
+                int seed = Mathf.RoundToInt(first.x * 977f + first.z * 733f);
+                GameObject patch = ReefSludgeKit.BuildPatch(root, first.id + "_patch", groupRects, ids, seed);
+                if (patch == null) continue;
+
+                for (int k = 0; k < group.Count; k++)
+                {
+                    MapEntity e = sludge[group[k]];
+                    int bubbleCount = Mathf.Max(1, Mathf.RoundToInt((e.width * e.depth) / SludgeBubbleDensityArea));
+                    SludgeBubbles b = SludgeBubbles.Attach(patch.transform, e.id + "_Bubbles",
+                        new Vector2(e.width * 0.5f, e.depth * 0.5f), ReefSludgeKit.RimY + 0.01f,
+                        Mathf.RoundToInt(e.x * 977f + e.z * 733f), bubbleCount, ReefSludgeKit.BubbleColor);
+                    b.transform.position = new Vector3(e.x, 0f, e.z);
+                }
+                TagStatic(map, patch, rendererZones);
+            }
         }
 
         private const float VentThickness = 0.05f;
