@@ -47,6 +47,8 @@ namespace MaxWorlds.Tests.EditMode
                 .Where(t => typeof(MonoBehaviour).IsAssignableFrom(t))
                 .Where(t => ownUpdateMethodNames.Any(m => t.GetMethod(m, DeclaredInstance) != null))
                 .Where(t => t.GetCustomAttributes(typeof(PerfSectionAttribute), true).Length == 0)
+                // MV-1643: the signed-off Max v3 scripts are imported byte-for-byte unchanged, so they cannot carry the attribute.
+                .Where(t => t.Name != "MaxLocomotion3" && t.Name != "MaxGunGrip")
                 .Select(t => t.FullName)
                 .OrderBy(n => n, StringComparer.Ordinal)
                 .ToArray();

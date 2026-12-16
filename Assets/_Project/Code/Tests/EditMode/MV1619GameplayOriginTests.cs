@@ -41,7 +41,12 @@ namespace MaxWorlds.Tests.EditMode
             typeof(MaxRig).GetMethod("Awake", f).Invoke(_rigGo.AddComponent<MaxRig>(), null);
             MaxSockets s = MaxSockets.Active;
             Assert.That(s, Is.Not.Null);
-            Assert.That(Mathf.Abs(s.PrimaryMuzzle.position.x), Is.GreaterThan(0.05f), "precondition: the muzzle is off the centre line");
+            var grip = _rigGo.GetComponentInChildren<MaxWorlds.VFX.MaxGunGrip>(true);   // MV-1643: seat the held gun in the hands
+            typeof(MaxWorlds.VFX.MaxGunGrip).GetMethod("Awake", f).Invoke(grip, null);
+            typeof(MaxWorlds.VFX.MaxGunGrip).GetMethod("LateUpdate", f).Invoke(grip, null);
+            // MV-1643: the v3 gun is held on the centre line, so "offset" is the muzzle standing out ahead of Max, not sideways.
+            Vector3 flat = s.PrimaryMuzzle.position - _playerGo.transform.position; flat.y = 0f;
+            Assert.That(flat.magnitude, Is.GreaterThan(0.2f), "precondition: the muzzle is away from Max's centre");
 
             var origins = new[] { blaster.GameplayOrigin, laser.GameplayOrigin, undertow.GameplayOrigin,
                                   missile.GameplayOrigin, ricochet.GameplayOrigin };

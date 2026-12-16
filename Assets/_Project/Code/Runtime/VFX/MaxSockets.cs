@@ -47,6 +47,14 @@ namespace MaxWorlds.VFX
         public Transform SecondaryMuzzle { get; private set; }
 
         private Transform _primaryFollow, _secondaryFollow;
+        private Transform _heldGunMuzzle;
+
+        /// <summary>MV-1643: the visual muzzle of the gun MaxGunGrip holds (null reverts to the mounted model's).</summary>
+        public void SetHeldGunMuzzle(Transform muzzle)
+        {
+            _heldGunMuzzle = muzzle;
+            SelectPrimary(WeaponSystemState.ActivePrimary);
+        }
         private GameObject _rcda, _lppe, _ricochet;
 
         /// <summary>Builds both sockets and re-parents the held gun and the rack onto them, keeping their
@@ -108,6 +116,7 @@ namespace MaxWorlds.VFX
         /// Light Missile show the RCDA's housing).</summary>
         public void SelectPrimary(WeaponCatalog.PrimaryKind primary)
         {
+            if (_heldGunMuzzle != null) { PrimaryMuzzle = _heldGunMuzzle; return; }   // MV-1643: the gun in Max's hands
             if (_primaryModelMuzzles.TryGetValue(primary, out Transform own) && own != null)
             {
                 PrimaryMuzzle = own;   // MV-1612: the mounted Meshy model's own muzzle

@@ -60,13 +60,18 @@ namespace MaxWorlds.Tests.EditMode
 
             MaxSockets s = MaxSockets.Active;
             Assert.That(s, Is.Not.Null, "MaxRig built no MaxSockets");
+            MaxGunGrip grip = _rigGo.GetComponentInChildren<MaxGunGrip>(true);   // MV-1643: Max v3 holds the gun via MaxGunGrip
+            Assert.That(grip, Is.Not.Null, "MaxRig has no MaxGunGrip");
+            typeof(MaxGunGrip).GetMethod("Awake", NonPublicInstance).Invoke(grip, null);
             Vector3 fallback = _playerGo.transform.position;
 
             foreach (WeaponCatalog.PrimaryKind kind in System.Enum.GetValues(typeof(WeaponCatalog.PrimaryKind)))
             {
                 WeaponSystemState.ActivePrimary = kind;
                 s.SelectPrimary(kind);
-                Assert.That(Descends(s.PrimaryMuzzle, "RightHand"), Is.True, $"{kind}: the muzzle is not under mixamorig:RightHand");
+                Assert.That(grip.gun, Is.Not.Null, $"{kind}: MaxGunGrip holds no gun");
+                Assert.That(s.PrimaryMuzzle.IsChildOf(grip.gun), Is.True, $"{kind}: the muzzle is not on the gun MaxGunGrip holds");
+                typeof(MaxGunGrip).GetMethod("LateUpdate", NonPublicInstance).Invoke(grip, null);   // seat the gun in the hands
                 foreach (Component w in new Component[] { blaster, laser, ricochet, undertow, missile })
                     Assert.That(Vector3.Distance(MaxSockets.PrimaryOrigin(w, fallback), s.PrimaryMuzzle.position),
                         Is.LessThan(0.05f), $"{kind}: {w.GetType().Name} muzzle visual origin");

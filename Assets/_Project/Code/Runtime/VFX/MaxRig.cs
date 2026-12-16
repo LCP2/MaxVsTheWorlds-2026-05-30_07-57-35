@@ -1010,7 +1010,11 @@ namespace MaxWorlds.VFX
             WeaponCatalog.PrimaryKind primary = WeaponSystemState.ActivePrimary;
             ApplyPrimaryVisual(_rcdaGadget, _lppeGadget, _ricochetGadget, primary);
             if (_sockets != null) _sockets.SelectPrimary(primary);   // MV-1609: the loadout's gun is the mounted one
-            foreach (var kv in _primaryModels) if (kv.Value != null) kv.Value.gameObject.SetActive(kv.Key == primary);   // MV-1612
+            // MV-1643: the gun in Max's hands (MaxGunGrip) is the only gun shown; the MV-1612 mounted models hide.
+            bool held = _model != null && _model.SetGunAndReport(primary);
+            if (_sockets != null && _model != null) _sockets.SetHeldGunMuzzle(_model.GunMuzzle);
+            if (held && BodyRenderers != null) RefreshHeldGunRenderers();   // MV-1643: the active gun tints with the body
+            foreach (var kv in _primaryModels) if (kv.Value != null) kv.Value.gameObject.SetActive(!held && kv.Key == primary);   // MV-1612
             ShowSecondaryModel();
 
             // MV-1196: the launcher's own rail/drum/vent stage also has to re-fit on every RATE
@@ -1420,14 +1424,29 @@ namespace MaxWorlds.VFX
             _handTargetR = _torso.TransformPoint(targetR);
         }
 
-        /// <summary>MV-1623: feeds the signed-off Animator drive (<see cref="MaxAnimatorDriver"/>); no bone is written here.</summary>
+        /// <summary>MV-1623: feeds MaxLocomotion3 (MV-1643); no bone is written here.</summary>
+        private void RefreshHeldGunRenderers()
+        {
+            var list = new List<Renderer>();
+            foreach (var r in BodyRenderers) if (r != null) list.Add(r);
+            foreach (var r in _model.Gun.GetComponentsInChildren<Renderer>(true)) if (!list.Contains(r)) list.Add(r);
+            BodyRenderers = list.ToArray();
+        }
+
+        private Vector3 _velocityLastPos;
+        private bool _hasVelocitySample;
+
         private void PoseModel(float dt)
         {
             if (_model == null) return;
 
             // MV-1623: the exact reel drive. Max's world velocity, the aim direction, walk speed, dt.
-            Vector3 worldVelocity = new Vector3(_max.MoveInput.x, 0f, _max.MoveInput.y) * _max.WalkSpeed;
-            if (_model.Driver != null) _model.Driver.Tick(worldVelocity, transform.forward, _max.WalkSpeed, dt);
+            // MV-1643: Max's REAL ground velocity this frame (position delta / dt), never scaled or faked.
+            Vector3 pos = transform.position;
+            Vector3 worldVelocity = _hasVelocitySample ? (pos - _velocityLastPos) / dt : Vector3.zero;
+            worldVelocity.y = 0f;
+            _velocityLastPos = pos; _hasVelocitySample = true;
+            if (_model.Locomotion != null) _model.Locomotion.Tick(worldVelocity, transform.forward, dt);
             if (_zeroPointCanister != null && _model.HandR != null)
             {
                 // the canister rides in the right hand, upright (its barrel axis is local Y)
