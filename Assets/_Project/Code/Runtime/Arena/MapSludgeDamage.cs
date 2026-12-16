@@ -36,8 +36,8 @@ namespace MaxWorlds.Arena
         /// out of this ticket's scope) and already applies MV-837's own floor-vs-deck Y gate
         /// (<c>map.deckHeight - 0.5</c>) — the exact two rules this ticket needs, so a mover reading
         /// less than full speed there is standing in floor-level map sludge and nothing else.</summary>
-        public static bool IsInFloorSludge(MapData map, Vector3 worldPosition) =>
-            MapGeometry.SpeedMultiplierAt(map, worldPosition.x, worldPosition.y, worldPosition.z) < 1f;
+        public static bool IsInFloorSludge(MapData map, Vector3 worldPosition, float pivotAboveFeet = 0f) =>
+            MapGeometry.SpeedMultiplierAt(map, worldPosition.x, worldPosition.y - pivotAboveFeet, worldPosition.z) < 1f;
     }
 
     /// <summary>Per-receiver damage-over-time state for standing in floor-level map sludge (MV-838) —

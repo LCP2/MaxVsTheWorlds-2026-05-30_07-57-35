@@ -23,6 +23,14 @@ namespace MaxWorlds.Arena
         public static readonly MapSlowZones Instance = new MapSlowZones();
         private MapSlowZones() { }
 
+        /// <summary>MV-1653: the same lookup for a MOVER whose transform origin is its capsule CENTRE, not
+        /// its feet (Max, every robot). <see cref="MapGeometry.SpeedMultiplierAt"/>'s MV-1087 crossing-deck
+        /// gate (feet at/above 0.025 m = standing on a crossing) reads feet height, so a pivot read made
+        /// every grounded mover look like it stood on a deck, in every world. Pass how far the pivot sits
+        /// above the mover's resting feet.</summary>
+        public float SpeedMultiplierAtMover(Vector3 pivotPosition, float pivotAboveFeet) =>
+            SpeedMultiplierAt(new Vector3(pivotPosition.x, pivotPosition.y - pivotAboveFeet, pivotPosition.z));
+
         public float SpeedMultiplierAt(Vector3 worldPosition)
         {
             float mapMultiplier = MapGeometry.SpeedMultiplierAt(EnemyNavigation.Map, worldPosition.x, worldPosition.y, worldPosition.z);

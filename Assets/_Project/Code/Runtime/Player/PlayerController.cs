@@ -45,7 +45,13 @@ namespace MaxWorlds.Player
             DevTuning.Or(DevTuning.SpeedMultiplierPerLevel, AbilityTuning.DefaultSpeedMultiplierPerLevel));
 
         /// <summary>MV-692: 0.6 while Max's feet are inside a sludge rect, 1 otherwise.</summary>
-        private float SludgeMultiplier => MapSlowZones.Instance.SpeedMultiplierAt(transform.position);
+        private float SludgeMultiplier => MapSlowZones.Instance.SpeedMultiplierAtMover(transform.position, PivotAboveFeet(_cc));
+
+        /// <summary>MV-1653: Max's transform origin is his capsule centre, so his resting feet sit this far
+        /// below it (half height minus centre offset, plus the controller's skin gap). The sludge
+        /// crossing-deck gate reads feet height, not pivot height.</summary>
+        public static float PivotAboveFeet(CharacterController cc) =>
+            cc == null ? 0f : cc.height * 0.5f - cc.center.y + cc.skinWidth;
         [SerializeField] private float rotationSpeed = 720f; // deg/s
         [SerializeField] private float gravity = 20f;
 

@@ -23,6 +23,7 @@ namespace MaxWorlds.Arena
         private Transform _target;
         private IDamageable _targetDamageable;
         private PlayerAbilities _targetAbilities;
+        private CharacterController _targetCc;
         private MapSludgeDamageTicker _ticker;
 
         private void Update() => TickSludgeDamage(Time.deltaTime);
@@ -39,6 +40,7 @@ namespace MaxWorlds.Arena
                     _target = p.transform;
                     _targetDamageable = p.GetComponent<IDamageable>();
                     _targetAbilities = p.GetComponent<PlayerAbilities>();
+                    _targetCc = p.GetComponent<CharacterController>();
                 }
             }
             if (_target == null) return;
@@ -49,7 +51,7 @@ namespace MaxWorlds.Arena
             // never calls TakeDamage at all while this reads true, and its own accumulator resets exactly
             // as it would on stepping out of the sludge — the same "no partial tick banked" guarantee.
             bool forceFieldActive = _targetAbilities != null && _targetAbilities.ForceFieldActive;
-            bool inSludge = !forceFieldActive && MapSludgeDamage.IsInFloorSludge(EnemyNavigation.Map, _target.position);
+            bool inSludge = !forceFieldActive && MapSludgeDamage.IsInFloorSludge(EnemyNavigation.Map, _target.position, MaxWorlds.Player.PlayerController.PivotAboveFeet(_targetCc));
             float maxHealth = _targetDamageable is MaxWorlds.Player.PlayerHealth ph ? ph.Max : 0f; // MV-1568
             _ticker.Tick(dt, inSludge, _targetDamageable, _target.position, maxHealth);
         }

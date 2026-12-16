@@ -837,7 +837,7 @@ namespace MaxWorlds.Arena
                 return;
             }
 
-            bool inFloorSludge = MapSludgeDamage.IsInFloorSludge(EnemyNavigation.Map, transform.position);
+            bool inFloorSludge = MapSludgeDamage.IsInFloorSludge(EnemyNavigation.Map, transform.position, MaxWorlds.Player.PlayerController.PivotAboveFeet(_controller));
             _sludgeTicker.Tick(dt, inFloorSludge, this, transform.position);
 
             float regenPerSec = AbilityTuning.SentinelRegenPerSec(

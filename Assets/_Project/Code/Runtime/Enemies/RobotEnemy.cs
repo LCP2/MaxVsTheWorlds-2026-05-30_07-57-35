@@ -68,6 +68,10 @@ namespace MaxWorlds.Enemies
         // archetype isn't a different animal (YT-80).
         [SerializeField] private float moveSpeed = 3.6f;
 
+        /// <summary>MV-1653: robot origins are their capsule centre (<see cref="EnemyArchetype.SpawnHeight"/>), so
+        /// the sludge feet-height gates need this offset. Set by <see cref="Apply"/>.</summary>
+        private float _pivotAboveFeet;
+
         /// <summary>
         /// Chase speed after any dev override (YT-105). Read at the point of movement rather than
         /// stamped in <see cref="Apply"/>, so dragging the slider retimes the robots already on the
@@ -81,7 +85,7 @@ namespace MaxWorlds.Enemies
             // MV-705: a Sludge Drone is immune to sludge slow — its own map-authored puddles AND its
             // own death puddle (SludgePuddle) both flow through MapSlowZones, so exempting it here
             // covers both at once rather than needing a separate check per source.
-            (Kind == EnemyKind.Sludger ? 1f : MapSlowZones.Instance.SpeedMultiplierAt(transform.position)) *
+            (Kind == EnemyKind.Sludger ? 1f : MapSlowZones.Instance.SpeedMultiplierAtMover(transform.position, _pivotAboveFeet)) *
             HastedMoveSpeedMultiplier;
 
         /// <summary>MV-1282 point 2: a Hasted elite's walking/chase speed is x1.4 — folded into
@@ -339,6 +343,7 @@ namespace MaxWorlds.Enemies
         /// re-runs <see cref="ResetState"/> to pick the new health up.</summary>
         public void Apply(in EnemyArchetype a)
         {
+            _pivotAboveFeet = a.ColliderHeight * 0.5f; // MV-1653
             Kind = a.Kind;
             DisplayName = a.DisplayName;
             Skin = a.Skin;
@@ -900,7 +905,7 @@ namespace MaxWorlds.Enemies
             // chase-with-sight EffectiveMoveSpeed. Sludge slow (a world rule) still applies to the
             // Charger's own number, which EffectiveMoveSpeed doesn't read.
             float speed = Kind == EnemyKind.Charger
-                ? lungeSpeed * MapSlowZones.Instance.SpeedMultiplierAt(transform.position)
+                ? lungeSpeed * MapSlowZones.Instance.SpeedMultiplierAtMover(transform.position, _pivotAboveFeet)
                 : EffectiveMoveSpeed;
             float step = Mathf.Min(speed * dt, dist);
 
@@ -3977,7 +3982,7 @@ namespace MaxWorlds.Enemies
             // true before it took that one step back.
             // MV-707: the Cart Charger's own "cannot charge while in sludge" — checked only for this
             // kind, since it's the only one this rule was ever authored for.
-            if (Kind == EnemyKind.Charger && MapSlowZones.Instance.SpeedMultiplierAt(transform.position) < 1f)
+            if (Kind == EnemyKind.Charger && MapSlowZones.Instance.SpeedMultiplierAtMover(transform.position, _pivotAboveFeet) < 1f)
                 return;
 
             // MV-1480: a hit-held robot may not START a melee lunge/charge/ram until the hold ends.
