@@ -955,12 +955,25 @@ namespace MaxWorlds.VFX
             ShowSecondaryModel();
         }
 
-        /// <summary>The water-bomb launcher and the orbital emitter show only for their own secondary.</summary>
-        private void ShowSecondaryModel()
+        private bool _shownWaterBombOwned, _shownOrbitalsOwned;
+
+        /// <summary>MV-1644: the water-bomb launcher shows only when it is the equipped secondary AND acquired.</summary>
+        public static bool WaterBombVisible() =>
+            WeaponSystemState.SecondaryKind == SecondaryKind.WaterBalloon && WeaponSystemState.IsAcquired(AbilityKind.WaterBalloon);
+
+        /// <summary>MV-1644: the orbital emitter shows only when it is the equipped secondary AND owned
+        /// (same rule as SecondaryHudResolver).</summary>
+        public static bool OrbitalsVisible() =>
+            WeaponSystemState.SecondaryKind == SecondaryKind.Orbitals && WeaponSystemState.OrbitalsTrackLevel(OrbitalsTrackKind.OrbCount) >= 1;
+
+        /// <summary>The water-bomb launcher and the orbital emitter show only for their own secondary, once owned.</summary>
+        public void ShowSecondaryModel()
         {
             SecondaryKind k = WeaponSystemState.SecondaryKind;
-            if (_waterBombModel != null) _waterBombModel.gameObject.SetActive(k == SecondaryKind.WaterBalloon);
-            if (_orbitalsModel != null) _orbitalsModel.gameObject.SetActive(k == SecondaryKind.Orbitals);
+            _shownWaterBombOwned = WaterBombVisible();
+            _shownOrbitalsOwned = OrbitalsVisible();
+            if (_waterBombModel != null) _waterBombModel.gameObject.SetActive(_shownWaterBombOwned);
+            if (_orbitalsModel != null) _orbitalsModel.gameObject.SetActive(_shownOrbitalsOwned);
             if (_sockets != null) _sockets.SelectSecondary(k);
         }
 
@@ -1072,6 +1085,7 @@ namespace MaxWorlds.VFX
             TickIdleWave(dt);   // before TickRun/TickHeadLag/PoseArms, which all read its pose this frame
             TickRun(dt);
             TickGadget(dt);
+            if (WaterBombVisible() != _shownWaterBombOwned || OrbitalsVisible() != _shownOrbitalsOwned) ShowSecondaryModel();   // MV-1644: pickup / resume
             TickShoulderRackMount();
             TickHeadLag(dt);
 
