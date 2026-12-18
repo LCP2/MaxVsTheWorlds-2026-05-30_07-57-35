@@ -69,9 +69,8 @@ namespace MaxWorlds.Factories
         private Material _cableMaterial;
         private MeshRenderer[] _cableDots;
         private float _cablePathLength;
-        private Vector3 _cableStart;
-        private Vector3 _cableBend;
-        private Vector3 _cableEnd;
+        private Vector3[] _cablePoints = System.Array.Empty<Vector3>();   // MV-1657: N-point polyline (3 for a same-area L)
+        private Vector3[] _cableRoute;                                      // MV-1657: optional authored route, see SetFeedTarget
         private bool _hasCable;
         private float _cableFadeElapsed = -1f;  // < 0 until destroyed
         private float _cableDotElapsed;
@@ -382,9 +381,19 @@ namespace MaxWorlds.Factories
         /// convention as <see cref="Replicator.SetFacing"/>. Order-independent of <see cref="Build"/>
         /// (either may run first, depending on whether AddComponent's own Awake fires): whichever of the
         /// two runs second is the one that actually builds the cable (<see cref="TryBuildCable"/>).</summary>
-        public void SetFeedTarget(Transform target)
+        public void SetFeedTarget(Transform target) => SetFeedTarget(target, null);
+
+        /// <summary>MV-1657: as <see cref="SetFeedTarget(Transform)"/>, but with a full cable polyline
+        /// (pylon, gate centres, ..., target; at least 2 points, floor-height forced) resolved by
+        /// <see cref="MapRuntime"/> for a pylon whose target is in another area. Null/short = the classic L.</summary>
+        public void SetFeedTarget(Transform target, IReadOnlyList<Vector3> route)
         {
             _feedTarget = target;
+            if (route != null && route.Count >= 2)
+            {
+                _cableRoute = new Vector3[route.Count];
+                for (int i = 0; i < route.Count; i++) { Vector3 v = route[i]; v.y = CableHeight; _cableRoute[i] = v; }
+            }
             TryBuildCable();
         }
 
@@ -396,14 +405,24 @@ namespace MaxWorlds.Factories
 
         private void BuildCable(Vector3 targetWorldPos)
         {
-            Vector3 start = transform.position; start.y = CableHeight;
-            Vector3 end = targetWorldPos; end.y = CableHeight;
-            // An "L" route (ticket: "routed in straight runs ... an L is fine") — bend horizontally
-            // first, then vertically, toward the target.
-            Vector3 bend = new Vector3(end.x, CableHeight, start.z);
+            Vector3[] pts;
+            if (_cableRoute != null)
+            {
+                pts = _cableRoute;
+            }
+            else
+            {
+                Vector3 start = transform.position; start.y = CableHeight;
+                Vector3 end = targetWorldPos; end.y = CableHeight;
+                // An "L" route (ticket: "routed in straight runs ... an L is fine") — bend horizontally
+                // first, then vertically, toward the target.
+                Vector3 bend = new Vector3(end.x, CableHeight, start.z);
+                pts = new[] { start, bend, end };
+            }
 
-            _cableStart = start; _cableBend = bend; _cableEnd = end;
-            _cablePathLength = Vector3.Distance(start, bend) + Vector3.Distance(bend, end);
+            _cablePoints = pts;
+            _cablePathLength = 0f;
+            for (int i = 1; i < pts.Length; i++) _cablePathLength += Vector3.Distance(pts[i - 1], pts[i]);
             if (_cablePathLength < 0.01f) return; // the pylon and its target share a position — nothing to draw
 
             var cableGo = new GameObject($"{(string.IsNullOrEmpty(Id) ? name : Id)}_Cable");
@@ -420,8 +439,8 @@ namespace MaxWorlds.Factories
             _cableLine = cableGo.AddComponent<LineRenderer>();
             _cableLine.sharedMaterial = _cableMaterial;
             _cableLine.useWorldSpace = true;
-            _cableLine.positionCount = 3;
-            _cableLine.SetPositions(new[] { start, bend, end });
+            _cableLine.positionCount = pts.Length;
+            _cableLine.SetPositions(pts);
             _cableLine.startWidth = _cableLine.endWidth = 0.08f;
             _cableLine.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _cableLine.receiveShadows = false;
@@ -453,10 +472,14 @@ namespace MaxWorlds.Factories
         {
             if (!_hasCable || _cablePathLength <= 0f) return transform.position;
             float t = Mathf.Repeat(progress, _cablePathLength);
-            float firstLeg = Vector3.Distance(_cableStart, _cableBend);
-            return t <= firstLeg
-                ? Vector3.Lerp(_cableStart, _cableBend, firstLeg > 0f ? t / firstLeg : 0f)
-                : Vector3.Lerp(_cableBend, _cableEnd, (t - firstLeg) / Mathf.Max(0.0001f, _cablePathLength - firstLeg));
+            for (int i = 1; i < _cablePoints.Length; i++)
+            {
+                float leg = Vector3.Distance(_cablePoints[i - 1], _cablePoints[i]);
+                if (t <= leg || i == _cablePoints.Length - 1)
+                    return Vector3.Lerp(_cablePoints[i - 1], _cablePoints[i], leg > 0f ? Mathf.Clamp01(t / leg) : 0f);
+                t -= leg;
+            }
+            return _cablePoints[_cablePoints.Length - 1];
         }
 
         /// <summary>Advances the cable's travelling dots and, once destroyed, the 0.3 s fade-to-dark —

@@ -3125,13 +3125,97 @@ namespace MaxWorlds.Arena
             pylon.Configure(e.feeds);
 
             if (!string.IsNullOrEmpty(e.feeds) && built.Actors.TryGetValue(e.feeds, out GameObject targetGo) && targetGo != null)
-                pylon.SetFeedTarget(targetGo.transform);
+            {
+                Vector3 tp = targetGo.transform.position;
+                pylon.SetFeedTarget(targetGo.transform, CableRoute(map, e.id, e.x, e.z, tp.x, tp.z));
+            }
 
             // A pylon never moves — tag it the same way BuildReplicator tags its own box.
             TagStatic(map, body, rendererZones);
 
             built.Actors[e.id] = body;
             return pylon;
+        }
+
+        /// <summary>
+        /// MV-1657: the cable polyline for a pylon at (<paramref name="sx"/>,<paramref name="sz"/>) feeding a target at
+        /// (<paramref name="tx"/>,<paramref name="tz"/>). Null (= the classic same-area L) when both sit in the same
+        /// area, or when no route exists (one warning naming the pylon; never throws). Otherwise: pylon, the centre of
+        /// every doorway on the shortest area-to-area path over <see cref="MapData.links"/>, target - each leg an
+        /// axis-aligned L whose corner lies in the area holding both ends. The leg's bend is chosen so the run that
+        /// crosses a doorway is perpendicular to its wall (a run along the wall line would be hidden inside it).
+        /// </summary>
+        public static List<Vector3> CableRoute(MapData map, string pylonId, float sx, float sz, float tx, float tz)
+        {
+            MapZone from = FloorZoneAt(map, sx, sz);
+            MapZone to = FloorZoneAt(map, tx, tz);
+            if (from == null || to == null || from == to) return null;
+
+            // BFS over zones through links that have a real doorway.
+            var prev = new Dictionary<MapZone, (MapZone zone, MapLink link)>();
+            var queue = new Queue<MapZone>();
+            queue.Enqueue(from);
+            prev[from] = (null, null);
+            while (queue.Count > 0 && !prev.ContainsKey(to))
+            {
+                MapZone cur = queue.Dequeue();
+                if (map.links == null) break;
+                foreach (MapLink l in map.links)
+                {
+                    if (l == null) continue;
+                    MapZone other = l.from == cur.id ? map.Zone(l.to) : l.to == cur.id ? map.Zone(l.from) : null;
+                    if (other == null || other.level != 0 || prev.ContainsKey(other)) continue;
+                    if (!MapGeometry.Doorway(map, l, out _, out _, out _)) continue;
+                    prev[other] = (cur, l);
+                    queue.Enqueue(other);
+                }
+            }
+
+            if (!prev.ContainsKey(to))
+            {
+                Debug.LogWarning($"[MapRuntime] Pylon {pylonId}: no gate path from {from.id} to {to.id}; keeping the straight L cable.");
+                return null;
+            }
+
+            var chain = new List<MapLink>();
+            for (MapZone z = to; prev[z].zone != null; z = prev[z].zone) chain.Add(prev[z].link);
+            chain.Reverse();
+
+            var pts = new List<Vector3> { new Vector3(sx, 0f, sz) };
+            var gateRunsAlongX = new List<bool>();
+            foreach (MapLink l in chain)
+            {
+                MapGeometry.Doorway(map, l, out bool runsAlongX, out float coord, out Span hole);
+                pts.Add(runsAlongX ? new Vector3(hole.Mid, 0f, coord) : new Vector3(coord, 0f, hole.Mid));
+                gateRunsAlongX.Add(runsAlongX);
+            }
+            pts.Add(new Vector3(tx, 0f, tz));
+
+            var route = new List<Vector3> { pts[0] };
+            for (int i = 0; i < pts.Count - 1; i++)
+            {
+                Vector3 a = pts[i], b = pts[i + 1];
+                Vector3 bend;
+                if (i > 0)
+                    // leaves a doorway: first run perpendicular to that wall (wall along X -> run along Z)
+                    bend = gateRunsAlongX[i - 1] ? new Vector3(a.x, 0f, b.z) : new Vector3(b.x, 0f, a.z);
+                else if (i < gateRunsAlongX.Count)
+                    // first leg, pylon -> doorway: last run perpendicular to the wall
+                    bend = gateRunsAlongX[i] ? new Vector3(b.x, 0f, a.z) : new Vector3(a.x, 0f, b.z);
+                else
+                    bend = new Vector3(b.x, 0f, a.z);
+                route.Add(bend);
+                route.Add(b);
+            }
+            return route;
+        }
+
+        private static MapZone FloorZoneAt(MapData map, float x, float z)
+        {
+            if (map.zones == null) return null;
+            foreach (MapZone zn in map.zones)
+                if (zn != null && zn.level == 0 && zn.Contains(x, z)) return zn;
+            return null;
         }
 
         /// <summary>
