@@ -379,7 +379,14 @@ namespace MaxWorlds.Enemies
         {
             if (!string.IsNullOrEmpty(gateId)) LastEnteredGateId = gateId;
 
-            if (areaIndex <= CurrentArea) return;
+            if (areaIndex <= CurrentArea)
+            {
+                // MV-1659: CurrentArea is a high-water mark, so a gate to a higher-numbered area opening
+                // first (V17's a18 hub) left every lower area unfilled for good. Filled is tracked per
+                // area: an unfilled area still fills here. FillArea is itself idempotent.
+                if (areaIndex > 0 && !_filledAreas.Contains(areaIndex)) FillArea(areaIndex);
+                return;
+            }
             CurrentArea = areaIndex;
             FillArea(areaIndex);
             SaveSystem.CaptureActiveCheckpoint(areaIndex, ActiveWorldIndex, LastEnteredGateId);
@@ -821,6 +828,12 @@ namespace MaxWorlds.Enemies
                 {
                     LogBlockedAreaJump(CurrentArea, area);
                 }
+            }
+            else if (area > 0 && area == _physicalArea && !_filledAreas.Contains(area))
+            {
+                // MV-1659: Max is physically standing in an area that never filled (CurrentArea had
+                // already jumped past it). Fill it now, whatever order the gates opened in.
+                FillArea(area);
             }
 
             // Overflow only, by now — FillArea already released everything a fresh room could fit
