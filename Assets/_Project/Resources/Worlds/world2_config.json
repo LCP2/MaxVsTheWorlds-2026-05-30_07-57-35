@@ -94,12 +94,13 @@
     {
       "kind": "rusher",
       "displayName": "SCRAP RAT",
-      "speedR": 1.7,
+      "speedR": 2.581,
       "maxHealth": 28,
       "skin": "stormdrain"
     },
     {
       "kind": "bruiser",
+      "speedR": 2.581,
       "skin": "stormdrain"
     },
     {
@@ -125,6 +126,10 @@
     {
       "kind": "turret",
       "skin": "stormdrain"
+    },
+    {
+     "kind": "gunner",
+     "speedR": 2.581
     }
   ],
   "gates": [

@@ -242,8 +242,9 @@ namespace MaxWorlds.Tests.EditMode
             Assert.GreaterOrEqual(lurkers.Length, 1, "a2's own authored garrison must place at least 1 lurker");
 
             // (a) a Dormant garrison robot, damaged to 40% -- left alone, never activated.
-            RobotEnemy dormant = rushers[0];
-            Assert.AreEqual(RobotEnemy.State.Dormant, dormant.Current, "setup: a2's rushers must deploy Dormant");
+            // MV-1658: a gate break wakes the fast tier (rushers) at once, so the Dormant one is a medium/slow robot.
+            RobotEnemy dormant = a2.First(r => r.Current == RobotEnemy.State.Dormant);
+            Assert.AreEqual(RobotEnemy.State.Dormant, dormant.Current, "setup: a2's medium/slow garrison must deploy Dormant");
             dormant.SetHealthFraction(0.4f);
 
             // (b) a Submerged Lurker -- deployed Submerged by the real garrison path (BeginDormant routes

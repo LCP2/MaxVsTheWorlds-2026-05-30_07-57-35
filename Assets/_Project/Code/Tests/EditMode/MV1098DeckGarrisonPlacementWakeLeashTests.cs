@@ -143,12 +143,12 @@ namespace MaxWorlds.Tests.EditMode
         /// resolved deck Y for every spawn, deck or floor alike, so comparing against the bare deck height
         /// alone would read every real robot as roughly ColliderHeight/2 "too high" regardless of this
         /// ticket's own bug.</summary>
-        private static float ExpectedRestingY(WorldArea area, WorldConfig cfg, WorldGarrisonEntry entry)
+        private static float ExpectedRestingY(WorldArea area, WorldConfig cfg, WorldGarrisonEntry entry, RobotEnemy standingRobot)
         {
+            // MV-1658: gate-side placement deals robots to authored positions by tier, so the robot standing on an
+            // authored entry may be another kind - its own ground clearance is what rests it on the deck.
             float baseY = Garrison.ResolveLevelHeight(area, cfg, new Vector2(entry.x, entry.z));
-            float clearance = EnemyKindNames.TryParse(entry.kind, out EnemyKind kind)
-                ? EnemyArchetype.For(kind, cfg).SpawnHeight
-                : 0f;
+            float clearance = EnemyArchetype.For(standingRobot.Kind, cfg).SpawnHeight;
             return baseY + clearance;
         }
 
@@ -259,7 +259,7 @@ namespace MaxWorlds.Tests.EditMode
                         $"MV-1098: a12's deck entry at ({entry.x},{entry.z}) woke while Max was still on the " +
                         "floor below - floor and deck must wake separately");
 
-                    float expectedY = ExpectedRestingY(a12, cfg, entry);
+                    float expectedY = ExpectedRestingY(a12, cfg, entry, deckRobot);
                     float actualY = deckRobot.transform.position.y;
                     Assert.That(actualY, Is.EqualTo(expectedY).Within(0.2f),
                         $"MV-1098: a12's deck entry at ({entry.x},{entry.z}) sits at Y={actualY:F2}, expected " +
@@ -310,7 +310,7 @@ namespace MaxWorlds.Tests.EditMode
                     "robot once Max reaches the gantry - found none");
 
                 Vector3 p = r.transform.position;
-                float expectedY = ExpectedRestingY(a17, cfg, entry);
+                float expectedY = ExpectedRestingY(a17, cfg, entry, r);
                 Assert.That(p.y, Is.EqualTo(expectedY).Within(0.2f),
                     $"MV-1098: a17's deck entry at ({entry.x},{entry.z}) resolved to Y={p.y:F2}, expected " +
                     $"resting height {expectedY:F2} - placed at (or near) floor height instead of its deck");
@@ -335,7 +335,7 @@ namespace MaxWorlds.Tests.EditMode
 
             for (int f = 0; f < 1200; f++) // 1200 * 1/60f = 20s
                 foreach (var (entry, robot) in a17Robots)
-                    if (robot.IsAlive) InvokeTick(robot, Dt, ExpectedRestingY(a17, cfg, entry));
+                    if (robot.IsAlive) InvokeTick(robot, Dt, ExpectedRestingY(a17, cfg, entry, robot));
 
             foreach (var (entry, robot) in a17Robots)
             {
@@ -349,7 +349,7 @@ namespace MaxWorlds.Tests.EditMode
                     $"({p.x:F1},{p.z:F1}) after 20s of chasing Max on the deck - outside every deck rect (the " +
                     "leash failed to hold it)");
 
-                float expectedY = ExpectedRestingY(a17, cfg, entry);
+                float expectedY = ExpectedRestingY(a17, cfg, entry, robot);
                 Assert.That(p.y, Is.EqualTo(expectedY).Within(0.2f),
                     $"MV-1098: an awake a17 deck robot ({entry.kind} authored at {entry.x},{entry.z}) ended up " +
                     $"at Y={p.y:F2} after 20s - expected resting height {expectedY:F2} (within 0.2m)");

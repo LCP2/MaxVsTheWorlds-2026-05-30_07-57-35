@@ -176,6 +176,10 @@ namespace MaxWorlds.Tests.EditMode
             Assert.That(garrison.Length, Is.EqualTo(slots.Length),
                 "setup failure: a13's own PlacePendingGarrison head start must have placed its full authored roster");
 
+            // MV-1658: a gate break now wakes the FAST tier at once and those robots chase off their spot by
+            // design, so only the robots that stay resting (medium/slow tier) carry this ticket's guarantee.
+            garrison = garrison.Where(r => Garrison.TierOf(r.Kind) != Garrison.Tier.Fast).ToArray();
+
             // --- tick 10 simulated seconds, with a scheduler-cadence Change-3 sweep mixed in ---
             float schedulerAccumulator = 0f;
             for (int f = 0; f < frames; f++)
@@ -218,9 +222,9 @@ namespace MaxWorlds.Tests.EditMode
                 if (count > maxOthersWithin1m) maxOthersWithin1m = count;
             }
 
-            float requiredMinimum = 0.9f * seedCount;
+            float requiredMinimum = 0.9f * garrison.Length;
             Assert.That(positions.Count, Is.GreaterThanOrEqualTo(requiredMinimum),
-                $"MV-1027: only {positions.Count}/{seedCount} of a13's authored garrison are alive, not-parked " +
+                $"MV-1027: only {positions.Count}/{garrison.Length} of a13's authored garrison are alive, not-parked " +
                 "and still inside a13's own footprint after 10s — the MV-998 exit-zone rule must never re-route " +
                 "an authored garrison slot off the spot Lee drew");
             Assert.That(maxOthersWithin1m, Is.LessThanOrEqualTo(3),

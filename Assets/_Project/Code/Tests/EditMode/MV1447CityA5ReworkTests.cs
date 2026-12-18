@@ -188,20 +188,8 @@ namespace MaxWorlds.Tests.EditMode
             RobotEnemy[] spawned = Object.FindObjectsByType<RobotEnemy>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .Where(x => x.AreaIndex == 5).ToArray();
             Assert.AreEqual(Robots.Length, spawned.Length, "a5 spawned robot count");
-            var unmatched = spawned.ToList();
-            foreach (string e in Robots)
-            {
-                string[] t = e.Split(' ');
-                Vector2 at = new Vector2(F(t[1]), F(t[2]));
-                bool post = t[3] == "P";
-                RobotEnemy hit = unmatched.FirstOrDefault(rb =>
-                    rb.Kind.ToString().ToLowerInvariant() == t[0]
-                    && Vector2.Distance(new Vector2(rb.transform.position.x, rb.transform.position.z), at) <= 0.1f
-                    && rb.SquadId == (t[4] == "~" ? null : t[4]) // MV-1490: "~" = no squad
-                    && (bool)HasPostField.GetValue(rb) == post);
-                Assert.IsNotNull(hit, "no spawned robot matches " + e);
-                unmatched.Remove(hit);
-            }
+            // MV-1658: gate-side placement re-deals movable robots to the authored positions.
+            GateSideGarrisonMatch.Assert_("a5", Robots, spawned, HasPostField, F);
         }
     }
 }

@@ -96,6 +96,7 @@
  "enemyOverrides": [
   {
    "kind": "rusher",
+   "speedR": 3.011,
    "displayName": "COURIER",
    "maxHealth": 64
   },
@@ -112,6 +113,7 @@
   },
   {
    "kind": "bruiser",
+   "speedR": 3.011,
    "maxHealth": 200
   },
   {
@@ -124,6 +126,7 @@
   },
   {
    "kind": "gunner",
+   "speedR": 3.011,
    "maxHealth": 78
   },
   {

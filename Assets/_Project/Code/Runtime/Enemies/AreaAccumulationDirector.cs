@@ -766,6 +766,7 @@ namespace MaxWorlds.Enemies
         private void Update()
         {
             if (_map == null || _queue == null) return;
+            if (_waveWakes.Count > 0) TickWaves(Time.deltaTime);   // MV-1658
 
             if (_target == null)
             {
@@ -1003,9 +1004,18 @@ namespace MaxWorlds.Enemies
             // areaIndex.
             bool reachableNow = ReachableAreas(_physicalArea).Contains(areaIndex);
 
-            for (int i = 0; i < slots.Length; i++)
+            // MV-1658: resolve every slot's kind first, then deal robots to positions gate-side-first.
+            var takenKinds = new EnemyKind[slots.Length];
+            int takenCount = 0;
+            while (takenCount < slots.Length &&
+                   previewQueue.TryTakeForGarrison(areaIndex, slots[takenCount].Kind, out takenKinds[takenCount]))
+                takenCount++;
+            int[] posOf = Garrison.GateSideAssignment(slots, takenKinds, takenCount, GarrisonEntryPoint(areaIndex));
+
+            for (int i = 0; i < takenCount; i++)
             {
-                if (!previewQueue.TryTakeForGarrison(areaIndex, slots[i].Kind, out EnemyKind kind)) break;
+                EnemyKind kind = takenKinds[i];
+                Garrison.Seed posSlot = slots[posOf[i]];
 
                 EnemyArchetype archetype = EnemyArchetype.For(kind, _worldCfg)
                     .WithHealthMultiplier(DevTuning.Or(DevTuning.RobotHealthMultiplier, EnemySpawner.DefaultRobotHealthMultiplier));
@@ -1018,7 +1028,7 @@ namespace MaxWorlds.Enemies
                     archetype = archetype.WithElite(rolledAffix);
 
                 RobotEnemy e = Take(kind, archetype);
-                Vector3 pos = slots[i].Position;
+                Vector3 pos = posSlot.Position;
                 // MV-697: pos.y already carries the deck height for a level-1 slot (0 for a floor one),
                 // so this ADDS the archetype's own ground clearance rather than replacing the Y outright.
                 pos.y += archetype.SpawnHeight;
@@ -1038,11 +1048,11 @@ namespace MaxWorlds.Enemies
                 }
 
                 e.gameObject.SetActive(true);
-                e.SetLevel(slots[i].Level);
+                e.SetLevel(posSlot.Level);
                 e.SetSquad(slots[i].Squad, slots[i].Post, _worldCfg?.dials != null && _worldCfg.dials.squadTactics);
                 e.SetBrightShots(_worldCfg?.dials != null && _worldCfg.dials.brightHostileProjectiles);   // MV-1428
                 e.SetRangedDamageMultiplier(_worldCfg?.dials != null ? _worldCfg.dials.rangedDamageMultiplier : 1f);   // MV-1430
-                if (slots[i].Level > 0) e.SetDeckFootprint(Garrison.DeckFootprints(area, _worldCfg));
+                if (posSlot.Level > 0) e.SetDeckFootprint(Garrison.DeckFootprints(area, _worldCfg));
                 // MV-688: wired BEFORE BeginDormant() (which routes a Lurker into BeginSubmerged) — it
                 // needs its home/area grates to already be set for the initial hidden state to be correct.
                 if (kind == EnemyKind.Lurker) e.SetGrates(pos, GrateWorldPositions(area, pos.y));
@@ -1072,9 +1082,8 @@ namespace MaxWorlds.Enemies
         /// <summary>Retoughens <paramref name="areaIndex"/>'s pre-placed garrison (see
         /// <see cref="PlacePendingGarrison"/>) the moment this area's own gate breaks, using whatever
         /// <see cref="DifficultyDirector.ToughnessMultiplier"/> is live RIGHT NOW — never the one that
-        /// was live back when the garrison was merely placed (MV-514). Does NOT wake it (MV-656): the
-        /// gate breaking is not itself a sight event, so every member stays Dormant and wakes only
-        /// through its own <see cref="RobotEnemy"/> TickDormant/AmbushWake check. Still drains
+        /// was live back when the garrison was merely placed (MV-514). Wakes it in three waves (MV-1658, reversing MV-656): fast
+        /// now, medium after <see cref="MediumWaveDelay"/>, slow after <see cref="SlowWaveDelay"/>. Still drains
         /// <see cref="AreaSpawnQueue.TryTakeForGarrison"/> once per pre-placed member, exactly as the
         /// immediate-placement path always did, so this area's live-cap accounting stays correct even
         /// though the robot itself already existed. Falls back to the original <see cref="SeedGarrison"/>
@@ -1106,10 +1115,65 @@ namespace MaxWorlds.Enemies
                     .WithHealthMultiplier(DevTuning.Or(DevTuning.RobotHealthMultiplier, EnemySpawner.DefaultRobotHealthMultiplier))
                     .Toughened(DifficultyDirector.ToughnessMultiplier);
                 e.Retoughen(archetype);
-                // MV-656: no Activate() here - a gate breaking must not itself wake anyone. Every
-                // pre-placed member stays Dormant and wakes only through its own TickDormant ->
-                // AmbushWake.ShouldWake(onScreen, sightClear) check, same as SeedGarrison's members.
+                // MV-1658 (reverses MV-656, Lee-approved): a gate break now wakes the pre-placed garrison in
+                // three waves - fast tier now, medium after MediumWaveDelay, slow after SlowWaveDelay. A robot
+                // its own AmbushWake check already woke stays awake (Activate is idempotent). SeedGarrison's
+                // members (area 1 / RestoreArea) still wake only through their own check.
+                switch (Garrison.TierOf(e.Kind))
+                {
+                    case Garrison.Tier.Fast: WakeForWave(e); break;
+                    case Garrison.Tier.Medium: _waveWakes.Add((e, MediumWaveDelay)); break;
+                    case Garrison.Tier.Slow: _waveWakes.Add((e, SlowWaveDelay)); break;
+                }
             }
+        }
+
+        /// <summary>MV-1658: seconds after a gate breaks before the area's medium / slow tier wake.</summary>
+        public const float MediumWaveDelay = 2.0f;
+        public const float SlowWaveDelay = 4.0f;
+
+        private readonly List<(RobotEnemy robot, float remaining)> _waveWakes = new List<(RobotEnemy, float)>();
+
+        private static void WakeForWave(RobotEnemy e)
+        {
+            if (e == null || !e.IsAlive) return;
+            e.SetParked(false);   // a parked (inactive) garrison member must be brought back before it can wake
+            e.Activate(wakeSquad: false);
+        }
+
+        /// <summary>MV-1658: advances the pending medium/slow wave wakes by <paramref name="dt"/> seconds.
+        /// Called from Update; public so EditMode can drive the clock deterministically.</summary>
+        public void TickWaves(float dt)
+        {
+            for (int i = _waveWakes.Count - 1; i >= 0; i--)
+            {
+                (RobotEnemy robot, float remaining) = _waveWakes[i];
+                remaining -= dt;
+                if (remaining > 0f) { _waveWakes[i] = (robot, remaining); continue; }
+                _waveWakes.RemoveAt(i);
+                WakeForWave(robot);
+            }
+        }
+
+        /// <summary>MV-1658: where Max enters <paramref name="areaIndex"/> - the entering gate's position, or for
+        /// area 1 (no entry gate) Max's spawn point. Straight-line distance from here orders the garrison.</summary>
+        private Vector3 GarrisonEntryPoint(int areaIndex)
+        {
+            if (_map == null) return Vector3.zero;
+            string zoneId = $"area{areaIndex}";
+            if (_map.links != null)
+            {
+                foreach (MapLink link in _map.links)
+                {
+                    if (link == null || link.to != zoneId) continue;
+                    MapZone from = _map.Zone(link.from);
+                    if (from != null && from.AreaIndex >= areaIndex) continue;   // an exit gate, not the way in
+                    MapEntity gate = _map.Entity(link.gate);
+                    if (gate != null) return new Vector3(gate.x, 0f, gate.z);
+                }
+            }
+            MapEntity spawn = _map.Entity("spawn");
+            return spawn != null ? new Vector3(spawn.x, 0f, spawn.z) : Vector3.zero;
         }
 
         /// <summary>Places <see cref="Garrison.SeedCount"/> robots from <paramref name="areaIndex"/>'s
@@ -1132,9 +1196,18 @@ namespace MaxWorlds.Enemies
             if (seedCount <= 0) return;
 
             Garrison.Seed[] slots = Garrison.SeedSlots(area, seedCount, _worldCfg);
-            for (int i = 0; i < slots.Length; i++)
+            // MV-1658: same gate-side dealing as PlacePendingGarrison (area 1: from Max's spawn point).
+            var takenKinds = new EnemyKind[slots.Length];
+            int takenCount = 0;
+            while (takenCount < slots.Length &&
+                   _queue.TryTakeForGarrison(areaIndex, slots[takenCount].Kind, out takenKinds[takenCount]))
+                takenCount++;
+            int[] posOf = Garrison.GateSideAssignment(slots, takenKinds, takenCount, GarrisonEntryPoint(areaIndex));
+
+            for (int i = 0; i < takenCount; i++)
             {
-                if (!_queue.TryTakeForGarrison(areaIndex, slots[i].Kind, out EnemyKind kind)) break;
+                EnemyKind kind = takenKinds[i];
+                Garrison.Seed posSlot = slots[posOf[i]];
 
                 EnemyArchetype archetype = EnemyArchetype.For(kind, _worldCfg)
                     .WithHealthMultiplier(DevTuning.Or(DevTuning.RobotHealthMultiplier, EnemySpawner.DefaultRobotHealthMultiplier))
@@ -1148,7 +1221,7 @@ namespace MaxWorlds.Enemies
                     archetype = archetype.WithElite(rolledAffix);
 
                 RobotEnemy e = Take(kind, archetype);
-                Vector3 pos = slots[i].Position;
+                Vector3 pos = posSlot.Position;
                 // MV-697: pos.y already carries the deck height for a level-1 slot (0 for a floor one),
                 // so this ADDS the archetype's own ground clearance rather than replacing the Y outright.
                 pos.y += archetype.SpawnHeight;
@@ -1166,11 +1239,11 @@ namespace MaxWorlds.Enemies
                 }
 
                 e.gameObject.SetActive(true);
-                e.SetLevel(slots[i].Level);
+                e.SetLevel(posSlot.Level);
                 e.SetSquad(slots[i].Squad, slots[i].Post, _worldCfg?.dials != null && _worldCfg.dials.squadTactics);
                 e.SetBrightShots(_worldCfg?.dials != null && _worldCfg.dials.brightHostileProjectiles);   // MV-1428
                 e.SetRangedDamageMultiplier(_worldCfg?.dials != null ? _worldCfg.dials.rangedDamageMultiplier : 1f);   // MV-1430
-                if (slots[i].Level > 0) e.SetDeckFootprint(Garrison.DeckFootprints(area, _worldCfg));
+                if (posSlot.Level > 0) e.SetDeckFootprint(Garrison.DeckFootprints(area, _worldCfg));
                 // MV-688: see PlacePendingGarrison's own comment on this same line.
                 if (kind == EnemyKind.Lurker) e.SetGrates(pos, GrateWorldPositions(area, pos.y));
                 _areaByRobot[e] = areaIndex;

@@ -7,6 +7,20 @@
  "wallHeight": 1.5,
  "dressingKit": "garden",
  "deviceAreas": ["a3", "a11", "a16", "a24"],
+ "enemyOverrides": [
+  {
+   "kind": "rusher",
+   "speedR": 1.935
+  },
+  {
+   "kind": "gunner",
+   "speedR": 1.935
+  },
+  {
+   "kind": "bruiser",
+   "speedR": 1.935
+  }
+ ],
  "dials": {
   "areaCount": 30,
   "baseThreat": 14.0,

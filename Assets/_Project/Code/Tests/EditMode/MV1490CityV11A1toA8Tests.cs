@@ -102,10 +102,13 @@ namespace MaxWorlds.Tests.EditMode
             Object.DestroyImmediate(_playerGo);
             _playerGo = null;
 
-            int strikers = Object.FindObjectsByType<RobotEnemy>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                .Count(r => r.AreaIndex == 8 && r.Kind == EnemyKind.ArcStriker
-                    && r.transform.position.x < 50f && r.transform.position.z > 170f);
-            Assert.AreEqual(8, strikers, "a8 ArcStriker robots in x<50, z>170");
+            // MV-1658: gate-side placement re-deals WHICH robot stands on each authored position, so the 8 authored
+            // ArcStriker positions in x<50, z>170 are each held by some robot, and a8 still fields 8 ArcStrikers.
+            RobotEnemy[] a8 = Object.FindObjectsByType<RobotEnemy>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Where(r => r.AreaIndex == 8).ToArray();
+            Assert.AreEqual(8, a8.Count(r => r.transform.position.x < 50f && r.transform.position.z > 170f),
+                "a8 robots in x<50, z>170");
+            Assert.AreEqual(8, a8.Count(r => r.Kind == EnemyKind.ArcStriker), "a8 ArcStriker robots");
         }
     }
 }

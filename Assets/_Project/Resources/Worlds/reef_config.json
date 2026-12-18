@@ -93,11 +93,13 @@
  "enemyOverrides": [
   {
    "kind": "rusher",
+   "speedR": 3.226,
    "displayName": "SCRAP EEL",
    "skin": "reef"
   },
   {
    "kind": "bruiser",
+   "speedR": 3.226,
    "displayName": "SALVAGE CRAB",
    "skin": "reef"
   },
@@ -114,6 +116,7 @@
   },
   {
    "kind": "gunner",
+   "speedR": 3.226,
    "displayName": "MINE URCHIN",
    "skin": "reef",
    "splicer": true

@@ -52,6 +52,7 @@
   "enemyOverrides": [
     {
       "kind": "rusher",
+      "speedR": 3.441,
       "displayName": "DRONE",
       "skin": "mothership"
     },
@@ -62,6 +63,7 @@
     },
     {
       "kind": "gunner",
+      "speedR": 3.441,
       "displayName": "LENSMAN",
       "skin": "mothership"
     },
@@ -74,6 +76,10 @@
       "kind": "bolter",
       "skin": "mothership",
       "marksman": true
+    },
+    {
+     "kind": "bruiser",
+     "speedR": 3.441
     }
   ],
   "gates": [

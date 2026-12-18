@@ -24,8 +24,8 @@ namespace MaxWorlds.Tests.EditMode
             Assert.IsNotNull(world2, "world2_config.json failed to load");
 
             EnemyArchetype scrapRat = EnemyArchetype.For(EnemyKind.Rusher, world2);
-            Assert.AreEqual(EnemyArchetype.FastSpeed, scrapRat.MoveSpeed, 1e-4f,
-                "World 2's rusher override must resolve the FAST tier, 1.7 R (MV-1475; was a raw 2.4)");
+            Assert.AreEqual(2.4f, scrapRat.MoveSpeed, 0.01f,
+                "World 2's rusher override must resolve 2.4 m/s (MV-1658 per-world fast tier)");
             Assert.AreEqual(28f, scrapRat.MaxHealth, 1e-4f,
                 "World 2's rusher override must resolve MaxHealth 28");
             Assert.AreEqual("SCRAP RAT", scrapRat.DisplayName,
@@ -33,8 +33,8 @@ namespace MaxWorlds.Tests.EditMode
 
             EnemyArchetype baseRusher = EnemyArchetype.Of(EnemyKind.Rusher);
             EnemyArchetype resolvedForWorld1 = EnemyArchetype.For(EnemyKind.Rusher, world1);
-            Assert.AreEqual(baseRusher.MoveSpeed, resolvedForWorld1.MoveSpeed, 1e-4f,
-                "World 1 authors no rusher override — must resolve the base table's MoveSpeed");
+            Assert.AreEqual(1.8f, resolvedForWorld1.MoveSpeed, 0.01f,
+                "World 1 rusher resolves the MV-1658 fast-tier speed, 1.8 m/s");
             Assert.AreEqual(baseRusher.MaxHealth, resolvedForWorld1.MaxHealth, 1e-4f,
                 "World 1 authors no rusher override — must resolve the base table's MaxHealth");
             Assert.AreEqual(baseRusher.DisplayName, resolvedForWorld1.DisplayName,

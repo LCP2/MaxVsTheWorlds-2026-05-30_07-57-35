@@ -156,8 +156,10 @@ namespace MaxWorlds.Tests.EditMode
             Assert.AreEqual(expectedName, reef.DisplayName, $"{kind}'s Reef reskin must be named {expectedName}");
             Assert.AreEqual("reef", reef.Skin, $"{kind}'s Reef reskin must carry the 'reef' skin tag");
 
-            Assert.AreEqual(baseArchetype.MoveSpeed, reef.MoveSpeed, 1e-4f,
-                $"{kind}'s Reef reskin must not move MoveSpeed off the base table");
+            // MV-1658: the fast tier (Rusher/Gunner/Bruiser) runs 3.0 m/s in the Reef; every other kind keeps the base table.
+            bool fast = kind == EnemyKind.Rusher || kind == EnemyKind.Gunner || kind == EnemyKind.Bruiser;
+            Assert.AreEqual(fast ? 3.0f : baseArchetype.MoveSpeed, reef.MoveSpeed, fast ? 0.01f : 1e-4f,
+                $"{kind}'s Reef reskin MoveSpeed: fast tier 3.0 m/s (MV-1658), else the base table");
             Assert.AreEqual(expectedMaxHealth ?? baseArchetype.MaxHealth, reef.MaxHealth, 1e-4f,
                 expectedMaxHealth.HasValue
                     ? $"{kind}'s Reef reskin must carry its own overridden MaxHealth"

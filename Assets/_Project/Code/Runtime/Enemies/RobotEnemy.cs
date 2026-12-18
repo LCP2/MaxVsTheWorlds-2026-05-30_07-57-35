@@ -479,6 +479,8 @@ namespace MaxWorlds.Enemies
         public bool SquadVolleyFired { get; set; }
 
         private bool _hasPost, _postSet;
+        /// <summary>MV-1658: true for an authored squad post robot (stays put on gate-side placement).</summary>
+        public bool HasPost => _hasPost;
         private Vector3 _postPos;
         private float _squadHoldTimer;
         private RobotEnemy _bodyguardOf;
@@ -3406,7 +3408,7 @@ namespace MaxWorlds.Enemies
         /// second call, which is what lets <see cref="AreaAccumulationDirector.ActivateGarrisonFor"/>
         /// call this unconditionally on every pre-placed garrison member when the area's own gate
         /// breaks, without first checking which ones are still asleep.</summary>
-        public void Activate()
+        public void Activate(bool wakeSquad = true)
         {
             if (Current != State.Dormant) return;
 
@@ -3432,7 +3434,8 @@ namespace MaxWorlds.Enemies
             SetTell(windupTell);
 
             // MV-1427: wake together - the whole squad wakes in the same call (Activate is idempotent).
-            if (SquadOn) SquadTactics.WakeSquad(this);
+            // MV-1658: a gate-break WAVE wake passes wakeSquad false - the squad's members each wake with their own tier's wave.
+            if (wakeSquad && SquadOn) SquadTactics.WakeSquad(this);
 
             // MV-1228: the chain snaps the instant it actually wakes (never on a refused attempt above)
             // — the look ticket (MV-1231) owns the visual, this just fires the event.

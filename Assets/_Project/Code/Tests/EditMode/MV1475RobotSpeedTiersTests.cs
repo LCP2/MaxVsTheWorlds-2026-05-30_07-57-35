@@ -35,23 +35,20 @@ namespace MaxWorlds.Tests.EditMode
             DevTuning.Reset();
             try
             {
-                // AC1: City Courier : Marksman : Bruiser = 1.7 : 1.0 : 0.5.
+                // AC1 (superseded by MV-1658): the fast tier (Rusher/Gunner/Bruiser) now runs one per-world speed,
+                // 2.8 m/s in the City, 3.0 Reef, 3.2 Mothership; Bolter (medium) keeps its own pace.
                 WorldConfig city = WorldLibrary.Load(WorldLibrary.City);
                 float courier = Speed(root, EnemyArchetype.For(EnemyKind.Rusher, city));
                 float marksman = Speed(root, EnemyArchetype.For(EnemyKind.Bolter, city));
                 float cityBruiser = Speed(root, EnemyArchetype.For(EnemyKind.Bruiser, city));
-                Assert.AreEqual(1.7f, courier / marksman, 0.05f, "City Courier : Marksman");
-                Assert.AreEqual(0.5f, cityBruiser / marksman, 0.05f, "City Bruiser : Marksman");
+                Assert.AreEqual(3.011f, courier / marksman, 0.05f, "City Courier : Marksman");
+                Assert.AreEqual(courier, cityBruiser, 1e-3f, "City Bruiser runs the fast tier");
 
-                // Worlds 4 (Reef) and 5 (Mothership): Rusher : Laser : Bruiser skins.
-                foreach (string key in new[] { WorldLibrary.Reef, WorldLibrary.Mothership })
+                foreach (var (key, mps) in new[] { (WorldLibrary.Reef, 3.0f), (WorldLibrary.Mothership, 3.2f) })
                 {
                     WorldConfig w = WorldLibrary.Load(key);
-                    float ru = Speed(root, EnemyArchetype.For(EnemyKind.Rusher, w));
-                    float la = Speed(root, EnemyArchetype.For(EnemyKind.Gunner, w));
-                    float br = Speed(root, EnemyArchetype.For(EnemyKind.Bruiser, w));
-                    Assert.AreEqual(1.7f, ru / la, 0.05f, key + " Rusher : Laser");
-                    Assert.AreEqual(0.5f, br / la, 0.05f, key + " Bruiser : Laser");
+                    foreach (EnemyKind k in new[] { EnemyKind.Rusher, EnemyKind.Gunner, EnemyKind.Bruiser })
+                        Assert.AreEqual(mps, Speed(root, EnemyArchetype.For(k, w)), 0.01f, key + " " + k);
                 }
 
                 // AC2: slider x1.5 multiplies every kind's own speed exactly; kinds stay distinct.

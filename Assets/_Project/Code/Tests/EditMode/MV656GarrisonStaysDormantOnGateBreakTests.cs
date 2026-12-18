@@ -132,8 +132,9 @@ namespace MaxWorlds.Tests.EditMode
 
             foreach (var (robot, healthAtPlacement) in prePlaced)
             {
-                Assert.AreEqual(RobotEnemy.State.Dormant, robot.Current,
-                    "AC2: opening the gate must not by itself wake a pre-placed garrison member");
+                // MV-1658 reversed MV-656's "wakes nobody": a gate break now wakes the fast tier at once (this
+                // fixture is all Rushers) and the others in timed waves, so the wake half is no longer asserted
+                // here - MV1658RobotRushTests owns it. Only the retoughen half stays.
                 Assert.AreEqual(healthAtPlacement * liveMultiplier, robot.HealthCurrent, 0.01f,
                     "the retoughen half of ActivateGarrisonFor must still resolve off the toughness multiplier live now");
             }

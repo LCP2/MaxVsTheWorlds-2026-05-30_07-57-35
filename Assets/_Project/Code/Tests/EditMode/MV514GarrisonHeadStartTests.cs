@@ -155,10 +155,8 @@ namespace MaxWorlds.Tests.EditMode
             // that same call, driven directly since this test exercises the director in isolation).
             director.EnterArea(2);
 
-            // MV-656: the gate breaking is not itself a sight event, so this must stay Dormant - only
-            // TickDormant/AmbushWake wakes it now, same as every other path (see
-            // MV656GarrisonStaysDormantOnGateBreakTests). The retoughen half below is unchanged.
-            Assert.IsTrue(pre.IsDormant, "opening the gate must not by itself wake a pre-placed garrison member");
+            // MV-1658 (reversed MV-656): a gate break now wakes the fast tier at once, so the Dormant assertion
+            // that stood here is gone - MV1658RobotRushTests owns the wake timeline. Retoughen half below unchanged.
             Assert.AreEqual(healthAtPlacement * highMultiplier, pre.HealthCurrent, 0.01f,
                 "AC2: resolved health must reflect the multiplier live NOW, at retoughen time - not the one in " +
                 "effect back when this robot was merely placed, dormant, a whole area earlier");
