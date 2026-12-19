@@ -15,7 +15,7 @@ namespace MaxWorlds.Tests.EditMode
     public sealed class MV1418CityV51LayoutTests
     {
         // area, non-wedge cover, wedges, relays, pylons standing here, garrison, canisters
-        // MV-1645: City V17 values (generated from city_config.json). MV-1477: the garrison column for a6+ holds the post-cut counts (City 918 -> ~640); a2/a3/a5 are untouched.
+        // MV-1645: City V17 values (MV-1660: a13 wedges 18 -> 19 for V18) (generated from city_config.json). MV-1477: the garrison column for a6+ holds the post-cut counts (City 918 -> ~640); a2/a3/a5 are untouched.
         private static readonly object[][] Expected =
         {
             new object[] { "a2", 42, 5, 1, 1, 8, 4 },
@@ -27,7 +27,7 @@ namespace MaxWorlds.Tests.EditMode
             new object[] { "a9", 34, 0, 2, 0, 16, 2 },
             new object[] { "a10", 43, 1, 1, 3, 20, 3 },
             new object[] { "a11", 128, 12, 2, 2, 24, 2 },
-            new object[] { "a13", 22, 18, 2, 4, 39, 4 },
+            new object[] { "a13", 22, 19, 2, 4, 39, 4 },
         };
 
         [Test]
