@@ -2097,7 +2097,7 @@ namespace MaxWorlds.Enemies
         private bool _empLook;
         private float _empSparkTimer;
         private const float EmpDimFraction = 0.2f;
-        private const float EmpFlickerSeconds = 3f;
+        private const float EmpFlickerSeconds = 3f;   // MV-1664: well inside the 10 s window
 
         /// <summary>True while the current stun is an EMP stun (MV-1511).</summary>
         public bool IsEmpStunned => _empLook && _stunTimer > 0f;
@@ -2665,6 +2665,9 @@ namespace MaxWorlds.Enemies
             // call site of its own to hook. TickBody never runs for a Dormant/trapHeld robot (see Tick's
             // own early-returns), so the tag reads "shown while awake" for free, same as the ring
             // (VFX.GroundAnchorVfx) does via its own Dormant skip.
+            // MV-1664: a robot that spawns or wakes while the world-wide EMP window is open is silenced for the time left.
+            if (MaxWorlds.Pickups.EmpPulse.IsSilenced && !_empLook && Team == Team.Enemy)
+                StunEmp(MaxWorlds.Pickups.EmpPulse.SilenceRemaining + dt);   // + dt: this same tick decrements it
             SyncEliteMarker();
             _forceFieldRamCooldownTimer = Mathf.Max(0f, _forceFieldRamCooldownTimer - dt);
             _corrodedTimer = CorrodedStatus.Tick(_corrodedTimer, dt);
@@ -2705,18 +2708,18 @@ namespace MaxWorlds.Enemies
             // own Current state — each is an independent emitter with its own 2.5 s cycle, not a single
             // body-wide wind-up/commit the way every other ranged kind's ONE weapon is. Same "ticked
             // regardless of state" footing as the corroded timer/Reef stealth visibility above.
-            if (Kind == EnemyKind.Dreadnought) TickDreadnoughtTurrets(dt);
+            if (!IsEmpStunned && Kind == EnemyKind.Dreadnought) TickDreadnoughtTurrets(dt);
 
             // MV-1344: ORBITAL's battery ticks every awake frame regardless of Current state, same
             // "independent emitter" footing as the Dreadnought turrets above; Team.Enemy-gated so a
             // captured ORBITAL stops firing (TryConvert pops its missiles).
-            if (Kind == EnemyKind.Orbital && Team == Team.Enemy) TickOrbital(dt);
+            if (!IsEmpStunned && Kind == EnemyKind.Orbital && Team == Team.Enemy) TickOrbital(dt);
 
             // MV-1426: ARC STRIKER's mark/strike cycle ticks every awake frame regardless of Current state.
-            if (Kind == EnemyKind.ArcStriker && Team == Team.Enemy) TickArcStrikerWeapon(dt);
+            if (!IsEmpStunned && Kind == EnemyKind.ArcStriker && Team == Team.Enemy) TickArcStrikerWeapon(dt);
 
             // MV-1429: the City marksman Bolter's aim/fire cycle ticks every awake frame regardless of state.
-            if (IsMarksman && Kind == EnemyKind.Bolter && Team == Team.Enemy) TickMarksmanWeapon(dt);
+            if (!IsEmpStunned && IsMarksman && Kind == EnemyKind.Bolter && Team == Team.Enemy) TickMarksmanWeapon(dt);
 
             // MV-1281 point 3: a Shielded elite keeps turning to face Max regardless of Current state
             // (Telegraph/Recover/Search included, not just Chase) — see TickShieldedFacing's own doc

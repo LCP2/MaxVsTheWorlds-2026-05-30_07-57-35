@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using MaxWorlds.Enemies;
@@ -20,18 +19,69 @@ namespace MaxWorlds.Pickups
         /// <summary>Seconds the ring takes to expand to <see cref="Radius"/>.</summary>
         public const float RingSeconds = 0.5f;
 
-        /// <summary>Stun length - the standard booster duration. Tunable.</summary>
-        public const float StunSeconds = BoosterState.Duration;
+        /// <summary>MV-1664: how long the whole world is silenced - every robot and every shed gun, at any
+        /// distance. Decoupled from <see cref="BoosterState.Duration"/>, which other boosters keep. Tunable.</summary>
+        public const float SilenceSeconds = 10f;
+
+        /// <summary>Kept for callers that read the old name; now the same window.</summary>
+        public const float StunSeconds = SilenceSeconds;
 
         private static VfxBurst s_sparks;
+        private static float s_silenceRemaining;
+        private static float s_sparkTimer;
+
+        /// <summary>MV-1664: seconds left in the world-wide silence window (0 when none).</summary>
+        public static float SilenceRemaining => s_silenceRemaining;
+
+        /// <summary>MV-1664: true while the world-wide EMP window is open.</summary>
+        public static bool IsSilenced => s_silenceRemaining > 0f;
+
+        /// <summary>MV-1664: advance the silence window (driven by BoosterDirector; tests call it directly).</summary>
+        public static void Tick(float dt)
+        {
+            if (s_silenceRemaining <= 0f) return;
+            s_silenceRemaining = Mathf.Max(0f, s_silenceRemaining - dt);
+        }
+
+        /// <summary>MV-1664: close the window (scene change / test teardown).</summary>
+        public static void ResetSilence() { s_silenceRemaining = 0f; s_sparkTimer = 0f; }
+
+        /// <summary>MV-1664: a fitting's periodic spark while silenced; true when it is time to emit one.</summary>
+        public static bool SparkDue(float dt, ref float timer)
+        {
+            timer -= dt;
+            if (timer > 0f) return false;
+            timer = Random.Range(0.5f, 1f);
+            return true;
+        }
 
         /// <summary>Fire the pulse from <paramref name="origin"/>. Returns the ring so a caller can advance it.</summary>
         public static EmpPulseRing Trigger(Vector3 origin, bool withScreenFlash = true)
         {
+            s_silenceRemaining = SilenceSeconds;
+            // MV-1664: every live enemy robot, any distance, is stunned at once; the ring is visual only.
+            foreach (var r in RobotEnemy.All)
+                if (r != null && r.IsAlive && r.Team == MaxWorlds.Core.Team.Enemy) r.StunEmp(SilenceSeconds);
+            ClearHostileProjectiles();
             var go = new GameObject("EmpPulseRing");
             var ring = go.AddComponent<EmpPulseRing>();
             ring.Begin(origin, withScreenFlash);
             return ring;
+        }
+
+        /// <summary>MV-1664: clear hostile projectiles in flight (Bolter/Spiker bolts, homing missiles, corrosive globs) with a spark.</summary>
+        private static void ClearHostileProjectiles()
+        {
+            foreach (var b in Object.FindObjectsByType<BolterBolt>(FindObjectsSortMode.None)) KillProjectile(b != null ? b.gameObject : null);
+            foreach (var m in Object.FindObjectsByType<HomingMissile>(FindObjectsSortMode.None)) KillProjectile(m != null ? m.gameObject : null);
+            foreach (var g in Object.FindObjectsByType<CorrosiveGlob>(FindObjectsSortMode.None)) KillProjectile(g != null ? g.gameObject : null);
+        }
+
+        private static void KillProjectile(GameObject go)
+        {
+            if (go == null) return;
+            if (Application.isPlaying) { Spark(go.transform.position); Object.Destroy(go); }
+            else Object.DestroyImmediate(go);
         }
 
         /// <summary>One blue electric spark burst on a stunned robot's body.</summary>
@@ -44,7 +94,7 @@ namespace MaxWorlds.Pickups
         }
     }
 
-    /// <summary>The expanding shock ring: the visual AND the thing that stuns robots as it reaches them.</summary>
+    /// <summary>The expanding shock ring - visual only since MV-1664 (the stun is world-wide, applied at trigger).</summary>
     [MaxWorlds.Core.PerfSection("vfx")]
     public sealed class EmpPulseRing : MonoBehaviour
     {
@@ -54,7 +104,6 @@ namespace MaxWorlds.Pickups
         private const float FlashAlpha = 0.25f;
         private const float FlashSeconds = 0.15f;
 
-        private readonly List<RobotEnemy> _pending = new List<RobotEnemy>();
         private Vector3 _origin;
         private float _age;
         private LineRenderer _blue;
@@ -65,14 +114,11 @@ namespace MaxWorlds.Pickups
         /// <summary>The current ring radius, metres.</summary>
         public float CurrentRadius => Mathf.Clamp01(_age / EmpPulse.RingSeconds) * EmpPulse.Radius;
 
-        public bool Finished => _age >= EmpPulse.RingSeconds && _pending.Count == 0;
+        public bool Finished => _age >= EmpPulse.RingSeconds;
 
         internal void Begin(Vector3 origin, bool screenFlash)
         {
             _origin = origin;
-            foreach (var r in RobotEnemy.All)
-                if (r != null && r.IsAlive) _pending.Add(r);
-
             Color blue = BoosterState.ColorOf(BoosterKind.EmpPulse);
             _blue = MakeLine("Ring", blue, RingWidth);
             _edge = MakeLine("Edge", Color.white, EdgeWidth);
@@ -116,26 +162,10 @@ namespace MaxWorlds.Pickups
             _flash.color = new Color(blue.r, blue.g, blue.b, FlashAlpha);
         }
 
-        /// <summary>Advance the ring by <paramref name="dt"/> seconds and stun everything it now covers.</summary>
+        /// <summary>Advance the ring by <paramref name="dt"/> seconds.</summary>
         public void Advance(float dt)
         {
             _age += dt;
-            float radius = CurrentRadius;
-            for (int i = _pending.Count - 1; i >= 0; i--)
-            {
-                RobotEnemy r = _pending[i];
-                if (r == null || !r.IsAlive) { _pending.RemoveAt(i); continue; }
-                Vector3 d = r.transform.position - _origin;
-                d.y = 0f;
-                if (d.magnitude <= radius)
-                {
-                    r.StunEmp(EmpPulse.StunSeconds);
-                    _pending.RemoveAt(i);
-                }
-            }
-            // anything still outside once the ring has finished is out of reach for good
-            if (_age >= EmpPulse.RingSeconds) _pending.Clear();
-
             Redraw();
             if (_flash != null)
             {

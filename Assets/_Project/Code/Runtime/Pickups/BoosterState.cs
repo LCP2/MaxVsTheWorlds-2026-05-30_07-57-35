@@ -95,11 +95,14 @@ namespace MaxWorlds.Pickups
             if (Active.HasValue || HeldCounts[(int)kind] <= 0) return false;
             HeldCounts[(int)kind]--;
             Active = kind;
-            Remaining = Duration;
+            Remaining = DurationOf(kind);
             HeldChanged?.Invoke();
             Activated?.Invoke(kind);
             return true;
         }
+
+        /// <summary>MV-1664: run length per kind - EMP PULSE is the 10 s world-wide silence, every other kind keeps <see cref="Duration"/>.</summary>
+        public static float DurationOf(BoosterKind kind) => kind == BoosterKind.EmpPulse ? EmpPulse.SilenceSeconds : Duration;
 
         public static void Tick(float dt)
         {
@@ -164,7 +167,7 @@ namespace MaxWorlds.Pickups
         public static void ResetCycle() => _cycleIndex = 0;
 
         /// <summary>Remaining/Duration, 0..1.</summary>
-        public static float Fraction => Mathf.Clamp01(Remaining / Duration);
+        public static float Fraction => Mathf.Clamp01(Remaining / (Active.HasValue ? DurationOf(Active.Value) : Duration));
 
         public static Color ColorOf(BoosterKind kind)
         {

@@ -208,6 +208,14 @@ namespace MaxWorlds.Factories
         /// builds the logic for; see <see cref="BuildTurretVisual"/>.</summary>
         private ShedTurretRig _turretRig;
 
+        private float _empSparkTimer;
+
+        /// <summary>MV-1664: true while the world-wide EMP window holds this gun silent.</summary>
+        public bool IsEmpSilenced => MaxWorlds.Pickups.EmpPulse.IsSilenced;
+
+        /// <summary>MV-1664: this gun is alive, armed and not EMP-silenced, so it may start an attack.</summary>
+        public bool CanFire => IsAlive && _kind != ShedFittingKind.None && !IsEmpSilenced;
+
         private bool _healthBarAttached;
         private float _sightTimer;
         private bool _sightCached;
@@ -401,6 +409,17 @@ namespace MaxWorlds.Factories
             {
                 if (_target != null && _phase != Phase.Beam) _turretRig.Face(_target.position - transform.position);
                 _turretRig.Tick(dt);
+            }
+
+            // MV-1664: the world-wide EMP window silences every shed gun - no telegraph, beam, bolt or missile.
+            if (MaxWorlds.Pickups.EmpPulse.IsSilenced)
+            {
+                if (_phase != Phase.Idle) { _phase = Phase.Idle; _phaseTimer = 0f; _turretRig?.HideBeam(); }   // an active Laser beam ends at once
+                _turretRig?.SetCharge(-1f);
+                _cooldownTimer = Mathf.Max(_cooldownTimer, 0.5f);   // resumes with a short re-arm, never an instant shot
+                if (_turretRig != null && MaxWorlds.Pickups.EmpPulse.SparkDue(dt, ref _empSparkTimer))
+                    MaxWorlds.Pickups.EmpPulse.Spark(transform.position + Vector3.up * 0.4f);
+                return;
             }
 
             switch (_phase)

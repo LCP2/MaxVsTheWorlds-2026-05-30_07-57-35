@@ -40,6 +40,7 @@ namespace MaxWorlds.Pickups
         {
             BoosterState.ClearActive();   // MV-1526: held boosters persist across areas and worlds
             BoosterState.ResetCycle();
+            EmpPulse.ResetSilence();   // MV-1664
             if (FindFirstObjectByType<BoosterDirector>() == null)
                 new GameObject("BoosterDirector").AddComponent<BoosterDirector>();
         }
@@ -114,6 +115,7 @@ namespace MaxWorlds.Pickups
             if (_health != null && !_health.IsAlive) BoosterState.ClearActive();   // MV-1581: death ends the active booster only; held counts are kept
 
             BoosterState.Tick(Time.deltaTime);
+            EmpPulse.Tick(Time.deltaTime);   // MV-1664
             DriveHud();
             DriveOverdriveEmbers();
             DriveBottomlessRing();

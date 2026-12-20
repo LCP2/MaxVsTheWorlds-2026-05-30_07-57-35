@@ -22,6 +22,7 @@ namespace MaxWorlds.Tests.EditMode
             foreach (var z in Object.FindObjectsByType<EmpPulseRing>(FindObjectsSortMode.None))
                 Object.DestroyImmediate(z.gameObject);
             RobotEnemy.ResetRegistry();
+            EmpPulse.ResetSilence();
             BoosterState.Clear();
             BoosterState.ResetCycle();
         }
@@ -38,7 +39,7 @@ namespace MaxWorlds.Tests.EditMode
         }
 
         [Test]
-        public void EmpRingStunsRobotsWithin15mNotBeyondNorBosses()
+        public void EmpStunsEveryRobotAtAnyDistanceButNotBosses()
         {
             var bossGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
             _made.Add(bossGo);
@@ -54,15 +55,13 @@ namespace MaxWorlds.Tests.EditMode
             ring.Advance(0.6f);
 
             Assert.That(near.IsStunned, Is.True, "5 m robot");
-            Assert.That(near.StunTimeRemaining, Is.EqualTo(30f).Within(0.5f));
+            Assert.That(near.StunTimeRemaining, Is.EqualTo(10f).Within(0.5f));
             Assert.That(edge.IsStunned, Is.True, "14 m robot");
-            Assert.That(edge.StunTimeRemaining, Is.EqualTo(30f).Within(0.5f));
-            Assert.That(far.IsStunned, Is.False, "16 m robot is out of reach");
+            Assert.That(edge.StunTimeRemaining, Is.EqualTo(10f).Within(0.5f));
+            Assert.That(far.IsStunned, Is.True, "MV-1664: 16 m robot is stunned too - the ring is visual only");
+            Assert.That(far.StunTimeRemaining, Is.EqualTo(10f).Within(0.5f));
             Assert.That(bossGo.GetComponent<RobotEnemy>(), Is.Null, "a boss is not a RobotEnemy, so it can never be stunned");
 
-            // a robot that spawns after the pulse is unaffected
-            var late = Robot(2f);
-            Assert.That(late.IsStunned, Is.False);
         }
     }
 }
