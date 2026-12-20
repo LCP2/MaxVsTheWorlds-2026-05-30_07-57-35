@@ -139,7 +139,7 @@ namespace MaxWorlds.Tests.EditMode
                 "MV-1304 AC1: a relay fed by a live pylon must lose 0 health to a player hit");
 
             // === AC1 part 2: once the feeding pylon is destroyed, the same hit deals its full damage ===
-            pylon.TakeDamage(new DamageInfo(240f, pylon.transform.position, Vector3.down, Team.Player));
+            pylon.TakeDamage(new DamageInfo(pylon.MaxHealth, pylon.transform.position, Vector3.down, Team.Player));
             Assert.IsFalse(pylon.IsAlive, "setup failure: 240 damage must destroy a 240 HP pylon");
             Assert.AreEqual(0, Pylon.LiveFeedersOf(RelayId), "setup failure: destroying the only feeding pylon must drop the live-feeder count to 0");
 

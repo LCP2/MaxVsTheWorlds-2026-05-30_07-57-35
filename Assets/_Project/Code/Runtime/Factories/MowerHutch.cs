@@ -212,6 +212,19 @@ namespace MaxWorlds.Factories
         /// <summary>The authored factory HP, for the Settings panel's 100% reference (YT-126).</summary>
         public float AuthoredMax => factoryHealth;
 
+        private float _threatHealthMult = 1f;
+
+        /// <summary>MV-1662: the area-threat health multiplier (<c>AreaThreat.HealthMultiplier</c> for this shed's own area); the
+        /// base stays authored / <see cref="DevTuning.FactoryHealth"/>. Safe before or after <see cref="Build"/>.</summary>
+        public void SetThreatHealthMultiplier(float m)
+        {
+            _threatHealthMult = m > 0f ? m : 1f;
+            if (_health != null) _health.ResetMax(DevTuning.Or(DevTuning.FactoryHealth, factoryHealth) * _threatHealthMult);
+        }
+
+        /// <summary>MV-1662: this shed's resolved max health.</summary>
+        public float MaxHealth => _health != null ? _health.Max : DevTuning.Or(DevTuning.FactoryHealth, factoryHealth) * _threatHealthMult;
+
         /// <summary>MV-713: re-skins this hutch for World 3's Reef biome ("hydroponic reactor") — body,
         /// bar and core tint only, re-applied through the exact same <see cref="TintBody"/>/<see cref="_barFill"/>
         /// paths <see cref="Build"/> already uses. Never touches <c>factoryHealth</c>, the gate, the
@@ -507,7 +520,7 @@ namespace MaxWorlds.Factories
         public void RefreshMax()
         {
             if (_health == null) return;
-            _health.Retune(DevTuning.Or(DevTuning.FactoryHealth, factoryHealth));
+            _health.Retune(DevTuning.Or(DevTuning.FactoryHealth, factoryHealth) * _threatHealthMult);
             if (_barFill != null) _barFill.fillAmount = Normalized;
         }
 
@@ -570,7 +583,7 @@ namespace MaxWorlds.Factories
         /// </summary>
         public void Build()
         {
-            _health = new DestructibleHealth(DevTuning.Or(DevTuning.FactoryHealth, factoryHealth));
+            _health = new DestructibleHealth(DevTuning.Or(DevTuning.FactoryHealth, factoryHealth) * _threatHealthMult);
             _health.Destroyed += OnDestroyed;
             _spawner = GetComponent<EnemySpawner>();
             _camera = Camera.main;

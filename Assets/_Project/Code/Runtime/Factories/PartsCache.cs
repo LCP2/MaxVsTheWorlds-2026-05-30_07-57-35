@@ -180,7 +180,7 @@ namespace MaxWorlds.Factories
             WorldIndex = worldIndex;
             AreaIndex = areaIndex;
             PartsAmount = WorldEconomyModel.CachePartsForArea(worldIndex, areaIndex);
-            _maxHp = Mathf.Max(1f, WorldCatalog.Get(worldIndex).PartsCacheHealth);
+            _maxHp = Mathf.Max(1f, WorldCatalog.Get(worldIndex).PartsCacheHealth * AreaThreat.HealthMultiplier(worldIndex, areaIndex));   // MV-1662
             _hp = _maxHp;
         }
 

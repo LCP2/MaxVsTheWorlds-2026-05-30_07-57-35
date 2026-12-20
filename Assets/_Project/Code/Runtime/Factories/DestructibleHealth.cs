@@ -43,6 +43,15 @@ namespace MaxWorlds.Factories
             Changed?.Invoke(Current);
         }
 
+        /// <summary>MV-1662: sets a new ceiling AND fills to it - for a structure's area-threat scaling at build time
+        /// (a fresh device is undamaged), unlike <see cref="Retune"/>, which keeps the damage already taken.</summary>
+        public void ResetMax(float newMax)
+        {
+            Max = Mathf.Max(1f, newMax);
+            Current = Max;
+            Changed?.Invoke(Current);
+        }
+
         /// <summary>Apply damage. Returns true only on the hit that destroys it.</summary>
         public bool TakeDamage(float amount)
         {

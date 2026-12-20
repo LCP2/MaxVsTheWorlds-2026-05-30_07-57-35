@@ -201,11 +201,23 @@ namespace MaxWorlds.Factories
         /// <summary>Construct the health model and the greybox body. Exposed publicly, same reasoning as
         /// <see cref="Replicator.Build"/>/<see cref="MowerHutch.Build"/> — Awake never runs as a side
         /// effect of AddComponent outside Play mode, so an EditMode test calls this directly.</summary>
+        private float _threatHealthMult = 1f;
+
+        /// <summary>MV-1662: the area-threat health multiplier for this pylon's own area. Safe before or after <see cref="Build"/>.</summary>
+        public void SetThreatHealthMultiplier(float m)
+        {
+            _threatHealthMult = m > 0f ? m : 1f;
+            if (_health != null) _health.ResetMax(PylonHealth * _threatHealthMult);
+        }
+
+        /// <summary>MV-1662: resolved max health.</summary>
+        public float MaxHealth => _health != null ? _health.Max : PylonHealth * _threatHealthMult;
+
         public void Build()
         {
             if (_health != null) return; // already built — AddComponent's Awake may or may not have run first
 
-            _health = new DestructibleHealth(PylonHealth);
+            _health = new DestructibleHealth(PylonHealth * _threatHealthMult);
             _health.Destroyed += OnDestroyed;
 
             BuildBody();

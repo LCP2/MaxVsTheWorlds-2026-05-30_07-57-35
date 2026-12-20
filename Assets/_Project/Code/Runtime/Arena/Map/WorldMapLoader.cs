@@ -125,6 +125,18 @@ namespace MaxWorlds.Arena
         /// that would not play — the whole point of validating twice (once in world-config terms, once
         /// after conversion in the old engine's terms) is that a bad number fails here, not in a
         /// playtest.</summary>
+        /// <summary>MV-1662: the 0-based <see cref="WorldCatalog"/> index of the world <paramref name="cfg"/> belongs to (matched on
+        /// its <c>world</c> name, like the Parts Cache lookup below), or -1 when it matches none (a hand-built test config).</summary>
+        private static int WorldIndexOf(WorldConfig cfg)
+        {
+            for (int wi = 0; wi < WorldCatalog.Count; wi++)
+            {
+                WorldConfig rowCfg = WorldLibrary.Load(WorldCatalog.Get(wi).ConfigKey);
+                if (rowCfg != null && rowCfg.world == cfg.world) return wi;
+            }
+            return -1;
+        }
+
         public static bool TryLoad(WorldConfig cfg, out MapData map, out string reason)
         {
             map = null;
@@ -920,6 +932,7 @@ namespace MaxWorlds.Arena
             map = new MapData
             {
                 name = string.IsNullOrEmpty(cfg.world) ? "World" : cfg.world,
+                worldIndex = WorldIndexOf(cfg),
                 wallHeight = wallHeight,
                 deckHeight = defaultDeckHeight,
                 zones = zones,

@@ -228,12 +228,35 @@ namespace MaxWorlds.Factories
         /// already built by MV-1227's own gantry housings, so a second <see cref="ShedTurretRig"/> body
         /// on top would double it up — every caller that owns a visual already (the shed case) keeps the
         /// default true.</summary>
+        private float _threatHealthMult = 1f, _threatDamageMult = 1f;
+
+        /// <summary>MV-1662: the area-threat multipliers for the area this fitting stands in - health x
+        /// <c>AreaThreat.HealthMultiplier</c>, Laser DPS and Missile damage x <c>AreaThreat.DamageMultiplier</c>. A Spiker bolt is
+        /// deliberately NOT scaled here: <see cref="MaxWorlds.Enemies.BolterBolt"/> deals a percentage of the receiver's OWN max
+        /// health, so it already tracks Max's effective health exactly like a robot Bolter's bolt (which robots do not rescale
+        /// either); a second multiplier would double-count. Safe before or after <see cref="Bind"/>.</summary>
+        public void SetThreat(float healthMult, float damageMult)
+        {
+            _threatHealthMult = healthMult > 0f ? healthMult : 1f;
+            _threatDamageMult = damageMult > 0f ? damageMult : 1f;
+            if (_health != null && _kind != ShedFittingKind.None) _health.ResetMax(StatsFor(_kind).Hp * _threatHealthMult);
+        }
+
+        /// <summary>MV-1662: resolved max health.</summary>
+        public float MaxHealth => _health != null ? _health.Max : StatsFor(_kind).Hp * _threatHealthMult;
+
+        /// <summary>MV-1662: Laser damage per second after the area's damage multiplier.</summary>
+        public float LaserDpsResolved => LaserDps * _threatDamageMult;
+
+        /// <summary>MV-1662: Missile hit damage after the area's damage multiplier.</summary>
+        public float MissileDamageResolved => MissileDamage * _threatDamageMult;
+
         public void Bind(IDamageable hutch, ShedFittingKind kind, bool buildVisual = true)
         {
             _hutch = hutch;
             if (hutch is IFittingHost host && !host.Fittings.Contains(this)) host.Fittings.Add(this); // MV-1548
             _kind = kind;
-            _health = new DestructibleHealth(StatsFor(kind).Hp);
+            _health = new DestructibleHealth(StatsFor(kind).Hp * _threatHealthMult);
             _turretRig = buildVisual ? BuildTurretVisual(gameObject, kind) : null;
         }
 
@@ -469,7 +492,7 @@ namespace MaxWorlds.Factories
                 BeamGeometry.Hits(transform.position, _lockedBeamDir, StatsFor(_kind).Range, LaserBeamHalfWidth, _target.position))
             {
                 _targetDamageable.TakeDamage(new DamageInfo(
-                    LaserDps * dt, transform.position, _lockedBeamDir, Team.Enemy));
+                    LaserDpsResolved * dt, transform.position, _lockedBeamDir, Team.Enemy));
             }
 
             if (_phaseTimer < LaserBeamTime)
@@ -491,7 +514,7 @@ namespace MaxWorlds.Factories
                     BolterBolt.Fire(transform.position, _target, SpikerBoltSpeed, StatsFor(_kind).Range, SpikerHitRadius);
                     break;
                 case ShedFittingKind.Missile:
-                    HomingMissile.Fire(transform.position, _target, MissileSpeed, MissileDamage, MissileSplashRadius);
+                    HomingMissile.Fire(transform.position, _target, MissileSpeed, MissileDamageResolved, MissileSplashRadius);
                     break;
             }
             _turretRig?.Fire(); // MV-1058: the visible recoil kick — no diff to any kind's own flight numbers above

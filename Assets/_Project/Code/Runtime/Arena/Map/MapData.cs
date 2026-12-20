@@ -413,6 +413,10 @@ namespace MaxWorlds.Arena
     {
         public string name = "Untitled";
 
+        /// <summary>MV-1662: the 0-based <see cref="WorldCatalog"/> index of the world this map was loaded from (resolved by
+        /// <see cref="WorldMapLoader"/>), or -1 for a hand-built map - then no device takes an area-threat multiplier.</summary>
+        public int worldIndex = -1;
+
         /// <summary>Used when a <see cref="WorldConfig"/> does not author its own wall height
         /// (<see cref="WorldConfig.wallHeight"/>) — kept as a named constant rather than a bare literal
         /// so <see cref="WorldMapLoader"/> can fall back to the exact same number.</summary>

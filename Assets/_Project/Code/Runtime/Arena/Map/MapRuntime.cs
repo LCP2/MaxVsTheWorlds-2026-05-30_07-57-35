@@ -2970,7 +2970,9 @@ namespace MaxWorlds.Arena
                 if (mobileSpawner != null) mobileSpawner.ConfigureMobileRobotsRoot(root);
             }
 
-            BuildShedFittings(body, e, hutch);
+            ThreatFor(map, e, out float threatHealth, out float threatDamage);
+            hutch.SetThreatHealthMultiplier(threatHealth);   // MV-1662
+            BuildShedFittings(body, e, hutch, threatHealth, threatDamage);
 
             // MV-972: the shed's own body renderer plus every fitting riding on it (fittings are
             // parented to this same body, above) — tagged by resolved position exactly like any other
@@ -3015,7 +3017,20 @@ namespace MaxWorlds.Arena
             new Vector2(-1f, 1f), new Vector2(1f, 1f),
         };
 
-        private static void BuildShedFittings(GameObject body, MapEntity e, IDamageable hutch)
+        /// <summary>MV-1662: the area-threat health / damage multipliers for the area the entity stands in (1, 1 when the map has
+        /// no resolved world or the entity sits in no area).</summary>
+        private static void ThreatFor(MapData map, MapEntity e, out float healthMult, out float damageMult)
+        {
+            healthMult = damageMult = 1f;
+            if (map == null || map.worldIndex < 0) return;
+            MapZone zone = map.ZoneAt(e.x, e.z);
+            int area = zone != null ? AreaAccumulationDirector.AreaIndexOf(zone.id) : 0;
+            if (area < 1) return;
+            healthMult = AreaThreat.HealthMultiplier(map.worldIndex, area);
+            damageMult = AreaThreat.DamageMultiplier(map.worldIndex, area);
+        }
+
+        private static void BuildShedFittings(GameObject body, MapEntity e, IDamageable hutch, float threatHealth = 1f, float threatDamage = 1f)
         {
             ShedFittingKind kind = ShedFittingKindEnums.Parse(e.fittingKind);
             if (kind == ShedFittingKind.None) return;
@@ -3051,6 +3066,7 @@ namespace MaxWorlds.Arena
                 go.transform.SetParent(body.transform, worldPositionStays: true);
 
                 var fitting = go.AddComponent<ShedFitting>();
+                fitting.SetThreat(threatHealth, threatDamage);   // MV-1662: before Bind builds the health
                 fitting.Bind(hutch, kind);
             }
         }
@@ -3071,7 +3087,9 @@ namespace MaxWorlds.Arena
             var replicator = body.AddComponent<Replicator>();
             replicator.Configure(e.capacity);
             replicator.SetFacing(e.facing); // MV-860: which side is the IN face, "S" = today's behaviour
-            BuildShedFittings(body, e, replicator); // MV-1547: corner guns, same tiers as a shed
+            ThreatFor(map, e, out float threatHealth, out float threatDamage);
+            replicator.SetThreatHealthMultiplier(threatHealth);   // MV-1662
+            BuildShedFittings(body, e, replicator, threatHealth, threatDamage); // MV-1547: corner guns, same tiers as a shed
 
             // MV-972: a Replicator never moves — tag it the same way BuildFactory now tags a shed.
             TagStatic(map, body, rendererZones);
@@ -3123,6 +3141,8 @@ namespace MaxWorlds.Arena
             var pylon = body.AddComponent<Pylon>();
             pylon.SetId(e.id);
             pylon.Configure(e.feeds);
+            ThreatFor(map, e, out float threatHealth, out _);
+            pylon.SetThreatHealthMultiplier(threatHealth);   // MV-1662
 
             if (!string.IsNullOrEmpty(e.feeds) && built.Actors.TryGetValue(e.feeds, out GameObject targetGo) && targetGo != null)
             {
@@ -3454,6 +3474,8 @@ namespace MaxWorlds.Arena
             body.transform.rotation = CradleFacingRotation(e.facing);
 
             var cradle = body.AddComponent<AssemblyCradle>();
+            ThreatFor(map, e, out float threatHealth, out float threatDamage);
+            cradle.SetThreat(threatHealth, threatDamage);   // MV-1662
             cradle.SetTurretKind(ShedFittingKindEnums.Parse(e.fittingKind)); // MV-1246
             body.GetComponent<EnemySpawner>().ConfigureAreaComposition(
                 e.cradleComposition ?? new WorldComposition { rusher = 1 });

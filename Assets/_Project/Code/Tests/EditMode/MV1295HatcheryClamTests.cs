@@ -68,7 +68,7 @@ namespace MaxWorlds.Tests.EditMode
                 Assert.IsTrue(clam.ClamOpen, "13s into the cycle (wrapped to 1s) must be open");
                 float normalizedBeforeOpenHit = clam.Normalized;
                 clam.TakeDamage(new DamageInfo(50f, reefShedGo.transform.position, Vector3.forward, Team.Player));
-                float expectedNormalized = normalizedBeforeOpenHit - 50f / clam.AuthoredMax;
+                float expectedNormalized = normalizedBeforeOpenHit - 50f / clam.MaxHealth;
                 Assert.AreEqual(expectedNormalized, clam.Normalized, 1e-4f,
                     "an open Hatchery Clam must take the full 50 damage");
 
@@ -84,7 +84,7 @@ namespace MaxWorlds.Tests.EditMode
                 w1Hutch.TickClamPhase(9f); // no-op: never opted in via ApplyHatcheryClamBehavior
                 float w1NormalizedBefore = w1Hutch.Normalized;
                 w1Hutch.TakeDamage(new DamageInfo(50f, w1ShedGo.transform.position, Vector3.forward, Team.Player));
-                Assert.AreEqual(w1NormalizedBefore - 50f / w1Hutch.AuthoredMax, w1Hutch.Normalized, 1e-4f,
+                Assert.AreEqual(w1NormalizedBefore - 50f / w1Hutch.MaxHealth, w1Hutch.Normalized, 1e-4f,
                     "World 1's shed must take damage normally — no shut phase ever gates it");
             }
             finally
