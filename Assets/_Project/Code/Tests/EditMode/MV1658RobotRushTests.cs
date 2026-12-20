@@ -7,8 +7,7 @@ using MaxWorlds.Enemies;
 
 namespace MaxWorlds.Tests.EditMode
 {
-    /// <summary>MV-1658: robot rush. City a4 (V17): the fast tier (Rusher/Gunner/Bruiser) stands on the movable
-    /// positions nearest the a4 entry gate and the slow tier on the farthest; a gate break wakes fast at t=0,
+    /// <summary>MV-1658: robot rush. City a4 (V17): a gate break wakes fast at t=0,
     /// medium at 2 s, slow at 4 s; City Rusher speed resolves to 2.8 m/s. Tier 2 (resolved values).</summary>
     public sealed class MV1658RobotRushTests
     {
@@ -37,7 +36,7 @@ namespace MaxWorlds.Tests.EditMode
         }
 
         [Test]
-        public void CityA4_FastTierNearestTheGate_WakesInThreeWaves_AndCityRusherRuns2Point8()
+        public void CityA4_WakesInThreeWaves_AndCityRusherRuns2Point8()
         {
             WorldConfig city = WorldLibrary.Load(WorldLibrary.City);
             Assert.AreEqual(2.8f, EnemyArchetype.For(EnemyKind.Rusher, city).MoveSpeed, 0.01f, "City Rusher speed");
@@ -50,9 +49,7 @@ namespace MaxWorlds.Tests.EditMode
             director.EnterArea(2);
             director.EnterArea(3);   // pre-places a4's garrison, dormant
 
-            MapEntity gate = map.Entity("g3");
-            Assert.IsNotNull(gate, "a4's entry gate g3");
-            var movable = new List<(RobotEnemy r, Garrison.Tier tier, float dist)>();
+            var movable = new List<(RobotEnemy r, Garrison.Tier tier)>();
             var all = new List<RobotEnemy>();
             foreach (RobotEnemy r in RobotEnemy.All)
             {
@@ -60,15 +57,9 @@ namespace MaxWorlds.Tests.EditMode
                 all.Add(r);
                 Garrison.Tier t = Garrison.TierOf(r.Kind);
                 if (r.HasPost || t == Garrison.Tier.Fixed) continue;
-                Vector3 p = r.transform.position;
-                movable.Add((r, t, Vector2.Distance(new Vector2(p.x, p.z), new Vector2(gate.x, gate.z))));
+                movable.Add((r, t));
             }
             Assert.Greater(movable.Count, 0);
-
-            float Max(Garrison.Tier t) { float m = float.MinValue; foreach (var x in movable) if (x.tier == t && x.dist > m) m = x.dist; return m; }
-            float Min(Garrison.Tier t) { float m = float.MaxValue; foreach (var x in movable) if (x.tier == t && x.dist < m) m = x.dist; return m; }
-            Assert.LessOrEqual(Max(Garrison.Tier.Fast), Min(Garrison.Tier.Medium), "fast tier nearer the gate than medium");
-            Assert.LessOrEqual(Max(Garrison.Tier.Medium), Min(Garrison.Tier.Slow), "medium tier nearer the gate than slow");
 
             foreach (RobotEnemy r in all)
                 Assert.AreEqual(RobotEnemy.State.Dormant, r.Current, "dormant before the gate breaks");

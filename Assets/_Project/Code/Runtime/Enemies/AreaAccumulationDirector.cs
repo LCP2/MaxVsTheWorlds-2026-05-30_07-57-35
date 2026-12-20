@@ -1011,12 +1011,11 @@ namespace MaxWorlds.Enemies
             while (takenCount < slots.Length &&
                    previewQueue.TryTakeForGarrison(areaIndex, slots[takenCount].Kind, out takenKinds[takenCount]))
                 takenCount++;
-            int[] posOf = Garrison.GateSideAssignment(slots, takenKinds, takenCount, GarrisonEntryPoint(areaIndex));
 
             for (int i = 0; i < takenCount; i++)
             {
                 EnemyKind kind = takenKinds[i];
-                Garrison.Seed posSlot = slots[posOf[i]];
+                Garrison.Seed posSlot = slots[i];   // MV-1666: authored slot, never re-dealt
 
                 EnemyArchetype archetype = EnemyArchetype.For(kind, _worldCfg)
                     .WithHealthMultiplier(DevTuning.Or(DevTuning.RobotHealthMultiplier, EnemySpawner.DefaultRobotHealthMultiplier));
@@ -1159,27 +1158,6 @@ namespace MaxWorlds.Enemies
             }
         }
 
-        /// <summary>MV-1658: where Max enters <paramref name="areaIndex"/> - the entering gate's position, or for
-        /// area 1 (no entry gate) Max's spawn point. Straight-line distance from here orders the garrison.</summary>
-        private Vector3 GarrisonEntryPoint(int areaIndex)
-        {
-            if (_map == null) return Vector3.zero;
-            string zoneId = $"area{areaIndex}";
-            if (_map.links != null)
-            {
-                foreach (MapLink link in _map.links)
-                {
-                    if (link == null || link.to != zoneId) continue;
-                    MapZone from = _map.Zone(link.from);
-                    if (from != null && from.AreaIndex >= areaIndex) continue;   // an exit gate, not the way in
-                    MapEntity gate = _map.Entity(link.gate);
-                    if (gate != null) return new Vector3(gate.x, 0f, gate.z);
-                }
-            }
-            MapEntity spawn = _map.Entity("spawn");
-            return spawn != null ? new Vector3(spawn.x, 0f, spawn.z) : Vector3.zero;
-        }
-
         /// <summary>Places <see cref="Garrison.SeedCount"/> robots from <paramref name="areaIndex"/>'s
         /// just-queued composition at <see cref="Garrison.SeedPositions"/> — authored, deterministic
         /// positions, standing there already rather than popping in (MV-269/MV-417). Bypasses the
@@ -1206,12 +1184,11 @@ namespace MaxWorlds.Enemies
             while (takenCount < slots.Length &&
                    _queue.TryTakeForGarrison(areaIndex, slots[takenCount].Kind, out takenKinds[takenCount]))
                 takenCount++;
-            int[] posOf = Garrison.GateSideAssignment(slots, takenKinds, takenCount, GarrisonEntryPoint(areaIndex));
 
             for (int i = 0; i < takenCount; i++)
             {
                 EnemyKind kind = takenKinds[i];
-                Garrison.Seed posSlot = slots[posOf[i]];
+                Garrison.Seed posSlot = slots[i];   // MV-1666: authored slot, never re-dealt
 
                 EnemyArchetype archetype = EnemyArchetype.For(kind, _worldCfg)
                     .WithHealthMultiplier(DevTuning.Or(DevTuning.RobotHealthMultiplier, EnemySpawner.DefaultRobotHealthMultiplier));

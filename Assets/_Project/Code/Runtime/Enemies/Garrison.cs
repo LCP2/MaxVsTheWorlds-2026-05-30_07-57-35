@@ -252,54 +252,6 @@ namespace MaxWorlds.Enemies
             return speed < EnemyArchetype.MediumSpeed * 0.99f ? Tier.Slow : Tier.Medium;
         }
 
-        /// <summary>MV-1658 gate-side placement. Returns, for each robot i (its own kind <paramref name="kinds"/>[i],
-        /// its own authored slot i), the index of the slot whose POSITION it stands on. Every authored position and
-        /// count is preserved - only which robot stands where changes. Movable robots (non-post, non-Fixed tier) are
-        /// dealt the movable positions nearest <paramref name="entry"/> in tier order: fast nearest, slow farthest.
-        /// Post and Fixed robots keep their own slot.</summary>
-        public static int[] GateSideAssignment(Seed[] slots, EnemyKind[] kinds, int count, Vector3 entry)
-        {
-            var result = new int[count];
-            var levels = new SortedSet<int>();
-            for (int i = 0; i < count; i++)
-            {
-                result[i] = i;
-                if (!slots[i].Post && TierOf(kinds[i]) != Tier.Fixed) levels.Add(slots[i].Level);
-            }
-
-            // Floor and deck positions are dealt separately: a robot never swaps onto the other combat level.
-            foreach (int level in levels)
-            {
-                var movable = new List<int>(count);
-                for (int i = 0; i < count; i++)
-                    if (!slots[i].Post && TierOf(kinds[i]) != Tier.Fixed && slots[i].Level == level) movable.Add(i);
-
-                var positionsNearestFirst = new List<int>(movable);
-                positionsNearestFirst.Sort((a, b) =>
-                {
-                    int c = XzSqrDistance(slots[a].Position, entry).CompareTo(XzSqrDistance(slots[b].Position, entry));
-                    return c != 0 ? c : a.CompareTo(b);
-                });
-
-                var robotsFastestFirst = new List<int>(movable);
-                robotsFastestFirst.Sort((a, b) =>
-                {
-                    int c = ((int)TierOf(kinds[a])).CompareTo((int)TierOf(kinds[b]));
-                    return c != 0 ? c : a.CompareTo(b);
-                });
-
-                for (int j = 0; j < robotsFastestFirst.Count; j++)
-                    result[robotsFastestFirst[j]] = positionsNearestFirst[j];
-            }
-            return result;
-        }
-
-        private static float XzSqrDistance(Vector3 a, Vector3 b)
-        {
-            float dx = a.x - b.x, dz = a.z - b.z;
-            return dx * dx + dz * dz;
-        }
-
         /// <summary>Just the positions from <see cref="SeedSlots"/> — every existing caller that only
         /// cares where a garrison stands, not what kind, keeps working unchanged.</summary>
         public static Vector3[] SeedPositions(WorldArea area, int count)
