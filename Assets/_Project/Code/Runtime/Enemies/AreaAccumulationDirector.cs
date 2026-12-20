@@ -605,8 +605,9 @@ namespace MaxWorlds.Enemies
                 if (!_queue.TryTakeForGarrison(areaIndex, slots[i].Kind, out EnemyKind kind)) break;
 
                 EnemyArchetype archetype = EnemyArchetype.For(kind, _worldCfg)
-                    .WithHealthMultiplier(DevTuning.Or(DevTuning.RobotHealthMultiplier, EnemySpawner.DefaultRobotHealthMultiplier))
-                    .Toughened(DifficultyDirector.ToughnessMultiplier);
+                    .WithHealthMultiplier(DevTuning.Or(DevTuning.RobotHealthMultiplier, EnemySpawner.DefaultRobotHealthMultiplier));
+                // MV-1661: Area Threat of the area this robot belongs to (replaces the Invasion Level toughening)
+                archetype = AreaThreat.Apply(archetype, _worldCfg, ActiveWorldIndex, areaIndex);
                 // MV-1321: the KEY elite always spawns elite, bypassing the chance roll AND the per-area
                 // cap entirely — never falls through to the ordinary EliteRoll.TryRoll below.
                 if (slots[i].CarriesKey)
@@ -1019,6 +1020,8 @@ namespace MaxWorlds.Enemies
 
                 EnemyArchetype archetype = EnemyArchetype.For(kind, _worldCfg)
                     .WithHealthMultiplier(DevTuning.Or(DevTuning.RobotHealthMultiplier, EnemySpawner.DefaultRobotHealthMultiplier));
+                // MV-1661: a pre-placed next-area garrison robot takes ITS OWN area's Area Threat, not the area Max stands in.
+                archetype = AreaThreat.Apply(archetype, _worldCfg, ActiveWorldIndex, areaIndex);
                 // MV-1321: see RestoreAreaAtLevel's own identical comment above.
                 if (slots[i].CarriesKey)
                     archetype = archetype.WithElite(EliteRoll.RollAffixForced(_worldCfg?.dials, kind, areaIndex)).WithCarriesKey();
@@ -1112,8 +1115,9 @@ namespace MaxWorlds.Enemies
                 }
 
                 EnemyArchetype archetype = EnemyArchetype.For(e.Kind, _worldCfg)
-                    .WithHealthMultiplier(DevTuning.Or(DevTuning.RobotHealthMultiplier, EnemySpawner.DefaultRobotHealthMultiplier))
-                    .Toughened(DifficultyDirector.ToughnessMultiplier);
+                    .WithHealthMultiplier(DevTuning.Or(DevTuning.RobotHealthMultiplier, EnemySpawner.DefaultRobotHealthMultiplier));
+                // MV-1661: Area Threat of the area this robot belongs to (replaces the Invasion Level toughening)
+                archetype = AreaThreat.Apply(archetype, _worldCfg, ActiveWorldIndex, areaIndex);
                 e.Retoughen(archetype);
                 // MV-1658 (reverses MV-656, Lee-approved): a gate break now wakes the pre-placed garrison in
                 // three waves - fast tier now, medium after MediumWaveDelay, slow after SlowWaveDelay. A robot
@@ -1210,8 +1214,9 @@ namespace MaxWorlds.Enemies
                 Garrison.Seed posSlot = slots[posOf[i]];
 
                 EnemyArchetype archetype = EnemyArchetype.For(kind, _worldCfg)
-                    .WithHealthMultiplier(DevTuning.Or(DevTuning.RobotHealthMultiplier, EnemySpawner.DefaultRobotHealthMultiplier))
-                    .Toughened(DifficultyDirector.ToughnessMultiplier);
+                    .WithHealthMultiplier(DevTuning.Or(DevTuning.RobotHealthMultiplier, EnemySpawner.DefaultRobotHealthMultiplier));
+                // MV-1661: Area Threat of the area this robot belongs to (replaces the Invasion Level toughening)
+                archetype = AreaThreat.Apply(archetype, _worldCfg, ActiveWorldIndex, areaIndex);
                 // MV-1321: see RestoreAreaAtLevel's own identical comment above.
                 if (slots[i].CarriesKey)
                     archetype = archetype.WithElite(EliteRoll.RollAffixForced(_worldCfg?.dials, kind, areaIndex)).WithCarriesKey();
@@ -1314,8 +1319,9 @@ namespace MaxWorlds.Enemies
         private bool Spawn(int areaIndex, EnemyKind kind)
         {
             EnemyArchetype archetype = EnemyArchetype.For(kind, _worldCfg)
-                .WithHealthMultiplier(DevTuning.Or(DevTuning.RobotHealthMultiplier, EnemySpawner.DefaultRobotHealthMultiplier))
-                .Toughened(DifficultyDirector.ToughnessMultiplier);
+                .WithHealthMultiplier(DevTuning.Or(DevTuning.RobotHealthMultiplier, EnemySpawner.DefaultRobotHealthMultiplier));
+            // MV-1661: Area Threat of the area this robot belongs to (replaces the Invasion Level toughening)
+            archetype = AreaThreat.Apply(archetype, _worldCfg, ActiveWorldIndex, areaIndex);
             if (EliteRoll.TryRoll(_worldCfg?.dials, kind, areaIndex, out EliteAffix rolledAffix))
                 archetype = archetype.WithElite(rolledAffix);
 

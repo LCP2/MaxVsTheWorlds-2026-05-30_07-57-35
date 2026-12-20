@@ -157,9 +157,11 @@ namespace MaxWorlds.Tests.EditMode
 
             // MV-1658 (reversed MV-656): a gate break now wakes the fast tier at once, so the Dormant assertion
             // that stood here is gone - MV1658RobotRushTests owns the wake timeline. Retoughen half below unchanged.
-            Assert.AreEqual(healthAtPlacement * highMultiplier, pre.HealthCurrent, 0.01f,
-                "AC2: resolved health must reflect the multiplier live NOW, at retoughen time - not the one in " +
-                "effect back when this robot was merely placed, dormant, a whole area earlier");
+            // MV-1661: robot toughness is now Area Threat of the robot's OWN area (fixed per area, stamped at
+            // placement and re-stamped identically at the gate break); the time-based Invasion Level no
+            // longer scales robots, so escalating it between placement and the gate break changes nothing.
+            Assert.AreEqual(healthAtPlacement, pre.HealthCurrent, 0.01f,
+                "MV-1661: the Invasion Level must no longer toughen a pre-placed robot at its gate break");
         }
     }
 }

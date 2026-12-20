@@ -851,6 +851,16 @@ namespace MaxWorlds.Enemies
             StandoffRange, TeleportCooldown, TouchDamage * multiplier,
             DisplayName, Skin, ColourRole, Splicer, Elite, Affix, marksman: Marksman);
 
+        /// <summary>MV-1661 (Area Threat): health scaled by <paramref name="healthMultiplier"/> and contact/touch
+        /// damage by <paramref name="damageMultiplier"/>, independently - <see cref="Toughened"/> scaled both by one
+        /// number. Everything else (speed, silhouette, timing) untouched.</summary>
+        public EnemyArchetype Scaled(float healthMultiplier, float damageMultiplier) => new EnemyArchetype(
+            Kind, Shape, BodyScale, ColliderHeight, ColliderRadius,
+            MoveSpeed, MaxHealth * healthMultiplier, ContactDamage * damageMultiplier, ContactRadius,
+            LungeRange, TelegraphTime, LungeSpeed, LungeTime, RecoverTime, KnockbackDecay,
+            StandoffRange, TeleportCooldown, TouchDamage * damageMultiplier,
+            DisplayName, Skin, ColourRole, Splicer, Elite, Affix, marksman: Marksman);
+
         /// <summary>The same archetype with only its HEALTH scaled (YT-194's "Robot health" slider) —
         /// contact damage, speed, silhouette and timing are all untouched. Kept separate from
         /// <see cref="Toughened"/>, which scales health AND damage together for the Invasion Level:

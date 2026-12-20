@@ -23,7 +23,10 @@ namespace MaxWorlds.Player
     [MaxWorlds.Core.PerfSection("player")]
     public sealed class PlayerHealth : MonoBehaviour, IDamageable, IHealthReadout
     {
-        [SerializeField] private float maxHealth = 500f;  // MV-658: baked from Lee's 2026-09-02 tuning pass (was 200, MV-315)
+        /// <summary>Max's authored base health (MV-1661: named so <c>MaxPowerModel</c> reads the same value).</summary>
+        public const float DefaultMaxHealth = 500f;
+
+        [SerializeField] private float maxHealth = DefaultMaxHealth;  // MV-658: baked from Lee's 2026-09-02 tuning pass (was 200, MV-315)
 
         // Regen is authored in PlayerTuning, NOT as [SerializeField]s — a serialized field on a
         // component that lives in Backyard_Slice.unity gets baked into the scene, and the scene then

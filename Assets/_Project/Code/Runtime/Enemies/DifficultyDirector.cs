@@ -26,8 +26,9 @@ namespace MaxWorlds.Enemies
     /// shed falling, the same condition that unlocks the boss gate.
     ///
     /// Feeds existing systems rather than adding new ones: <see cref="EnemySpawner"/> reads
-    /// <see cref="SpawnIntervalMultiplier"/> to speed up its cadence and
-    /// <see cref="ToughnessMultiplier"/> to scale a freshly-spawned robot's health/damage. A NEW
+    /// <see cref="SpawnIntervalMultiplier"/> to speed up its cadence. (MV-1661: it used to also read
+    /// <see cref="ToughnessMultiplier"/> to scale a freshly-spawned robot's health/damage; that is now
+    /// <see cref="AreaThreat"/>'s job, per area, and the Invasion Level keeps spawn speed only.) A NEW
     /// level is just a different tuning curve (start/run-length/per-shed skip/max) — data, not new
     /// code.
     ///
@@ -200,10 +201,11 @@ namespace MaxWorlds.Enemies
         /// faster as the level climbs.</summary>
         public static float SpawnIntervalMultiplier => Mathf.Lerp(1f, SpawnIntervalFloor, Normalized);
 
-        /// <summary>Multiply a robot's health/damage by this: 1 at the run's start, up to
-        /// <see cref="ToughnessCeiling"/> at full escalation — the same shed's robots get tougher
-        /// as the level climbs. Only applied to a robot at the moment it is spawned/reused, so
-        /// robots already on the field don't retroactively toughen up.</summary>
+        /// <summary>MV-1661: NO LONGER APPLIED TO ROBOTS. Robot health and damage now come from
+        /// <see cref="AreaThreat"/> (Max's modelled power per area plus the challenge ramp); the Invasion
+        /// Level keeps SPAWN SPEED only (<see cref="SpawnIntervalMultiplier"/>). The value is still derived
+        /// (1 at the run's start, up to <see cref="ToughnessCeiling"/> at full escalation) so the HUD
+        /// dial and its tests keep their curve, but no construction site multiplies a robot by it.</summary>
         public static float ToughnessMultiplier => Mathf.Lerp(1f, ToughnessCeiling, Normalized);
 
         /// <summary>Pure curve evaluation — unit-testable with no clock, no Unity lifecycle. A shed

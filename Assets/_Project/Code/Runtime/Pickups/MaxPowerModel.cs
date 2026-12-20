@@ -1,0 +1,109 @@
+using System.Collections.Generic;
+using UnityEngine;
+using MaxWorlds.Arena;
+using MaxWorlds.Combat;
+using MaxWorlds.Player;
+using MaxWorlds.Weapons;
+
+namespace MaxWorlds.Pickups
+{
+    /// <summary>
+    /// MV-1661: a pure, test-callable model of how strong Max is at a point in a world, for the Area Threat
+    /// scaling (<see cref="MaxWorlds.Enemies.AreaThreat"/>). Sits next to <see cref="WorldEconomyModel"/> because
+    /// it is driven by it: at the end of area n the economy has paid <c>CumulativeThrough(n)</c> Parts of the
+    /// world's <c>FullUpgradeCost</c>, so every RIG node of the world is expected at
+    /// <c>start + round((max - start) x u(n))</c> with <c>u(n) = clamp01(CumulativeThrough(n) / FullUpgradeCost)</c>.
+    ///
+    /// <see cref="DamagePerSecond"/> is SINGLE-TARGET damage only (primary + secondary), read from each weapon's own
+    /// level-parametrised functions via <see cref="RigEffectLines.TryValue"/> - no bounce/chain/splash bonus, so
+    /// the curve is conservative and deterministic. Damage that is a share of another stat (the Water Balloon's
+    /// share of target max health) is NOT counted. <see cref="EffectiveHealth"/> is Max's health plus the
+    /// Force Field's absorb cap.
+    /// </summary>
+    public static class MaxPowerModel
+    {
+        /// <summary>Every RIG node of <paramref name="worldIndex"/>'s native board with its world-start level and
+        /// max, derived exactly as <see cref="WorldEconomyModel.FullUpgradeCostFor"/> does (ENERGY/MOVE carried at
+        /// the previous world's own caps). Points <see cref="RigBoard"/> at that board; callers that care restore it.</summary>
+        public static void BoardLevels(int worldIndex, out string[] ids, out int[] start, out int[] max)
+        {
+            WorldDefinition row = WorldCatalog.Get(worldIndex);
+            int previousWorld = worldIndex - 1;
+            IReadOnlyDictionary<string, int> prevCaps = previousWorld >= 0 ? RigBoard.SnapshotMaxLevels(previousWorld) : null;
+            RigBoard.UseLoadout(worldIndex, row.PrimaryWeapon, row.SecondaryWeapon);
+            var idList = new List<string>(RigBoard.AllIds);
+            ids = idList.ToArray();
+            start = new int[ids.Length];
+            max = new int[ids.Length];
+            for (int i = 0; i < ids.Length; i++)
+            {
+                string id = ids[i];
+                string cat = RigBoard.Category(id);
+                max[i] = RigBoard.MaxLevel(id);
+                int s = RigBoard.StartLevel(id);
+                if ((cat == "ENERGY" || cat == "MOVE") && prevCaps != null && prevCaps.TryGetValue(id, out int carried))
+                    s = Mathf.Min(max[i], Mathf.Max(s, carried));
+                start[i] = s;
+            }
+        }
+
+        /// <summary>The level each node sits at when <paramref name="u"/> (0..1) of the world's full upgrade cost
+        /// has been spent: <c>start + round((max - start) x u)</c>.</summary>
+        public static Dictionary<string, int> LevelsAt(string[] ids, int[] start, int[] max, float u)
+        {
+            u = Mathf.Clamp01(u);
+            var levels = new Dictionary<string, int>(ids.Length);
+            for (int i = 0; i < ids.Length; i++)
+                levels[ids[i]] = start[i] + Mathf.RoundToInt((max[i] - start[i]) * u);
+            return levels;
+        }
+
+        /// <summary>Max's single-target damage per second (primary + secondary) with <paramref name="levels"/> on
+        /// <paramref name="worldIndex"/>'s native loadout. Reads <see cref="RigBoard.ActiveWorldIndex"/> for the
+        /// rocket table, so <see cref="BoardLevels"/>/<c>UseLoadout</c> must have pointed the board at this world.</summary>
+        public static float DamagePerSecond(int worldIndex, IReadOnlyDictionary<string, int> levels)
+        {
+            WorldDefinition row = WorldCatalog.Get(worldIndex);
+            WeaponCatalog.PrimaryKind primary = row.PrimaryWeapon;
+            SecondaryKind secondary = row.SecondaryWeapon;
+            float V(string id) =>
+                levels.TryGetValue(id, out int l) && RigEffectLines.TryValue(primary, secondary, id, l, out float v, out _) ? v : 0f;
+            int L(string id) => levels.TryGetValue(id, out int l) ? l : 0;
+
+            float dps = 0f;
+            switch (primary)
+            {
+                case WeaponCatalog.PrimaryKind.Rcda: dps = V("p_dmg") / WaterBlaster.DefaultFireInterval; break;
+                case WeaponCatalog.PrimaryKind.Undertow: dps = V("p_dmg") / Undertow.DefaultFireInterval; break;
+                case WeaponCatalog.PrimaryKind.Lppe:
+                case WeaponCatalog.PrimaryKind.Ricochet: dps = V("p_dmg") * V("p_rof"); break;
+                case WeaponCatalog.PrimaryKind.LightMissile: dps = V("p_dmg") * V("p_cnt") * V("p_rof"); break;
+            }
+
+            switch (secondary)
+            {
+                case SecondaryKind.ShoulderRack:
+                    if (L("s_rkt") >= 1 && V("s_rld") > 0f) dps += V("s_rkt") * V("s_sal") / V("s_rld");
+                    break;
+                case SecondaryKind.Orbitals:
+                    if (L("s_orb") >= 1) dps += V("s_orb") * V("s_odm") / Orbitals.PerTargetHitCooldownSeconds;
+                    break;
+                // SecondaryKind.WaterBalloon: its damage is a share of the target's max health - never counted.
+            }
+            return dps;
+        }
+
+        /// <summary>Max's effective health: base health x HEALTH level multiplier, plus the Force Field's absorb cap
+        /// (0 until FORCE FIELD is owned).</summary>
+        public static float EffectiveHealth(int worldIndex, IReadOnlyDictionary<string, int> levels)
+        {
+            WorldDefinition row = WorldCatalog.Get(worldIndex);
+            int hp = levels.TryGetValue("e_hp", out int h) ? h : 0;
+            float eff = PlayerHealth.DefaultMaxHealth * AbilityTuning.PlayerMaxHealthMultiplier(hp);
+            if (levels.TryGetValue("e_ff", out int ff) && ff >= 1 &&
+                RigEffectLines.TryValue(row.PrimaryWeapon, row.SecondaryWeapon, "e_ff", ff, out float cap, out _))
+                eff += cap;
+            return eff;
+        }
+    }
+}

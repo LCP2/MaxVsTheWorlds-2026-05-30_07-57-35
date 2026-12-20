@@ -295,6 +295,23 @@ namespace MaxWorlds.Weapons
             return result;
         }
 
+        /// <summary>MV-1661: which board is active right now (world index + the three resource paths), so a
+        /// pure model that has to read another world's board (<c>MaxPowerModel</c>) can put the live one
+        /// back untouched afterwards - <see cref="SnapshotMaxLevels"/> only restores the NATIVE board.</summary>
+        public readonly struct Selection
+        {
+            public readonly int WorldIndex;
+            public readonly string World, Primary, Secondary;
+            public Selection(int worldIndex, string world, string primary, string secondary)
+            { WorldIndex = worldIndex; World = world; Primary = primary; Secondary = secondary; }
+        }
+
+        public static Selection CaptureSelection() =>
+            new Selection(s_activeWorldIndex, s_worldResourcePath, s_primaryResourcePath, s_secondaryResourcePath);
+
+        public static void RestoreSelection(Selection s) =>
+            ApplyResourcePaths(s.WorldIndex, s.World, s.Primary, s.Secondary);
+
         /// <summary>Reloads from Resources on the next access, back to World 1's board — test isolation
         /// only (a live build never needs this; MV-689 is the only thing that switches boards at
         /// runtime, and always explicitly via <see cref="UseWorld"/>/<see cref="UseLoadout"/>).</summary>

@@ -135,8 +135,10 @@ namespace MaxWorlds.Tests.EditMode
                 // MV-1658 reversed MV-656's "wakes nobody": a gate break now wakes the fast tier at once (this
                 // fixture is all Rushers) and the others in timed waves, so the wake half is no longer asserted
                 // here - MV1658RobotRushTests owns it. Only the retoughen half stays.
-                Assert.AreEqual(healthAtPlacement * liveMultiplier, robot.HealthCurrent, 0.01f,
-                    "the retoughen half of ActivateGarrisonFor must still resolve off the toughness multiplier live now");
+                // MV-1661: the retoughen re-stamps Area Threat of the robot's own area (unchanged by the clock);
+                // the Invasion Level no longer scales robot health, so it must not move here.
+                Assert.AreEqual(healthAtPlacement, robot.HealthCurrent, 0.01f,
+                    "MV-1661: the Invasion Level must no longer toughen a pre-placed robot at its gate break");
             }
         }
     }

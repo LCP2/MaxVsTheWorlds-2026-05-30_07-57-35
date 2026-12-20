@@ -362,6 +362,10 @@ namespace MaxWorlds.Core
         /// <summary>Overrides the loaded world's <c>dials.threatGrowth</c>.</summary>
         public static float? WorldThreatGrowth { get; set; }
 
+        /// <summary>MV-1661: overrides the loaded world's <c>dials.threatRampEnd</c> - the challenge ramp
+        /// ceiling the Area Threat multipliers climb to by the world's last area.</summary>
+        public static float? ThreatRampEnd { get; set; }
+
         /// <summary>Overrides the loaded world's <c>dials.toughnessCurve.heavyFromArea</c>.</summary>
         public static float? WorldHeavyFromArea { get; set; }
 
@@ -538,7 +542,7 @@ namespace MaxWorlds.Core
             ToughSubstitutionPct.HasValue || CellsPerLargeKill.HasValue || PowerCellDropRatio.HasValue ||
             ReefPartsMultiplier.HasValue ||
             GateBreakSeconds.HasValue || GateRequiresClear.HasValue ||
-            WorldBaseThreat.HasValue || WorldThreatGrowth.HasValue || WorldHeavyFromArea.HasValue ||
+            WorldBaseThreat.HasValue || WorldThreatGrowth.HasValue || ThreatRampEnd.HasValue || WorldHeavyFromArea.HasValue ||
             WorldBruteFromArea.HasValue || WorldTankShareEnd.HasValue ||
             ContactDamageCooldown.HasValue || LungeTokenCap.HasValue ||
             DamageCapPercentPerSecond.HasValue || SludgePercentOfMaxPerSecond.HasValue || RobotPushSpeed.HasValue || RobotPushDamagePercentPerSecond.HasValue || LastStandThreshold.HasValue || LastStandDamageMultiplier.HasValue ||
@@ -649,6 +653,7 @@ namespace MaxWorlds.Core
             GateRequiresClear = null;
             WorldBaseThreat = null;
             WorldThreatGrowth = null;
+            ThreatRampEnd = null;
             WorldHeavyFromArea = null;
             WorldBruteFromArea = null;
             WorldTankShareEnd = null;
@@ -785,6 +790,7 @@ namespace MaxWorlds.Core
             (PrefsPrefix + nameof(GateRequiresClear), () => GateRequiresClear, v => GateRequiresClear = v),
             (PrefsPrefix + nameof(WorldBaseThreat), () => WorldBaseThreat, v => WorldBaseThreat = v),
             (PrefsPrefix + nameof(WorldThreatGrowth), () => WorldThreatGrowth, v => WorldThreatGrowth = v),
+            (PrefsPrefix + nameof(ThreatRampEnd), () => ThreatRampEnd, v => ThreatRampEnd = v),
             (PrefsPrefix + nameof(WorldHeavyFromArea), () => WorldHeavyFromArea, v => WorldHeavyFromArea = v),
             (PrefsPrefix + nameof(WorldBruteFromArea), () => WorldBruteFromArea, v => WorldBruteFromArea = v),
             (PrefsPrefix + nameof(WorldTankShareEnd), () => WorldTankShareEnd, v => WorldTankShareEnd = v),

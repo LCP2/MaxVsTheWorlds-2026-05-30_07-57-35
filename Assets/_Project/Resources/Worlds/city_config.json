@@ -12,6 +12,7 @@
   "areaCount": 30,
   "baseThreat": 20,
   "threatGrowth": 0.1,
+  "threatRampEnd": 1.5,
   "band": {
    "up": 0.4,
    "down": -0.15

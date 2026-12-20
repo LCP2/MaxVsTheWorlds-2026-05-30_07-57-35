@@ -1313,6 +1313,12 @@ namespace MaxWorlds.Arena
         public int areaCount;
         public float baseThreat;
         public float threatGrowth;
+
+        /// <summary>MV-1661: the challenge ramp's ceiling. Area Threat multiplies every robot's health and
+        /// damage by lerp(1, threatRampEnd, (n-1)/(areaCount-1)) on top of Max's modelled power growth.
+        /// Default 1.5 (a config that does not author it gets 1.5); <see cref="DevTuning.ThreatRampEnd"/>
+        /// overrides it live.</summary>
+        public float threatRampEnd = 1.5f;
         public WorldBand band;
         public float[] pacingRhythm = Array.Empty<float>();
         public WorldToughnessCurve toughnessCurve;

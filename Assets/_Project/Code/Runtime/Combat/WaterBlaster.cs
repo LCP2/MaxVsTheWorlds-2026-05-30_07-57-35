@@ -57,7 +57,9 @@ namespace MaxWorlds.Combat
         public const float DefaultDamagePerTick = 4f;
 
         [SerializeField] private float damagePerTick = DefaultDamagePerTick;
-        [SerializeField] private float fireInterval = 0.1f;   // seconds between ticks
+        /// <summary>Seconds between damage ticks (MV-1661: named so <c>MaxPowerModel</c> reads the same value).</summary>
+        public const float DefaultFireInterval = 0.1f;
+        [SerializeField] private float fireInterval = DefaultFireInterval;   // seconds between ticks
         [SerializeField] private LayerMask hitMask = ~0;
 
         /// <summary>Authored base spray half-angle in degrees (retuned MV-281, widened MV-289,

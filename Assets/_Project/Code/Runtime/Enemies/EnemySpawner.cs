@@ -222,7 +222,13 @@ namespace MaxWorlds.Enemies
         /// world that authors no overrides, and any spawner this hasn't been called on yet.</summary>
         private MaxWorlds.Arena.WorldConfig _worldConfig;
 
-        public void ConfigureWorldConfig(MaxWorlds.Arena.WorldConfig cfg) => _worldConfig = cfg;
+        public void ConfigureWorldConfig(MaxWorlds.Arena.WorldConfig cfg, int worldIndex = 0)
+        {
+            _worldConfig = cfg;
+            _worldIndex = worldIndex;   // MV-1661: which world's Area Threat curve this spawner's robots take
+        }
+
+        private int _worldIndex;
 
         /// <summary>MV-1430: this world's relay alive cap (0 = no cap).</summary>
         public int AliveCap => _worldConfig?.dials != null ? Mathf.Max(0, _worldConfig.dials.aliveCap) : 0;
@@ -603,9 +609,9 @@ namespace MaxWorlds.Enemies
         /// it, never wandering off toward a doorway that isn't even where it emerged.</summary>
         private RobotEnemy SpawnKind(EnemyKind kind, bool asTwin = false)
         {
-            // Toughened by the Invasion Level (YT-181): read live, so a robot spawned late in a run
-            // is tankier and hits harder than the one that came out at the opening bell — the swarm
-            // itself is what gets harder, not just how fast it arrives. The Settings panel's "Robot
+            // MV-1661: scaled by Area Threat (Max's modelled power + the challenge ramp) for the area this
+            // spawner sits in - no longer by the time-based Invasion Level, which keeps spawn speed only.
+            // The Settings panel's "Robot
             // health" knob (YT-194) is a separate, flat baseline applied first — the two compose
             // rather than fight, since WithHealthMultiplier leaves ContactDamage untouched.
             // MV-1278: resolved early (not at its old call site below) so the elite roll can use the
@@ -615,8 +621,9 @@ namespace MaxWorlds.Enemies
             int areaIndex = ResolveAreaIndex();
 
             EnemyArchetype archetype = EnemyArchetype.For(kind, _worldConfig)
-                .WithHealthMultiplier(DevTuning.Or(DevTuning.RobotHealthMultiplier, DefaultRobotHealthMultiplier))
-                .Toughened(DifficultyDirector.ToughnessMultiplier);
+                .WithHealthMultiplier(DevTuning.Or(DevTuning.RobotHealthMultiplier, DefaultRobotHealthMultiplier));
+            // MV-1661: Area Threat of the area this spawner sits in (replaces the Invasion Level toughening)
+            archetype = AreaThreat.Apply(archetype, _worldConfig, _worldIndex, areaIndex);
             if (EliteRoll.TryRoll(_worldConfig?.dials, kind, areaIndex, out EliteAffix rolledAffix))
                 archetype = archetype.WithElite(rolledAffix);
             RobotEnemy e = Take(kind, archetype);

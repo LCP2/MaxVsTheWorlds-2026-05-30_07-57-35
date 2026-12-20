@@ -559,6 +559,11 @@ namespace MaxWorlds.UI
                 () => DevTuning.Or(DevTuning.WorldThreatGrowth, threatGrowthDefault),
                 v => DevTuning.WorldThreatGrowth = v, tab: TabArena);
 
+            float threatRampEndDefault = worldCfg?.dials != null ? worldCfg.dials.threatRampEnd : 1.5f;
+            Add("Threat ramp end", "x", 1f, 3f, threatRampEndDefault,
+                () => DevTuning.Or(DevTuning.ThreatRampEnd, threatRampEndDefault),
+                v => DevTuning.ThreatRampEnd = v, tab: TabArena);
+
             Add("Heavy from area", "area", 1f, 10f, heavyFromAreaDefault,
                 () => DevTuning.Or(DevTuning.WorldHeavyFromArea, heavyFromAreaDefault),
                 v => DevTuning.WorldHeavyFromArea = v, tab: TabArena);

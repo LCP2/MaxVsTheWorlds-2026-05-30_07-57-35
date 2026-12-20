@@ -119,6 +119,9 @@ namespace MaxWorlds.Arena
         private readonly List<(AreaGate gate, GateCondition condition, int areaIndex)> _hatchGates =
             new List<(AreaGate, GateCondition, int)>(4);
 
+        private static int WorldIndexOf(AreaAccumulationDirector areaDirector) =>
+            areaDirector != null ? areaDirector.ActiveWorldIndex : 0;   // MV-1661
+
         public void Configure(WorldConfig cfg, MapData map, MapBuild build, AreaAccumulationDirector areaDirector)
         {
             _cfg = cfg;
@@ -153,7 +156,7 @@ namespace MaxWorlds.Arena
                     if (spawner != null)
                     {
                         spawner.ConfigureAreaComposition(ResolveShedComposition(cfg, area));
-                        spawner.ConfigureWorldConfig(cfg);   // MV-701: so this shed's own spawns can resolve enemyOverrides
+                        spawner.ConfigureWorldConfig(cfg, WorldIndexOf(areaDirector));   // MV-701: so this shed's own spawns can resolve enemyOverrides
                         _shedSpawners.Add((area.index, spawner));
                     }
                 }
@@ -180,7 +183,7 @@ namespace MaxWorlds.Arena
                     if (repSpawner != null)
                     {
                         repSpawner.ConfigureAreaComposition(area.composition);
-                        repSpawner.ConfigureWorldConfig(cfg);
+                        repSpawner.ConfigureWorldConfig(cfg, WorldIndexOf(areaDirector));
                     }
 
                     // MV-776: stamps this box's stable id onto the component itself so a mid-run
@@ -269,7 +272,7 @@ namespace MaxWorlds.Arena
                     if (!build.Actors.TryGetValue(challengeCfg.id, out GameObject challengeGo) || challengeGo == null) continue;
 
                     EnemySpawner challengeSpawner = challengeGo.GetComponent<EnemySpawner>();
-                    if (challengeSpawner != null) challengeSpawner.ConfigureWorldConfig(cfg);
+                    if (challengeSpawner != null) challengeSpawner.ConfigureWorldConfig(cfg, WorldIndexOf(areaDirector));
                 }
             }
 
