@@ -682,6 +682,7 @@ namespace MaxWorlds.Arena
                 PrimarySecondaryCostMultiplier = 1f,
                 UpgradeCostScale = 1f,
                 PartsMultiplier = () => CellEconomyTuning.DefaultWorld1PartsMultiplier,
+                KillBudget = CellEconomyTuning.World1KillBudget,   // MV-1665
                 SupercellCadenceAreas = 1,
                 RackModuleDropsHere = false,
                 // MV-1155: World 1 only — 3.5 -> 4.5s, Lee's "producing robots too quickly" report.

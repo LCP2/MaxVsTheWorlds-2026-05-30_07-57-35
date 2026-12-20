@@ -53,8 +53,16 @@ namespace MaxWorlds.Pickups
         /// (<see cref="MaxWorlds.Core.DevTuning.ReefPartsMultiplier"/>).</summary>
         public const float DefaultReefPartsMultiplier = 2f;
 
-        /// <summary>MV-1663: World 1's robot Parts-drop multiplier (was a flat 1): fully upgraded by about a20 (a20 = 32% -> ~103% of the full-upgrade cost).</summary>
-        public const float DefaultWorld1PartsMultiplier = 4.33f;
+        /// <summary>MV-1665: World 1's robot Parts-drop multiplier is back to 1 (MV-1663's 4.33 also scaled every shed-spawned kill and the
+        /// rocket rate, which is linked to the legacy roll). Its Parts supply is now <see cref="World1KillBudget"/>.</summary>
+        public const float DefaultWorld1PartsMultiplier = 1f;
+
+        /// <summary>MV-1665: World 1's kill budget for 1-based <paramref name="area"/> - the old MV-1663 supply (CellsForArea x 4.33)
+        /// as a per-area cap, so kills stop paying once an area's budget is paid however many robots sheds spawn.</summary>
+        public static float World1KillBudget(int area) => CellsForArea(area) * World1KillBudgetScale;
+
+        /// <summary>MV-1665: scales <see cref="CellsForArea"/> into World 1's kill budget (a20 = 95-110% of the full-upgrade cost).</summary>
+        public const float World1KillBudgetScale = 4.33f;
 
         /// <summary>MV-1359: World 5's robot Parts-drop multiplier (<see cref="MaxWorlds.Arena.WorldDefinition.PartsMultiplier"/>). MV-1663 (0.7 -> 4.75): fully upgraded by about a20 (a20 = 40% -> ~103% of the full-upgrade cost).</summary>
         public const float DefaultWorld5PartsMultiplier = 4.75f;
