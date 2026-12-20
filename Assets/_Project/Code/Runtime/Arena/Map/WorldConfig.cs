@@ -1319,6 +1319,10 @@ namespace MaxWorlds.Arena
         /// Default 1.5 (a config that does not author it gets 1.5); <see cref="DevTuning.ThreatRampEnd"/>
         /// overrides it live.</summary>
         public float threatRampEnd = 1.5f;
+
+        /// <summary>MV-1661: the ceiling of the separate DAMAGE ramp. Default 1.0 - robot damage only keeps pace
+        /// with Max's effective health; dial up if the world proves too easy.</summary>
+        public float threatDamageRampEnd = 1.0f;
         public WorldBand band;
         public float[] pacingRhythm = Array.Empty<float>();
         public WorldToughnessCurve toughnessCurve;

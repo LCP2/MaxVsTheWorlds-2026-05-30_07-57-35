@@ -88,6 +88,13 @@ namespace MaxWorlds.Tests.EditMode
             float hm = AreaThreat.HealthMultiplier(city, brute.AreaIndex);
             Assert.AreEqual(840f * EnemySpawner.DefaultRobotHealthMultiplier * hm, brute.MaxHealth, 1f, $"City Brute max health in a{brute.AreaIndex}");
 
+            // Damage ramp: default dials keep damageMult at exactly Max's effective-health ratio; the dial retunes it live.
+            float effRatio = AreaThreat.EffectiveHealthAt(city, cityLast) / AreaThreat.EffectiveHealthAt(city, 1);
+            Assert.AreEqual(1f, AreaThreat.DamageMultiplier(city, cityLast) / effRatio, 0.01f, "City damageMult/(effHealth ratio), default dials");
+            DevTuning.ThreatDamageRampEnd = 1.5f;
+            Assert.AreEqual(1.5f, AreaThreat.DamageMultiplier(city, cityLast) / effRatio, 0.01f, "City damageMult/(effHealth ratio), ThreatDamageRampEnd = 1.5");
+            DevTuning.ThreatDamageRampEnd = null;
+
             // The ramp dial retunes live: 2.0 doubles the ratio-free multiplier.
             DevTuning.ThreatRampEnd = 2f;
             float cityRatio = AreaThreat.PowerAt(city, cityLast) / AreaThreat.PowerAt(city, 1);

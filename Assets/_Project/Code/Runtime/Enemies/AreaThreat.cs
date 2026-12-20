@@ -14,8 +14,8 @@ namespace MaxWorlds.Enemies
     ///
     /// The rule: at the Max the economy expects in area n, every robot takes its area-1 time-to-kill x ramp(n),
     /// and Max's time-to-die under the same robot fire is his area-1 value / ramp(n). So
-    /// <c>healthMult(n) = power(n)/power(1) x ramp(n)</c> and <c>damageMult(n) = effHealth(n)/effHealth(1) x ramp(n)</c>,
-    /// with <c>ramp(n) = lerp(1, rampEnd, (n-1)/(areaCount-1))</c>. power / effHealth come from
+    /// <c>healthMult(n) = power(n)/power(1) x ramp(n)</c> and <c>damageMult(n) = effHealth(n)/effHealth(1) x damageRamp(n)</c>,
+    /// with <c>healthRamp(n) = lerp(1, threatRampEnd, ...)</c> and a separate <c>damageRamp(n) = lerp(1, threatDamageRampEnd, ...)</c> (default 1.0: Lee 2026-12-20 - MV-1658's faster fast tier already raised contact danger, so damage only keeps pace with Max's effective health). power / effHealth come from
     /// <see cref="MaxPowerModel"/> at the RIG levels <see cref="WorldEconomyModel"/>'s cumulative Parts buy by area n.
     /// <c>rampEnd</c> is <c>dials.threatRampEnd</c> (default 1.5) or the live <see cref="DevTuning.ThreatRampEnd"/>.
     ///
@@ -29,6 +29,7 @@ namespace MaxWorlds.Enemies
         {
             public int AreaCount;
             public float AuthoredRampEnd = 1.5f;
+            public float AuthoredDamageRampEnd = 1f;
             public float[] Power;        // 1-based, single-target dps at the expected rig of each area
             public float[] EffHealth;    // 1-based
         }
@@ -63,6 +64,7 @@ namespace MaxWorlds.Enemies
                 {
                     AreaCount = n,
                     AuthoredRampEnd = cfg.dials.threatRampEnd,
+                    AuthoredDamageRampEnd = cfg.dials.threatDamageRampEnd,
                     Power = new float[n + 1],
                     EffHealth = new float[n + 1],
                 };
@@ -87,13 +89,22 @@ namespace MaxWorlds.Enemies
             return c == null ? 1f : DevTuning.Or(DevTuning.ThreatRampEnd, c.AuthoredRampEnd);
         }
 
-        /// <summary>ramp(n) = lerp(1, rampEnd, (n-1)/(areaCount-1)).</summary>
+        /// <summary>healthRamp(n) = lerp(1, threatRampEnd, (n-1)/(areaCount-1)).</summary>
         public static float Ramp(int worldIndex, int area)
         {
             Curve c = CurveFor(worldIndex);
             if (c == null || c.AreaCount < 2) return 1f;
             float t = (ClampArea(c, area) - 1f) / (c.AreaCount - 1f);
             return Mathf.Lerp(1f, DevTuning.Or(DevTuning.ThreatRampEnd, c.AuthoredRampEnd), t);
+        }
+
+        /// <summary>damageRamp(n) = lerp(1, threatDamageRampEnd, (n-1)/(areaCount-1)); default ceiling 1.0 (no ramp).</summary>
+        public static float DamageRamp(int worldIndex, int area)
+        {
+            Curve c = CurveFor(worldIndex);
+            if (c == null || c.AreaCount < 2) return 1f;
+            float t = (ClampArea(c, area) - 1f) / (c.AreaCount - 1f);
+            return Mathf.Lerp(1f, DevTuning.Or(DevTuning.ThreatDamageRampEnd, c.AuthoredDamageRampEnd), t);
         }
 
         /// <summary>power(n) / power(1): how much more damage Max deals at area n than at area 1 (1 for an unknown world).</summary>
@@ -114,7 +125,7 @@ namespace MaxWorlds.Enemies
 
         public static float HealthMultiplier(int worldIndex, int area) => PowerRatio(worldIndex, area) * Ramp(worldIndex, area);
 
-        public static float DamageMultiplier(int worldIndex, int area) => EffectiveHealthRatio(worldIndex, area) * Ramp(worldIndex, area);
+        public static float DamageMultiplier(int worldIndex, int area) => EffectiveHealthRatio(worldIndex, area) * DamageRamp(worldIndex, area);
 
         /// <summary>Max's modelled single-target dps at area <paramref name="area"/> (0 for an unknown world) - for logging/tests.</summary>
         public static float PowerAt(int worldIndex, int area)
