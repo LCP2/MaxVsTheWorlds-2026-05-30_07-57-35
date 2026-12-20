@@ -141,13 +141,13 @@ namespace MaxWorlds.Tests.EditMode
             WeaponSystemState.ApplyWorldLoadout(0);
             Assert.AreEqual(WeaponCatalog.PrimaryKind.Rcda, WeaponSystemState.ActivePrimary, "World 1 must still fire the RCDA");
             Assert.AreEqual(SecondaryKind.WaterBalloon, WeaponSystemState.SecondaryKind, "World 1 must still throw the Water Balloon");
-            Assert.AreEqual(1f, CellEconomyTuning.WorldPartsMultiplier(0), 0.0001f, "World 1's Parts multiplier must still be 1x");
+            Assert.AreEqual(CellEconomyTuning.DefaultWorld1PartsMultiplier, CellEconomyTuning.WorldPartsMultiplier(0), 0.0001f, "World 1's Parts multiplier must be its MV-1663 default");
 
             int stormdrainIndex = WorldCatalog.IndexOf(WorldIds.Stormdrain);
             WeaponSystemState.ApplyWorldLoadout(stormdrainIndex);
             Assert.AreEqual(WeaponCatalog.PrimaryKind.Lppe, WeaponSystemState.ActivePrimary, "World 2 must still fire the LPPE");
             Assert.AreEqual(SecondaryKind.ShoulderRack, WeaponSystemState.SecondaryKind, "World 2 must still fire the Shoulder Rack");
-            Assert.AreEqual(1f, CellEconomyTuning.WorldPartsMultiplier(stormdrainIndex), 0.0001f, "World 2's Parts multiplier must still be 1x");
+            Assert.AreEqual(1f, CellEconomyTuning.WorldPartsMultiplier(stormdrainIndex), 0.0001f, "World 2's Parts multiplier must still be 1x (its supply is the KillBudget curve)");
 
             int reefIndex = WorldCatalog.IndexOf(WorldIds.Reef);
             WeaponSystemState.ApplyWorldLoadout(reefIndex);

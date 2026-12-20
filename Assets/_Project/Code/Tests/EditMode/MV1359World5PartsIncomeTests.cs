@@ -37,7 +37,7 @@ namespace MaxWorlds.Tests.EditMode
         public void TearDown() => RigBoard.ResetForTests();
 
         [Test]
-        public void World5_FullBoardCoverageFirstReachedBetweenArea27And30()
+        public void World5_FullBoardCoverageFirstReachedBetweenArea10And20()
         {
             int w5 = WorldCatalog.IndexOf(WorldIds.Mothership);
             WorldConfig cfg = WorldLibrary.Load(WorldLibrary.Mothership);
@@ -48,8 +48,9 @@ namespace MaxWorlds.Tests.EditMode
 
             Debug.Log($"[MV-1359] W5 demand {demand}; coverage first reached at area {firstFull}; " +
                       $"cumulative at 1/10/20/25/27/30 = {cumulative[1]}/{cumulative[10]}/{cumulative[20]}/{cumulative[25]}/{cumulative[27]}/{cumulative[30]}");
-            Assert.That(firstFull, Is.InRange(27, 30),
-                $"World 5 cumulative Parts income ({cumulative[firstFull > 0 ? firstFull : 30]}) first covers demand {demand} at area {firstFull}; must be 27-30");
+            // MV-1663: World 5's Parts supply was raised so the whole board is fully upgraded by about a20 (was 27-30); the weapon-only demand here lands earlier still.
+            Assert.That(firstFull, Is.InRange(10, 20),
+                $"World 5 cumulative Parts income ({cumulative[firstFull > 0 ? firstFull : 30]}) first covers demand {demand} at area {firstFull}; must be 10-20");
 
             // AC3: World 4 (the Reef) is untouched -- same model, quoted for the before/after comparison.
             int w4 = WorldCatalog.IndexOf(WorldIds.Reef);
