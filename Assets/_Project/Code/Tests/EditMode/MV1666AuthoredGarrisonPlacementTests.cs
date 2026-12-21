@@ -27,8 +27,7 @@ namespace MaxWorlds.Tests.EditMode
         [TearDown]
         public void TearDown()
         {
-            GameObject bodies = GameObject.Find("Area Robots");
-            if (bodies != null) Object.DestroyImmediate(bodies);
+            DestroyAllRobotRoots();
             if (_directorGo != null) Object.DestroyImmediate(_directorGo);
             CameraTestUtil.RestoreAmbientMainCameras(_suppressed);
             RobotEnemy.ResetRegistry();
@@ -36,11 +35,23 @@ namespace MaxWorlds.Tests.EditMode
             DevTuning.Reset();
         }
 
+        // Place() builds two directors in one test; each makes its own top-level "Area Robots" root, and
+        // GameObject.Find returns only one, so the other's robots outlived the test and polluted MV363 (MV-1670).
+        private static void DestroyAllRobotRoots()
+        {
+            GameObject bodies;
+            while ((bodies = GameObject.Find("Area Robots")) != null) Object.DestroyImmediate(bodies);
+            // Belt and braces: a robot parented anywhere else must not outlive the test either.
+            foreach (RobotEnemy r in Object.FindObjectsByType<RobotEnemy>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (r != null) Object.DestroyImmediate(r.gameObject);
+        }
+
         private AreaAccumulationDirector Place(string world, out WorldConfig cfg)
         {
             cfg = WorldLibrary.Load(world);
             Assert.IsTrue(WorldMapLoader.TryLoad(cfg, out MapData map, out string why), why);
             if (_directorGo != null) Object.DestroyImmediate(_directorGo);
+            DestroyAllRobotRoots();
             RobotEnemy.ResetRegistry();
             _directorGo = new GameObject("Area Accumulation");
             var director = _directorGo.AddComponent<AreaAccumulationDirector>();
