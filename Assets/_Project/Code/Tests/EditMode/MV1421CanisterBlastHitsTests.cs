@@ -134,15 +134,15 @@ namespace MaxWorlds.Tests.EditMode
             Assert.IsTrue(canister.IsFusing, "setup failure: lethal damage must start the fuse");
             for (int i = 0; i < 20; i++) canister.Tick(0.1f);
 
-            Assert.AreEqual(120f, maxBefore - max.Current, 0.01f, "Max, 2 m away, must take the full 120");
+            Assert.AreEqual(0.5f * max.Max, maxBefore - max.Current, 0.01f, "Max, 2 m away, must take 50% of his max health (MV-1669)");
             Assert.LessOrEqual(bruiser2.HealthCurrent, 0f, "a bruiser 2 m away must be dead");
             Assert.AreEqual(120f, heavyBefore - heavy2.HealthCurrent, 0.01f,
                 "a heavy 2 m away must take 120 and survive");
             Assert.Greater(heavy2.HealthCurrent, 0f, "a heavy (260 HP) must survive a 120 blast");
-            Assert.AreEqual(80f, bruiser5Before - bruiser5.HealthCurrent, 1f,
-                "a bruiser 5 m away takes the linear fall-off: 80");
+            Assert.AreEqual(0f, bruiser5Before - bruiser5.HealthCurrent, 0.001f,
+                "a bruiser 5 m away is beyond the 4 m blast (MV-1669)");
             Assert.AreEqual(0f, rusher7Before - rusher7.HealthCurrent, 0.001f,
-                "a robot beyond 6 m must take no damage");
+                "a robot beyond 4 m must take no damage");
         }
     }
 }
