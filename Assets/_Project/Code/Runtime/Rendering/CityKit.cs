@@ -1187,6 +1187,8 @@ namespace MaxWorlds.Rendering
 
         public static readonly Color RailingIron = Rgb(22, 52, 38);
         public static readonly Color RailingGold = Rgb(200, 164, 64);
+        /// <summary>MV-1674: rail / post cross-section multiplier over the MV-1502 sizes.</summary>
+        public const float RailThickness = 1.5f;
 
         /// <summary>MV-1502: a 1.1 m dark-green iron railing run - ONE mesh (two sub-meshes: iron, gold
         /// finials), so it batches with the rest of the cover. The run goes along the collider's longer
@@ -1210,6 +1212,10 @@ namespace MaxWorlds.Rendering
             const float height = 1.1f;
             const float barSpacing = 0.125f;
             const float tipH = 0.1f;
+            // MV-1674: 1.5x thicker rails and posts. A run along world Z is seen end-on from the play camera, so its
+            // across-run (X) thickness is also floored at ~5 px (0.11 m at ~48 px/m) to read as clearly as an X run.
+            const float thick = RailThickness;
+            float railAcross = alongX ? 0.05f * thick : Mathf.Max(0.05f * thick, 0.11f);
 
             var iron = new RailingMeshBuilder();
             var gold = new RailingMeshBuilder();
@@ -1224,16 +1230,16 @@ namespace MaxWorlds.Rendering
                 if (i == posts - 1 && dropEndPost) continue;
                 if (dropPosts != null && ContainsIndex(dropPosts, i)) continue;
                 float u = u0 + length * i / (posts - 1);
-                iron.Box(new Vector3(u, bodyTop * 0.5f, 0f), new Vector3(0.09f, bodyTop, 0.09f));
+                iron.Box(new Vector3(u, bodyTop * 0.5f, 0f), new Vector3(0.09f * thick, bodyTop, 0.09f * thick));
                 gold.Pyramid(new Vector3(u, bodyTop, 0f), 0.07f, tipH);
             }
-            iron.Box(new Vector3(uMid, bodyTop - 0.05f, 0f), new Vector3(length, 0.06f, 0.05f));
-            iron.Box(new Vector3(uMid, 0.16f, 0f), new Vector3(length, 0.06f, 0.05f));
+            iron.Box(new Vector3(uMid, bodyTop - 0.05f, 0f), new Vector3(length, 0.06f * thick, railAcross));
+            iron.Box(new Vector3(uMid, 0.16f, 0f), new Vector3(length, 0.06f * thick, railAcross));
             int bars = Mathf.Max(1, Mathf.RoundToInt(length / barSpacing));
             for (int b = 0; b < bars; b++)
             {
                 float u = u0 + (b + 0.5f) * length / bars;
-                iron.Box(new Vector3(u, bodyTop * 0.5f, 0f), new Vector3(0.022f, bodyTop - 0.02f, 0.022f));
+                iron.Box(new Vector3(u, bodyTop * 0.5f, 0f), new Vector3(0.022f * thick, bodyTop - 0.02f, 0.022f * thick));
                 gold.Pyramid(new Vector3(u, bodyTop - 0.02f, 0f), 0.034f, tipH * 0.7f);
             }
 
@@ -1254,7 +1260,7 @@ namespace MaxWorlds.Rendering
             var iron = new RailingMeshBuilder();
             var gold = new RailingMeshBuilder();
             const float body = 1.0f, tipH = 0.1f;
-            iron.Box(new Vector3(0f, body * 0.5f, 0f), new Vector3(0.14f, body, 0.14f));
+            iron.Box(new Vector3(0f, body * 0.5f, 0f), new Vector3(0.14f * RailThickness, body, 0.14f * RailThickness));
             gold.Pyramid(new Vector3(0f, body, 0f), 0.07f * 1.6f, tipH * 1.6f);
             return FinishRailing(root, "Post", "RailingJunctionPost", iron, gold, true, at);
         }

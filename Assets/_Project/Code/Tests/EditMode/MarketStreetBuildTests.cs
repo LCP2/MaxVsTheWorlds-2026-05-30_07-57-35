@@ -122,14 +122,17 @@ namespace MaxWorlds.Tests.EditMode
                 bool railing = piece.Cover.Dressing == CoverDressing.Railing;
                 bool skipMinX = railing && size.x <= size.z;
                 bool skipMinZ = railing && size.z < size.x;
+                // MV-1674: railing runs are deliberately lengthened / trimmed by up to RailingJunctions.Reach at each end
+                // to meet a neighbouring run at a corner, so their run-axis extent may differ from the collider by 2 x Reach.
+                float railTol = railing ? 2f * RailingJunctions.Reach : 0f;
 
-                if (!skipMinX && b.size.x < size.x * minFraction - eps)
+                if (!skipMinX && b.size.x < size.x * minFraction - railTol - eps)
                     failures.Add($"{piece.Cover.Name} ({piece.Cover.Dressing}): X extent {b.size.x:F2} is under 90% of {size.x:F2}");
-                if (b.size.x > size.x + maxOverrun + eps)
+                if (b.size.x > size.x + maxOverrun + railTol + eps)
                     failures.Add($"{piece.Cover.Name} ({piece.Cover.Dressing}): X extent {b.size.x:F2} overruns {size.x:F2} by more than {maxOverrun:F2}");
-                if (!skipMinZ && b.size.z < size.z * minFraction - eps)
+                if (!skipMinZ && b.size.z < size.z * minFraction - railTol - eps)
                     failures.Add($"{piece.Cover.Name} ({piece.Cover.Dressing}): Z extent {b.size.z:F2} is under 90% of {size.z:F2}");
-                if (b.size.z > size.z + maxOverrun + eps)
+                if (b.size.z > size.z + maxOverrun + railTol + eps)
                     failures.Add($"{piece.Cover.Name} ({piece.Cover.Dressing}): Z extent {b.size.z:F2} overruns {size.z:F2} by more than {maxOverrun:F2}");
                 if (b.size.y < size.y * minHeightFraction - eps)
                     failures.Add($"{piece.Cover.Name} ({piece.Cover.Dressing}): height {b.size.y:F2} is under 90% of {size.y:F2}");

@@ -9,8 +9,9 @@ namespace MaxWorlds.Rendering
     /// <c>CityKit.BuildRailing</c> applies), so "start" is the -u end: min X, or max Z.</summary>
     public static class RailingJunctions
     {
-        public const float Reach = 0.35f;        // how far a rail may be extended / trimmed, and the join tolerance
+        public const float Reach = 0.75f;  // MV-1674: was 0.35        // how far a rail may be extended / trimmed, and the join tolerance
         public const float MergePosts = 0.05f;   // junction posts closer than this are one post
+        public const float MinRun = 0.5f;        // MV-1674: a join may never trim a run shorter than this (no authored rail vanishes)
         public const float PostClear = 0.3f;     // a regular post this close to a junction post is dropped
 
         public struct Run
@@ -99,6 +100,7 @@ namespace MaxWorlds.Rendering
                     if (best < 0) continue;
 
                     float ext = Vector3.Dot(bestJ - p, dirA) * (end == 0 ? -1f : 1f); // + lengthens
+                    if (a.Length + a.StartOffset + a.EndOffset + ext < Mathf.Min(MinRun, a.Length)) continue;
                     if (end == 0) { a.StartOffset = ext; a.DropStartPost = true; }
                     else { a.EndOffset = ext; a.DropEndPost = true; }
                     res.Runs[i] = a;
