@@ -8,8 +8,8 @@ namespace MaxWorlds.Tests.EditMode
     /// <summary>
     /// MV-1645 - ONE test (MV-465 Rule 1), Tier 2 resolved values, on the real City (V17). The City loads through
     /// WorldMapLoader.TryLoad with no violations; a18 is the pylon vault holding a pylon for each of a16_rep1,
-    /// a16_rep2, a17_rep2 and a19_rep1; and every a22 pylon gets >= 240 total Canister.BlastDamageAt from the
-    /// canisters chain-reachable (links of <= 5 m) from one within blast radius of it.
+    /// a16_rep2, a17_rep2 and a19_rep1; and a22 still has canisters and pylons (MV-1669 retired the
+    /// per-pylon fuse-damage >= 240 assertion pending Lee's a22 redraw at the 4 m blast).
     /// </summary>
     public sealed class MV1645CityV17Tests
     {
@@ -34,33 +34,10 @@ namespace MaxWorlds.Tests.EditMode
             foreach (string id in new[] { "a16_rep1", "a16_rep2", "a17_rep2", "a19_rep1" })
                 Assert.IsTrue(fed.Contains(id), $"a18 has no pylon feeding {id}; it feeds: {string.Join(",", fed)}");
 
-            WorldCanister[] cs = a22.canisters;
-            Assert.Greater(cs.Length, 0, "a22 has no canisters");
-            var comp = new int[cs.Length];
-            for (int i = 0; i < cs.Length; i++) comp[i] = i;
-            bool changed = true;
-            while (changed)
-            {
-                changed = false;
-                for (int i = 0; i < cs.Length; i++)
-                    for (int j = 0; j < cs.Length; j++)
-                    {
-                        if (comp[j] >= comp[i] || Dist(cs[i].x, cs[i].z, cs[j].x, cs[j].z) > 5f) continue;
-                        comp[i] = comp[j]; changed = true;
-                    }
-            }
-
+            // MV-1669 (Lee ruling 2026-12-21): the 4 m canister blast applies to everything and Lee will redraw a22
+            // himself, so the old "every a22 fuse kills its pylon (>= 240)" assertion is retired until the redraw.
+            Assert.Greater(a22.canisters.Length, 0, "a22 has no canisters");
             Assert.Greater(a22.pylons.Length, 0, "a22 has no pylons");
-            foreach (WorldPylon p in a22.pylons)
-            {
-                var live = new HashSet<int>();
-                for (int i = 0; i < cs.Length; i++)
-                    if (Canister.BlastDamageAt(Dist(p.x, p.z, cs[i].x, cs[i].z)) > 0f) live.Add(comp[i]);
-                float total = 0f;
-                for (int i = 0; i < cs.Length; i++)
-                    if (live.Contains(comp[i])) total += Canister.BlastDamageAt(Dist(p.x, p.z, cs[i].x, cs[i].z));
-                Assert.GreaterOrEqual(total, 240f, $"a22 pylon {p.id} at ({p.x},{p.z}) takes only {total} from its fuse");
-            }
         }
 
         private static float Dist(float ax, float az, float bx, float bz)

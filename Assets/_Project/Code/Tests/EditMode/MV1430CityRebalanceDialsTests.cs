@@ -229,7 +229,7 @@ namespace MaxWorlds.Tests.EditMode
             Blast(city, out float heavyTaken, out bool bruiserDead, out float maxTaken);
             Assert.AreEqual(240f, heavyTaken, 0.01f, "a City heavy 2 m from the blast takes 240");
             Assert.IsTrue(bruiserDead, "a City bruiser (200 HP) 2 m from the blast must die to 240");
-            Assert.AreEqual(120f, maxTaken, 0.01f, "Max, 2 m from the blast, still takes 120");
+            Assert.AreEqual(0.5f * PlayerHealth.DefaultMaxHealth, maxTaken, 0.01f, "Max, 2 m from the blast, takes 50% of his max health (MV-1669)");
         }
     }
 }

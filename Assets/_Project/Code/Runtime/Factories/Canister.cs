@@ -32,10 +32,12 @@ namespace MaxWorlds.Factories
         // --- Ticket's own numbers ---
         private const float CanisterHealth = 80f;           // MV-1417: doubled from 40
         private const float FuseDuration = 1.0f;           // ">= 60 frames" at 60fps
-        private const float BlastRadius = 6f;               // MV-1421: doubled from 3 m (Lee, 23 Nov)
-        private const float BlastFullRadius = 3f;           // full damage out to here...
+        private const float BlastRadius = 4f;               // MV-1669: 6 -> 4 m (Lee, 21 Dec: two sheet squares smaller; MV-1421 had doubled 3 -> 6)
+        private const float BlastFullRadius = 2f;           // full damage out to here (MV-1669: 3 -> 2)...
         private const float BlastDamageInner = 120f;        // ...then a linear fall...
         private const float BlastDamageEdge = 60f;          // ...to this at BlastRadius
+        private const float BlastMaxShareInner = 0.5f;      // MV-1669: Max loses this share of his max health out to BlastFullRadius...
+        private const float BlastMaxShareEdge = 0.25f;      // ...falling linearly to this at BlastRadius
         private const float BlastQueryMargin = 1.5f;        // a big body's pivot can sit this far from its collider
         private const float ScorchLife = 5f;                // "a scorch decal that fades in 5 s" (AmbienceVfx.CanisterScorchLife)
         private const float HitFlashDuration = 0.08f;       // MV-1417: whole drum flashes white this long per hit
@@ -415,13 +417,22 @@ namespace MaxWorlds.Factories
         // was reached, and OverlapSphereNonAlloc drops the rest silently.
         private static readonly Collider[] s_hits = new Collider[256];
 
-        /// <summary>The damage a target <paramref name="distance"/> metres from the blast takes: 120 out to
-        /// 3 m, then a linear fall to 60 at 6 m (MV-1421, Lee 23 Nov); 0 beyond the radius.</summary>
+        /// <summary>The damage a robot / boss / device <paramref name="distance"/> metres from the blast takes:
+        /// 120 out to 2 m, then a linear fall to 60 at 4 m (MV-1421, MV-1669); 0 beyond the radius.</summary>
         public static float BlastDamageAt(float distance)
         {
             if (distance > BlastRadius) return 0f;
             if (distance <= BlastFullRadius) return BlastDamageInner;
             return Mathf.Lerp(BlastDamageInner, BlastDamageEdge, (distance - BlastFullRadius) / (BlastRadius - BlastFullRadius));
+        }
+
+        /// <summary>MV-1669: the share of Max's MAX health the blast takes at <paramref name="distance"/>:
+        /// 50% out to 2 m, a linear fall to 25% at 4 m, 0 beyond.</summary>
+        public static float BlastMaxHealthShareAt(float distance)
+        {
+            if (distance > BlastRadius) return 0f;
+            if (distance <= BlastFullRadius) return BlastMaxShareInner;
+            return Mathf.Lerp(BlastMaxShareInner, BlastMaxShareEdge, (distance - BlastFullRadius) / (BlastRadius - BlastFullRadius));
         }
 
         /// <summary>Advances the blast front by <paramref name="dt"/> and damages every not-yet-hit damageable
@@ -465,7 +476,9 @@ namespace MaxWorlds.Factories
                 if (!CombatLevel.SameLevel(map, _blastPoint, tr.position)) continue;
 
                 _blastHit.Add(d);
-                float blastDamage = BlastDamageAt(distance);
+                float blastDamage = d is MaxWorlds.Player.PlayerHealth maxHealth
+                    ? BlastMaxHealthShareAt(distance) * maxHealth.Max    // MV-1669: a share of Max's max health
+                    : BlastDamageAt(distance);
                 if (d is RobotEnemy) blastDamage *= RobotDamageMultiplier;   // MV-1430
                 d.TakeDamage(new DamageInfo(blastDamage, _blastPoint, Vector3.up, Team.Neutral,
                     source: DamageSource.Environment));

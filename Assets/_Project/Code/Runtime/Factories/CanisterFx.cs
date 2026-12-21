@@ -18,7 +18,7 @@ namespace MaxWorlds.Factories
         // --- Ticket numbers ---
         public const float HitStreakLife = 0.2f;            // "gone within 0.25 s"
         private const float FireballStartRadius = 0.45f;   // MV-1421: fireball scaled 1.5x
-        public const float FireballMaxRadius = 3.75f;
+        public const float FireballMaxRadius = 2.5f;   // MV-1669: 3.75 -> 2.5 with the 6 -> 4 m blast
         private const float FireballGrowTime = 0.2f;
         private const float FireballLife = 0.7f;
         // MV-1421: the ring of fire - 0 -> blast radius at 15 m/s (0.4 s for 6 m), fading over a further 0.3 s.
