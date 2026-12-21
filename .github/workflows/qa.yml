@@ -1,17 +1,19 @@
 name: QA
 
 # MV-518: the fast, per-ticket half of the old build.yml. Every push to main gets its
-# own EditMode test verdict in ~5 minutes instead of waiting behind the WebGL build,
-# which was 81% of run #515's 30m 14s total. The WebGL build+deploy itself moved to
-# deploy.yml, which batches many QA-passed tickets into one publish instead of paying
-# for a full build on every single commit.
+# own EditMode test verdict; the WebGL build+deploy lives in deploy.yml.
+#
+# 2026-12-22 (Lee): QA is TARGETED. The single worker already runs the full EditMode
+# suite (cc-verify, 15 shards) on the exact main it merges, so this run only proves the
+# commit on a clean Linux checkout: compile + the test classes the commit adds/changes
+# + one all-worlds smoke class. The FULL suite moved to nightly.yml (02:00 Sydney),
+# which gates TestFlight releases instead of every staging deploy. The hourly sweep
+# that re-ran the full suite 24x a day is gone.
 
 on:
   push:
     branches: [main]
   workflow_dispatch: {}
-  schedule:
-    - cron: '17 * * * *'   # hourly sweep: a green run moves every stuck QA Running ticket on (Lee, 2026-12-16)
   pull_request:
 
 concurrency:
@@ -24,24 +26,36 @@ permissions:
 
 jobs:
   # ---------------------------------------------------------------------------
-  # 1. Compile + run EditMode tests. If this fails, the ticket does not pass QA.
+  # 1. Compile + run the commit's own EditMode tests + smoke. If this fails, the
+  #    ticket does not pass QA.
   # ---------------------------------------------------------------------------
   test:
     name: Test
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           lfs: true
+          fetch-depth: 0
+      - name: Pick the commit's test classes
+        id: pick
+        env:
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -uo pipefail
+          SMOKE="MV764CoverVocabularyTests" # loads every world config end to end
+          if [ -z "${BEFORE:-}" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then BEFORE="${GITHUB_SHA}~1"; fi
+          CLASSES=$(git diff --name-only --diff-filter=AM "$BEFORE" "$GITHUB_SHA" -- 'Assets/_Project/Code/Tests/EditMode/*.cs' \
+            | xargs -r -n1 basename | sed 's/\.cs$//' | sort -u | tr '\n' ';')
+          FILTER="${CLASSES}${SMOKE}"
+          echo "Test filter: $FILTER"
+          echo "filter=$FILTER" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
           path: Library
-          # MV-460: Assets/** deliberately NOT in the key. It changes on every commit, so the
-          # exact key never hit, every run fell back to restore-keys AND uploaded a fresh ~GB
-          # cache. Unity reimports changed assets from a restored Library anyway.
-          # MV-517: key is scoped per-job (was identical to build's key, so whichever job
-          # saved second found the entry already there and silently skipped saving).
+          # MV-460: Assets/** deliberately NOT in the key (it changes every commit).
+          # MV-517: key is scoped per-job.
           key: Library-editmode-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}
           restore-keys: Library-editmode-
       - uses: game-ci/unity-test-runner@v4.3.2
@@ -53,6 +67,7 @@ jobs:
           unityVersion: auto # reads ProjectSettings/ProjectVersion.txt
           testMode: editmode
           githubToken: ${{ secrets.GITHUB_TOKEN }}
+          customParameters: -testFilter ${{ steps.pick.outputs.filter }}
 
   # ---------------------------------------------------------------------------
   # 2. MV-518: tell Jira this ticket passed QA. Ported from build.yml's old
