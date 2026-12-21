@@ -398,6 +398,14 @@ namespace MaxWorlds.Weapons
         public static float SentinelDamagePerShot(int level, float baseDamage, float perLevel) =>
             Mathf.Max(0f, baseDamage) + Mathf.Max(0f, perLevel) * Mathf.Max(0, level);
 
+        /// <summary>MV-1673: the share of Max's modelled primary single-target DPS a sentinel deals at Damage (u_dmg)
+        /// level <paramref name="level"/>: 15% at level 0 rising linearly to 100% at <see cref="SentinelDamageMaxLevel"/>.</summary>
+        public static float SentinelDamageShare(int level) =>
+            0.15f + 0.85f * Mathf.Clamp01(Mathf.Max(0, level) / (float)SentinelDamageMaxLevel);
+
+        /// <summary>MV-1673: the Damage (u_dmg) level that reaches the full 100% share.</summary>
+        public const int SentinelDamageMaxLevel = 15;
+
         /// <summary>How far the sentinel's auto-fire reaches at Range (u_rng) Level 0 — a little past
         /// the primary's own authored base reach (<see cref="MaxWorlds.Combat.WaterBlaster.DefaultRange"/>,
         /// 5 m) so a placed turret threatens the space around it, not just an adjacent robot.</summary>

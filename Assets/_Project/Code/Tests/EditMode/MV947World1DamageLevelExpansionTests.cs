@@ -36,7 +36,7 @@ namespace MaxWorlds.Tests.EditMode
         {
             Assert.That(RigBoard.ActiveWorldIndex, Is.EqualTo(0), "fixture: World 1's board must be active by default");
             Assert.That(RigBoard.MaxLevel("p_dmg"), Is.EqualTo(7), "World 1's PRIMARY Damage track must cap at 7 levels");
-            Assert.That(RigBoard.MaxLevel("u_dmg"), Is.EqualTo(8), "World 1's Sentinel Damage track must cap at 8 levels");
+            Assert.That(RigBoard.MaxLevel("u_dmg"), Is.EqualTo(15), "World 1's Sentinel Damage track must cap at 15 levels (MV-1673)");
 
             // --- Primary (RCDA) damage: p_dmg is owned from run start at level 1 (RigBoard.StartLevel);
             // raise it to its real (board-read) cap, then read the resolved per-tick damage through the
@@ -77,20 +77,20 @@ namespace MaxWorlds.Tests.EditMode
             Assert.That(damageAtL5, Is.EqualTo(14f).Within(1e-4f), "L5's resolved per-shot must be 4 + 2*5 = 14");
 
             while (RigState.RaiseLevel("u_dmg")) { }
-            Assert.That(RigState.Level("u_dmg"), Is.EqualTo(8));
-            Assert.That(RigState.RaiseLevel("u_dmg"), Is.False, "must not level past the new cap of 8");
+            Assert.That(RigState.Level("u_dmg"), Is.EqualTo(15));
+            Assert.That(RigState.RaiseLevel("u_dmg"), Is.False, "must not level past the cap of 15");
 
             int damageLevel = RigState.Level("u_dmg");
             float damageAtL8 = AbilityTuning.SentinelDamagePerShot(
                 damageLevel, AbilityTuning.DefaultSentinelBaseDamage, AbilityTuning.DefaultSentinelDamagePerLevel);
-            Assert.That(damageAtL8, Is.EqualTo(20f).Within(1e-4f), "L8's resolved per-shot must be 4 + 2*8 = 20");
+            Assert.That(damageAtL8, Is.EqualTo(34f).Within(1e-4f), "legacy flat formula (fallback): 4 + 2*15 = 34");
             Assert.That(damageAtL8, Is.GreaterThan(damageAtL5), "L8's resolved per-shot must be strictly greater than today's L5 value");
 
             // --- AC3: World 2's own board (rig_board.world2.json) must be untouched by this ticket's
             // World 1-only change — snapshotted without disturbing the World 1 board this test otherwise runs against.
             RigBoard.UseWorld(WorldCatalog.IndexOf(WorldIds.Stormdrain)); // rig_board.world2.json
             Assert.That(RigBoard.MaxLevel("p_dmg"), Is.EqualTo(8), "World 2's POWER/p_dmg cap (MV-844) must stay 8");
-            Assert.That(RigBoard.MaxLevel("u_dmg"), Is.EqualTo(10), "World 2's Sentinel Damage cap (MV-840) must stay 10");
+            Assert.That(RigBoard.MaxLevel("u_dmg"), Is.EqualTo(15), "World 2's Sentinel Damage cap is 15 (MV-1673)");
         }
     }
 }

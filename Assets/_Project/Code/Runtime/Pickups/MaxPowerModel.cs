@@ -93,6 +93,25 @@ namespace MaxWorlds.Pickups
             return dps;
         }
 
+        /// <summary>MV-1673: Max's PRIMARY-only single-target damage per second at <paramref name="levels"/> (no secondary) - what a
+        /// sentinel's damage is a share of. Same primary formulas as <see cref="DamagePerSecond"/>.</summary>
+        public static float PrimaryDamagePerSecond(int worldIndex, IReadOnlyDictionary<string, int> levels)
+        {
+            WorldDefinition row = WorldCatalog.Get(worldIndex);
+            WeaponCatalog.PrimaryKind primary = row.PrimaryWeapon;
+            float V(string id) =>
+                levels.TryGetValue(id, out int l) && RigEffectLines.TryValue(primary, row.SecondaryWeapon, id, l, out float v, out _) ? v : 0f;
+            switch (primary)
+            {
+                case WeaponCatalog.PrimaryKind.Rcda: return V("p_dmg") / WaterBlaster.DefaultFireInterval;
+                case WeaponCatalog.PrimaryKind.Undertow: return V("p_dmg") / Undertow.DefaultFireInterval;
+                case WeaponCatalog.PrimaryKind.Lppe:
+                case WeaponCatalog.PrimaryKind.Ricochet: return V("p_dmg") * V("p_rof");
+                case WeaponCatalog.PrimaryKind.LightMissile: return V("p_dmg") * V("p_cnt") * V("p_rof");
+            }
+            return 0f;
+        }
+
         /// <summary>MV-1671: single-target damage Max can deal from ONE full energy tank plus ONE full rocket rack
         /// at <paramref name="levels"/> on <paramref name="worldIndex"/>'s native loadout. Tank = the primary's own
         /// max energy at its capacity level; shots per tank = tank / energy per shot (continuous primaries: tank /

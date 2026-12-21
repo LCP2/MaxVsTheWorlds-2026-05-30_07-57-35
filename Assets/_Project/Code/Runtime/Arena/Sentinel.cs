@@ -618,6 +618,8 @@ namespace MaxWorlds.Arena
         /// Range were the two that didn't, which is why buying <c>u_mov</c> after deployment used to
         /// do nothing for a sentinel already on the field. Refreshes on <see cref="RigState.Changed"/>
         /// rather than every frame — this runs on iOS. No-op before <see cref="Init"/> has run.</summary>
+        private AreaAccumulationDirector _areaDirector;   // MV-1673
+
         private void RefreshFromRigState()
         {
             if (_health == null) return;
@@ -629,8 +631,8 @@ namespace MaxWorlds.Arena
 
             // Retune raises the ceiling only — Current is left exactly where it was, never refilled
             // (MV-604 item 5: raising the cap must not be a free heal).
-            float newMaxHp = AbilityTuning.SentinelMaxHp(
-                RigState.Level("u_hp"), AbilityTuning.DefaultSentinelBaseHp, AbilityTuning.DefaultSentinelHpPerLevel);
+            AreaThreat.ResolvePlayed(ref _areaDirector, out int world, out int area);
+            float newMaxHp = AreaThreat.SentinelMaxHp(world, area, RigState.Level("u_hp"));   // MV-1673
             _health.Retune(newMaxHp);
         }
 
@@ -917,10 +919,8 @@ namespace MaxWorlds.Arena
             _fireCooldown = _fireInterval;
 
             int damageLevel = RigState.Level("u_dmg");
-            float damage = AbilityTuning.SentinelDamagePerShot(
-                damageLevel,
-                AbilityTuning.DefaultSentinelBaseDamage,
-                AbilityTuning.DefaultSentinelDamagePerLevel);
+            AreaThreat.ResolvePlayed(ref _areaDirector, out int world, out int area);
+            float damage = AreaThreat.SentinelDamagePerShot(world, area, damageLevel);   // MV-1673
 
             Vector3 dir = targetPosition - transform.position; dir.y = 0f;
             dir = dir.sqrMagnitude > 1e-4f ? dir.normalized : Vector3.forward;

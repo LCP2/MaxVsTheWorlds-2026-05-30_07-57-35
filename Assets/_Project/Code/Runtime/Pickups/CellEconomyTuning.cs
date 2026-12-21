@@ -62,7 +62,7 @@ namespace MaxWorlds.Pickups
         public static float World1KillBudget(int area) => CellsForArea(area) * World1KillBudgetScale;
 
         /// <summary>MV-1665: scales <see cref="CellsForArea"/> into World 1's kill budget (a20 = 95-110% of the full-upgrade cost).</summary>
-        public const float World1KillBudgetScale = 4.33f;
+        public const float World1KillBudgetScale = 4.55f;   // MV-1673: 4.33 -> 4.55 after u_dmg 8 -> 15 raised the full-upgrade cost (a20 94.0% -> ~99%)
 
         /// <summary>MV-1359: World 5's robot Parts-drop multiplier (<see cref="MaxWorlds.Arena.WorldDefinition.PartsMultiplier"/>). MV-1663 (0.7 -> 4.75): fully upgraded by about a20 (a20 = 40% -> ~103% of the full-upgrade cost).</summary>
         public const float DefaultWorld5PartsMultiplier = 4.75f;

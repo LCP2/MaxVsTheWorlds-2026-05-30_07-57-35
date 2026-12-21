@@ -156,7 +156,7 @@ namespace MaxWorlds.Weapons
                 case "m_tp": v = AbilityTuning.TeleportDistance(l,
                     DevTuning.Or(DevTuning.TeleportBaseDistance, AbilityTuning.DefaultTeleportBaseDistance),
                     DevTuning.Or(DevTuning.TeleportDistancePerLevel, AbilityTuning.DefaultTeleportDistancePerLevel)); u = "m"; return true;
-                case "u_dmg": v = AbilityTuning.SentinelDamagePerShot(l, AbilityTuning.DefaultSentinelBaseDamage, AbilityTuning.DefaultSentinelDamagePerLevel); return true;
+                case "u_dmg": v = Mathf.Round(100f * AbilityTuning.SentinelDamageShare(l)); u = "%"; return true;   // MV-1673: share of Max's primary dps
                 case "u_rng": v = AbilityTuning.SentinelRange(l, AbilityTuning.DefaultSentinelRange, AbilityTuning.DefaultSentinelRangePerLevel); u = "m"; return true;
                 case "u_hp": v = AbilityTuning.SentinelMaxHp(l, AbilityTuning.DefaultSentinelBaseHp, AbilityTuning.DefaultSentinelHpPerLevel); return true;
                 case "u_mov": v = AbilityTuning.SentinelMoveSpeed(l, AbilityTuning.DefaultSentinelMoveSpeedPerLevel); u = "m/s"; return true;

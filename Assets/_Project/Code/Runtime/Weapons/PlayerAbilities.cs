@@ -1046,8 +1046,9 @@ namespace MaxWorlds.Weapons
             // this on — see SentinelReady's own doc comment for why.
             if (!PickupWallet.TrySpendPowerCells(SentinelCost)) return false;
 
-            float maxHp = AbilityTuning.SentinelMaxHp(
-                RigState.Level("u_hp"), AbilityTuning.DefaultSentinelBaseHp, AbilityTuning.DefaultSentinelHpPerLevel);
+            AreaAccumulationDirector areaDirector = null;
+            AreaThreat.ResolvePlayed(ref areaDirector, out int sentinelWorld, out int sentinelArea);
+            float maxHp = AreaThreat.SentinelMaxHp(sentinelWorld, sentinelArea, RigState.Level("u_hp"));   // MV-1673
             float range = AbilityTuning.SentinelRange(
                 RigState.Level("u_rng"), AbilityTuning.DefaultSentinelRange, AbilityTuning.DefaultSentinelRangePerLevel);
             float moveSpeed = AbilityTuning.SentinelMoveSpeed(

@@ -23,6 +23,7 @@ namespace MaxWorlds.Enemies
             public int AreaCount;
             public float AuthoredDamageRampEnd = 1f;
             public float[] Power;        // 1-based, single-target dps at the expected rig of each area
+            public float[] PrimaryPower; // 1-based, MV-1673 primary-only single-target dps
             public float[] FullLoadout;  // 1-based, MV-1671 full-loadout damage at the expected rig of each area
             public ToughnessShares Shares;
             public float[] EffHealth;    // 1-based
@@ -59,6 +60,7 @@ namespace MaxWorlds.Enemies
                     AreaCount = n,
                     AuthoredDamageRampEnd = cfg.dials.threatDamageRampEnd,
                     Power = new float[n + 1],
+                    PrimaryPower = new float[n + 1],
                     FullLoadout = new float[n + 1],
                     Shares = cfg.dials.toughnessShares ?? (cfg.dials.toughnessShares = new ToughnessShares()),
                     EffHealth = new float[n + 1],
@@ -68,6 +70,7 @@ namespace MaxWorlds.Enemies
                     float u = economy.FullUpgradeCost > 0f ? Mathf.Clamp01(economy.CumulativeThrough(a) / economy.FullUpgradeCost) : 0f;
                     Dictionary<string, int> levels = MaxPowerModel.LevelsAt(ids, start, max, u);
                     curve.Power[a] = MaxPowerModel.DamagePerSecond(worldIndex, levels);
+                    curve.PrimaryPower[a] = MaxPowerModel.PrimaryDamagePerSecond(worldIndex, levels);
                     curve.FullLoadout[a] = MaxPowerModel.FullLoadoutDamage(worldIndex, levels);
                     curve.EffHealth[a] = MaxPowerModel.EffectiveHealth(worldIndex, levels);
                 }
@@ -146,6 +149,38 @@ namespace MaxWorlds.Enemies
                 default: return ToughnessClass.Small;
             }
         }
+
+        /// <summary>MV-1673: Max's modelled PRIMARY single-target dps at the end of <paramref name="area"/> (0 for an unknown world).</summary>
+        public static float PrimaryPowerAt(int worldIndex, int area)
+        {
+            Curve c = CurveFor(worldIndex);
+            return c == null ? 0f : c.PrimaryPower[ClampArea(c, area)];
+        }
+
+        /// <summary>MV-1673: a sentinel's damage per shot at Damage level <paramref name="damageLevel"/> in <paramref name="area"/>:
+        /// share(level) x Max's modelled primary dps there x the sentinel's fire interval. Falls back to the flat
+        /// <see cref="AbilityTuning.SentinelDamagePerShot"/> when the world has no model.</summary>
+        public static float SentinelDamagePerShot(int worldIndex, int area, int damageLevel)
+        {
+            float dps = PrimaryPowerAt(worldIndex, area);
+            if (dps <= 0f)
+                return AbilityTuning.SentinelDamagePerShot(damageLevel, AbilityTuning.DefaultSentinelBaseDamage, AbilityTuning.DefaultSentinelDamagePerLevel);
+            return AbilityTuning.SentinelDamageShare(damageLevel) * dps * AbilityTuning.DefaultSentinelFireInterval;
+        }
+
+        /// <summary>MV-1673: the world and area being played now (world 0, area 1 with no director, e.g. a bare test scene).</summary>
+        public static void ResolvePlayed(ref AreaAccumulationDirector cached, out int worldIndex, out int area)
+        {
+            if (cached == null) cached = Object.FindFirstObjectByType<AreaAccumulationDirector>();
+            worldIndex = cached != null ? cached.ActiveWorldIndex : 0;
+            area = cached != null ? Mathf.Max(1, cached.CurrentArea) : 1;
+        }
+
+        /// <summary>MV-1673: a sentinel's max HP at Health level <paramref name="hpLevel"/> in <paramref name="area"/>:
+        /// the flat (120 + 30 x level) scaled by the area's <see cref="DamageMultiplier"/>.</summary>
+        public static float SentinelMaxHp(int worldIndex, int area, int hpLevel) =>
+            AbilityTuning.SentinelMaxHp(hpLevel, AbilityTuning.DefaultSentinelBaseHp, AbilityTuning.DefaultSentinelHpPerLevel)
+            * DamageMultiplier(worldIndex, area);
 
         public static float DamageMultiplier(int worldIndex, int area) => EffectiveHealthRatio(worldIndex, area) * DamageRamp(worldIndex, area);
 

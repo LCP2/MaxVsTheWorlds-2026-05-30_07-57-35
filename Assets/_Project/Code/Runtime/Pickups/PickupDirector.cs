@@ -581,7 +581,21 @@ namespace MaxWorlds.Pickups
         public List<Pickup> SpawnCacheBurst(Vector3 pos, int parts)
         {
             var created = new List<Pickup>();
+            parts = CacheBurstParts(parts);
             if (parts <= 0) return created;
+            _inCacheBurst = true;
+            try { SpawnCacheBurstCore(pos, parts, created); }
+            finally { _inCacheBurst = false; }
+            return created;
+        }
+
+        /// <summary>MV-1673: Parts a Parts Cache burst pays - its normal amount, or exactly <see cref="MaxedRigCacheParts"/> once the RIG is fully maxed.</summary>
+        public const int MaxedRigCacheParts = 20;
+        public static int CacheBurstParts(int normal) => RigState.AllNodesMaxed() ? MaxedRigCacheParts : normal;
+        private bool _inCacheBurst;
+
+        private void SpawnCacheBurstCore(Vector3 pos, int parts, List<Pickup> created)
+        {
             int supercells = parts / PickupWallet.SupercellCellValue;
             int cells = parts - supercells * PickupWallet.SupercellCellValue;
             int total = supercells + cells;
@@ -615,7 +629,6 @@ namespace MaxWorlds.Pickups
                 };
                 created.Add(drop);
             }
-            return created;
         }
 
         /// <summary>MV-1481: advances every burst pickup's flight / bounce / settle clock; a pickup whose settle second is over
@@ -866,7 +879,7 @@ namespace MaxWorlds.Pickups
                                AbilityKind ability = default, string secretId = null, string vaultId = null)
         {
             // MV-1587: a fully upgraded RIG (every category open, every node maxed) has nothing to buy - no Parts drop at all.
-            if ((kind == PickupKind.PowerCell || kind == PickupKind.Supercell) && RigState.AllNodesMaxed()) return null;
+            if ((kind == PickupKind.PowerCell || kind == PickupKind.Supercell) && RigState.AllNodesMaxed() && !_inCacheBurst) return null;
 
             if (kind == PickupKind.PowerCell)
             {

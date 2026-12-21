@@ -41,7 +41,7 @@ namespace MaxWorlds.Tests.EditMode
             foreach (string id in RigBoard.AllCategoryIds) RigState.UnlockCategory(id);
 
             Assert.That(RigBoard.MaxLevel("e_ff"), Is.EqualTo(10), "MV-989: World 2's Force Field track must cap at 10 levels");
-            Assert.That(RigBoard.MaxLevel("u_dmg"), Is.EqualTo(10), "World 2's Sentinel Damage track must cap at 10 levels");
+            Assert.That(RigBoard.MaxLevel("u_dmg"), Is.EqualTo(15), "World 2's Sentinel Damage track must cap at 15 levels (MV-1673)");
 
             // --- Force Field: raise e_ff to its real (board-read) cap, then activate through the same
             // PlayerAbilities path live gameplay uses, reading the resolved absorb cap back out via
@@ -74,12 +74,12 @@ namespace MaxWorlds.Tests.EditMode
             Assert.That(WeaponSystemState.Acquire(AbilityKind.Sentinels), Is.True);
             Assert.That(RigState.AcquireCap("u_dmg"), Is.True);
             while (RigState.RaiseLevel("u_dmg")) { }
-            Assert.That(RigState.Level("u_dmg"), Is.EqualTo(10));
+            Assert.That(RigState.Level("u_dmg"), Is.EqualTo(15));
 
             int damageLevel = RigState.Level("u_dmg");
             float damage = AbilityTuning.SentinelDamagePerShot(
                 damageLevel, AbilityTuning.DefaultSentinelBaseDamage, AbilityTuning.DefaultSentinelDamagePerLevel);
-            Assert.That(damage, Is.EqualTo(24f).Within(1e-4f), "Sentinel Damage L10's resolved per-shot must be 4 + 2*10 = 24");
+            Assert.That(damage, Is.EqualTo(34f).Within(1e-4f), "legacy flat formula (fallback when a world has no model): 4 + 2*15 = 34");
         }
     }
 }

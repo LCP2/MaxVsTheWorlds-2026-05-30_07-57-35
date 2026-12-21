@@ -604,8 +604,9 @@ namespace MaxWorlds.Factories
             _lidT = 0f;
             Vector3 at = transform.position;
             PickupDirector director = PickupDirector.EnsureInstalled();
+            int paid = PickupDirector.CacheBurstParts(PartsAmount);   // MV-1673
             BurstPickupCount = director.SpawnCacheBurst(at, PartsAmount).Count;
-            if (PartsAmount > 0) HudSignals.EmitPickup(at + Vector3.up * 1.4f, "+" + PartsAmount + " PARTS", GoldColor);
+            if (paid > 0) HudSignals.EmitPickup(at + Vector3.up * 1.4f, "+" + paid + " PARTS", GoldColor);
             HudSignals.EmitFittingDestroyed(at + Vector3.up * Height);
             ApplyStateVisuals();
         }
