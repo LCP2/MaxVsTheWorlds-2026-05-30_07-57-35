@@ -1,0 +1,69 @@
+name: Nightly full suite
+
+# 2026-12-22 (Lee): the FULL EditMode suite (every test, serial) runs once a night on the
+# head of main, plus on demand (Run workflow) before a TestFlight release. It does NOT
+# block staging deploys. A TestFlight build may only be cut from a commit that has a
+# green run of THIS workflow. On failure it files one Jira ticket labelled
+# needs-cc-web + needs-triage naming the failing tests, for the triage worker.
+
+on:
+  schedule:
+    - cron: '17 15 * * *' # 15:17 UTC = 02:17 Sydney (AEDT)
+  workflow_dispatch: {}
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  full-suite:
+    name: Full EditMode suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-nightly-${{ hashFiles('Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-nightly-
+            Library-editmode-
+      - uses: game-ci/unity-test-runner@v4.3.2
+        id: tests
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: auto
+          testMode: editmode
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+          checkName: Nightly full suite results
+      - name: File a triage ticket on failure
+        if: failure() && github.ref == 'refs/heads/main'
+        env:
+          ATLASSIAN_API_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          if [ -z "${ATLASSIAN_API_TOKEN:-}" ]; then echo "::notice::no Jira token - not filing"; exit 0; fi
+          BASE=$(jq -r '.jiraBaseUrl' pipeline.config.json)
+          MAIL=$(jq -r '.jiraEmail' pipeline.config.json)
+          PKEY=$(jq -r '.jiraProjectKey' pipeline.config.json)
+          FAILED=$(grep -rhoE '<test-case [^>]*fullname="[^"]+"[^>]*result="Failed"' artifacts 2>/dev/null \
+            | grep -oE 'fullname="[^"]+"' | sed 's/fullname="//;s/"$//' | head -30 | paste -sd ';' -)
+          [ -z "$FAILED" ] && FAILED="(no failing test-case found - timeout, compile error or runner failure; see the run log)"
+          SHORT=${GITHUB_SHA:0:7}
+          TEXT="Nightly full EditMode suite FAILED on main @ $SHORT. Run: $RUN_URL . Failing tests (up to 30): $FAILED . Triage: find the commit that broke each test (the MV key in the test name usually names its ticket), then shape a NEW fix ticket. A TestFlight build may not be cut until the nightly suite is green."
+          BODY=$(jq -n --arg p "$PKEY" --arg s "Nightly full suite failed on main @ $SHORT" --arg t "$TEXT" \
+            '{fields:{project:{key:$p},issuetype:{name:"Task"},summary:$s,labels:["needs-cc-web","needs-triage","Methodology"],
+              description:{type:"doc",version:1,content:[{type:"paragraph",content:[{type:"text",text:$t}]}]}}}')
+          curl -sS -u "$MAIL:$ATLASSIAN_API_TOKEN" -H "Content-Type: application/json" \
+            -X POST --data "$BODY" "$BASE/rest/api/3/issue" | jq -r '.key // .'
