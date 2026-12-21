@@ -74,8 +74,8 @@ namespace MaxWorlds.Tests.EditMode
             bars.ApplyLayout(true);
             bars.Tick(0.016f, 1f, health, 0.5f, Color.cyan);
 
-            Assert.That(bars.HealthRect.rect.height, Is.EqualTo(24f).Within(0.01f), "bar height");
-            Assert.That(bars.WeaponRect.rect.height, Is.EqualTo(24f).Within(0.01f), "bar height");
+            Assert.That(bars.HealthRect.rect.height, Is.EqualTo(48f).Within(0.01f), "bar height");
+            Assert.That(bars.WeaponRect.rect.height, Is.EqualTo(48f).Within(0.01f), "bar height");
             AssertFill(bars.HealthRect, Img(bars.HealthRect, "Health Fill"), 0.5f);
             AssertFill(bars.WeaponRect, Img(bars.WeaponRect, "Weapon Fill"), 0.5f);
             Assert.That(Img(bars.HealthRect, "BG").color.a, Is.EqualTo(0.45f).Within(0.01f), "track alpha");
@@ -119,7 +119,7 @@ namespace MaxWorlds.Tests.EditMode
             Assert.That(maxB - minB, Is.GreaterThan(0.1f), "fill brightness varies over 1 s");
         }
 
-        // MV-1523: the HUD v2 top cluster - 260x24 pills mirrored about the centre, shield badge between,
+        // MV-1523: the HUD v2 top cluster - 260x48 pills (MV-1667) mirrored about the centre, shield badge between,
         // booster capsule only while a booster is active, and no HEALTH/WEAPON text.
         [Test]
         public void TopClusterIsTwoMirroredPillsWithShieldBadgeAndCapsule()
@@ -138,9 +138,9 @@ namespace MaxWorlds.Tests.EditMode
             UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(bars.HealthRect);
 
             Assert.That(bars.HealthRect.rect.size.x, Is.EqualTo(260f).Within(0.01f), "health width");
-            Assert.That(bars.HealthRect.rect.size.y, Is.EqualTo(24f).Within(0.01f), "health height");
+            Assert.That(bars.HealthRect.rect.size.y, Is.EqualTo(48f).Within(0.01f), "health height");
             Assert.That(bars.WeaponRect.rect.size.x, Is.EqualTo(260f).Within(0.01f), "weapon width");
-            Assert.That(bars.WeaponRect.rect.size.y, Is.EqualTo(24f).Within(0.01f), "weapon height");
+            Assert.That(bars.WeaponRect.rect.size.y, Is.EqualTo(48f).Within(0.01f), "weapon height");
             Assert.That(bars.HealthRect.anchoredPosition.x, Is.EqualTo(-bars.WeaponRect.anchoredPosition.x - 260f).Within(0.01f), "mirror x (bars are left-anchored, MV-1537)");
             Assert.That(bars.HealthRect.anchoredPosition.y, Is.EqualTo(bars.WeaponRect.anchoredPosition.y).Within(0.01f), "same y");
             Assert.That(bars.HealthRect.anchoredPosition.x + 260f, Is.EqualTo(-60f).Within(0.01f), "health full-width right edge at centre-60");

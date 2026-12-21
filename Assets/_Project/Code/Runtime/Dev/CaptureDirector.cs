@@ -727,6 +727,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1513Bottomless());
             Add(BuildMv1524EdgeIcons());
             Add(BuildMv1526BoosterTray());
+            Add(BuildMv1667HudBars());
             Add(BuildMv1554BottomlessTray());
             Add(BuildMv1561LppeBolt());
             Add(BuildMv1605ZeroPointWave());
@@ -4027,6 +4028,63 @@ namespace MaxWorlds.Dev
                 },
                 Prepare = Prepare,
                 Shots = new List<CaptureShot> { new CaptureShot("MV-1524-capture", NoSetup) },
+            };
+        }
+
+        /// <summary>MV-1667: ONE capture at 2556x1179 (iPhone landscape) of World 4 (Reef) a1 showing the 2x HEALTH / CAPACITY
+        /// captions and bars in the top strip. Writes <c>MV-1667-capture.png</c> into the images folder. Run via <c>cc-mv1667-capture.bat</c>.</summary>
+        private static CapturePreset BuildMv1667HudBars()
+        {
+            const string outDir = @"C:\Dev\MaxVsTheWorlds-Images";
+
+            IEnumerator Prepare(Camera cam)
+            {
+                for (int i = 0; i < 6; i++) yield return null;
+                if (!DevModeController.TryJumpToArea("a1"))
+                    throw new CaptureAbortException("DevModeController.TryJumpToArea(a1) found no map/player to jump");
+                float until = Time.time + 3f;
+                while (Time.time < until) yield return null;
+                var hud = FindFirstObjectByType<HudController>();
+                if (hud != null)
+                {
+                    hud.gameObject.SetActive(true);
+                    int ui = LayerMask.NameToLayer("UI");
+                    if (ui >= 0) cam.cullingMask |= (1 << ui);
+                    var hudCanvas = hud.GetComponentInChildren<Canvas>(true);
+                    if (hudCanvas != null)
+                    {
+                        hudCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+                        hudCanvas.worldCamera = cam;
+                        hudCanvas.planeDistance = 1f;
+                    }
+                }
+                for (int i = 0; i < 3; i++) yield return null;
+                until = Time.time + 0.8f;
+                while (Time.time < until) yield return null;
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1667hudbars",
+                LogTag = "[MV1667Capture]",
+                Flag = "-mv1667shot",
+                ArmFile = "Temp/mv1667.arm",
+                HeadlessMarker = "Temp/mv1667.headless",
+                DoneFileName = "_mv1667_done.txt",
+                Width = 2556,
+                Height = 1179,
+                DisableBrain = false,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 200,
+                BeforeSceneLoad = () =>
+                {
+                    SaveSlotData data = SaveSystem.Load(0);
+                    data.WorldIndex = WorldCatalog.IndexOf(WorldIds.Reef);
+                    SaveSystem.Save(0, data);
+                    SaveSystem.ActiveSlot = 0;
+                },
+                Prepare = Prepare,
+                Shots = new List<CaptureShot> { new CaptureShot("MV-1667-capture", NoSetup) },
             };
         }
 

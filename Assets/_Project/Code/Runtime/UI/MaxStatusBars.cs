@@ -18,13 +18,14 @@ namespace MaxWorlds.UI
     public sealed class MaxStatusBars
     {
         public const float BarWidth = 260f;
-        public const float BarHeight = 24f;
+        public const float BarHeight = 48f;                   // MV-1667: 2x (was 24)
         public const float CornerRadius = BarHeight * 0.5f;   // fully rounded ends
         public const float FrameStroke = 3f;
         public const float TrackAlpha = 0.45f;
         public const float FillAlpha = 0.85f;
         public const float GlossAlpha = 0.27f;
-        public const float TopEdge = 22f;
+        public const float TopEdge = 48f;                     // MV-1667: badge + secondary icon top (was 22) - clears the 2x captions by 10 px
+        public const float BarTop = 40f;                      // MV-1667: bar top edge; the 2x caption band sits above it (was 22, bars share TopEdge)
         public const float BarCentreOffset = 60f;             // bar inner edges sit at centre -/+ 60
         public const float BadgeWidth = 80f, BadgeHeight = 84f;
         public const float CapsuleWidth = 100f, CapsuleHeight = 26f, CapsuleGap = 8f, CapsuleAboveTray = 14f;
@@ -60,7 +61,7 @@ namespace MaxWorlds.UI
         private float _healthRatioTarget = 1f, _weaponRatioTarget = 1f, _healthRatio = 1f, _weaponRatio = 1f;
         private RectTransform _healthGhost, _weaponGhost;
         // MV-1628: HEALTH / CAPACITY captions above the bars; strings rebuilt only when an integer changes.
-        public const int BarCaptionSize = 16;
+        public const int BarCaptionSize = 32;                 // MV-1667: 2x (was 16)
         private Text _healthCaption, _weaponCaption;
         private int _capHealthCur = int.MinValue, _capHealthMax = int.MinValue;
         private int _capWeaponCur = int.MinValue, _capWeaponMax = int.MinValue;
@@ -277,23 +278,24 @@ namespace MaxWorlds.UI
             lr.anchoredPosition = new Vector2(0f, 2f);   // name + m:ss ride ABOVE the pill (the tray is below)
             _capsuleRoot.gameObject.SetActive(false);
 
-            _healthCaption = BuildBarCaption("Health Caption", safeRoot, "HEALTH");
-            _weaponCaption = BuildBarCaption("Capacity Caption", safeRoot, "CAPACITY");
-            ((RectTransform)_weaponCaption.transform.parent).anchoredPosition = new Vector2(BarCentreOffset, -(TopEdge - 2f));
+            _healthCaption = BuildBarCaption("Health Caption", safeRoot, "HEALTH", true);
+            _weaponCaption = BuildBarCaption("Capacity Caption", safeRoot, "CAPACITY", false);
 
             BuildSecondaryIcon(safeRoot);
             ApplyLayout();
         }
 
         /// <summary>MV-1628: caption sitting just above a bar, left-aligned to the bar's left edge.</summary>
-        private static Text BuildBarCaption(string name, RectTransform safeRoot, string text)
+        private static Text BuildBarCaption(string name, RectTransform safeRoot, string text, bool rightAligned)
         {
-            var t = NewLabel(NewRect(name, safeRoot), text, TextAnchor.LowerLeft, BarCaptionSize);
+            var t = NewLabel(NewRect(name, safeRoot), text, rightAligned ? TextAnchor.LowerRight : TextAnchor.LowerLeft, BarCaptionSize);
             var holder = (RectTransform)t.transform.parent;
             holder.anchorMin = holder.anchorMax = new Vector2(0.5f, 1f);
-            holder.pivot = new Vector2(0f, 0f);
-            holder.sizeDelta = new Vector2(220f, BarCaptionSize + 2f);
-            holder.anchoredPosition = new Vector2(-(BarCentreOffset + BarWidth), -(TopEdge - 2f));
+            // MV-1667: at 2x the captions are wider than a short (low-level) bar, so HEALTH hangs LEFT from the
+            // badge side of its bar (right edge at centre-60) and CAPACITY hangs RIGHT from centre+60 - they can never meet.
+            holder.pivot = new Vector2(rightAligned ? 1f : 0f, 0f);
+            holder.sizeDelta = new Vector2(220f, BarCaptionSize + 4f);
+            holder.anchoredPosition = new Vector2(rightAligned ? -BarCentreOffset : BarCentreOffset, -(BarTop - 2f));
             t.fontStyle = FontStyle.BoldAndItalic;
             return t;
         }
@@ -323,7 +325,6 @@ namespace MaxWorlds.UI
             // The health bar's RIGHT end stays at the badge, so its left edge (and caption) moves with its length.
             float left = -(BarCentreOffset + HealthLen);
             _healthRoot.anchoredPosition = new Vector2(left, _healthRoot.anchoredPosition.y);
-            ((RectTransform)_healthCaption.transform.parent).anchoredPosition = new Vector2(left, -(TopEdge - 2f));
         }
 
         // ---------- layout ----------
@@ -546,7 +547,7 @@ namespace MaxWorlds.UI
         private static RectTransform NewGhost(string name, Transform parent, Sprite frame, float leftEdge)
         {
             var r = NewRect(name, parent);
-            TopCentre(r, leftEdge, -(TopEdge + BarHeight * 0.5f), BarWidth, BarHeight);
+            TopCentre(r, leftEdge, -(BarTop + BarHeight * 0.5f), BarWidth, BarHeight);
             r.pivot = new Vector2(0f, 0.5f);
             // MV-1577: no outline Image any more - the rect is only the bar's full-width layout extent.
             return r;
@@ -556,7 +557,7 @@ namespace MaxWorlds.UI
         private static RectTransform NewBar(string name, Transform parent, Sprite pill, float leftEdge, out Image track)
         {
             var r = NewRect(name, parent);
-            TopCentre(r, leftEdge, -(TopEdge + BarHeight * 0.5f), BarWidth, BarHeight);
+            TopCentre(r, leftEdge, -(BarTop + BarHeight * 0.5f), BarWidth, BarHeight);
             r.pivot = new Vector2(0f, 0.5f);
             var rim = NewImage(r, pill, Rim, "Rim");
             Stretch(rim.rectTransform);
