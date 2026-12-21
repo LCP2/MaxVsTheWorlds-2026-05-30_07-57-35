@@ -147,11 +147,6 @@ namespace MaxWorlds.VFX
         /// distinct from the RCDA's more saturated water-cyan tank glow (<see cref="Water"/>).</summary>
         private static readonly Color LppeLens = LensGlass;
 
-        /// <summary>The Shoulder Rack's tubes, dim while reloading. <see cref="RackTubeReady"/> is the
-        /// colour they lerp to as they finish reloading — the same cyan-white family as the LPPE's own
-        /// lens, since the rack is welded to the LPPE's own primary once World 2's morph fires.</summary>
-        private static readonly Color RackTubeCharging = LensGlass * 0.25f;
-        private static readonly Color RackTubeReady = LensGlass;
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
@@ -527,26 +522,17 @@ namespace MaxWorlds.VFX
         /// <see cref="_rcdaGadget"/>/<see cref="_lppeGadget"/> — see <see cref="ApplyPrimaryVisual()"/>.</summary>
         private GameObject _ricochetGadget;
         private MeshRenderer[] _lppeGlow, _rackTubeGlow;
-        private ShoulderRack _shoulderRack;
 
         /// <summary>MV-1612: the mounted Meshy model of each primary (one visible at a time).</summary>
         private readonly Dictionary<WeaponCatalog.PrimaryKind, Transform> _primaryModels =
             new Dictionary<WeaponCatalog.PrimaryKind, Transform>();
-        private Transform _waterBombModel, _orbitalsModel, _rackModel;
-
-        /// <summary>MV-1612: the secondary models, for tests.</summary>
-        public Transform WaterBombModel => _waterBombModel;
-        public Transform OrbitalsModel => _orbitalsModel;
-        public Transform RackModel => _rackModel;
         public Transform PrimaryModel(WeaponCatalog.PrimaryKind kind) =>
             _primaryModels.TryGetValue(kind, out Transform t) ? t : null;
-        private Vector3 _rackMountBasePos;
 
-        /// <summary>MV-770: the two weapon-arm recoil kicks (one per LPPE pulse, one per Rack rocket)
-        /// and the Shock body lean — each a fresh two-step AnimSequence started by its own
-        /// <see cref="HudSignals"/> event, ticked and applied in <see cref="TickGadget"/>/
-        /// <see cref="TickShoulderRackMount"/>/<see cref="TickRun"/> respectively.</summary>
-        private AnimSequence _gunRecoilSeq, _rackRecoilSeq, _shockLeanSeq;
+        /// <summary>MV-770: the weapon-arm recoil kick (one per LPPE pulse) and the Shock body lean — each a
+        /// fresh two-step AnimSequence started by its own <see cref="HudSignals"/> event, ticked and applied in
+        /// <see cref="TickGadget"/>/<see cref="TickRun"/> respectively.</summary>
+        private AnimSequence _gunRecoilSeq, _shockLeanSeq;
 
         /// <summary>MV-804: the movement lean's own smoothed state, kept separate from
         /// <c>_body.localRotation</c> so the Shock lean composes fresh on top of it every frame
@@ -617,7 +603,6 @@ namespace MaxWorlds.VFX
 
             _maxCc = _max.GetComponent<CharacterController>();
             _blaster = _max.GetComponent<WaterBlaster>();
-            _shoulderRack = _max.GetComponent<ShoulderRack>();
 
             // MV-1162: seeded before the first TickIdleWave, same reason _lastPos is seeded below —
             // otherwise frame one reads a 0 -> real-health "drop" as damage taken.
@@ -660,7 +645,6 @@ namespace MaxWorlds.VFX
             // MV-770: one recoil kick per shot/rocket, one body lean per Shock hit — matched by the
             // unsubscribe in OnDestroy, same pairing as WeaponSystemState.Changed just above.
             HudSignals.LppePulseFired += OnLppePulseFired;
-            HudSignals.RocketMuzzle += OnRocketMuzzle;
             HudSignals.ShockPulseLanded += OnShockPulseLanded;
 
             // Stand him on Max BEFORE the first frame, or he spends frame one at the world origin and
@@ -801,9 +785,6 @@ namespace MaxWorlds.VFX
             _lppeGlow = body.LppeGlow;
             _rackMount = body.RackMount;
             _rackTubeGlow = body.RackTubeGlow;
-            // MV-770: the rack's resting local pose, so a per-rocket recoil kick has a fixed point to
-            // offset from and return to rather than drifting off whatever TickShoulderRackMount last set.
-            if (_rackMount != null) _rackMountBasePos = _rackMount.transform.localPosition;
 
             // MV-1609: each held weapon exposes a Muzzle at its tip (measured now, while the gadgets are still
             // in their as-built pose: barrel along +Z of the rig). MaxSockets re-parents the gun and the rack
@@ -907,7 +888,6 @@ namespace MaxWorlds.VFX
             // the old geometry stops drawing (the objects stay: glow bindings and ricochet stages use them)
             foreach (var g in new[] { _rcdaGadget, _lppeGadget, _ricochetGadget })
                 HideOld(g, _gadgetGlow, _lppeGlow);
-            HideOld(_rackMount, _rackTubeGlow, null);
 
             MountPrimary(_rcdaGadget, WeaponCatalog.PrimaryKind.Rcda);
             MountPrimary(_rcdaGadget, WeaponCatalog.PrimaryKind.Undertow);
@@ -921,61 +901,31 @@ namespace MaxWorlds.VFX
 
         }
 
-        /// <summary>MV-1612: the rack, the water-bomb launcher and the orbital emitter, mounted on the secondary
-        /// socket (which is synced to the feet pose, so feet-space numbers apply) around Spine2.</summary>
+        /// <summary>MV-1675: Max carries NO secondary prop on his body. What stays is where the secondary
+        /// leaves from: an invisible muzzle per secondary on the secondary socket (synced to the feet pose),
+        /// at the shoulder height the rack / water-bomb launcher / orbital emitter used to sit at. The code-built
+        /// rack geometry is destroyed outright so nothing is left hidden and ticking.</summary>
         private void MountSecondaryModels(Transform feet)
         {
             Vector3 spine = _model != null && _model.Spine2 != null
                 ? feet.InverseTransformPoint(_model.Spine2.position) : new Vector3(0f, 0.95f, 0f);
             Transform socket = _sockets != null ? _sockets.SecondarySocket : feet;
 
+            Transform rackMuzzle = null;
             if (_rackMount != null)
             {
-                _rackModel = WeaponModelCatalog.Mount(WeaponModelCatalog.ShoulderRack, _rackMount.transform,
-                    spine + new Vector3(0.20f, 0.14f, 0.20f));
-                if (_rackModel != null)
-                {
-                    Transform m = WeaponModelCatalog.MuzzleOf(_rackModel);
-                    Transform old = _rackMount.transform.Find(MaxSockets.MuzzleName);
-                    if (old != null && m != null) { old.SetParent(_rackModel, true); old.position = m.position; }
-                    for (int i = 0; i < _rackTubeGlow.Length; i++)
-                    {
-                        if (_rackTubeGlow[i] == null) continue;
-                        var t = _rackTubeGlow[i].transform;
-                        t.SetParent(_rackModel, false);
-                        t.localPosition = new Vector3(0.95f, 0.26f, (i - 1) * 0.30f);
-                        t.localRotation = Quaternion.Euler(0f, 90f, 0f);
-                        t.localScale = Vector3.one * 1.6f;
-                    }
-                }
+                foreach (var r in _rackMount.GetComponentsInChildren<MeshRenderer>(true)) DestroyNow(r);
+                foreach (var f in _rackMount.GetComponentsInChildren<MeshFilter>(true)) DestroyNow(f);
+                _rackMount.SetActive(true);
+                rackMuzzle = _rackMount.transform.Find(MaxSockets.MuzzleName);
+                if (rackMuzzle != null) rackMuzzle.position = feet.TransformPoint(spine + new Vector3(0.20f, 0.14f, 0.20f));
             }
-            _waterBombModel = WeaponModelCatalog.Mount(WeaponModelCatalog.WaterBomb, socket, spine + new Vector3(0.0f, 0.22f, 0.10f));
-            _orbitalsModel = WeaponModelCatalog.Mount(WeaponModelCatalog.Orbitals, socket, spine + new Vector3(0f, 0.05f, -0.18f));
-            if (_sockets != null) _sockets.RegisterSecondaryModels(_rackModel, _waterBombModel, _orbitalsModel);
-            ShowSecondaryModel();
+            Transform bombMuzzle = MaxSockets.AddMuzzle(socket, feet.TransformPoint(spine + new Vector3(0f, 0.22f, 0.10f)));
+            Transform orbitalMuzzle = MaxSockets.AddMuzzle(socket, feet.TransformPoint(spine + new Vector3(0f, 0.05f, -0.18f)));
+            if (_sockets != null) _sockets.RegisterSecondaryMuzzles(rackMuzzle, bombMuzzle, orbitalMuzzle);
         }
 
-        private bool _shownWaterBombOwned, _shownOrbitalsOwned;
-
-        /// <summary>MV-1644: the water-bomb launcher shows only when it is the equipped secondary AND acquired.</summary>
-        public static bool WaterBombVisible() =>
-            WeaponSystemState.SecondaryKind == SecondaryKind.WaterBalloon && WeaponSystemState.IsAcquired(AbilityKind.WaterBalloon);
-
-        /// <summary>MV-1644: the orbital emitter shows only when it is the equipped secondary AND owned
-        /// (same rule as SecondaryHudResolver).</summary>
-        public static bool OrbitalsVisible() =>
-            WeaponSystemState.SecondaryKind == SecondaryKind.Orbitals && WeaponSystemState.OrbitalsTrackLevel(OrbitalsTrackKind.OrbCount) >= 1;
-
-        /// <summary>The water-bomb launcher and the orbital emitter show only for their own secondary, once owned.</summary>
-        public void ShowSecondaryModel()
-        {
-            SecondaryKind k = WeaponSystemState.SecondaryKind;
-            _shownWaterBombOwned = WaterBombVisible();
-            _shownOrbitalsOwned = OrbitalsVisible();
-            if (_waterBombModel != null) _waterBombModel.gameObject.SetActive(_shownWaterBombOwned);
-            if (_orbitalsModel != null) _orbitalsModel.gameObject.SetActive(_shownOrbitalsOwned);
-            if (_sockets != null) _sockets.SelectSecondary(k);
-        }
+        private static void DestroyNow(Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
 
         private static void HideOld(GameObject root, MeshRenderer[] keepA, MeshRenderer[] keepB)
         {
@@ -1028,7 +978,6 @@ namespace MaxWorlds.VFX
             if (_sockets != null && _model != null) _sockets.SetHeldGunMuzzle(_model.GunMuzzle);
             if (held && BodyRenderers != null) RefreshHeldGunRenderers();   // MV-1643: the active gun tints with the body
             foreach (var kv in _primaryModels) if (kv.Value != null) kv.Value.gameObject.SetActive(!held && kv.Key == primary);   // MV-1612
-            ShowSecondaryModel();
 
             // MV-1196: the launcher's own rail/drum/vent stage also has to re-fit on every RATE
             // level-up, not just on a primary swap — WeaponSystemState.Changed (this method's own
@@ -1085,8 +1034,6 @@ namespace MaxWorlds.VFX
             TickIdleWave(dt);   // before TickRun/TickHeadLag/PoseArms, which all read its pose this frame
             TickRun(dt);
             TickGadget(dt);
-            if (WaterBombVisible() != _shownWaterBombOwned || OrbitalsVisible() != _shownOrbitalsOwned) ShowSecondaryModel();   // MV-1644: pickup / resume
-            TickShoulderRackMount();
             TickHeadLag(dt);
 
             // The model goes LAST: the hands reach for grips that have just moved with the gun, and the
@@ -1321,37 +1268,6 @@ namespace MaxWorlds.VFX
             if (_sockets != null) _sockets.Sync();   // MV-1609: the gun's socket lands on the pose just set, before the hands read the grips
         }
 
-        /// <summary>MV-702: shows the Shoulder Rack mount once <see cref="ShoulderRack.IsBought"/> (AC2,
-        /// carried over from MV-694's own placeholder), and glows its three tubes from dim to bright as
-        /// <see cref="ShoulderRack.ReloadFraction01"/> climbs back to 1 — "tubes glow as they reload".</summary>
-        private void TickShoulderRackMount()
-        {
-            bool bought = _shoulderRack != null && _shoulderRack.IsBought;
-            if (_rackMount != null && _rackMount.activeSelf != bought) _rackMount.SetActive(bought);
-
-            // MV-770 spec part 2, item 2: "on a rocket salvo, one kick per rocket" — ticked whether or
-            // not the mount is currently shown, same "the rocket already left, the visual finishes"
-            // shape as ProcessPendingLaunches keeps firing regardless of IsBought.
-            if (_rackMount != null && _rackRecoilSeq != null)
-            {
-                _rackRecoilSeq.Tick(Time.deltaTime);
-                float u = RecoilAmount(_rackRecoilSeq);
-                _rackMount.transform.localPosition = _rackMountBasePos + Vector3.back * (weaponRecoilDistance * u);
-            }
-
-            if (!bought || _rackTubeGlow == null) return;
-
-            Color glow = Color.Lerp(RackTubeCharging, RackTubeReady, _shoulderRack.ReloadFraction01);
-            for (int i = 0; i < _rackTubeGlow.Length; i++)
-            {
-                var r = _rackTubeGlow[i];
-                if (r == null) continue;
-                r.GetPropertyBlock(_lensMpb);
-                _lensMpb.SetColor(BaseColorId, glow);
-                r.SetPropertyBlock(_lensMpb);
-            }
-        }
-
         // ---------------------------------------------------------------- weapon recoil (MV-770)
 
         private AnimSequence NewRecoilSequence() => new AnimSequence(new[]
@@ -1361,8 +1277,6 @@ namespace MaxWorlds.VFX
         });
 
         private void OnLppePulseFired(Vector3 worldPos, Vector3 forward) => _gunRecoilSeq = NewRecoilSequence();
-
-        private void OnRocketMuzzle(Vector3 worldPos, Vector3 forward) => _rackRecoilSeq = NewRecoilSequence();
 
         /// <summary>MV-891: Shock lands per-ROBOT, every 4th pulse hit on that same robot
         /// (<c>PulseLaser.ShockHitInterval</c>) — independent of frame time, so a handful of
@@ -1475,7 +1389,6 @@ namespace MaxWorlds.VFX
 
             WeaponSystemState.Changed -= ApplyPrimaryVisual;
             HudSignals.LppePulseFired -= OnLppePulseFired;
-            HudSignals.RocketMuzzle -= OnRocketMuzzle;
             HudSignals.ShockPulseLanded -= OnShockPulseLanded;
 
             _model?.Destroy();

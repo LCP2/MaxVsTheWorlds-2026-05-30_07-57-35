@@ -137,12 +137,12 @@ namespace MaxWorlds.VFX
             SelectPrimary(WeaponSystemState.ActivePrimary);
         }
 
-        /// <summary>MV-1612: records the secondary models' muzzles and mounts the current one.</summary>
-        public void RegisterSecondaryModels(Transform rack, Transform bomb, Transform orbitals)
+        /// <summary>MV-1675: records the secondary muzzles (invisible; Max carries no secondary prop) and mounts the current one.</summary>
+        public void RegisterSecondaryMuzzles(Transform rack, Transform bomb, Transform orbitals)
         {
-            _rackMuzzle = WeaponModelCatalog.MuzzleOf(rack) ?? SecondaryMuzzle;
-            _bombMuzzle = WeaponModelCatalog.MuzzleOf(bomb);
-            _orbitalMuzzle = WeaponModelCatalog.MuzzleOf(orbitals);
+            _rackMuzzle = rack ?? SecondaryMuzzle;
+            _bombMuzzle = bomb;
+            _orbitalMuzzle = orbitals;
             SelectSecondary(WeaponSystemState.SecondaryKind);
         }
 

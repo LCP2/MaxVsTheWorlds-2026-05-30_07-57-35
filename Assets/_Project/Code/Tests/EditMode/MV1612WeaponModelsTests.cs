@@ -73,9 +73,6 @@ namespace MaxWorlds.Tests.EditMode
             AssertRow(WeaponModelCatalog.Ricochet, rig.PrimaryModel(WeaponCatalog.PrimaryKind.Ricochet), s.PrimarySocket);
             AssertRow(WeaponModelCatalog.Undertow, rig.PrimaryModel(WeaponCatalog.PrimaryKind.Undertow), s.PrimarySocket);
             AssertRow(WeaponModelCatalog.LightMissile, rig.PrimaryModel(WeaponCatalog.PrimaryKind.LightMissile), s.PrimarySocket);
-            AssertRow(WeaponModelCatalog.WaterBomb, rig.WaterBombModel, s.SecondarySocket);
-            AssertRow(WeaponModelCatalog.ShoulderRack, rig.RackModel, s.SecondarySocket);
-            AssertRow(WeaponModelCatalog.Orbitals, rig.OrbitalsModel, s.SecondarySocket);
 
             // ZERO POINT: on the hip until RAISE starts, in the hand (PrimarySocket) while it runs.
             abilities.Tick(Dt);
