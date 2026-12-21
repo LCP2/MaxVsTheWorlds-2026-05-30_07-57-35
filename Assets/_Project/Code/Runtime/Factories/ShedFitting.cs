@@ -236,22 +236,22 @@ namespace MaxWorlds.Factories
         /// already built by MV-1227's own gantry housings, so a second <see cref="ShedTurretRig"/> body
         /// on top would double it up — every caller that owns a visual already (the shed case) keeps the
         /// default true.</summary>
-        private float _threatHealthMult = 1f, _threatDamageMult = 1f;
+        private float _threatHp, _threatDamageMult = 1f;   // MV-1671: _threatHp 0 = authored health
 
         /// <summary>MV-1662: the area-threat multipliers for the area this fitting stands in - health x
         /// <c>AreaThreat.HealthMultiplier</c>, Laser DPS and Missile damage x <c>AreaThreat.DamageMultiplier</c>. A Spiker bolt is
         /// deliberately NOT scaled here: <see cref="MaxWorlds.Enemies.BolterBolt"/> deals a percentage of the receiver's OWN max
         /// health, so it already tracks Max's effective health exactly like a robot Bolter's bolt (which robots do not rescale
         /// either); a second multiplier would double-count. Safe before or after <see cref="Bind"/>.</summary>
-        public void SetThreat(float healthMult, float damageMult)
+        public void SetThreat(float hp, float damageMult)
         {
-            _threatHealthMult = healthMult > 0f ? healthMult : 1f;
+            _threatHp = hp > 0f ? hp : 0f;
             _threatDamageMult = damageMult > 0f ? damageMult : 1f;
-            if (_health != null && _kind != ShedFittingKind.None) _health.ResetMax(StatsFor(_kind).Hp * _threatHealthMult);
+            if (_health != null && _kind != ShedFittingKind.None) _health.ResetMax(_threatHp > 0f ? _threatHp : StatsFor(_kind).Hp);
         }
 
         /// <summary>MV-1662: resolved max health.</summary>
-        public float MaxHealth => _health != null ? _health.Max : StatsFor(_kind).Hp * _threatHealthMult;
+        public float MaxHealth => _health != null ? _health.Max : (_threatHp > 0f ? _threatHp : StatsFor(_kind).Hp);
 
         /// <summary>MV-1662: Laser damage per second after the area's damage multiplier.</summary>
         public float LaserDpsResolved => LaserDps * _threatDamageMult;
@@ -264,7 +264,7 @@ namespace MaxWorlds.Factories
             _hutch = hutch;
             if (hutch is IFittingHost host && !host.Fittings.Contains(this)) host.Fittings.Add(this); // MV-1548
             _kind = kind;
-            _health = new DestructibleHealth(StatsFor(kind).Hp * _threatHealthMult);
+            _health = new DestructibleHealth(_threatHp > 0f ? _threatHp : StatsFor(kind).Hp);
             _turretRig = buildVisual ? BuildTurretVisual(gameObject, kind) : null;
         }
 

@@ -240,13 +240,12 @@ namespace MaxWorlds.Tests.EditMode
                 // AC3: at Invasion level 0 (DifficultyDirector.Reset() in SetUp -> ToughnessMultiplier == 1),
                 // resolved health is the overridden 300 x the live/settings "Robot health" multiplier (1.26).
                 // MV-1661: ... x the Reef's Area Threat health multiplier for area 2 (the Invasion Level no longer scales).
-                float expectedHealth = 300f * EnemySpawner.DefaultRobotHealthMultiplier *
-                                       AreaThreat.HealthMultiplier(WorldCatalog.IndexOf(WorldIds.Reef), 2);
+                // MV-1671: ... the Brute class's share of Max's full loadout in area 2 (the override's 300 and the 1.26 multiplier no longer set HP).
+                float expectedHealth = AreaThreat.TargetHealth(WorldCatalog.IndexOf(WorldIds.Reef), 2, ToughnessClass.Brute);
                 foreach (RobotEnemy hulk in dredgeHulks)
                 {
                     Assert.AreEqual(expectedHealth, hulk.HealthCurrent, 0.5f,
-                        "a Dredge Hulk's resolved health must be 300 (reef_config.json's brute override) " +
-                        "x 1.26 (the Robot-health multiplier) x area 2's Area Threat health multiplier");
+                        "a Dredge Hulk's resolved health must be the Brute share of Max's full loadout in area 2 (MV-1671)");
                 }
 
                 // AC4 (MV-1478: superseded) - the Reef is a Parts Cache world now, so its robots drop NO Parts: what MV-1106's

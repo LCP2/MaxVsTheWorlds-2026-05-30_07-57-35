@@ -12,7 +12,7 @@ namespace MaxWorlds.Tests.EditMode
     /// <summary>
     /// MV-1662: devices scale per area like robots. ONE test: a hand-built map that names the real City world (the City authors no
     /// shed, so the fixture stands one shed with a Laser fitting and one pylon in a1 and in a30) is built through
-    /// <c>MapRuntime.Build</c>; each device's resolved max health equals its authored health x <c>AreaThreat.HealthMultiplier</c>
+    /// <c>MapRuntime.Build</c>; each device's resolved max health equals <c>AreaThreat.TargetHealth</c> (MV-1671: its class's share of Max's full loadout)
     /// for its own area (a1 = authored), and the a30 Laser fitting's resolved DPS equals 18 x <c>AreaThreat.DamageMultiplier(a30)</c>.
     /// </summary>
     public sealed class MV1662DeviceThreatTests
@@ -81,31 +81,23 @@ namespace MaxWorlds.Tests.EditMode
                 LogAssert.ignoreFailingMessages = true;
                 MapBuild built = MapRuntime.Build(map, root.transform);
 
-                float hm30 = AreaThreat.HealthMultiplier(city, 30), dm30 = AreaThreat.DamageMultiplier(city, 30);
-                Assert.Greater(hm30, 2f, "the City a30 health multiplier must be well above 1 or the test proves nothing");
+                float dm30 = AreaThreat.DamageMultiplier(city, 30);
 
                 foreach (int area in new[] { 1, 30 })
                 {
-                    float hm = AreaThreat.HealthMultiplier(city, area);
                     MowerHutch shed = built.Actors[$"a{area}_shed"].GetComponent<MowerHutch>();
                     Pylon pylon = built.Actors[$"a{area}_pylon"].GetComponent<Pylon>();
                     ShedFitting laser = built.Actors[$"a{area}_shed"].GetComponentInChildren<ShedFitting>();
                     Assert.IsNotNull(laser, $"a{area} Laser fitting");
-                    Debug.Log($"[MV-1662] a{area}: healthMult={hm:F3} shed={shed.MaxHealth:F1} laser={laser.MaxHealth:F1} " +
+                    Debug.Log($"[MV-1662] a{area}: shed={shed.MaxHealth:F1} laser={laser.MaxHealth:F1} " +
                               $"pylon={pylon.MaxHealth:F1} laserDps={laser.LaserDpsResolved:F2}");
 
-                    Assert.AreEqual(shed.AuthoredMax * hm, shed.MaxHealth, 1f, $"a{area} shed max health");
-                    Assert.AreEqual(ShedFitting.StatsFor(ShedFittingKind.Laser).Hp * hm, laser.MaxHealth, 1f, $"a{area} Laser fitting max health");
-                    Assert.AreEqual(240f * hm, pylon.MaxHealth, 1f, $"a{area} pylon max health");
+                    Assert.AreEqual(AreaThreat.TargetHealth(city, area, ToughnessClass.Shed), shed.MaxHealth, 1f, $"a{area} shed max health");
+                    Assert.AreEqual(AreaThreat.TargetHealth(city, area, ToughnessClass.Gun), laser.MaxHealth, 1f, $"a{area} Laser fitting max health");
+                    Assert.AreEqual(AreaThreat.TargetHealth(city, area, ToughnessClass.Gun), pylon.MaxHealth, 1f, $"a{area} pylon max health");
                     float dm = AreaThreat.DamageMultiplier(city, area);
                     Assert.AreEqual(18f * dm, laser.LaserDpsResolved, 0.1f, $"a{area} Laser DPS");
-                    if (area == 1)
-                    {
-                        Assert.AreEqual(474.75f, shed.MaxHealth, 1f, "a1 shed is the authored value");
-                        Assert.AreEqual(180f, laser.MaxHealth, 1f, "a1 Laser fitting is the authored value");
-                        Assert.AreEqual(240f, pylon.MaxHealth, 1f, "a1 pylon is the authored value");
-                        Assert.AreEqual(18f, laser.LaserDpsResolved, 0.1f, "a1 Laser DPS is the authored value");
-                    }
+                    if (area == 1) Assert.AreEqual(18f, laser.LaserDpsResolved, 0.1f, "a1 Laser DPS is the authored value");
                 }
                 Assert.Greater(dm30, 1.4f, "a30 damage multiplier must be above 1 with the damage ramp dial at 1.5");
             }

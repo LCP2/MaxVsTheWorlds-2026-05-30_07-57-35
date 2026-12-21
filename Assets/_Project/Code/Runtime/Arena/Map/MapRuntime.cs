@@ -2970,9 +2970,9 @@ namespace MaxWorlds.Arena
                 if (mobileSpawner != null) mobileSpawner.ConfigureMobileRobotsRoot(root);
             }
 
-            ThreatFor(map, e, out float threatHealth, out float threatDamage);
-            hutch.SetThreatHealthMultiplier(threatHealth);   // MV-1662
-            BuildShedFittings(body, e, hutch, threatHealth, threatDamage);
+            ThreatFor(map, e, ToughnessClass.Shed, out float threatHealth, out float gunHealth, out float threatDamage);
+            hutch.SetThreatHealth(threatHealth);   // MV-1671
+            BuildShedFittings(body, e, hutch, gunHealth, threatDamage);
 
             // MV-972: the shed's own body renderer plus every fitting riding on it (fittings are
             // parented to this same body, above) — tagged by resolved position exactly like any other
@@ -3019,18 +3019,19 @@ namespace MaxWorlds.Arena
 
         /// <summary>MV-1662: the area-threat health / damage multipliers for the area the entity stands in (1, 1 when the map has
         /// no resolved world or the entity sits in no area).</summary>
-        private static void ThreatFor(MapData map, MapEntity e, out float healthMult, out float damageMult)
+        private static void ThreatFor(MapData map, MapEntity e, ToughnessClass cls, out float hp, out float gunHp, out float damageMult)
         {
-            healthMult = damageMult = 1f;
+            hp = gunHp = 0f; damageMult = 1f;   // MV-1671: 0 hp = keep the authored health
             if (map == null || map.worldIndex < 0) return;
             MapZone zone = map.ZoneAt(e.x, e.z);
             int area = zone != null ? AreaAccumulationDirector.AreaIndexOf(zone.id) : 0;
             if (area < 1) return;
-            healthMult = AreaThreat.HealthMultiplier(map.worldIndex, area);
+            hp = AreaThreat.TargetHealth(map.worldIndex, area, cls);
+            gunHp = AreaThreat.TargetHealth(map.worldIndex, area, ToughnessClass.Gun);
             damageMult = AreaThreat.DamageMultiplier(map.worldIndex, area);
         }
 
-        private static void BuildShedFittings(GameObject body, MapEntity e, IDamageable hutch, float threatHealth = 1f, float threatDamage = 1f)
+        private static void BuildShedFittings(GameObject body, MapEntity e, IDamageable hutch, float threatHealth = 0f, float threatDamage = 1f)
         {
             ShedFittingKind kind = ShedFittingKindEnums.Parse(e.fittingKind);
             if (kind == ShedFittingKind.None) return;
@@ -3087,9 +3088,9 @@ namespace MaxWorlds.Arena
             var replicator = body.AddComponent<Replicator>();
             replicator.Configure(e.capacity);
             replicator.SetFacing(e.facing); // MV-860: which side is the IN face, "S" = today's behaviour
-            ThreatFor(map, e, out float threatHealth, out float threatDamage);
-            replicator.SetThreatHealthMultiplier(threatHealth);   // MV-1662
-            BuildShedFittings(body, e, replicator, threatHealth, threatDamage); // MV-1547: corner guns, same tiers as a shed
+            ThreatFor(map, e, ToughnessClass.Shed, out float threatHealth, out float gunHealth, out float threatDamage);
+            replicator.SetThreatHealth(threatHealth);   // MV-1671
+            BuildShedFittings(body, e, replicator, gunHealth, threatDamage); // MV-1547: corner guns, same tiers as a shed
 
             // MV-972: a Replicator never moves — tag it the same way BuildFactory now tags a shed.
             TagStatic(map, body, rendererZones);
@@ -3141,8 +3142,8 @@ namespace MaxWorlds.Arena
             var pylon = body.AddComponent<Pylon>();
             pylon.SetId(e.id);
             pylon.Configure(e.feeds);
-            ThreatFor(map, e, out float threatHealth, out _);
-            pylon.SetThreatHealthMultiplier(threatHealth);   // MV-1662
+            ThreatFor(map, e, ToughnessClass.Gun, out float threatHealth, out _, out _);
+            pylon.SetThreatHealth(threatHealth);   // MV-1671
 
             if (!string.IsNullOrEmpty(e.feeds) && built.Actors.TryGetValue(e.feeds, out GameObject targetGo) && targetGo != null)
             {
@@ -3474,8 +3475,8 @@ namespace MaxWorlds.Arena
             body.transform.rotation = CradleFacingRotation(e.facing);
 
             var cradle = body.AddComponent<AssemblyCradle>();
-            ThreatFor(map, e, out float threatHealth, out float threatDamage);
-            cradle.SetThreat(threatHealth, threatDamage);   // MV-1662
+            ThreatFor(map, e, ToughnessClass.Shed, out float threatHealth, out float gunHealth, out float threatDamage);
+            cradle.SetThreat(threatHealth, gunHealth, threatDamage);   // MV-1671
             cradle.SetTurretKind(ShedFittingKindEnums.Parse(e.fittingKind)); // MV-1246
             body.GetComponent<EnemySpawner>().ConfigureAreaComposition(
                 e.cradleComposition ?? new WorldComposition { rusher = 1 });

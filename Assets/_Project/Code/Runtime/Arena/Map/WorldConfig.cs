@@ -1304,6 +1304,38 @@ namespace MaxWorlds.Arena
         };
     }
 
+    /// <summary>MV-1671: one share pair per toughness class - [0] = area 1, [1] = last area (a30), linear between.
+    /// A fraction of Max's full-loadout damage (0.04 = 4%).</summary>
+    [Serializable]
+    public sealed class ToughnessShares
+    {
+        public float[] small = { 0.04f, 0.06f };
+        public float[] medium = { 0.12f, 0.18f };
+        public float[] heavy = { 0.22f, 0.30f };
+        public float[] brute = { 0.30f, 0.40f };
+        public float[] breaker = { 0.45f, 0.60f };
+        public float[] shed = { 0.40f, 0.55f };
+        public float[] gun = { 0.10f, 0.14f };
+        public float[] partsCache = { 0.15f, 0.20f };
+
+        public float[] For(ToughnessClass c)
+        {
+            switch (c)
+            {
+                case ToughnessClass.Small: return small;
+                case ToughnessClass.Medium: return medium;
+                case ToughnessClass.Heavy: return heavy;
+                case ToughnessClass.Brute: return brute;
+                case ToughnessClass.Breaker: return breaker;
+                case ToughnessClass.Shed: return shed;
+                case ToughnessClass.Gun: return gun;
+                default: return partsCache;
+            }
+        }
+    }
+
+    public enum ToughnessClass { Small, Medium, Heavy, Brute, Breaker, Shed, Gun, PartsCache }
+
     /// <summary>The ~8 designer dials (Confluence MVW 34439170 §8, MV-269): everything a world tunes
     /// by hand, with per-area budgets/composition/pacing all derived from these by the engine (MV-268)
     /// rather than authored per-area.</summary>
@@ -1314,11 +1346,13 @@ namespace MaxWorlds.Arena
         public float baseThreat;
         public float threatGrowth;
 
-        /// <summary>MV-1661: the challenge ramp's ceiling. Area Threat multiplies every robot's health and
-        /// damage by lerp(1, threatRampEnd, (n-1)/(areaCount-1)) on top of Max's modelled power growth.
-        /// Default 1.5 (a config that does not author it gets 1.5); <see cref="DevTuning.ThreatRampEnd"/>
-        /// overrides it live.</summary>
+        /// <summary>MV-1671: retired - kept only so existing configs still parse. Toughness is now
+        /// <see cref="toughnessShares"/> x Max's full loadout; nothing reads this.</summary>
         public float threatRampEnd = 1.5f;
+
+        /// <summary>MV-1671: per-class robot/device HP as a share of Max's FULL LOADOUT (one energy tank + one
+        /// rocket rack) at his modelled level for the area. Editable per world without code.</summary>
+        public ToughnessShares toughnessShares = new ToughnessShares();
 
         /// <summary>MV-1661: the ceiling of the separate DAMAGE ramp. Default 1.0 - robot damage only keeps pace
         /// with Max's effective health; dial up if the world proves too easy.</summary>

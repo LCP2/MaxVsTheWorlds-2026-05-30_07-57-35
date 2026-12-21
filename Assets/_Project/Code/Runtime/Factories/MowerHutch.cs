@@ -212,18 +212,20 @@ namespace MaxWorlds.Factories
         /// <summary>The authored factory HP, for the Settings panel's 100% reference (YT-126).</summary>
         public float AuthoredMax => factoryHealth;
 
-        private float _threatHealthMult = 1f;
+        private float _threatHp;   // MV-1671: 0 = none (authored health)
 
-        /// <summary>MV-1662: the area-threat health multiplier (<c>AreaThreat.HealthMultiplier</c> for this shed's own area); the
-        /// base stays authored / <see cref="DevTuning.FactoryHealth"/>. Safe before or after <see cref="Build"/>.</summary>
-        public void SetThreatHealthMultiplier(float m)
+        private float BaseHealth => _threatHp > 0f ? _threatHp : DevTuning.Or(DevTuning.FactoryHealth, factoryHealth);
+
+        /// <summary>MV-1671: this shed's max health as an absolute (<c>AreaThreat.TargetHealth</c> for its own area); 0 keeps the
+        /// authored / <see cref="DevTuning.FactoryHealth"/> value. Safe before or after <see cref="Build"/>.</summary>
+        public void SetThreatHealth(float hp)
         {
-            _threatHealthMult = m > 0f ? m : 1f;
-            if (_health != null) _health.ResetMax(DevTuning.Or(DevTuning.FactoryHealth, factoryHealth) * _threatHealthMult);
+            _threatHp = hp > 0f ? hp : 0f;
+            if (_health != null) _health.ResetMax(BaseHealth);
         }
 
         /// <summary>MV-1662: this shed's resolved max health.</summary>
-        public float MaxHealth => _health != null ? _health.Max : DevTuning.Or(DevTuning.FactoryHealth, factoryHealth) * _threatHealthMult;
+        public float MaxHealth => _health != null ? _health.Max : BaseHealth;
 
         /// <summary>MV-713: re-skins this hutch for World 3's Reef biome ("hydroponic reactor") — body,
         /// bar and core tint only, re-applied through the exact same <see cref="TintBody"/>/<see cref="_barFill"/>
@@ -520,7 +522,7 @@ namespace MaxWorlds.Factories
         public void RefreshMax()
         {
             if (_health == null) return;
-            _health.Retune(DevTuning.Or(DevTuning.FactoryHealth, factoryHealth) * _threatHealthMult);
+            _health.Retune(BaseHealth);
             if (_barFill != null) _barFill.fillAmount = Normalized;
         }
 
@@ -583,7 +585,7 @@ namespace MaxWorlds.Factories
         /// </summary>
         public void Build()
         {
-            _health = new DestructibleHealth(DevTuning.Or(DevTuning.FactoryHealth, factoryHealth) * _threatHealthMult);
+            _health = new DestructibleHealth(BaseHealth);
             _health.Destroyed += OnDestroyed;
             _spawner = GetComponent<EnemySpawner>();
             _camera = Camera.main;

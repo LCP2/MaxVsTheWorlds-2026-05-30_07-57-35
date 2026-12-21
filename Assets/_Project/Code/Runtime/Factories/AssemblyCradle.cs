@@ -218,25 +218,26 @@ namespace MaxWorlds.Factories
         /// own cadence — see the class doc. Public (same reasoning as Replicator.Build) so an EditMode
         /// test can invoke it directly; Awake never runs as a side effect of AddComponent outside Play
         /// mode.</summary>
-        private float _threatHealthMult = 1f, _threatDamageMult = 1f;
+        private float _threatHp, _threatGunHp, _threatDamageMult = 1f;   // MV-1671: 0 = authored health
 
         /// <summary>MV-1662: the area-threat multipliers for this cradle's own area - health for the body, health + damage for its
         /// two turret fittings. Safe before or after <see cref="Build"/>.</summary>
-        public void SetThreat(float healthMult, float damageMult)
+        public void SetThreat(float hp, float gunHp, float damageMult)
         {
-            _threatHealthMult = healthMult > 0f ? healthMult : 1f;
+            _threatHp = hp > 0f ? hp : 0f;
+            _threatGunHp = gunHp > 0f ? gunHp : 0f;
             _threatDamageMult = damageMult > 0f ? damageMult : 1f;
-            if (_health != null) _health.ResetMax(CradleHealth * _threatHealthMult);
+            if (_health != null) _health.ResetMax(_threatHp > 0f ? _threatHp : CradleHealth);
             if (_turretFittings != null)
-                foreach (ShedFitting f in _turretFittings) if (f != null) f.SetThreat(_threatHealthMult, _threatDamageMult);
+                foreach (ShedFitting f in _turretFittings) if (f != null) f.SetThreat(_threatGunHp, _threatDamageMult);
         }
 
         /// <summary>MV-1662: resolved max health.</summary>
-        public float MaxHealth => _health != null ? _health.Max : CradleHealth * _threatHealthMult;
+        public float MaxHealth => _health != null ? _health.Max : (_threatHp > 0f ? _threatHp : CradleHealth);
 
         public void Build()
         {
-            _health = new DestructibleHealth(CradleHealth * _threatHealthMult);
+            _health = new DestructibleHealth(_threatHp > 0f ? _threatHp : CradleHealth);
             _health.Destroyed += OnDestroyed;
             _spawner = GetComponent<EnemySpawner>();
             _spawner.Stop();
@@ -322,7 +323,7 @@ namespace MaxWorlds.Factories
                 var fitting = fittingGo.AddComponent<ShedFitting>();
                 fitting.enabled = false;
                 fitting.Bind(null, ShedFittingKind.None, buildVisual: false);
-                fitting.SetThreat(_threatHealthMult, _threatDamageMult);
+                fitting.SetThreat(_threatGunHp, _threatDamageMult);
                 _turretFittings[i] = fitting;
             }
         }

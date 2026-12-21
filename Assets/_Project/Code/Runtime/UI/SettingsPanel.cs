@@ -559,10 +559,6 @@ namespace MaxWorlds.UI
                 () => DevTuning.Or(DevTuning.WorldThreatGrowth, threatGrowthDefault),
                 v => DevTuning.WorldThreatGrowth = v, tab: TabArena);
 
-            float threatRampEndDefault = worldCfg?.dials != null ? worldCfg.dials.threatRampEnd : 1.5f;
-            Add("Threat ramp end", "x", 1f, 3f, threatRampEndDefault,
-                () => DevTuning.Or(DevTuning.ThreatRampEnd, threatRampEndDefault),
-                v => DevTuning.ThreatRampEnd = v, tab: TabArena);
             float threatDamageRampEndDefault = worldCfg?.dials != null ? worldCfg.dials.threatDamageRampEnd : 1f;
             Add("Threat damage ramp end", "x", 1f, 3f, threatDamageRampEndDefault,
                 () => DevTuning.Or(DevTuning.ThreatDamageRampEnd, threatDamageRampEndDefault),

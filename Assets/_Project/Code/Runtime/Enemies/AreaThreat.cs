@@ -8,29 +8,23 @@ using MaxWorlds.Weapons;
 namespace MaxWorlds.Enemies
 {
     /// <summary>
-    /// MV-1661 (Lee's 2026-12-20 difficulty review): robot health and damage scale PER AREA with Max's modelled
-    /// power, plus a challenge ramp, in every world. Replaces the time-based Invasion Level's robot toughening
-    /// (<see cref="DifficultyDirector.ToughnessMultiplier"/> no longer scales robots; spawn speed still does).
-    ///
-    /// The rule: at the Max the economy expects in area n, every robot takes its area-1 time-to-kill x ramp(n),
-    /// and Max's time-to-die under the same robot fire is his area-1 value / ramp(n). So
-    /// <c>healthMult(n) = power(n)/power(1) x ramp(n)</c> and <c>damageMult(n) = effHealth(n)/effHealth(1) x damageRamp(n)</c>,
-    /// with <c>healthRamp(n) = lerp(1, threatRampEnd, ...)</c> and a separate <c>damageRamp(n) = lerp(1, threatDamageRampEnd, ...)</c> (default 1.0: Lee 2026-12-20 - MV-1658's faster fast tier already raised contact danger, so damage only keeps pace with Max's effective health). power / effHealth come from
-    /// <see cref="MaxPowerModel"/> at the RIG levels <see cref="WorldEconomyModel"/>'s cumulative Parts buy by area n.
-    /// <c>rampEnd</c> is <c>dials.threatRampEnd</c> (default 1.5) or the live <see cref="DevTuning.ThreatRampEnd"/>.
-    ///
-    /// A robot takes the multiplier of the area it BELONGS to (a pre-placed next-area garrison member takes its own
-    /// area's, not the area Max stands in). Bosses are out of scope. The power curves are cached per world; the
-    /// ramp is evaluated live so the dial retunes mid-run.
+    /// MV-1661 / MV-1671: robot and device toughness is a fixed SHARE of Max's FULL LOADOUT (one energy tank + one
+    /// rocket rack, <see cref="MaxPowerModel.FullLoadoutDamage"/>) at the RIG levels <see cref="WorldEconomyModel"/>'s
+    /// cumulative Parts buy by the end of the robot's area: <c>HP(class, n) = share(class, n) x fullLoadout(n)</c>,
+    /// share linear from area 1 to the last area (<see cref="WorldDials.toughnessShares"/>). This replaces the
+    /// MV-1661 power-ratio x ramp health multiplier and every authored / overridden max health. Damage
+    /// (<see cref="DamageMultiplier"/>) is unchanged: it tracks Max's effective health and
+    /// <c>threatDamageRampEnd</c>. Bosses are out of scope. Curves are cached per world; shares are read live.
     /// </summary>
     public static class AreaThreat
     {
         private sealed class Curve
         {
             public int AreaCount;
-            public float AuthoredRampEnd = 1.5f;
             public float AuthoredDamageRampEnd = 1f;
             public float[] Power;        // 1-based, single-target dps at the expected rig of each area
+            public float[] FullLoadout;  // 1-based, MV-1671 full-loadout damage at the expected rig of each area
+            public ToughnessShares Shares;
             public float[] EffHealth;    // 1-based
         }
 
@@ -63,9 +57,10 @@ namespace MaxWorlds.Enemies
                 var curve = new Curve
                 {
                     AreaCount = n,
-                    AuthoredRampEnd = cfg.dials.threatRampEnd,
                     AuthoredDamageRampEnd = cfg.dials.threatDamageRampEnd,
                     Power = new float[n + 1],
+                    FullLoadout = new float[n + 1],
+                    Shares = cfg.dials.toughnessShares ?? (cfg.dials.toughnessShares = new ToughnessShares()),
                     EffHealth = new float[n + 1],
                 };
                 for (int a = 1; a <= n; a++)
@@ -73,6 +68,7 @@ namespace MaxWorlds.Enemies
                     float u = economy.FullUpgradeCost > 0f ? Mathf.Clamp01(economy.CumulativeThrough(a) / economy.FullUpgradeCost) : 0f;
                     Dictionary<string, int> levels = MaxPowerModel.LevelsAt(ids, start, max, u);
                     curve.Power[a] = MaxPowerModel.DamagePerSecond(worldIndex, levels);
+                    curve.FullLoadout[a] = MaxPowerModel.FullLoadoutDamage(worldIndex, levels);
                     curve.EffHealth[a] = MaxPowerModel.EffectiveHealth(worldIndex, levels);
                 }
                 return curve;
@@ -81,22 +77,6 @@ namespace MaxWorlds.Enemies
         }
 
         private static int ClampArea(Curve c, int area) => Mathf.Clamp(area, 1, c.AreaCount);
-
-        /// <summary>The live ramp ceiling for <paramref name="worldIndex"/> (dial or DevTuning override); 1 for an unknown world.</summary>
-        public static float RampEnd(int worldIndex)
-        {
-            Curve c = CurveFor(worldIndex);
-            return c == null ? 1f : DevTuning.Or(DevTuning.ThreatRampEnd, c.AuthoredRampEnd);
-        }
-
-        /// <summary>healthRamp(n) = lerp(1, threatRampEnd, (n-1)/(areaCount-1)).</summary>
-        public static float Ramp(int worldIndex, int area)
-        {
-            Curve c = CurveFor(worldIndex);
-            if (c == null || c.AreaCount < 2) return 1f;
-            float t = (ClampArea(c, area) - 1f) / (c.AreaCount - 1f);
-            return Mathf.Lerp(1f, DevTuning.Or(DevTuning.ThreatRampEnd, c.AuthoredRampEnd), t);
-        }
 
         /// <summary>damageRamp(n) = lerp(1, threatDamageRampEnd, (n-1)/(areaCount-1)); default ceiling 1.0 (no ramp).</summary>
         public static float DamageRamp(int worldIndex, int area)
@@ -123,7 +103,49 @@ namespace MaxWorlds.Enemies
             return c.EffHealth[ClampArea(c, area)] / c.EffHealth[1];
         }
 
-        public static float HealthMultiplier(int worldIndex, int area) => PowerRatio(worldIndex, area) * Ramp(worldIndex, area);
+        /// <summary>The world's live toughness shares (the cached config's own object, so a test or tool can retune it).</summary>
+        public static ToughnessShares SharesFor(int worldIndex) => CurveFor(worldIndex)?.Shares;
+
+        /// <summary>Max's full-loadout damage at the end of <paramref name="area"/> (0 for an unknown world) - for logging/tests.</summary>
+        public static float FullLoadoutAt(int worldIndex, int area)
+        {
+            Curve c = CurveFor(worldIndex);
+            return c == null ? 0f : c.FullLoadout[ClampArea(c, area)];
+        }
+
+        /// <summary>The share of Max's full loadout a <paramref name="cls"/> costs in <paramref name="area"/>: linear from the
+        /// class's area-1 value to its last-area value.</summary>
+        public static float Share(int worldIndex, int area, ToughnessClass cls)
+        {
+            Curve c = CurveFor(worldIndex);
+            if (c == null) return 0f;
+            float[] pair = c.Shares.For(cls);
+            float t = c.AreaCount < 2 ? 0f : (ClampArea(c, area) - 1f) / (c.AreaCount - 1f);
+            return Mathf.Lerp(pair[0], pair[1], t);
+        }
+
+        /// <summary>MV-1671: max HP of a <paramref name="cls"/> in <paramref name="area"/> = share x full-loadout damage; 0 when the
+        /// world is unknown (callers keep their authored health then). Area 0 (unstamped) reads as area 1.</summary>
+        public static float TargetHealth(int worldIndex, int area, ToughnessClass cls)
+        {
+            Curve c = CurveFor(worldIndex);
+            if (c == null) return 0f;
+            return Share(worldIndex, area, cls) * c.FullLoadout[ClampArea(c, area)];
+        }
+
+        public static ToughnessClass ClassOf(EnemyKind kind)
+        {
+            switch (kind)
+            {
+                case EnemyKind.Bruiser: case EnemyKind.Orbital: case EnemyKind.Jammer:
+                case EnemyKind.Projector: case EnemyKind.ArcStriker: case EnemyKind.Tractor:
+                    return ToughnessClass.Medium;
+                case EnemyKind.Heavy: case EnemyKind.Charger: return ToughnessClass.Heavy;
+                case EnemyKind.Brute: return ToughnessClass.Brute;
+                case EnemyKind.Breaker: case EnemyKind.Dreadnought: return ToughnessClass.Breaker;
+                default: return ToughnessClass.Small;
+            }
+        }
 
         public static float DamageMultiplier(int worldIndex, int area) => EffectiveHealthRatio(worldIndex, area) * DamageRamp(worldIndex, area);
 
@@ -141,10 +163,15 @@ namespace MaxWorlds.Enemies
             return c == null ? 0f : c.EffHealth[ClampArea(c, area)];
         }
 
-        /// <summary>The robot's archetype with its health scaled by the area's health multiplier and its contact/touch
-        /// damage by the area's damage multiplier. <paramref name="area"/> 0 (unstamped) reads as area 1.</summary>
-        public static EnemyArchetype Apply(EnemyArchetype archetype, WorldConfig cfg, int worldIndex, int area) =>
-            cfg == null ? archetype   // legacy path with no world config: nothing to scale against
-                : archetype.Scaled(HealthMultiplier(worldIndex, area), DamageMultiplier(worldIndex, area));
+        /// <summary>The robot's archetype with its max health SET to its class's share of Max's full loadout (MV-1671 - authored,
+        /// override and Settings-multiplied health are all replaced) and its contact/touch damage scaled by the area's damage
+        /// multiplier. <paramref name="area"/> 0 (unstamped) reads as area 1.</summary>
+        public static EnemyArchetype Apply(EnemyArchetype archetype, WorldConfig cfg, int worldIndex, int area)
+        {
+            if (cfg == null) return archetype;   // legacy path with no world config: nothing to scale against
+            float target = TargetHealth(worldIndex, area, ClassOf(archetype.Kind));
+            float hm = target > 0f && archetype.MaxHealth > 0f ? target / archetype.MaxHealth : 1f;
+            return archetype.Scaled(hm, DamageMultiplier(worldIndex, area));
+        }
     }
 }

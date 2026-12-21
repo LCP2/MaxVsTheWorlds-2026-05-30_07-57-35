@@ -305,6 +305,11 @@ namespace MaxWorlds.Arena
         /// MV-1448 it is the floor of EVERY world start, not just a DEV one).</summary>
         public int RocketCapacity;
 
+        /// <summary>MV-1671: how many rockets a FULL rack counts as in <see cref="MaxWorlds.Pickups.MaxPowerModel.FullLoadoutDamage"/>
+        /// (the toughness model). MV-1491 removed the in-game hold limit (<see cref="RocketCapacity"/> is 0 everywhere), so the model
+        /// keeps the MV-1448 rack sizes (10/20/30/40/40) as its own constant; it never limits what Max can carry.</summary>
+        public int RocketRackModelSize;
+
         /// <summary>MV-1455: Parts one large kill drops in this world, a flat rate through the same
         /// fractional accumulator the per-area budget uses (so 1.4 averages 1.4). 0 (the default) = this
         /// world keeps today's per-area budget (<see cref="MaxWorlds.Pickups.CellEconomyTuning.CellsForArea"/> x
@@ -704,6 +709,7 @@ namespace MaxWorlds.Arena
                 DevStartParts = 0,
                 DevStartCells = 0,
                 RocketCapacity = 0,
+                RocketRackModelSize = 10,   // MV-1671 (the old MV-1448 rack size)
             },
             new WorldDefinition
             {
@@ -756,6 +762,7 @@ namespace MaxWorlds.Arena
                 DevStartParts = 30,
                 DevStartCells = 15,
                 RocketCapacity = 0,
+                RocketRackModelSize = 20,   // MV-1671 (the old MV-1448 rack size)
                 // MV-1585 (Lee, 10 Dec) / MV-1634 (Lee, 2026-12-14): a1-a23 three of every four machines carry a booster, a24-a31
                 // one of every three (counted across the whole band, not per area), never more than 3 in any one area.
                 BoosterThinning = new BoosterThinning
@@ -823,6 +830,7 @@ namespace MaxWorlds.Arena
                 DevStartParts = 30,
                 DevStartCells = 20,
                 RocketCapacity = 0,
+                RocketRackModelSize = 30,   // MV-1671 (the old MV-1448 rack size)
                 // MV-1455 (Lee, 25 Nov): one flat rate per robot instead of the rising per-area budget, set
                 // so the world's total Parts max every RIG node by a30 (WorldEconomyModel / MV1455WorldEconomyTests).
                 PartsPerLargeKill = CellEconomyTuning.DefaultCityPartsPerLargeKill,
@@ -898,6 +906,7 @@ namespace MaxWorlds.Arena
                 DevStartParts = 30,
                 DevStartCells = 25,
                 RocketCapacity = 0,
+                RocketRackModelSize = 40,   // MV-1671 (the old MV-1448 rack size)
             },
             new WorldDefinition
             {
@@ -964,6 +973,7 @@ namespace MaxWorlds.Arena
                 DevStartParts = 30,
                 DevStartCells = 25,
                 RocketCapacity = 0,
+                RocketRackModelSize = 40,   // MV-1671 (the old MV-1448 rack size)
             },
         };
     }

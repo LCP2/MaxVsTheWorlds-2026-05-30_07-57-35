@@ -93,6 +93,49 @@ namespace MaxWorlds.Pickups
             return dps;
         }
 
+        /// <summary>MV-1671: single-target damage Max can deal from ONE full energy tank plus ONE full rocket rack
+        /// at <paramref name="levels"/> on <paramref name="worldIndex"/>'s native loadout. Tank = the primary's own
+        /// max energy at its capacity level; shots per tank = tank / energy per shot (continuous primaries: tank /
+        /// drain per second x damage per second). Rack (ShoulderRack worlds only) = the world's modelled rack size
+        /// (<see cref="WorldDefinition.RocketRackModelSize"/>) x rocket damage at its level. Orbitals and the water balloon add nothing. Reads
+        /// <see cref="RigBoard.ActiveWorldIndex"/> like <see cref="DamagePerSecond"/>.</summary>
+        public static float FullLoadoutDamage(int worldIndex, IReadOnlyDictionary<string, int> levels)
+        {
+            WorldDefinition row = WorldCatalog.Get(worldIndex);
+            WeaponCatalog.PrimaryKind primary = row.PrimaryWeapon;
+            float V(string id) =>
+                levels.TryGetValue(id, out int l) && RigEffectLines.TryValue(primary, row.SecondaryWeapon, id, l, out float v, out _) ? v : 0f;
+            int L(string id) => levels.TryGetValue(id, out int l) ? l : 0;
+
+            float total = 0f;
+            switch (primary)
+            {
+                case WeaponCatalog.PrimaryKind.Rcda:
+                {
+                    // Tank is fixed; the FLOW track cuts the drain, so the same tank lasts longer.
+                    float drain = V("p_flw");
+                    if (drain > 0f) total = BlasterTuning.MaxEnergy / drain * (V("p_dmg") / WaterBlaster.DefaultFireInterval);
+                    break;
+                }
+                case WeaponCatalog.PrimaryKind.Undertow:
+                    total = V("p_cap") / BlasterTuning.EnergyPerSecond * (V("p_dmg") / Undertow.DefaultFireInterval);
+                    break;
+                case WeaponCatalog.PrimaryKind.Lppe:
+                    total = V("p_cap") / PulseLaser.DefaultEnergyPerPulse * V("p_dmg");
+                    break;
+                case WeaponCatalog.PrimaryKind.Ricochet:
+                    total = V("p_cap") / Ricochet.DefaultEnergyPerDisc * V("p_dmg");
+                    break;
+                case WeaponCatalog.PrimaryKind.LightMissile:
+                    total = V("p_cap") / LightMissile.DefaultEnergyPerBall * V("p_dmg");
+                    break;
+            }
+
+            if (row.SecondaryWeapon == SecondaryKind.ShoulderRack && row.RocketRackModelSize > 0 && L("s_rkt") >= 1)
+                total += row.RocketRackModelSize * V("s_rkt");
+            return total;
+        }
+
         /// <summary>Max's effective health: base health x HEALTH level multiplier, plus the Force Field's absorb cap
         /// (0 until FORCE FIELD is owned).</summary>
         public static float EffectiveHealth(int worldIndex, IReadOnlyDictionary<string, int> levels)

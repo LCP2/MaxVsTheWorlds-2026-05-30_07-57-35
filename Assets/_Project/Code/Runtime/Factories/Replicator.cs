@@ -477,21 +477,21 @@ namespace MaxWorlds.Factories
         /// greybox body. Exposed publicly, same reasoning as <see cref="MowerHutch.Build"/> — Awake never
         /// runs as a side effect of AddComponent outside Play mode, so an EditMode test calls this
         /// directly.</summary>
-        private float _threatHealthMult = 1f;
+        private float _threatHp;   // MV-1671: 0 = none (authored health)
 
         /// <summary>MV-1662: the area-threat health multiplier for this box's own area. Safe before or after <see cref="Build"/>.</summary>
-        public void SetThreatHealthMultiplier(float m)
+        public void SetThreatHealth(float hp)
         {
-            _threatHealthMult = m > 0f ? m : 1f;
-            if (_health != null) _health.ResetMax(ReplicatorHealth * _threatHealthMult);
+            _threatHp = hp > 0f ? hp : 0f;
+            if (_health != null) _health.ResetMax(_threatHp > 0f ? _threatHp : ReplicatorHealth);
         }
 
         /// <summary>MV-1662: resolved max health.</summary>
-        public float MaxHealth => _health != null ? _health.Max : ReplicatorHealth * _threatHealthMult;
+        public float MaxHealth => _health != null ? _health.Max : (_threatHp > 0f ? _threatHp : ReplicatorHealth);
 
         public void Build()
         {
-            _health = new DestructibleHealth(ReplicatorHealth * _threatHealthMult);
+            _health = new DestructibleHealth((_threatHp > 0f ? _threatHp : ReplicatorHealth));
             _health.Destroyed += OnDestroyed;
 
             _spawner = GetComponent<EnemySpawner>();
