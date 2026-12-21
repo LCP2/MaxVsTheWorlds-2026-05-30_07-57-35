@@ -13,7 +13,7 @@ namespace MaxWorlds.Tests.EditMode
     /// <summary>
     /// MV-1665 (Lee, 21 Dec): MV-1663's World 1 Parts multiplier 4.33 also scaled shed-spawned kills and the linked rocket rate.
     /// Tier 2: 60 large kills in a5 through the real OnRobotDied - Parts paid stay within the area's kill budget, rockets equal the
-    /// legacy (multiplier 1 x ratio) roll, and a20 coverage stays 95-110%. Guards MV-1665.
+    /// legacy (multiplier 1 x ratio) roll, and a22 coverage (MV-1672) stays 95-110%. Guards MV-1665.
     /// </summary>
     public sealed class MV1665World1KillBudgetTests
     {
@@ -24,7 +24,7 @@ namespace MaxWorlds.Tests.EditMode
         public void World1_Area5_60Kills_PaysWithinBudget_RocketsAtLegacyRate_CoverageA20InRange()
         {
             WorldEconomyModel m = WorldEconomyModel.Compute(0);
-            float a20 = m.CoverageThrough(20);
+            float a22 = m.CoverageThrough(22);
             RigBoard.ResetForTests();
 
             WorldDefinition row = WorldCatalog.Get(0);
@@ -50,7 +50,7 @@ namespace MaxWorlds.Tests.EditMode
                 float expectedRockets = 60f * CellEconomyTuning.CellsForArea(5) / large * CellEconomyTuning.DefaultPowerCellDropRatio;
                 Assert.That(a5Paid, Is.LessThanOrEqualTo(Mathf.FloorToInt(row.KillBudget(5))), $"a5 Parts paid {a5Paid} vs budget {row.KillBudget(5)}");
                 Assert.That(rockets, Is.InRange(Mathf.FloorToInt(expectedRockets) - 1, Mathf.CeilToInt(expectedRockets) + 1), $"rockets {rockets}, legacy {expectedRockets}");
-                Assert.That(a20, Is.InRange(0.95f, 1.10f), "World 1 Parts through a20");
+                Assert.That(a22, Is.InRange(0.95f, 1.10f), "World 1 Parts through a22");
             }
             finally
             {

@@ -63,8 +63,8 @@ namespace MaxWorlds.Tests.EditMode
                       $"by a30 {model.CumulativeThrough(30):0.#} ({model.CoverageThrough(30):P1}); " +
                       $"rate {WorldCatalog.Get(city).PartsPerLargeKill}; sources: {string.Join(", ", sources)}");
 
-            // MV-1663: fully upgraded by about a20 (was 100-120% by a30).
-            Assert.That(model.CoverageThrough(20), Is.InRange(0.95f, 1.10f),
+            // MV-1663: fully upgraded by about a22 (MV-1672) (was 100-120% by a30).
+            Assert.That(model.CoverageThrough(22), Is.InRange(0.95f, 1.10f),
                 $"City Parts by a20 ({model.CumulativeThrough(20)}) must be 95-110% of FullUpgradeCost {model.FullUpgradeCost}");
 
             RigBoard.ResetForTests();

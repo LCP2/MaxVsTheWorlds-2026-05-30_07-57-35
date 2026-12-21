@@ -62,20 +62,20 @@ namespace MaxWorlds.Pickups
         public static float World1KillBudget(int area) => CellsForArea(area) * World1KillBudgetScale;
 
         /// <summary>MV-1665: scales <see cref="CellsForArea"/> into World 1's kill budget (a20 = 95-110% of the full-upgrade cost).</summary>
-        public const float World1KillBudgetScale = 4.55f;   // MV-1673: 4.33 -> 4.55 after u_dmg 8 -> 15 raised the full-upgrade cost (a20 94.0% -> ~99%)
+        public const float World1KillBudgetScale = 3.78f;   // MV-1673: 4.33 -> 4.55 (u_dmg 8 -> 15); MV-1672: 4.55 -> 3.78, full upgrade now targets a22 (a22 ~100%, a20 ~84%)
 
-        /// <summary>MV-1359: World 5's robot Parts-drop multiplier (<see cref="MaxWorlds.Arena.WorldDefinition.PartsMultiplier"/>). MV-1663 (0.7 -> 4.75): fully upgraded by about a20 (a20 = 40% -> ~103% of the full-upgrade cost).</summary>
-        public const float DefaultWorld5PartsMultiplier = 4.75f;
+        /// <summary>MV-1359: World 5's robot Parts-drop multiplier (<see cref="MaxWorlds.Arena.WorldDefinition.PartsMultiplier"/>). MV-1663 (0.7 -> 4.75): fully upgraded by about a20 (a20 = 40% -> ~103% of the full-upgrade cost); MV-1672 (4.75 -> 3.75): target moved to a22 (a22 ~99%, a20 ~84%).</summary>
+        public const float DefaultWorld5PartsMultiplier = 3.75f;
 
         /// <summary>MV-1359: World 5's idle-destroy cradle Parts payout (was 10 for every world).</summary>
         public const int DefaultWorld5CradlePayoutParts = 7;
 
         /// <summary>MV-1455: the City's flat Parts per large kill (<see cref="MaxWorlds.Arena.WorldDefinition.PartsPerLargeKill"/>).
-        /// Calibrated (MV-1455) against <see cref="WorldEconomyModel"/>; re-run after MV-1477's garrison cut (2.3 -> 2.9, a30 = 105% of the full-upgrade cost); MV-1492 re-run after s_rkt grew to 8 levels (2.9 -> 3.13); MV-1663 (3.13 -> 4.65): a20 = 76% -> ~103%.</summary>
-        public const float DefaultCityPartsPerLargeKill = 4.65f;
+        /// Calibrated (MV-1455) against <see cref="WorldEconomyModel"/>; re-run after MV-1477's garrison cut (2.3 -> 2.9, a30 = 105% of the full-upgrade cost); MV-1492 re-run after s_rkt grew to 8 levels (2.9 -> 3.13); MV-1663 (3.13 -> 4.65): a20 = 76% -> ~103%; MV-1672 (4.65 -> 4.12): target moved to a22 (a22 ~99%, a20 ~90%).</summary>
+        public const float DefaultCityPartsPerLargeKill = 4.12f;
 
-        /// <summary>MV-1462: the Reef's flat Parts per large kill (<see cref="MaxWorlds.Arena.WorldDefinition.PartsPerLargeKill"/>). MV-1477: re-run after the garrison cut (0.57 -> 0.83, a30 = 105% of the full-upgrade cost); MV-1492 re-run after s_rkt grew to 8 levels (0.83 -> 0.92); MV-1604 re-run after ZERO POINT's three ENERGY tracks (e_zpp/e_zpr/e_zpc) joined the board (0.92 -> 1.09, a30 = 94.4% -> ~105% of the full-upgrade cost); MV-1654 re-run after the Undertow CAPACITY node (p_cap) joined the board (1.09 -> 1.19, a30 = 96.5% -> ~105%); MV-1663 (1.19 -> 4.0): a20 = 43% -> ~103%.</summary>
-        public const float DefaultReefPartsPerLargeKill = 4.0f;
+        /// <summary>MV-1462: the Reef's flat Parts per large kill (<see cref="MaxWorlds.Arena.WorldDefinition.PartsPerLargeKill"/>). MV-1477: re-run after the garrison cut (0.57 -> 0.83, a30 = 105% of the full-upgrade cost); MV-1492 re-run after s_rkt grew to 8 levels (0.83 -> 0.92); MV-1604 re-run after ZERO POINT's three ENERGY tracks (e_zpp/e_zpr/e_zpc) joined the board (0.92 -> 1.09, a30 = 94.4% -> ~105% of the full-upgrade cost); MV-1654 re-run after the Undertow CAPACITY node (p_cap) joined the board (1.09 -> 1.19, a30 = 96.5% -> ~105%); MV-1663 (1.19 -> 4.0): a20 = 43% -> ~103%; MV-1672 (4.0 -> 3.2): target moved to a22 (a22 ~98.5%, a20 ~82%).</summary>
+        public const float DefaultReefPartsPerLargeKill = 3.2f;
 
         /// <summary>MV-1462: the Reef's rockets per large kill.</summary>
         public const float DefaultReefRocketsPerLargeKill = 0.8f;
@@ -94,8 +94,8 @@ namespace MaxWorlds.Pickups
         }
 
         /// <summary>MV-1663: 40 -> 72.4 and -0.4 -> -0.724 (x1.81), so cumulative Parts through a20 = ~103% of the full-upgrade cost (was 68%).</summary>
-        public const float World2KillBudgetStart = 72.4f;
-        public const float World2KillBudgetSlope = -0.724f;
+        public const float World2KillBudgetStart = 65.9f;
+        public const float World2KillBudgetSlope = -0.659f;
 
         /// <summary>The per-area cell budget's world-scale multiplier (MV-1029) — read off
         /// <see cref="MaxWorlds.Arena.WorldCatalog"/>'s own row (MV-1142): 1.0 for World 1 and World 2
