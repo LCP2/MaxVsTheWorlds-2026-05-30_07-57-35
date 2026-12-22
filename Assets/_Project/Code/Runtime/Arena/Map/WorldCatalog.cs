@@ -875,6 +875,7 @@ namespace MaxWorlds.Arena
                 // MV-1462 (Lee, 25 Nov): one flat rate per robot instead of the back-loaded per-area budget,
                 // set so the world's Parts max every RIG node by a30 (MV1462ReefEconomyTests).
                 PartsPerLargeKill = CellEconomyTuning.DefaultReefPartsPerLargeKill,
+                KillBudget = CellEconomyTuning.ReefKillBudget,   // MV-1677: the Reef's cache amounts follow a budget line (a flat rate could not hit both coverage bands)
                 RocketsPerLargeKill = CellEconomyTuning.DefaultReefRocketsPerLargeKill,
                 UsesPartsCaches = true,   // MV-1478 (placement: MV-1479)
                 PartsCacheHealth = 230f,

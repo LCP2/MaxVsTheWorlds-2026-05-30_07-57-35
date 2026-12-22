@@ -45,6 +45,10 @@ namespace MaxWorlds.Pickups
         /// modulo, so a non-integer ratio still lands on the right long-run average.</summary>
         public const float DefaultPowerCellDropRatio = 1.0f;
 
+        /// <summary>MV-1677 (Lee, 22 Dec: "an absolutely excessive number of ammo and parts are being dropped"): robot-kill secondary ammo
+        /// (rockets / Energy Cells, water-bomb ammo) drops at this share of the old rate. Authored crates are unchanged.</summary>
+        public const float SecondaryKillDropShare = 1f / 3f;
+
         /// <summary>MV-1029 (Lee, TestFlight 29 Sep 2026): "World 3 upgrades are too expensive. I'm
         /// not accumulating parts quickly enough to upgrade and keep pace with the number of robots."
         /// World 3 threw more robots at Max than World 1/2 without a matching faucet raise — prices
@@ -59,23 +63,27 @@ namespace MaxWorlds.Pickups
 
         /// <summary>MV-1665: World 1's kill budget for 1-based <paramref name="area"/> - the old MV-1663 supply (CellsForArea x 4.33)
         /// as a per-area cap, so kills stop paying once an area's budget is paid however many robots sheds spawn.</summary>
-        public static float World1KillBudget(int area) => CellsForArea(area) * World1KillBudgetScale;
+        public static float World1KillBudget(int area) => Mathf.Max(0f, World1KillBudgetStart + World1KillBudgetSlope * (area - 1));   // MV-1677: a near-flat budget, no longer the rising CellsForArea line
 
-        /// <summary>MV-1665: scales <see cref="CellsForArea"/> into World 1's kill budget (a20 = 95-110% of the full-upgrade cost).</summary>
-        public const float World1KillBudgetScale = 3.78f;   // MV-1673: 4.33 -> 4.55 (u_dmg 8 -> 15); MV-1672: 4.55 -> 3.78, full upgrade now targets a22 (a22 ~100%, a20 ~84%)
+        /// <summary>MV-1677: World 1's kill budget line (Parts per area) - supply is scarce, a full RIG is never reachable within the world.</summary>
+        public const float World1KillBudgetStart = 26f, World1KillBudgetSlope = -0.215f;   // MV-1677: scarce - a15 ~26%, a30 ~60% of the full-upgrade cost (was a22 ~100%)
 
         /// <summary>MV-1359: World 5's robot Parts-drop multiplier (<see cref="MaxWorlds.Arena.WorldDefinition.PartsMultiplier"/>). MV-1663 (0.7 -> 4.75): fully upgraded by about a20 (a20 = 40% -> ~103% of the full-upgrade cost); MV-1672 (4.75 -> 3.75): target moved to a22 (a22 ~99%, a20 ~84%).</summary>
-        public const float DefaultWorld5PartsMultiplier = 3.75f;
+        public const float DefaultWorld5PartsMultiplier = 0.76f;   // MV-1677: 3.75 -> 0.76, a15 ~27%, a30 ~70% of the full-upgrade cost
 
         /// <summary>MV-1359: World 5's idle-destroy cradle Parts payout (was 10 for every world).</summary>
         public const int DefaultWorld5CradlePayoutParts = 7;
 
         /// <summary>MV-1455: the City's flat Parts per large kill (<see cref="MaxWorlds.Arena.WorldDefinition.PartsPerLargeKill"/>).
         /// Calibrated (MV-1455) against <see cref="WorldEconomyModel"/>; re-run after MV-1477's garrison cut (2.3 -> 2.9, a30 = 105% of the full-upgrade cost); MV-1492 re-run after s_rkt grew to 8 levels (2.9 -> 3.13); MV-1663 (3.13 -> 4.65): a20 = 76% -> ~103%; MV-1672 (4.65 -> 4.12): target moved to a22 (a22 ~99%, a20 ~90%).</summary>
-        public const float DefaultCityPartsPerLargeKill = 4.12f;
+        public const float DefaultCityPartsPerLargeKill = 1.36f;   // MV-1677: 4.12 -> 1.36, a15 ~29%, a30 ~68%
 
         /// <summary>MV-1462: the Reef's flat Parts per large kill (<see cref="MaxWorlds.Arena.WorldDefinition.PartsPerLargeKill"/>). MV-1477: re-run after the garrison cut (0.57 -> 0.83, a30 = 105% of the full-upgrade cost); MV-1492 re-run after s_rkt grew to 8 levels (0.83 -> 0.92); MV-1604 re-run after ZERO POINT's three ENERGY tracks (e_zpp/e_zpr/e_zpc) joined the board (0.92 -> 1.09, a30 = 94.4% -> ~105% of the full-upgrade cost); MV-1654 re-run after the Undertow CAPACITY node (p_cap) joined the board (1.09 -> 1.19, a30 = 96.5% -> ~105%); MV-1663 (1.19 -> 4.0): a20 = 43% -> ~103%; MV-1672 (4.0 -> 3.2): target moved to a22 (a22 ~98.5%, a20 ~82%).</summary>
-        public const float DefaultReefPartsPerLargeKill = 3.2f;
+        public const float DefaultReefPartsPerLargeKill = 0.84f;   // MV-1677: 3.2 -> 0.84, a15 ~22-23%, a30 ~73%
+
+        /// <summary>MV-1677: the Reef's Parts Cache amount for 1-based <paramref name="area"/> (an area with robots) - a rising line, a15 ~27%, a30 ~70% of the full-upgrade cost.</summary>
+        public static float ReefKillBudget(int area) => Mathf.Max(0f, ReefKillBudgetStart + ReefKillBudgetSlope * (area - 1));
+        public const float ReefKillBudgetStart = 13.7f, ReefKillBudgetSlope = 1.58f;
 
         /// <summary>MV-1462: the Reef's rockets per large kill.</summary>
         public const float DefaultReefRocketsPerLargeKill = 0.8f;
@@ -94,8 +102,8 @@ namespace MaxWorlds.Pickups
         }
 
         /// <summary>MV-1663: 40 -> 72.4 and -0.4 -> -0.724 (x1.81), so cumulative Parts through a20 = ~103% of the full-upgrade cost (was 68%).</summary>
-        public const float World2KillBudgetStart = 65.9f;
-        public const float World2KillBudgetSlope = -0.659f;
+        public const float World2KillBudgetStart = 9.4f;   // MV-1677: 65.9 -> 9.4, rising to ~29 by a21 (a15 ~30%, a30 ~70%)
+        public const float World2KillBudgetSlope = 0.71f;
 
         /// <summary>The per-area cell budget's world-scale multiplier (MV-1029) — read off
         /// <see cref="MaxWorlds.Arena.WorldCatalog"/>'s own row (MV-1142): 1.0 for World 1 and World 2

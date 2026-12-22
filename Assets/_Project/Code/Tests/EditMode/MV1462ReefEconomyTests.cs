@@ -28,9 +28,9 @@ namespace MaxWorlds.Tests.EditMode
                       $"large kills {model.LargeKills}, a15 {model.CumulativeThrough(15):0.#} ({model.CoverageThrough(15):P1}), " +
                       $"a30 {model.CumulativeThrough(30):0.#} ({model.CoverageThrough(30):P1}); sources: {string.Join(", ", sources)}");
 
-            // MV-1663: fully upgraded by about a22 (MV-1672) (was 100-110% by a30).
-            Assert.That(model.CoverageThrough(22), Is.InRange(0.95f, 1.10f),
-                $"Reef Parts by a20 ({model.CumulativeThrough(20)}) must be 95-110% of FullUpgradeCost {model.FullUpgradeCost}");
+            // MV-1677 (supersedes MV-1663/MV-1672's full upgrade): scarce - a15 22-35%, a30 65-75% of FullUpgradeCost.
+            Assert.That(model.CoverageThrough(15), Is.InRange(0.22f, 0.35f), $"Reef Parts by a15 ({model.CumulativeThrough(15)}) vs FullUpgradeCost {model.FullUpgradeCost}");
+            Assert.That(model.CoverageThrough(30), Is.InRange(0.65f, 0.75f), $"Reef Parts by a30 ({model.CumulativeThrough(30)}) vs FullUpgradeCost {model.FullUpgradeCost}");
         }
     }
 }

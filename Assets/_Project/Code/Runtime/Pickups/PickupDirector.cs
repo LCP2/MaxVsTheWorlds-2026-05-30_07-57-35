@@ -231,7 +231,8 @@ namespace MaxWorlds.Pickups
             if (kind == EnemyKind.Breaker) cells *= 2;
             // MV-1587: rockets stay linked to the UNCAPPED legacy roll - only the Parts a kill pays are budgeted.
             int rocketLinkedCells = cells;
-            cells = ClaimKillParts(ResolveBudgetedKillParts(kind == EnemyKind.Breaker), cells);
+            cells = ClaimKillParts(ResolveBudgetedKillParts(kind == EnemyKind.Breaker), cells, kind == EnemyKind.Breaker ? MaxKillPartsBreaker : MaxKillParts);
+            NoteKillForAreaBurst(pos);
             for (int i = 0; i < cells && !cachesWorld; i++)
             {
                 float ang = i * (Mathf.PI * 2f / cells);
@@ -264,7 +265,7 @@ namespace MaxWorlds.Pickups
             // that somehow satisfied both kind checks.
             if (kind == EnemyKind.Dreadnought && !cachesWorld)
             {
-                int dreadDrops = ClaimKillParts(DreadnoughtGuaranteedPowerCellDrops, DreadnoughtGuaranteedPowerCellDrops);
+                int dreadDrops = ClaimKillParts(DreadnoughtGuaranteedPowerCellDrops, DreadnoughtGuaranteedPowerCellDrops, DreadnoughtGuaranteedPowerCellDrops);
                 for (int i = 0; i < dreadDrops; i++)
                 {
                     float ang = i * (Mathf.PI * 2f / DreadnoughtGuaranteedPowerCellDrops) + 0.25f;
@@ -282,9 +283,12 @@ namespace MaxWorlds.Pickups
             // Parts roll came to; every other world (RocketsPerLargeKill < 0) keeps the Parts-linked ratio.
             // The Settings "Ammo drop ratio" dev knob still wins when set.
             float rocketsPerKill = WorldCatalog.Get(ResolvePlayedWorldIndex()).RocketsPerLargeKill;
-            _powerCellSecondaryAccum += rocketsPerKill >= 0f && !DevTuning.PowerCellDropRatio.HasValue
-                ? rocketsPerKill
-                : rocketLinkedCells * DevTuning.Or(DevTuning.PowerCellDropRatio, CellEconomyTuning.DefaultPowerCellDropRatio);
+            // MV-1677: robot-kill secondary ammo drops at a third of the old rate (the dev knob, when set, still wins untouched).
+            _powerCellSecondaryAccum += DevTuning.PowerCellDropRatio.HasValue
+                ? rocketLinkedCells * DevTuning.PowerCellDropRatio.Value
+                : (rocketsPerKill >= 0f
+                    ? rocketsPerKill
+                    : rocketLinkedCells * CellEconomyTuning.DefaultPowerCellDropRatio) * CellEconomyTuning.SecondaryKillDropShare;
             int powerCellSecondaries = Mathf.FloorToInt(_powerCellSecondaryAccum);
             _powerCellSecondaryAccum -= powerCellSecondaries;
             for (int i = 0; i < powerCellSecondaries; i++)
@@ -421,16 +425,69 @@ namespace MaxWorlds.Pickups
         /// <summary>MV-1587: clamps a kill payout to what is left of the area's kill budget (extra kills - replicator twins
         /// included - drop nothing once it is paid). A world without a <see cref="WorldDefinition.KillBudget"/> curve keeps
         /// <paramref name="legacyWant"/> untouched.</summary>
-        private int ClaimKillParts(int budgetedWant, int legacyWant)
+        private int ClaimKillParts(int budgetedWant, int legacyWant, int perKillCap)
         {
             WorldDefinition row = WorldCatalog.Get(ResolvePlayedWorldIndex());
             if (row.KillBudget == null || budgetedWant < 0) return legacyWant;
             int area = ResolveCurrentArea();
             if (area <= 0) return legacyWant;
             _areaKillPaid.TryGetValue(area, out int paid);
-            int n = Mathf.Max(0, Mathf.Min(budgetedWant, Mathf.FloorToInt(row.KillBudget(area)) - paid));
+            // MV-1677: a kill pays at most perKillCap; whatever the budget still owes is paid as one burst when the area clears.
+            int n = Mathf.Max(0, Mathf.Min(Mathf.Min(budgetedWant, perKillCap), Mathf.FloorToInt(row.KillBudget(area)) - paid));
             _areaKillPaid[area] = paid + n;
             return n;
+        }
+
+        /// <summary>MV-1677: most Parts one robot kill pays (a Breaker, which used to pay double, pays up to <see cref="MaxKillPartsBreaker"/>).</summary>
+        public const int MaxKillParts = 2, MaxKillPartsBreaker = 4;
+
+        private readonly Dictionary<int, Vector3> _areaLastKillPos = new Dictionary<int, Vector3>();
+        private readonly HashSet<int> _areaBurstDone = new HashSet<int>();
+        private float _areaClearTimer;
+
+        private void NoteKillForAreaBurst(Vector3 pos)
+        {
+            WorldDefinition w = WorldCatalog.Get(ResolvePlayedWorldIndex());
+            if (w.KillBudget == null || w.UsesPartsCaches) return;   // a Parts Cache world pays through its caches
+            int area = ResolveCurrentArea();
+            if (area > 0) _areaLastKillPos[area] = pos;
+        }
+
+        /// <summary>MV-1677: for every area that has paid kills and is now clear (no live robot stamped with it, none queued for it, no
+        /// live Replicator/Assembly Cradle in it), pays the part of its kill budget the kills did not pay as ONE burst at its last kill,
+        /// once. Run every 0.25 s from <see cref="Update"/>; public so an EditMode test can drive it.</summary>
+        public int ResolveAreaClearBursts()
+        {
+            int total = 0;
+            if (_areaLastKillPos.Count == 0) return 0;
+            WorldDefinition row = WorldCatalog.Get(ResolvePlayedWorldIndex());
+            if (row.KillBudget == null || row.UsesPartsCaches) return 0;
+            if (_areaDirector == null) _areaDirector = FindFirstObjectByType<AreaAccumulationDirector>();
+            var areas = new List<int>(_areaLastKillPos.Keys);
+            foreach (int area in areas)
+            {
+                if (_areaBurstDone.Contains(area) || !AreaIsClear(area)) continue;
+                _areaBurstDone.Add(area);
+                _areaKillPaid.TryGetValue(area, out int paid);
+                int owed = Mathf.FloorToInt(row.KillBudget(area)) - paid;
+                if (owed <= 0) continue;
+                _areaKillPaid[area] = paid + owed;
+                SpawnCacheBurst(_areaLastKillPos[area], owed);
+                total += owed;
+            }
+            return total;
+        }
+
+        private bool AreaIsClear(int area)
+        {
+            if (_areaDirector != null && _areaDirector.QueuedForArea(area) > 0) return false;
+            foreach (RobotEnemy r in RobotEnemy.All)
+                if (r != null && r.IsAlive && r.AreaIndex == area) return false;
+            foreach (Replicator rep in Replicator.All)
+                if (rep != null && rep.IsAlive && rep.AreaIndex == area) return false;
+            foreach (AssemblyCradle cr in AssemblyCradle.All)
+                if (cr != null && cr.IsAlive && cr.AreaIndex == area) return false;
+            return true;
         }
 
         /// <summary>True exactly once per arena: the moment the area's last Bruiser (per its solved
@@ -1137,7 +1194,12 @@ namespace MaxWorlds.Pickups
             TickCellLifetimes(dt);
         }
 
-        private void Update() => Tick(Time.deltaTime);
+        private void Update()
+        {
+            _areaClearTimer -= Time.deltaTime;
+            if (_areaClearTimer <= 0f) { _areaClearTimer = 0.25f; ResolveAreaClearBursts(); }
+            Tick(Time.deltaTime);
+        }
 
         /// <summary>MV-1099: whether a Magneto pull may advance <paramref name="from"/> (the pickup)
         /// toward <paramref name="to"/> (Max) this frame — every 0.5 m sample along the straight line

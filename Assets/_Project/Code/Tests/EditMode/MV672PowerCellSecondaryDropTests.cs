@@ -99,10 +99,10 @@ namespace MaxWorlds.Tests.EditMode
                 KillOneLargeRobot(_director, new Vector3(i, 0f, 0f));
 
             int secondaryDrops = LiveList(_director).Count(p => p.Kind == PickupKind.PowerCellSecondary);
-            int expected = Mathf.FloorToInt(kills * 1.0f);
+            int expected = Mathf.FloorToInt(kills / 3f);   // MV-1677: robot-kill ammo drops at a third of the old 1.0 rate
 
             Assert.That(secondaryDrops, Is.InRange(expected - 1, expected + 1),
-                $"expected ~{expected} Power Cells across {kills} kills at the authored default ratio (1.0), got {secondaryDrops}");
+                $"expected ~{expected} Power Cells across {kills} kills at a third of the old 1.0 ratio (MV-1677), got {secondaryDrops}");
         }
     }
 }

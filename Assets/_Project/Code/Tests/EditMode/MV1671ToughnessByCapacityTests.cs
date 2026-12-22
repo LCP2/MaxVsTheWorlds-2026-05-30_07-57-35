@@ -75,8 +75,10 @@ namespace MaxWorlds.Tests.EditMode
             {
                 WorldEconomyModel economy = WorldEconomyModel.Compute(world);
                 MaxPowerModel.BoardLevels(world, out string[] ids, out int[] start, out int[] max);
-                float u = economy.FullUpgradeCost > 0f ? Mathf.Clamp01(economy.CumulativeThrough(area) / economy.FullUpgradeCost) : 0f;
-                return MaxPowerModel.FullLoadoutDamage(world, MaxPowerModel.LevelsAt(ids, start, max, u));
+                // MV-1677: toughness is modelled on a FOCUSED build (greedy damage per Part), not the even spread.
+                var focused = MaxPowerModel.FocusedLevelsByArea(world, economy, ids, start);
+                MaxPowerModel.BoardLevels(world, out ids, out start, out max);
+                return MaxPowerModel.FullLoadoutDamage(world, focused[area]);
             }
             finally { RigBoard.RestoreSelection(live); }
         }

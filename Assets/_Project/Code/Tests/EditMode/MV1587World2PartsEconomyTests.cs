@@ -30,8 +30,9 @@ namespace MaxWorlds.Tests.EditMode
             Debug.Log($"[MV-1587] full {full}, total {m.TotalParts / full:P1}, a10 {m.CoverageThrough(10):P1}, a21 {m.CoverageThrough(21):P1}, a22-a31 {lateShare:P1}");
             RigBoard.ResetForTests();
 
-            // MV-1663: fully upgraded by about a22 (MV-1672) (was total 100-110%, a21 60-80%, late share <= 35%).
-            Assert.That(m.CoverageThrough(22), Is.InRange(0.95f, 1.10f), $"World 2 Parts through a22 vs full-upgrade cost {full}");
+            // MV-1677 (supersedes MV-1663/MV-1672's full upgrade): scarce - a15 22-35%, a30 65-75%.
+            Assert.That(m.CoverageThrough(15), Is.InRange(0.22f, 0.35f), $"World 2 Parts through a15 vs full-upgrade cost {full}");
+            Assert.That(m.CoverageThrough(30), Is.InRange(0.65f, 0.75f), $"World 2 Parts through a30 vs full-upgrade cost {full}");
 
             // a28 with 3x its garrison's large kills (replicator twins): pays no more than its budget.
             WorldDefinition row = WorldCatalog.Get(w2);

@@ -65,13 +65,17 @@ namespace MaxWorlds.Enemies
                     Shares = cfg.dials.toughnessShares ?? (cfg.dials.toughnessShares = new ToughnessShares()),
                     EffHealth = new float[n + 1],
                 };
+                // MV-1677: toughness (the full loadout) is modelled on a FOCUSED build; power ratio, effective health and the sentinel's
+                // primary share keep the even-spread levels.
+                Dictionary<string, int>[] focused = MaxPowerModel.FocusedLevelsByArea(worldIndex, economy, ids, start);
+                MaxPowerModel.BoardLevels(worldIndex, out ids, out start, out max);
                 for (int a = 1; a <= n; a++)
                 {
                     float u = economy.FullUpgradeCost > 0f ? Mathf.Clamp01(economy.CumulativeThrough(a) / economy.FullUpgradeCost) : 0f;
                     Dictionary<string, int> levels = MaxPowerModel.LevelsAt(ids, start, max, u);
                     curve.Power[a] = MaxPowerModel.DamagePerSecond(worldIndex, levels);
                     curve.PrimaryPower[a] = MaxPowerModel.PrimaryDamagePerSecond(worldIndex, levels);
-                    curve.FullLoadout[a] = MaxPowerModel.FullLoadoutDamage(worldIndex, levels);
+                    curve.FullLoadout[a] = MaxPowerModel.FullLoadoutDamage(worldIndex, focused[a] ?? levels);
                     curve.EffHealth[a] = MaxPowerModel.EffectiveHealth(worldIndex, levels);
                 }
                 return curve;

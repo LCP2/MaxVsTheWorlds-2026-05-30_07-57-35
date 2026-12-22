@@ -56,6 +56,26 @@ namespace MaxWorlds.Pickups
         /// <summary>Parts to take every board node from its world-start level to max.</summary>
         public float FullUpgradeCost { get; private set; }
 
+        /// <summary>MV-1677: RIG families the world's sheds/replicators have unlocked through the end of each area (1-based; index 0 unused),
+        /// in <see cref="LockedCategoryOrder"/> order - the same shed/Device ordinal logic <see cref="Compute"/> uses for its Parts.</summary>
+        public int[] FamiliesUnlockedThrough { get; private set; }
+
+        /// <summary>MV-1677: the RIG families still locked when the world starts, in the order sheds unlock them
+        /// (<see cref="RigBoard.UnlockOrderCategoryIds"/>). Points <see cref="RigBoard"/> at the world's board.</summary>
+        public static List<string> LockedCategoryOrder(int worldIndex)
+        {
+            WorldDefinition row = WorldCatalog.Get(worldIndex);
+            UseBoard(worldIndex);
+            var order = new List<string>();
+            foreach (string cat in RigBoard.UnlockOrderCategoryIds)
+            {
+                if (cat == "ENERGY" || cat == "MOVE" || cat == "PRIMARY") continue;
+                if (cat == "SECONDARY" && row.CarrySecondaryAcrossMorph) continue;
+                order.Add(cat);
+            }
+            return order;
+        }
+
         /// <summary>Large kills in the world (sum of every area's solved large count).</summary>
         public int LargeKills { get; private set; }
 
@@ -82,10 +102,13 @@ namespace MaxWorlds.Pickups
 
             float supercell = PickupWallet.SupercellCellValue;
             int lockedCategories = LockedCategoriesAtWorldStart(worldIndex);
+            int initiallyLocked = lockedCategories;
+            m.FamiliesUnlockedThrough = new int[areaCount + 1];
             int factoryOrdinal = 0, cradleOrdinal = 0;
 
             for (int n = 1; n <= areaCount; n++)
             {
+                m.FamiliesUnlockedThrough[n] = initiallyLocked - lockedCategories;   // MV-1677: set again below once this area's sheds are counted
                 WorldArea area = cfg.AreaByIndex(n);
                 if (area == null) continue;
                 DifficultyEngine.Composition comp = cfg.SolveComposition(n);
@@ -121,6 +144,7 @@ namespace MaxWorlds.Pickups
                     float p = Mathf.Clamp01(cfg.dials.EliteChancePctForArea(n) / 100f);
                     areaSuper = Mathf.Max(areaSuper, 1f - Mathf.Pow(1f - p, Mathf.Max(0, eligible)));
                 }
+                m.FamiliesUnlockedThrough[n] = initiallyLocked - lockedCategories;
                 Add(m, n, "areaSupercell", areaSuper * supercell);
                 Add(m, n, "shedCache", shedParts);
 
@@ -142,6 +166,7 @@ namespace MaxWorlds.Pickups
 
                 if (n == areaCount && area.Bosses().Length > 0) Add(m, n, "boss", BossVictorySupercells * supercell);
             }
+            // (the per-area unlock count is filled below, in the same loop order)
 
             m.FullUpgradeCost = FullUpgradeCostFor(worldIndex);
             return m;

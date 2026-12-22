@@ -58,6 +58,71 @@ namespace MaxWorlds.Pickups
             return levels;
         }
 
+        /// <summary>MV-1677: the levels of a FOCUSED build at the end of each area (1-based; index 0 unused). The model's cumulative Parts
+        /// (<see cref="WorldEconomyModel.CumulativeThrough"/>) are spent greedily at the real <see cref="CellSpend"/> prices: each step buys
+        /// the next level (with whatever parent unlocks it needs) that adds the most <see cref="FullLoadoutDamage"/> per Part, only in
+        /// families the world's sheds have opened by then; it stops when no damage-adding purchase is affordable (leftover Parts carry
+        /// to the next area). Board must already be pointed at the world (<see cref="BoardLevels"/>).</summary>
+        public static Dictionary<string, int>[] FocusedLevelsByArea(int worldIndex, WorldEconomyModel economy, string[] ids, int[] start)
+        {
+            int areas = economy.PartsByArea.Length - 1;
+            var result = new Dictionary<string, int>[areas + 1];
+            List<string> lockedOrder = WorldEconomyModel.LockedCategoryOrder(worldIndex);   // re-points the board at this world
+            var open = new HashSet<string>();
+            foreach (string id in ids)
+            {
+                string cat = RigBoard.Category(id);
+                if (!lockedOrder.Contains(cat)) open.Add(cat);
+            }
+            var levels = new Dictionary<string, int>(ids.Length);
+            for (int i = 0; i < ids.Length; i++) levels[ids[i]] = start[i];
+            float spent = 0f;
+            for (int a = 1; a <= areas; a++)
+            {
+                int k = economy.FamiliesUnlockedThrough != null ? economy.FamiliesUnlockedThrough[a] : 0;
+                for (int c = 0; c < k && c < lockedOrder.Count; c++) open.Add(lockedOrder[c]);
+                float budget = economy.CumulativeThrough(a) - spent;
+                float current = FullLoadoutDamage(worldIndex, levels);
+                while (true)
+                {
+                    Dictionary<string, int> bestLevels = null;
+                    float bestRatio = 0f, bestCost = 0f, bestDamage = 0f;
+                    foreach (string id in ids)
+                    {
+                        var scratch = new Dictionary<string, int>(levels);
+                        float cost = 0f;
+                        if (!RaiseOne(id, scratch, open, ref cost) || cost > budget) continue;
+                        float damage = FullLoadoutDamage(worldIndex, scratch);
+                        float ratio = (damage - current) / cost;
+                        if (damage > current && ratio > bestRatio) { bestRatio = ratio; bestLevels = scratch; bestCost = cost; bestDamage = damage; }
+                    }
+                    if (bestLevels == null) break;
+                    levels = bestLevels; budget -= bestCost; spent += bestCost; current = bestDamage;
+                }
+                result[a] = new Dictionary<string, int>(levels);
+            }
+            return result;
+        }
+
+        /// <summary>Raises <paramref name="id"/> one level in <paramref name="levels"/> at the real prices, first lifting its parent to level 2
+        /// when it is still locked (the cell-unlock rule: parent at level 2). False when the family is not open or the node is maxed.</summary>
+        private static bool RaiseOne(string id, Dictionary<string, int> levels, HashSet<string> open, ref float cost)
+        {
+            if (!open.Contains(RigBoard.Category(id))) return false;
+            int level = levels[id];
+            if (level >= RigBoard.MaxLevel(id)) return false;
+            if (level == 0)
+            {
+                string parent = RigBoard.Parent(id);
+                if (!string.IsNullOrEmpty(parent) && levels.ContainsKey(parent))
+                    while (levels[parent] < 2) if (!RaiseOne(parent, levels, open, ref cost)) return false;
+                cost += CellSpend.UnlockCostFor(id);
+            }
+            else cost += CellSpend.UpgradeCostFor(id, level);
+            levels[id] = level + 1;
+            return true;
+        }
+
         /// <summary>Max's single-target damage per second (primary + secondary) with <paramref name="levels"/> on
         /// <paramref name="worldIndex"/>'s native loadout. Reads <see cref="RigBoard.ActiveWorldIndex"/> for the
         /// rocket table, so <see cref="BoardLevels"/>/<c>UseLoadout</c> must have pointed the board at this world.</summary>

@@ -8,11 +8,9 @@ using MaxWorlds.Weapons;
 namespace MaxWorlds.Tests.EditMode
 {
     /// <summary>
-    /// MV-1663 (Lee, 20 Dec difficulty review), retargeted by MV-1672 (Lee, 21 Dec: full upgrade observed at a17, target moved a20 -> a22):
-    /// every world's Parts supply must fully upgrade the RIG board by about area 22.
-    /// Tier 2: the real WorldEconomyModel for all five worlds - cumulative Parts through a22 is 95-110% of FullUpgradeCost,
-    /// and through a20 is at most 95% (so the upgrade is not complete before a20).
-    /// Guards MV-1663 / MV-1672.
+    /// MV-1663 / MV-1672 asked for a full upgrade by a20-a22; MV-1677 (Lee, 22 Dec: "the player has to make choices") supersedes that.
+    /// Tier 2: the real WorldEconomyModel for all five worlds - World 1 a15 20-32% / a30 55-65%, Worlds 2-5 a15 22-35% / a30 65-75% of FullUpgradeCost.
+    /// Guards MV-1677.
     /// </summary>
     public sealed class MV1663FullUpgradeByA20Tests
     {
@@ -20,23 +18,23 @@ namespace MaxWorlds.Tests.EditMode
         [TearDown] public void TearDown() { RigBoard.ResetForTests(); }
 
         [Test]
-        public void EveryWorld_CumulativePartsThroughA22_Is95To110PercentOfFullUpgradeCost_AndA20AtMost95()
+        public void EveryWorld_CumulativePartsCoverageSitsInItsMV1677Band_SoNoWorldFullyUpgradesTheRig()
         {
             string[] ids = { WorldIds.Backyard, WorldIds.Stormdrain, WorldIds.City, WorldIds.Reef, WorldIds.Mothership };
             var report = new StringBuilder();
             var failures = new StringBuilder();
-            foreach (string id in ids)
+            for (int w = 0; w < ids.Length; w++)
             {
-                WorldEconomyModel m = WorldEconomyModel.Compute(WorldCatalog.IndexOf(id));
-                float a20 = m.CoverageThrough(20);
-                float a22 = m.CoverageThrough(22);
-                report.AppendLine($"[MV-1672] {id}: full {m.FullUpgradeCost:0.#}, a17 {m.CoverageThrough(17):P1}, a20 {a20:P1}, a22 {a22:P1}, a30 {m.CoverageThrough(30):P1}");
-                if (a22 < 0.95f || a22 > 1.10f) failures.AppendLine($"{id} a22 coverage {a22:P1}");
-                if (a20 > 0.95f) failures.AppendLine($"{id} a20 coverage {a20:P1} (must be <= 95%)");
+                WorldEconomyModel m = WorldEconomyModel.Compute(WorldCatalog.IndexOf(ids[w]));
+                float a15 = m.CoverageThrough(15), a30 = m.CoverageThrough(30);
+                report.AppendLine($"[MV-1677] {ids[w]}: full {m.FullUpgradeCost:0.#}, a15 {a15:P1}, a20 {m.CoverageThrough(20):P1}, a30 {a30:P1}");
+                float lo15 = w == 0 ? 0.20f : 0.22f, hi15 = w == 0 ? 0.32f : 0.35f, lo30 = w == 0 ? 0.55f : 0.65f, hi30 = w == 0 ? 0.65f : 0.75f;
+                if (a15 < lo15 || a15 > hi15) failures.AppendLine($"{ids[w]} a15 coverage {a15:P1}");
+                if (a30 < lo30 || a30 > hi30) failures.AppendLine($"{ids[w]} a30 coverage {a30:P1}");
                 RigBoard.ResetForTests();
             }
             Debug.Log(report.ToString());
-            Assert.That(failures.ToString(), Is.Empty, "coverage through a22 must be in [95%, 110%] and through a20 <= 95%:\n" + report);
+            Assert.That(failures.ToString(), Is.Empty, "coverage bands (MV-1677):\n" + report);
         }
     }
 }

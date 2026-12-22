@@ -63,9 +63,9 @@ namespace MaxWorlds.Tests.EditMode
                       $"by a30 {model.CumulativeThrough(30):0.#} ({model.CoverageThrough(30):P1}); " +
                       $"rate {WorldCatalog.Get(city).PartsPerLargeKill}; sources: {string.Join(", ", sources)}");
 
-            // MV-1663: fully upgraded by about a22 (MV-1672) (was 100-120% by a30).
-            Assert.That(model.CoverageThrough(22), Is.InRange(0.95f, 1.10f),
-                $"City Parts by a20 ({model.CumulativeThrough(20)}) must be 95-110% of FullUpgradeCost {model.FullUpgradeCost}");
+            // MV-1677 (supersedes MV-1663/MV-1672's full upgrade): Parts are scarce - a15 22-35%, a30 65-75% of FullUpgradeCost.
+            Assert.That(model.CoverageThrough(15), Is.InRange(0.22f, 0.35f), $"City Parts by a15 ({model.CumulativeThrough(15)}) vs FullUpgradeCost {model.FullUpgradeCost}");
+            Assert.That(model.CoverageThrough(30), Is.InRange(0.65f, 0.75f), $"City Parts by a30 ({model.CumulativeThrough(30)}) vs FullUpgradeCost {model.FullUpgradeCost}");
 
             RigBoard.ResetForTests();
 
@@ -73,14 +73,14 @@ namespace MaxWorlds.Tests.EditMode
             (int parts25, int rockets25) = TenBruisers(city, area: 25);
             Assert.That(parts25, Is.InRange(parts3 - 1, parts3 + 1), $"City a3 dropped {parts3} Parts, a25 {parts25}");
             Assert.That(rockets25, Is.InRange(rockets3 - 1, rockets3 + 1), $"City a3 dropped {rockets3} rockets, a25 {rockets25}");
-            Assert.That(rockets3, Is.InRange(7, 9), "10 City kills at 0.8 rockets each");
+            Assert.That(rockets3, Is.InRange(2, 3), "10 City kills at 0.8 rockets each, a third (MV-1677)");
 
             // World 2 rockets are untouched (MV-1587 only re-shaped its Parts): today's per-area budget CellsForArea(5) = 9 Parts spread over the 10 kills
             // (0.9 each) and one rocket per Part dropped. The accumulator runs in float, so 0.9 x 10 floors to 8
             // Parts / 8 rockets today (the ninth lands on the 11th kill) - the values the unchanged path gives.
             (int partsW2, int rocketsW2) = TenBruisers(WorldCatalog.IndexOf(WorldIds.Stormdrain), area: 5);
-            Assert.Greater(partsW2, rocketsW2, "World 2 a5 pays its MV-1587 kill budget (more Parts than the legacy 8)");
-            Assert.AreEqual(8, rocketsW2, "World 2 a5 rockets from 10 kills");
+            Assert.Greater(partsW2, rocketsW2, "World 2 a5 pays its kill budget (more Parts than rockets)");
+            Assert.That(rocketsW2, Is.InRange(2, 3), "World 2 a5 rockets from 10 kills: a third of the legacy 8 (MV-1677)");
         }
 
         private (int parts, int rockets) TenBruisers(int worldIndex, int area)
