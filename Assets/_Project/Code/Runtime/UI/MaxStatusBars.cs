@@ -503,7 +503,7 @@ namespace MaxWorlds.UI
             bool dim = BoosterState.Remaining <= BoosterState.WarningSeconds
                        && Mathf.FloorToInt(time * 8f) % 2 == 1;
             float a = dim ? 0.25f : 1f;
-            SetFill(_capsuleFill, BoosterState.Fraction, CapsuleWidth);
+            SetFill(_capsuleFill, BoosterState.Fraction, CapsuleWidth, 2f * CornerRadius);
             _capsuleFill.color = WithAlpha(c, a * FillAlpha);
             _capsuleOutline.color = WithAlpha(c, a);
             _capsuleLabel.color = WithAlpha(c, a);
@@ -562,6 +562,11 @@ namespace MaxWorlds.UI
             var rim = NewImage(r, pill, Rim, "Rim");
             Stretch(rim.rectTransform);
             rim.type = Image.Type.Sliced;
+            // MV-1676: the bar's own rounded shape masks everything under it, so a fill is a plain rect of
+            // exactly fraction x length and the pill's end caps clip it - a short fill is never cap-wide.
+            var clip = r.gameObject.AddComponent<Image>();
+            clip.sprite = pill; clip.type = Image.Type.Sliced; clip.color = Color.white; clip.raycastTarget = false;
+            r.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             track = NewImage(r, pill, PanelColor, "BG");
             Stretch(track.rectTransform);
             track.type = Image.Type.Sliced;
@@ -579,7 +584,7 @@ namespace MaxWorlds.UI
 
         /// <summary>MV-1517: fill = a left-anchored sliced rounded rect, width = fraction x track width
         /// (min 2 x radius so the ends stay round), hidden at 0. The gloss child follows it.</summary>
-        private static void SetFill(Image img, float fraction, float trackWidth)
+        private static void SetFill(Image img, float fraction, float trackWidth, float minWidth = 0f)
         {
             fraction = Mathf.Clamp01(fraction);
             bool show = fraction > 0.0001f;
@@ -587,28 +592,28 @@ namespace MaxWorlds.UI
             var gloss = img.transform.Find("Gloss");
             if (gloss != null && gloss.gameObject.activeSelf != show) gloss.gameObject.SetActive(show);
             if (!show) return;
-            float w = Mathf.Max(2f * CornerRadius, fraction * trackWidth);
+            float w = Mathf.Max(minWidth, fraction * trackWidth);   // MV-1676: bars pass 0 - exact fraction, clipped by the bar mask
             img.rectTransform.sizeDelta = new Vector2(w, 0f);
         }
 
         private static Image NewFill(RectTransform parent, Sprite pill, Color color, string name)
         {
-            var img = NewImage(parent, pill, color, name);
+            bool barFill = parent.GetComponent<Mask>() != null;   // MV-1676: bar fills are plain rects under the bar's mask
+            var img = NewImage(parent, barFill ? null : pill, color, name);
             var r = img.rectTransform;
             r.anchorMin = new Vector2(0f, 0f); r.anchorMax = new Vector2(0f, 1f);
             r.pivot = new Vector2(0f, 0.5f);
             r.anchoredPosition = Vector2.zero;
             r.sizeDelta = new Vector2(2f * CornerRadius, 0f);
-            img.type = Image.Type.Sliced;
+            if (!barFill) img.type = Image.Type.Sliced;
             if (name == "Health Fill" || name == "Weapon Fill")
             {
                 // Glossy highlight over the upper half of the fill.
-                var gloss = NewImage(r, pill, new Color(1f, 1f, 1f, GlossAlpha), "Gloss");
+                var gloss = NewImage(r, null, new Color(1f, 1f, 1f, GlossAlpha), "Gloss");
                 var gr = gloss.rectTransform;
                 gr.anchorMin = new Vector2(0f, 0.5f); gr.anchorMax = Vector2.one;
-                gr.offsetMin = new Vector2(CornerRadius * 0.5f, 0f);
-                gr.offsetMax = new Vector2(-CornerRadius * 0.5f, -2f);
-                gloss.type = Image.Type.Sliced;
+                gr.offsetMin = Vector2.zero;
+                gr.offsetMax = new Vector2(0f, -2f);
             }
             return img;
         }

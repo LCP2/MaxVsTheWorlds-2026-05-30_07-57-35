@@ -515,6 +515,11 @@ namespace MaxWorlds.Dev
             yield return CaptureFixtureScreen("mv1575-secondary-icon-1920x1080", 1920, 1080, ApplyWeaponsButtonIdleFixture, null, null, canvas);
             SecondaryHudResolver.CaptureOverride = null;
 
+            // MV-1676: health ~28% on a short (level 0) bar - the red fill must read as ~28% of its frame.
+            yield return CaptureFixtureScreen("mv1676-health-28pct-2556x1179", 2556, 1179, ApplyHealth28Fixture, null, null, canvas);
+            var hp1676 = FindFirstObjectByType<MaxWorlds.Player.PlayerHealth>();
+            if (hp1676 != null) hp1676.SetCurrent(hp1676.Max);
+
             ApplyWeaponsButtonIdleFixture();   // leave the scene in a clean state once the pass is done
         }
 
@@ -911,6 +916,14 @@ namespace MaxWorlds.Dev
                 { "s_lob", WeaponCatalog.MaxLevel(WaterBalloonTrackKind.Range) },
             }, Array.Empty<string>());
             WeaponSystemState.RebuildAcquiredFromRigState();
+        }
+
+        /// <summary>MV-1676: Max at 27.6% health (138/500).</summary>
+        public static void ApplyHealth28Fixture()
+        {
+            ApplyWeaponsButtonIdleFixture();
+            var hp = FindFirstObjectByType<MaxWorlds.Player.PlayerHealth>();
+            if (hp != null) hp.SetCurrent(hp.Max * 0.276f);
         }
 
         public static void ApplyWeaponsButtonIdleFixture()
