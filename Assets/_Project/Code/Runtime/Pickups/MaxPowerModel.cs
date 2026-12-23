@@ -58,71 +58,6 @@ namespace MaxWorlds.Pickups
             return levels;
         }
 
-        /// <summary>MV-1677: the levels of a FOCUSED build at the end of each area (1-based; index 0 unused). The model's cumulative Parts
-        /// (<see cref="WorldEconomyModel.CumulativeThrough"/>) are spent greedily at the real <see cref="CellSpend"/> prices: each step buys
-        /// the next level (with whatever parent unlocks it needs) that adds the most <see cref="FullLoadoutDamage"/> per Part, only in
-        /// families the world's sheds have opened by then; it stops when no damage-adding purchase is affordable (leftover Parts carry
-        /// to the next area). Board must already be pointed at the world (<see cref="BoardLevels"/>).</summary>
-        public static Dictionary<string, int>[] FocusedLevelsByArea(int worldIndex, WorldEconomyModel economy, string[] ids, int[] start)
-        {
-            int areas = economy.PartsByArea.Length - 1;
-            var result = new Dictionary<string, int>[areas + 1];
-            List<string> lockedOrder = WorldEconomyModel.LockedCategoryOrder(worldIndex);   // re-points the board at this world
-            var open = new HashSet<string>();
-            foreach (string id in ids)
-            {
-                string cat = RigBoard.Category(id);
-                if (!lockedOrder.Contains(cat)) open.Add(cat);
-            }
-            var levels = new Dictionary<string, int>(ids.Length);
-            for (int i = 0; i < ids.Length; i++) levels[ids[i]] = start[i];
-            float spent = 0f;
-            for (int a = 1; a <= areas; a++)
-            {
-                int k = economy.FamiliesUnlockedThrough != null ? economy.FamiliesUnlockedThrough[a] : 0;
-                for (int c = 0; c < k && c < lockedOrder.Count; c++) open.Add(lockedOrder[c]);
-                float budget = economy.CumulativeThrough(a) - spent;
-                float current = FullLoadoutDamage(worldIndex, levels);
-                while (true)
-                {
-                    Dictionary<string, int> bestLevels = null;
-                    float bestRatio = 0f, bestCost = 0f, bestDamage = 0f;
-                    foreach (string id in ids)
-                    {
-                        var scratch = new Dictionary<string, int>(levels);
-                        float cost = 0f;
-                        if (!RaiseOne(id, scratch, open, ref cost) || cost > budget) continue;
-                        float damage = FullLoadoutDamage(worldIndex, scratch);
-                        float ratio = (damage - current) / cost;
-                        if (damage > current && ratio > bestRatio) { bestRatio = ratio; bestLevels = scratch; bestCost = cost; bestDamage = damage; }
-                    }
-                    if (bestLevels == null) break;
-                    levels = bestLevels; budget -= bestCost; spent += bestCost; current = bestDamage;
-                }
-                result[a] = new Dictionary<string, int>(levels);
-            }
-            return result;
-        }
-
-        /// <summary>Raises <paramref name="id"/> one level in <paramref name="levels"/> at the real prices, first lifting its parent to level 2
-        /// when it is still locked (the cell-unlock rule: parent at level 2). False when the family is not open or the node is maxed.</summary>
-        private static bool RaiseOne(string id, Dictionary<string, int> levels, HashSet<string> open, ref float cost)
-        {
-            if (!open.Contains(RigBoard.Category(id))) return false;
-            int level = levels[id];
-            if (level >= RigBoard.MaxLevel(id)) return false;
-            if (level == 0)
-            {
-                string parent = RigBoard.Parent(id);
-                if (!string.IsNullOrEmpty(parent) && levels.ContainsKey(parent))
-                    while (levels[parent] < 2) if (!RaiseOne(parent, levels, open, ref cost)) return false;
-                cost += CellSpend.UnlockCostFor(id);
-            }
-            else cost += CellSpend.UpgradeCostFor(id, level);
-            levels[id] = level + 1;
-            return true;
-        }
-
         /// <summary>Max's single-target damage per second (primary + secondary) with <paramref name="levels"/> on
         /// <paramref name="worldIndex"/>'s native loadout. Reads <see cref="RigBoard.ActiveWorldIndex"/> for the
         /// rocket table, so <see cref="BoardLevels"/>/<c>UseLoadout</c> must have pointed the board at this world.</summary>
@@ -177,47 +112,27 @@ namespace MaxWorlds.Pickups
             return 0f;
         }
 
-        /// <summary>MV-1671: single-target damage Max can deal from ONE full energy tank plus ONE full rocket rack
-        /// at <paramref name="levels"/> on <paramref name="worldIndex"/>'s native loadout. Tank = the primary's own
-        /// max energy at its capacity level; shots per tank = tank / energy per shot (continuous primaries: tank /
-        /// drain per second x damage per second). Rack (ShoulderRack worlds only) = the world's modelled rack size
-        /// (<see cref="WorldDefinition.RocketRackModelSize"/>) x rocket damage at its level. Orbitals and the water balloon add nothing. Reads
-        /// <see cref="RigBoard.ActiveWorldIndex"/> like <see cref="DamagePerSecond"/>.</summary>
-        public static float FullLoadoutDamage(int worldIndex, IReadOnlyDictionary<string, int> levels)
+        /// <summary>MV-1678: seconds of CONTINUOUS PRIMARY fire one full energy tank lasts at <paramref name="levels"/> on
+        /// <paramref name="worldIndex"/>'s native loadout: tank / energy burned per second. World 1's RCDA tank is fixed and the
+        /// FLOW track cuts the drain (<c>p_flw</c> is already the drain per second, floored at 20%); every other primary spends
+        /// energy per shot, so the burn rate is energy-per-shot x shots per second. Reads <see cref="RigBoard.ActiveWorldIndex"/>
+        /// like <see cref="DamagePerSecond"/>. 0 when the primary has no model.</summary>
+        public static float TankSeconds(int worldIndex, IReadOnlyDictionary<string, int> levels)
         {
             WorldDefinition row = WorldCatalog.Get(worldIndex);
             WeaponCatalog.PrimaryKind primary = row.PrimaryWeapon;
             float V(string id) =>
                 levels.TryGetValue(id, out int l) && RigEffectLines.TryValue(primary, row.SecondaryWeapon, id, l, out float v, out _) ? v : 0f;
-            int L(string id) => levels.TryGetValue(id, out int l) ? l : 0;
-
-            float total = 0f;
+            float burn = 0f, tank = V("p_cap");
             switch (primary)
             {
-                case WeaponCatalog.PrimaryKind.Rcda:
-                {
-                    // Tank is fixed; the FLOW track cuts the drain, so the same tank lasts longer.
-                    float drain = V("p_flw");
-                    if (drain > 0f) total = BlasterTuning.MaxEnergy / drain * (V("p_dmg") / WaterBlaster.DefaultFireInterval);
-                    break;
-                }
-                case WeaponCatalog.PrimaryKind.Undertow:
-                    total = V("p_cap") / BlasterTuning.EnergyPerSecond * (V("p_dmg") / Undertow.DefaultFireInterval);
-                    break;
-                case WeaponCatalog.PrimaryKind.Lppe:
-                    total = V("p_cap") / PulseLaser.DefaultEnergyPerPulse * V("p_dmg");
-                    break;
-                case WeaponCatalog.PrimaryKind.Ricochet:
-                    total = V("p_cap") / Ricochet.DefaultEnergyPerDisc * V("p_dmg");
-                    break;
-                case WeaponCatalog.PrimaryKind.LightMissile:
-                    total = V("p_cap") / LightMissile.DefaultEnergyPerBall * V("p_dmg");
-                    break;
+                case WeaponCatalog.PrimaryKind.Rcda: burn = V("p_flw"); tank = BlasterTuning.MaxEnergy; break;
+                case WeaponCatalog.PrimaryKind.Undertow: burn = BlasterTuning.EnergyPerSecond; break;
+                case WeaponCatalog.PrimaryKind.Lppe: burn = PulseLaser.DefaultEnergyPerPulse * V("p_rof"); break;
+                case WeaponCatalog.PrimaryKind.Ricochet: burn = Ricochet.DefaultEnergyPerDisc * V("p_rof"); break;
+                case WeaponCatalog.PrimaryKind.LightMissile: burn = LightMissile.DefaultEnergyPerBall * V("p_cnt") * V("p_rof"); break;
             }
-
-            if (row.SecondaryWeapon == SecondaryKind.ShoulderRack && row.RocketRackModelSize > 0 && L("s_rkt") >= 1)
-                total += row.RocketRackModelSize * V("s_rkt");
-            return total;
+            return burn > 0f ? tank / burn : 0f;
         }
 
         /// <summary>Max's effective health: base health x HEALTH level multiplier, plus the Force Field's absorb cap

@@ -8,10 +8,10 @@ using MaxWorlds.Weapons;
 namespace MaxWorlds.Enemies
 {
     /// <summary>
-    /// MV-1661 / MV-1671: robot and device toughness is a fixed SHARE of Max's FULL LOADOUT (one energy tank + one
-    /// rocket rack, <see cref="MaxPowerModel.FullLoadoutDamage"/>) at the RIG levels <see cref="WorldEconomyModel"/>'s
-    /// cumulative Parts buy by the end of the robot's area: <c>HP(class, n) = share(class, n) x fullLoadout(n)</c>,
-    /// share linear from area 1 to the last area (<see cref="WorldDials.toughnessShares"/>). This replaces the
+    /// MV-1661 / MV-1678: robot and device toughness is SECONDS-TO-KILL at the average (even-spread) Max at the RIG levels
+    /// <see cref="WorldEconomyModel"/>'s cumulative Parts buy by the end of the robot's area, capped by a share of his tank:
+    /// <c>HP(class, n) = primaryDps(n) x min(ttk(class, n), cap(class) x tankSeconds(n))</c>, ttk linear from area 1 to the last
+    /// area (<see cref="WorldDials.toughnessTtk"/>). Tank size never drives toughness. This replaces the MV-1671 loadout share and the
     /// MV-1661 power-ratio x ramp health multiplier and every authored / overridden max health. Damage
     /// (<see cref="DamageMultiplier"/>) is unchanged: it tracks Max's effective health and
     /// <c>threatDamageRampEnd</c>. Bosses are out of scope. Curves are cached per world; shares are read live.
@@ -24,8 +24,8 @@ namespace MaxWorlds.Enemies
             public float AuthoredDamageRampEnd = 1f;
             public float[] Power;        // 1-based, single-target dps at the expected rig of each area
             public float[] PrimaryPower; // 1-based, MV-1673 primary-only single-target dps
-            public float[] FullLoadout;  // 1-based, MV-1671 full-loadout damage at the expected rig of each area
-            public ToughnessShares Shares;
+            public float[] TankSeconds;  // 1-based, MV-1678 seconds of primary fire in one full tank at the expected rig
+            public ToughnessTtk Ttk;
             public float[] EffHealth;    // 1-based
         }
 
@@ -61,21 +61,17 @@ namespace MaxWorlds.Enemies
                     AuthoredDamageRampEnd = cfg.dials.threatDamageRampEnd,
                     Power = new float[n + 1],
                     PrimaryPower = new float[n + 1],
-                    FullLoadout = new float[n + 1],
-                    Shares = cfg.dials.toughnessShares ?? (cfg.dials.toughnessShares = new ToughnessShares()),
+                    TankSeconds = new float[n + 1],
+                    Ttk = cfg.dials.toughnessTtk ?? (cfg.dials.toughnessTtk = new ToughnessTtk()),
                     EffHealth = new float[n + 1],
                 };
-                // MV-1677: toughness (the full loadout) is modelled on a FOCUSED build; power ratio, effective health and the sentinel's
-                // primary share keep the even-spread levels.
-                Dictionary<string, int>[] focused = MaxPowerModel.FocusedLevelsByArea(worldIndex, economy, ids, start);
-                MaxPowerModel.BoardLevels(worldIndex, out ids, out start, out max);
                 for (int a = 1; a <= n; a++)
                 {
                     float u = economy.FullUpgradeCost > 0f ? Mathf.Clamp01(economy.CumulativeThrough(a) / economy.FullUpgradeCost) : 0f;
                     Dictionary<string, int> levels = MaxPowerModel.LevelsAt(ids, start, max, u);
                     curve.Power[a] = MaxPowerModel.DamagePerSecond(worldIndex, levels);
                     curve.PrimaryPower[a] = MaxPowerModel.PrimaryDamagePerSecond(worldIndex, levels);
-                    curve.FullLoadout[a] = MaxPowerModel.FullLoadoutDamage(worldIndex, focused[a] ?? levels);
+                    curve.TankSeconds[a] = MaxPowerModel.TankSeconds(worldIndex, levels);
                     curve.EffHealth[a] = MaxPowerModel.EffectiveHealth(worldIndex, levels);
                 }
                 return curve;
@@ -110,34 +106,34 @@ namespace MaxWorlds.Enemies
             return c.EffHealth[ClampArea(c, area)] / c.EffHealth[1];
         }
 
-        /// <summary>The world's live toughness shares (the cached config's own object, so a test or tool can retune it).</summary>
-        public static ToughnessShares SharesFor(int worldIndex) => CurveFor(worldIndex)?.Shares;
+        /// <summary>The world's live toughness dial (the cached config's own object, so a test or tool can retune it).</summary>
+        public static ToughnessTtk TtkFor(int worldIndex) => CurveFor(worldIndex)?.Ttk;
 
-        /// <summary>Max's full-loadout damage at the end of <paramref name="area"/> (0 for an unknown world) - for logging/tests.</summary>
-        public static float FullLoadoutAt(int worldIndex, int area)
+        /// <summary>Seconds of continuous primary fire one full tank gives Max at the end of <paramref name="area"/> (0 for an unknown world).</summary>
+        public static float TankSecondsAt(int worldIndex, int area)
         {
             Curve c = CurveFor(worldIndex);
-            return c == null ? 0f : c.FullLoadout[ClampArea(c, area)];
+            return c == null ? 0f : c.TankSeconds[ClampArea(c, area)];
         }
 
-        /// <summary>The share of Max's full loadout a <paramref name="cls"/> costs in <paramref name="area"/>: linear from the
-        /// class's area-1 value to its last-area value.</summary>
-        public static float Share(int worldIndex, int area, ToughnessClass cls)
+        /// <summary>Seconds-to-kill a <paramref name="cls"/> is built for in <paramref name="area"/>, after the tank cap: the class's
+        /// ttk (linear from area 1 to the last area) limited to cap x tank seconds.</summary>
+        public static float SecondsToKill(int worldIndex, int area, ToughnessClass cls)
         {
             Curve c = CurveFor(worldIndex);
             if (c == null) return 0f;
-            float[] pair = c.Shares.For(cls);
+            float[] d = c.Ttk.For(cls);
             float t = c.AreaCount < 2 ? 0f : (ClampArea(c, area) - 1f) / (c.AreaCount - 1f);
-            return Mathf.Lerp(pair[0], pair[1], t);
+            return Mathf.Min(Mathf.Lerp(d[0], d[1], t), d[2] * c.TankSeconds[ClampArea(c, area)]);
         }
 
-        /// <summary>MV-1671: max HP of a <paramref name="cls"/> in <paramref name="area"/> = share x full-loadout damage; 0 when the
+        /// <summary>MV-1678: max HP of a <paramref name="cls"/> in <paramref name="area"/> = primary dps x seconds-to-kill; 0 when the
         /// world is unknown (callers keep their authored health then). Area 0 (unstamped) reads as area 1.</summary>
         public static float TargetHealth(int worldIndex, int area, ToughnessClass cls)
         {
             Curve c = CurveFor(worldIndex);
             if (c == null) return 0f;
-            return Share(worldIndex, area, cls) * c.FullLoadout[ClampArea(c, area)];
+            return c.PrimaryPower[ClampArea(c, area)] * SecondsToKill(worldIndex, area, cls);
         }
 
         public static ToughnessClass ClassOf(EnemyKind kind)

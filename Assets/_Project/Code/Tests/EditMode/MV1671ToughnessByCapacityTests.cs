@@ -12,11 +12,10 @@ using MaxWorlds.Weapons;
 namespace MaxWorlds.Tests.EditMode
 {
     /// <summary>
-    /// MV-1671: toughness by capacity. ONE test: in each of the five worlds a Bruiser and a Brute (built the way the directors
-    /// build them, <c>EnemyArchetype.For</c> then <c>AreaThreat.Apply</c>) and a shed (built through <c>MapRuntime.Build</c>) at
-    /// a1 and a30 have max HP == share x <c>MaxPowerModel.FullLoadoutDamage</c> (+-1%), the full-loadout damage being recomputed
-    /// here straight from the economy and the RIG board; and retuning <c>dials.toughnessShares.medium</c> a30 to 24% moves the City
-    /// a30 Bruiser to 24% of that world's full loadout.
+    /// MV-1678 (retargets MV-1671): toughness by seconds-to-kill. ONE test: in each of the five worlds a Bruiser and a Brute (built the
+    /// way the directors build them, <c>EnemyArchetype.For</c> then <c>AreaThreat.Apply</c>) and a shed (built through
+    /// <c>MapRuntime.Build</c>) at a1/a15/a30 have max HP == primary DPS x min(TTK, cap x TankSeconds) (+-1%), DPS and tank seconds being
+    /// recomputed here straight from the economy and the even-spread RIG board; and buying CAPACITY levels alone (live RigState) moves no HP. Logs every world's DPS, tank seconds and HPs.
     /// </summary>
     public sealed class MV1671ToughnessByCapacityTests
     {
@@ -62,32 +61,34 @@ namespace MaxWorlds.Tests.EditMode
         };
 
         [SetUp]
-        public void SetUp() { DevTuning.Reset(); AreaThreat.ResetCache(); RigBoard.ResetForTests(); }
+        public void SetUp() { DevTuning.Reset(); AreaThreat.ResetCache(); RigBoard.ResetForTests(); RigState.Reset(); }
 
         [TearDown]
-        public void TearDown() { DevTuning.Reset(); AreaThreat.ResetCache(); RigBoard.ResetForTests(); }
+        public void TearDown() { DevTuning.Reset(); AreaThreat.ResetCache(); RigBoard.ResetForTests(); RigState.Reset(); }
 
-        // Independent of AreaThreat: the economy -> RIG levels -> full-loadout damage at the end of an area.
-        private static float FullLoadout(int world, int area)
+        // Independent of AreaThreat: economy -> even-spread RIG levels -> primary dps and tank seconds at the end of an area.
+        private static void Model(int world, int area, out float dps, out float tank)
         {
             RigBoard.Selection live = RigBoard.CaptureSelection();
             try
             {
                 WorldEconomyModel economy = WorldEconomyModel.Compute(world);
                 MaxPowerModel.BoardLevels(world, out string[] ids, out int[] start, out int[] max);
-                // MV-1677: toughness is modelled on a FOCUSED build (greedy damage per Part), not the even spread.
-                var focused = MaxPowerModel.FocusedLevelsByArea(world, economy, ids, start);
-                MaxPowerModel.BoardLevels(world, out ids, out start, out max);
-                return MaxPowerModel.FullLoadoutDamage(world, focused[area]);
+                float u = Mathf.Clamp01(economy.CumulativeThrough(area) / economy.FullUpgradeCost);
+                Dictionary<string, int> levels = MaxPowerModel.LevelsAt(ids, start, max, u);
+                dps = MaxPowerModel.PrimaryDamagePerSecond(world, levels);
+                tank = MaxPowerModel.TankSeconds(world, levels);
             }
             finally { RigBoard.RestoreSelection(live); }
         }
 
-        private static float Share(float s1, float s30, int area, int areaCount) => Mathf.Lerp(s1, s30, (area - 1f) / (areaCount - 1f));
+        private static float Expected(float dps, float tank, float[] d, int area, int areaCount) =>
+            dps * Mathf.Min(Mathf.Lerp(d[0], d[1], (area - 1f) / (areaCount - 1f)), d[2] * tank);
 
         [Test]
-        public void RobotAndShedHealth_IsAShareOfMaxsFullLoadout_InEveryWorld_AndTheSharesDialRetunesIt()
+        public void RobotAndShedHealth_IsPrimaryDpsTimesSecondsToKill_InEveryWorld_AndCapacityDoesNotMoveIt()
         {
+            var ttk = new ToughnessTtk();
             for (int w = 0; w < WorldCatalog.Count; w++)
             {
                 WorldDefinition row = WorldCatalog.Get(w);
@@ -96,26 +97,37 @@ namespace MaxWorlds.Tests.EditMode
                 Assert.IsTrue(WorldMapLoader.TryLoad(Fixture(cfg.world), out MapData map, out string why), why);
                 Assert.AreEqual(w, map.worldIndex, $"{row.Id}: the fixture must resolve to its own world");
 
-                var root = new GameObject("MV1671 Probe Root");
+                var root = new GameObject("MV1678 Probe Root");
                 try
                 {
                     LogAssert.ignoreFailingMessages = true;
                     MapBuild built = MapRuntime.Build(map, root.transform);
                     var log = new List<string>();
-                    foreach (int a in new[] { 1, 15, 17, 30 })
+                    foreach (int a in new[] { 1, 15, 30 })
                     {
-                        float fdl = FullLoadout(w, a);
-                        Assert.Greater(fdl, 0f, $"{row.Id} a{a}: full-loadout damage");
+                        Model(w, a, out float dps, out float tank);
+                        Assert.Greater(dps, 0f, $"{row.Id} a{a}: primary dps");
+                        Assert.Greater(tank, 0f, $"{row.Id} a{a}: tank seconds");
                         float bruiser = AreaThreat.Apply(EnemyArchetype.For(EnemyKind.Bruiser, cfg), cfg, w, a).MaxHealth;
                         float brute = AreaThreat.Apply(EnemyArchetype.For(EnemyKind.Brute, cfg), cfg, w, a).MaxHealth;
                         float shed = a != 1 && a != 30 ? 0f : built.Actors[$"a{a}_shed"].GetComponent<MowerHutch>().MaxHealth;
-                        log.Add($"a{a}: FullLoadoutDamage={fdl:F0} Bruiser={bruiser:F0} Brute={brute:F0} Shed={(a != 1 && a != 30 ? "-" : shed.ToString("F0"))}");
-                        Assert.AreEqual(Share(0.12f, 0.18f, a, n) * fdl, bruiser, Share(0.12f, 0.18f, a, n) * fdl * 0.01f, $"{row.Id} a{a} Bruiser");
-                        Assert.AreEqual(Share(0.30f, 0.40f, a, n) * fdl, brute, Share(0.30f, 0.40f, a, n) * fdl * 0.01f, $"{row.Id} a{a} Brute");
+                        log.Add($"a{a}: DPS={dps:F1} TankSeconds={tank:F1} Bruiser={bruiser:F0} Brute={brute:F0} Shed={(a != 1 && a != 30 ? "-" : shed.ToString("F0"))}");
+                        float eb = Expected(dps, tank, ttk.medium, a, n), er = Expected(dps, tank, ttk.brute, a, n), es = Expected(dps, tank, ttk.shed, a, n);
+                        Assert.AreEqual(eb, bruiser, eb * 0.01f, $"{row.Id} a{a} Bruiser");
+                        Assert.AreEqual(er, brute, er * 0.01f, $"{row.Id} a{a} Brute");
                         if (a == 1 || a == 30)
-                            Assert.AreEqual(Share(0.40f, 0.55f, a, n) * fdl, shed, Share(0.40f, 0.55f, a, n) * fdl * 0.01f, $"{row.Id} a{a} Shed");
+                            Assert.AreEqual(es, shed, es * 0.01f, $"{row.Id} a{a} Shed");
+
+                        // Buying CAPACITY alone: the player's live RIG levels (tank / drain) must not move any HP.
+                        string cap = row.PrimaryWeapon == WeaponCatalog.PrimaryKind.Rcda ? "p_flw" : "p_cap";
+                        RigState.RestoreSnapshot(new Dictionary<string, int> { { cap, 5 } }, new string[0]);
+                        AreaThreat.ResetCache();
+                        Assert.AreEqual(bruiser, AreaThreat.Apply(EnemyArchetype.For(EnemyKind.Bruiser, cfg), cfg, w, a).MaxHealth, 0.01f, $"{row.Id} a{a}: capacity must not change Bruiser HP");
+                        Assert.AreEqual(brute, AreaThreat.Apply(EnemyArchetype.For(EnemyKind.Brute, cfg), cfg, w, a).MaxHealth, 0.01f, $"{row.Id} a{a}: capacity must not change Brute HP");
+                        Assert.AreEqual(es, AreaThreat.TargetHealth(w, a, ToughnessClass.Shed), es * 0.01f, $"{row.Id} a{a}: capacity must not change shed HP");
+                        RigState.Reset();
                     }
-                    Debug.Log($"[MV-1671] {row.Id}: " + string.Join(" | ", log));
+                    Debug.Log($"[MV-1678] {row.Id}: " + string.Join(" | ", log));
                 }
                 finally
                 {
@@ -123,13 +135,6 @@ namespace MaxWorlds.Tests.EditMode
                     Object.DestroyImmediate(root);
                 }
             }
-
-            int city = WorldCatalog.IndexOf(WorldIds.City);
-            WorldConfig cityCfg = WorldLibrary.Load(WorldLibrary.City);
-            float cityFdl = FullLoadout(city, cityCfg.dials.areaCount);
-            AreaThreat.SharesFor(city).medium[1] = 0.24f;
-            float retuned = AreaThreat.Apply(EnemyArchetype.For(EnemyKind.Bruiser, cityCfg), cityCfg, city, cityCfg.dials.areaCount).MaxHealth;
-            Assert.AreEqual(0.24f * cityFdl, retuned, 0.24f * cityFdl * 0.01f, "City a30 Bruiser after medium a30 = 24%");
         }
     }
 }

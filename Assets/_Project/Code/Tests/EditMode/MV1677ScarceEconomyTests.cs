@@ -15,8 +15,7 @@ namespace MaxWorlds.Tests.EditMode
     /// MV-1677 (Lee, 22 Dec: "an absolutely excessive number of ammo and parts are being dropped ... the player has to make choices"):
     /// a scarce economy. Tier 2, real models: (1) every world's coverage through a15/a30 sits in its band, so a full RIG is never reachable;
     /// (2) World 1 area 10, 40 large kills through the real OnRobotDied pay at most 2 Parts each and the area-clear burst brings the area
-    /// to its budget; (3) secondary ammo for those kills is a third of the old formula; (4) City a15 focused full-loadout damage is at least
-    /// the even-spread value. Supersedes MV-1663/MV-1672's full-upgrade targets.
+    /// to its budget; (3) secondary ammo for those kills is a third of the old formula; (MV-1678 retired the old check 4, the focused-build toughness model). Supersedes MV-1663/MV-1672's full-upgrade targets.
     /// </summary>
     public sealed class MV1677ScarceEconomyTests
     {
@@ -24,7 +23,7 @@ namespace MaxWorlds.Tests.EditMode
         [TearDown] public void TearDown() { PickupWallet.Reset(); DevTuning.Reset(); RigBoard.ResetForTests(); AreaThreat.ResetCache(); }
 
         [Test]
-        public void ScarceEconomy_CoverageBands_KillCapAndAreaBurst_AmmoThird_FocusedToughness()
+        public void ScarceEconomy_CoverageBands_KillCapAndAreaBurst_AmmoThird()
         {
             var report = new StringBuilder();
             var failures = new StringBuilder();
@@ -40,16 +39,6 @@ namespace MaxWorlds.Tests.EditMode
                 if (c30 < lo30 || c30 > hi30) failures.AppendLine($"{ids[w]} a30 coverage {c30:P1} not in [{lo30:P0},{hi30:P0}]");
                 RigBoard.ResetForTests();
             }
-
-            // --- City a15: focused vs even-spread full-loadout damage ---
-            int city = WorldCatalog.IndexOf(WorldIds.City);
-            WorldEconomyModel cm = WorldEconomyModel.Compute(city);
-            MaxPowerModel.BoardLevels(city, out string[] nodeIds, out int[] start, out int[] max);
-            float spread = MaxPowerModel.FullLoadoutDamage(city, MaxPowerModel.LevelsAt(nodeIds, start, max, cm.CumulativeThrough(15) / cm.FullUpgradeCost));
-            float focused = AreaThreat.FullLoadoutAt(city, 15);
-            report.AppendLine($"[MV-1677] City a15 FullLoadoutDamage focused {focused:0.#} vs spread {spread:0.#}");
-            if (focused < spread) failures.AppendLine($"City a15 focused {focused:0.#} < spread {spread:0.#}");
-            RigBoard.ResetForTests();
 
             // --- World 1 area 10: 40 large kills through the real drop path ---
             WorldDefinition row = WorldCatalog.Get(0);

@@ -305,7 +305,7 @@ namespace MaxWorlds.Arena
         /// MV-1448 it is the floor of EVERY world start, not just a DEV one).</summary>
         public int RocketCapacity;
 
-        /// <summary>MV-1671: how many rockets a FULL rack counts as in <see cref="MaxWorlds.Pickups.MaxPowerModel.FullLoadoutDamage"/>
+        /// <summary>MV-1671: how many rockets a FULL rack counts as in the retired MV-1671 full-loadout damage
         /// (the toughness model). MV-1491 removed the in-game hold limit (<see cref="RocketCapacity"/> is 0 everywhere), so the model
         /// keeps the MV-1448 rack sizes (10/20/30/40/40) as its own constant; it never limits what Max can carry.</summary>
         public int RocketRackModelSize;

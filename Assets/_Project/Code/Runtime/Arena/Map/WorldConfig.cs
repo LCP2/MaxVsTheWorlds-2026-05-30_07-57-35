@@ -1304,19 +1304,20 @@ namespace MaxWorlds.Arena
         };
     }
 
-    /// <summary>MV-1671: one share pair per toughness class - [0] = area 1, [1] = last area (a30), linear between.
-    /// A fraction of Max's full-loadout damage (0.04 = 4%).</summary>
+    /// <summary>MV-1678: how long Max's average-build primary takes to kill one of a class. Per class
+    /// [ttk at area 1 (s), ttk at the last area (s), cap as a share of one full tank of primary fire], linear between the
+    /// two areas. HP = DPS(n) x min(ttk, cap x TankSeconds(n)).</summary>
     [Serializable]
-    public sealed class ToughnessShares
+    public sealed class ToughnessTtk
     {
-        public float[] small = { 0.04f, 0.06f };
-        public float[] medium = { 0.12f, 0.18f };
-        public float[] heavy = { 0.22f, 0.30f };
-        public float[] brute = { 0.30f, 0.40f };
-        public float[] breaker = { 0.45f, 0.60f };
-        public float[] shed = { 0.40f, 0.55f };
-        public float[] gun = { 0.10f, 0.14f };
-        public float[] partsCache = { 0.15f, 0.20f };
+        public float[] small = { 0.8f, 1.0f, 0.07f };
+        public float[] medium = { 2.5f, 3.2f, 0.20f };
+        public float[] heavy = { 5f, 6.5f, 0.35f };
+        public float[] brute = { 8f, 10f, 0.50f };
+        public float[] breaker = { 12f, 15f, 0.70f };
+        public float[] shed = { 8f, 10f, 0.50f };
+        public float[] gun = { 2.5f, 3.2f, 0.20f };
+        public float[] partsCache = { 3f, 4f, 0.25f };
 
         public float[] For(ToughnessClass c)
         {
@@ -1347,12 +1348,12 @@ namespace MaxWorlds.Arena
         public float threatGrowth;
 
         /// <summary>MV-1671: retired - kept only so existing configs still parse. Toughness is now
-        /// <see cref="toughnessShares"/> x Max's full loadout; nothing reads this.</summary>
+        /// <see cref="toughnessTtk"/>; nothing reads this.</summary>
         public float threatRampEnd = 1.5f;
 
-        /// <summary>MV-1671: per-class robot/device HP as a share of Max's FULL LOADOUT (one energy tank + one
-        /// rocket rack) at his modelled level for the area. Editable per world without code.</summary>
-        public ToughnessShares toughnessShares = new ToughnessShares();
+        /// <summary>MV-1678: per-class robot/device toughness as seconds-to-kill at Max's average-build primary, capped by a
+        /// share of his tank. Editable per world without code (replaces the MV-1671 loadout shares).</summary>
+        public ToughnessTtk toughnessTtk = new ToughnessTtk();
 
         /// <summary>MV-1661: the ceiling of the separate DAMAGE ramp. Default 1.0 - robot damage only keeps pace
         /// with Max's effective health; dial up if the world proves too easy.</summary>
