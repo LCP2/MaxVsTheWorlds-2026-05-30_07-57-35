@@ -88,6 +88,10 @@ namespace MaxWorlds.UI
         /// so a listener never has to care which.</summary>
         public static event Action WeaponCoreCollected;
 
+        /// <summary>MV-1679: an area was cleared and its leftover kill-budget Parts (the argument) were paid as a burst round Max.</summary>
+        public static event Action<int> AreaCleared;
+        public static void EmitAreaCleared(int parts) => AreaCleared?.Invoke(parts);
+
         /// <summary>Max walked through the world's finale exit (MV-915), once <c>WorldFinaleGate</c>
         /// opened it — distinct from <see cref="BossPayoffFinished"/>/<see cref="RunComplete"/>: a run
         /// whose finale drops a Weapon Core must wait for this too before <c>RunTracker</c> seals

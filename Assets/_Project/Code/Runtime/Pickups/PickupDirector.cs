@@ -472,10 +472,35 @@ namespace MaxWorlds.Pickups
                 int owed = Mathf.FloorToInt(row.KillBudget(area)) - paid;
                 if (owed <= 0) continue;
                 _areaKillPaid[area] = paid + owed;
-                SpawnCacheBurst(_areaLastKillPos[area], owed);
+                // MV-1679: the reward appears in a ring around Max (not at the last, often off-screen, kill) with a banner + sound.
+                if (_max == null)
+                {
+                    var g = GameObject.FindGameObjectWithTag("Player");
+                    if (g != null) _max = g.transform;
+                }
+                if (_max != null) SpawnCacheBurst(_max.position, owed, AreaClearMinRadius, AreaClearMaxRadius, AreaClearFlightSeconds, AreaClearSettleSeconds);
+                else SpawnCacheBurst(_areaLastKillPos[area], owed);
+                ShowAreaClearBanner(owed);
                 total += owed;
             }
             return total;
+        }
+
+        /// <summary>MV-1679: the area-clear burst rings Max at 1.5-2.5 m and is auto-collected 0.6 s after it appears.</summary>
+        public const float AreaClearMinRadius = 1.5f, AreaClearMaxRadius = 2.5f, AreaClearFlightSeconds = 0.2f, AreaClearSettleSeconds = 0.4f;
+        public const float AreaClearBannerSeconds = 2.0f;
+
+        private MaxWorlds.UI.WaveBanner _areaClearBanner;
+
+        /// <summary>MV-1679: the centred "AREA CLEARED +N PARTS" banner (null until the first area-clear reward).</summary>
+        public MaxWorlds.UI.WaveBanner AreaClearBanner => _areaClearBanner;
+
+        private void ShowAreaClearBanner(int parts)
+        {
+            if (parts <= 0) return;
+            if (_areaClearBanner == null) _areaClearBanner = MaxWorlds.UI.WaveBanner.Create(new Color(1f, 0.85f, 0.25f, 1f));
+            _areaClearBanner.Show($"AREA CLEARED +{parts} PARTS", AreaClearBannerSeconds);
+            HudSignals.EmitAreaCleared(parts);
         }
 
         private bool AreaIsClear(int area)
@@ -611,7 +636,7 @@ namespace MaxWorlds.Pickups
         private sealed class BurstFlight
         {
             public Vector3 From, To;
-            public float Duration, Peak, T;
+            public float Duration, Peak, T, Settle;
         }
 
         /// <summary>MV-1481: seconds a landed burst pickup sits before Magneto or a walk-over may take it.</summary>
@@ -636,12 +661,17 @@ namespace MaxWorlds.Pickups
         /// (0.5-0.7 s, peak 1.2-2.0 m, small bounce), sits <see cref="BurstSettleSeconds"/> on the floor, and only then flies to Max
         /// and never expires. Returns what it created.</summary>
         public List<Pickup> SpawnCacheBurst(Vector3 pos, int parts)
+            => SpawnCacheBurst(pos, parts, BurstMinRadius, BurstMaxRadius, 0f, BurstSettleSeconds);
+
+        /// <summary>MV-1679: as <see cref="SpawnCacheBurst(Vector3,int)"/> with its own ring radii, fixed flight time (0 = the
+        /// random 0.5-0.7 s arc) and settle time.</summary>
+        public List<Pickup> SpawnCacheBurst(Vector3 pos, int parts, float minR, float maxR, float flightSeconds, float settleSeconds)
         {
             var created = new List<Pickup>();
             parts = CacheBurstParts(parts);
             if (parts <= 0) return created;
             _inCacheBurst = true;
-            try { SpawnCacheBurstCore(pos, parts, created); }
+            try { SpawnCacheBurstCore(pos, parts, created, minR, maxR, flightSeconds, settleSeconds); }
             finally { _inCacheBurst = false; }
             return created;
         }
@@ -651,7 +681,7 @@ namespace MaxWorlds.Pickups
         public static int CacheBurstParts(int normal) => RigState.AllNodesMaxed() ? MaxedRigCacheParts : normal;
         private bool _inCacheBurst;
 
-        private void SpawnCacheBurstCore(Vector3 pos, int parts, List<Pickup> created)
+        private void SpawnCacheBurstCore(Vector3 pos, int parts, List<Pickup> created, float minR, float maxR, float flightSeconds, float settleSeconds)
         {
             int supercells = parts / PickupWallet.SupercellCellValue;
             int cells = parts - supercells * PickupWallet.SupercellCellValue;
@@ -664,7 +694,7 @@ namespace MaxWorlds.Pickups
                 for (int tries = 0; tries < 40; tries++)
                 {
                     float ang = Random.value * Mathf.PI * 2f;
-                    float r = Random.Range(BurstMinRadius, BurstMaxRadius);
+                    float r = Random.Range(minR, maxR);
                     Vector3 cand = pos + new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * r;
                     bool apart = true;
                     for (int k = 0; k < spots.Count; k++)
@@ -681,8 +711,9 @@ namespace MaxWorlds.Pickups
                 {
                     From = drop.transform.position,
                     To = new Vector3(spot.x, drop.transform.position.y, spot.z),
-                    Duration = Random.Range(0.5f, 0.7f),
+                    Duration = flightSeconds > 0f ? flightSeconds : Random.Range(0.5f, 0.7f),
                     Peak = Random.Range(1.2f, 2.0f),
+                    Settle = settleSeconds,
                 };
                 created.Add(drop);
             }
@@ -711,7 +742,7 @@ namespace MaxWorlds.Pickups
                 p.transform.position = new Vector3(f.To.x, p.transform.position.y, f.To.z);
                 float bt = f.T - f.Duration;
                 p.FlightLift = bt < BurstBounceSeconds ? BurstBounceHeight * Mathf.Sin(Mathf.PI * bt / BurstBounceSeconds) : 0f;
-                if (bt >= BurstSettleSeconds) { p.FlightLift = 0f; (done ??= new List<Pickup>()).Add(p); }
+                if (bt >= f.Settle) { p.FlightLift = 0f; (done ??= new List<Pickup>()).Add(p); }
             }
             if (done == null) return;
             foreach (Pickup p in done)

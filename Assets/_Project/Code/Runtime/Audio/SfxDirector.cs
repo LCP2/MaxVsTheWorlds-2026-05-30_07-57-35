@@ -156,6 +156,7 @@ namespace MaxWorlds.Audio
             HudSignals.BossEngaged += OnBossEngaged;
             HudSignals.BossDefeated += OnBossDefeated;
             HudSignals.WeaponCoreCollected += OnWeaponCoreCollected;
+            HudSignals.AreaCleared += OnAreaCleared;   // MV-1679
             HudSignals.FinaleGateCrossed += OnFinaleGateCrossed;
             HudSignals.LppePulseFired += OnLppePulseFired;
             HudSignals.ForceFieldRaised += OnForceFieldRaised;
@@ -195,6 +196,7 @@ namespace MaxWorlds.Audio
             HudSignals.BossEngaged -= OnBossEngaged;
             HudSignals.BossDefeated -= OnBossDefeated;
             HudSignals.WeaponCoreCollected -= OnWeaponCoreCollected;
+            HudSignals.AreaCleared -= OnAreaCleared;
             HudSignals.FinaleGateCrossed -= OnFinaleGateCrossed;
             HudSignals.LppePulseFired -= OnLppePulseFired;
             HudSignals.ForceFieldRaised -= OnForceFieldRaised;
@@ -245,6 +247,7 @@ namespace MaxWorlds.Audio
         private void OnBossEngaged(string name, int phases) => PlayCueHere(Cue.BossEngaged);
         private void OnBossDefeated() => PlayCueHere(Cue.BossDefeated);
         private void OnWeaponCoreCollected() => PlayCueHere(Cue.WeaponCoreCollected);
+        private void OnAreaCleared(int parts) => PlayCueHere(Cue.SupercellCollected);   // MV-1679: short reward chime
         private void OnFinaleGateCrossed() => PlayCueHere(Cue.FinaleGateCrossed);
         private void OnLppePulseFired(Vector3 pos, Vector3 forward) => PlayCue(Cue.LppePulseFired, pos);
         private void OnForceFieldRaised(Vector3 pos) => PlayCue(Cue.ForceFieldUp, pos);
