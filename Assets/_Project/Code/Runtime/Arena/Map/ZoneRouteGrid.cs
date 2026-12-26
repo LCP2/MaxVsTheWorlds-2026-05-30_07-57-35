@@ -103,6 +103,32 @@ namespace MaxWorlds.Arena
             return grid.CellCenter(stepCell);
         }
 
+        /// <summary>MV-1684: a zone's walking distances, measured on the robots' own occupancy grid. Built once per zone and
+        /// kept by the caller (it never touches the static per-map cache above, so a placement check made at load time
+        /// cannot invalidate the grids a running game has already solved). Nothing here changes how a robot paths.</summary>
+        public sealed class WalkMeasure
+        {
+            private readonly ZoneGrid _grid;
+            private WalkMeasure(ZoneGrid grid) { _grid = grid; }
+            internal static WalkMeasure Build(MapData map, MapZone zone) => new WalkMeasure(ZoneGrid.Build(map, zone));
+
+            /// <summary>Walking distance in metres from <paramref name="from"/> to <paramref name="to"/> (world XZ) inside the
+            /// zone: the straight line when nothing blocks it, else the length of the A* path. Null when no route exists.</summary>
+            public float? Length(Vector2 from, Vector2 to) => _grid.PathLength(from, to);
+
+            /// <summary>Walking distance from <paramref name="from"/> to every cell centre in one pass (index = row * cols + col);
+            /// <see cref="At"/> reads it back. Unreachable cells hold +infinity.</summary>
+            public float[] Field(Vector2 from) => _grid.DistanceField(from);
+
+            public float At(float[] field, Vector2 world) => _grid.FieldAt(field, world);
+
+            public bool Blocked(Vector2 world) => _grid.IsBlockedAt(world);
+        }
+
+        /// <summary>MV-1684: rasterise <paramref name="zone"/>'s cover from <paramref name="map"/> (cover, replicators, pylons
+        /// and parts caches that stand inside it) into a <see cref="WalkMeasure"/>.</summary>
+        public static WalkMeasure BuildMeasure(MapData map, MapZone zone) => WalkMeasure.Build(map, zone);
+
         private static ZoneGrid GetOrBuild(MapData map, MapZone zone)
         {
             if (!ReferenceEquals(_solvedFor, map))
@@ -301,6 +327,65 @@ namespace MaxWorlds.Arena
                 }
 
                 return null;   // no path at all — a sealed pocket
+            }
+
+            /// <summary>MV-1684: walking distance, straight when the line is clear (that is exact), else the A* path's length
+            /// (never less than the straight line). Null when the goal is buried in cover or sealed off.</summary>
+            public float? PathLength(Vector2 from, Vector2 to)
+            {
+                float straight = Vector2.Distance(from, to);
+                if (LineClear(from, to)) return straight;
+                List<Vector2Int> path = FindPath(from, to);
+                if (path == null) return null;
+                float len = 0f;
+                for (int i = 1; i < path.Count; i++)
+                    len += (path[i].x != path[i - 1].x && path[i].y != path[i - 1].y) ? CellSize * Sqrt2 : CellSize;
+                return Mathf.Max(len, straight);
+            }
+
+            /// <summary>MV-1684: Dijkstra over the same 8-connected, no-corner-cutting graph as <see cref="FindPath"/>, from one
+            /// start to every cell. Cost is the cell-step length, so a cell's value is the A* path length to it.</summary>
+            public float[] DistanceField(Vector2 fromWorld)
+            {
+                int count = _cols * _rows;
+                var dist = new float[count];
+                for (int i = 0; i < count; i++) dist[i] = float.PositiveInfinity;
+                Vector2Int start = CellOf(fromWorld);
+                int startIdx = Index(start.x, start.y);
+                dist[startIdx] = 0f;
+                var open = new SortedSet<(float d, int idx)> { (0f, startIdx) };
+                while (open.Count > 0)
+                {
+                    (float d, int idx) cur = open.Min;
+                    open.Remove(cur);
+                    if (cur.d > dist[cur.idx]) continue;
+                    Vector2Int c = CellFromIndex(cur.idx);
+                    for (int dx = -1; dx <= 1; dx++)
+                    for (int dz = -1; dz <= 1; dz++)
+                    {
+                        if (dx == 0 && dz == 0) continue;
+                        int nc = c.x + dx, nr = c.y + dz;
+                        if (nc < 0 || nc >= _cols || nr < 0 || nr >= _rows) continue;
+                        if (IsBlocked(nc, nr)) continue;
+                        if (dx != 0 && dz != 0 && (IsBlocked(c.x + dx, c.y) || IsBlocked(c.x, c.y + dz))) continue;
+                        int ni = Index(nc, nr);
+                        float nd = cur.d + ((dx != 0 && dz != 0) ? CellSize * Sqrt2 : CellSize);
+                        if (nd < dist[ni]) { dist[ni] = nd; open.Add((nd, ni)); }
+                    }
+                }
+                return dist;
+            }
+
+            public float FieldAt(float[] field, Vector2 world)
+            {
+                Vector2Int c = CellOf(world);
+                return field[Index(c.x, c.y)];
+            }
+
+            public bool IsBlockedAt(Vector2 world)
+            {
+                Vector2Int c = CellOf(world);
+                return IsBlocked(c.x, c.y);
             }
 
             private static float Heuristic(Vector2Int a, Vector2Int b)
