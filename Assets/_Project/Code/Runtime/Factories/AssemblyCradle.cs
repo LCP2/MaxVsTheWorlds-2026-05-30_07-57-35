@@ -29,7 +29,7 @@ namespace MaxWorlds.Factories
     /// </summary>
     [RequireComponent(typeof(EnemySpawner))]
     [MaxWorlds.Core.PerfSection("assembly_cradle")]
-    public sealed class AssemblyCradle : MonoBehaviour, IDamageable, IFactoryBody, IHealthReadout, IRepairable
+    public sealed class AssemblyCradle : MonoBehaviour, IDamageable, IFactoryBody, IHealthReadout, IRepairable, IFittingHost
     {
         /// <summary><see cref="Standby"/> (MV-1297) is the "room-starved" state: a build was about to
         /// start but the field-wide robot budget had no room, so this cradle never played the animation
@@ -153,10 +153,24 @@ namespace MaxWorlds.Factories
         /// called.</summary>
         public string Id { get; private set; } = string.Empty;
 
-        /// <summary>MV-1680: fed by any pylon naming this cradle's id; the red lock dome shows while one
-        /// stands. Look only - damage is unchanged here (immunity is MV-1681).</summary>
+        /// <summary>MV-1680/MV-1681: fed by any pylon naming this cradle's id; the red lock dome shows while one
+        /// stands, and the cradle and its turrets are completely immune while it does.</summary>
         public bool IsShielded => Pylon.LiveFeedersOf(Id) > 0;
         private RelayDome _lockDome;
+        private readonly DeviceDetonation _detonation = new DeviceDetonation();
+
+        // IFittingHost: only here so the cradle's host-less turrets share the shed/relay shield check.
+        private readonly List<ShedFitting> _hostFittings = new List<ShedFitting>();
+        List<ShedFitting> IFittingHost.Fittings => _hostFittings;
+        public void OnShieldBlocked(Vector3 point) => _lockDome?.FlashBlocked();
+
+        /// <summary>MV-1681: advances the pylon-detonation fuse; on completion the cradle dies through its
+        /// ordinary destroyed path. A cradle has no death-throes surge to skip.</summary>
+        public void TickDetonation(float dt)
+        {
+            if (_health == null) return;
+            if (_detonation.Tick(dt, Id, IsAlive, transform)) _health.TakeDamage(_health.Current);
+        }
 
         /// <summary>Public so an EditMode test can drive identity directly, same reasoning as every other
         /// post-build configure call in this file.</summary>
@@ -329,6 +343,7 @@ namespace MaxWorlds.Factories
                 fitting.enabled = false;
                 fitting.Bind(null, ShedFittingKind.None, buildVisual: false);
                 fitting.SetThreat(_threatGunHp, _threatDamageMult);
+                fitting.ShieldHost = this; // MV-1681: turrets are immune while a pylon feeds the cradle
                 _turretFittings[i] = fitting;
             }
         }
@@ -404,6 +419,8 @@ namespace MaxWorlds.Factories
         {
             if (!IsAlive) return;
             RelayDome.Sync(ref _lockDome, transform, Id, null);
+            TickDetonation(dt);
+            if (!IsAlive) return;
 
             _proximityRing?.Show(transform.position, GroundRing.GroundLift, ProximityRadius,
                 ProximityRingLineWidth, ProximityRingDashCount);
@@ -681,6 +698,13 @@ namespace MaxWorlds.Factories
         {
             if (!IsAlive) return;
             if (!DamageRules.Applies(info.Attacker, Team)) return; // robots can't wreck their own cradle
+            // MV-1681: completely immune while any feeding pylon stands.
+            if (IsShielded)
+            {
+                HudSignals.EmitDomeBlocked(info.Point);
+                OnShieldBlocked(info.Point);
+                return;
+            }
             // MV-1548: guns first — body is shielded while any turret lives.
             if (ShedFitting.AbsorbBodyHit(_turretFittings, info, transform.position)) return;
             HudSignals.EmitDamage(transform.position + Vector3.up * 2f, info.Amount); // MV-1297: damage numbers like the other machines

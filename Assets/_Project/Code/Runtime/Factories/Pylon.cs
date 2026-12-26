@@ -163,6 +163,20 @@ namespace MaxWorlds.Factories
             return count;
         }
 
+        /// <summary>MV-1681: how many registered pylons were ever configured to feed <paramref name="targetId"/>,
+        /// alive or not - a device with 0 here has no pylons and is never detonated.</summary>
+        public static int TotalFeedersOf(string targetId)
+        {
+            if (string.IsNullOrEmpty(targetId)) return 0;
+            int count = 0;
+            for (int i = 0; i < Registered.Count; i++)
+            {
+                Pylon p = Registered[i];
+                if (p != null && p.Feeds == targetId) count++;
+            }
+            return count;
+        }
+
         /// <summary>The stable ids of every registered pylon already destroyed this run (MV-1294) — what
         /// a mid-run checkpoint capture persists so a resume can re-apply the exact same destroyed set
         /// onto the fresh instances a level rebuild creates. Same shape as
@@ -232,6 +246,7 @@ namespace MaxWorlds.Factories
         {
             Registered.Remove(this);
             RepairableRegistry.Unregister(this);
+            if (_spark != null) { if (Application.isPlaying) Object.Destroy(_spark); else Object.DestroyImmediate(_spark); }
         }
 
         private void BuildBody()
@@ -338,6 +353,44 @@ namespace MaxWorlds.Factories
             // pylon drops no loot and counts in no economy, so HudSignals.EmitFactoryDestroyed (which
             // carries loot/difficulty/finale-gate side effects a pylon must never trigger) is wrong here.
             HudSignals.EmitFittingDestroyed(transform.position);
+
+            // MV-1681: the last pylon feeding a device races a spark down its cable to the device.
+            if (!string.IsNullOrEmpty(Feeds) && LiveFeedersOf(Feeds) == 0) StartSpark();
+        }
+
+        // --- MV-1681: the detonation spark - one bright dot racing the cable from this pylon to the device ---
+        private const float SparkSpeed = 12f; // metres/second
+        private GameObject _spark;
+        private float _sparkProgress;
+
+        private void StartSpark()
+        {
+            if (!_hasCable || _cablePathLength <= 0f) return;
+            if (_spark == null)
+            {
+                _spark = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                _spark.name = "DetonationSpark";
+                var col = _spark.GetComponent<Collider>();
+                if (col != null) Object.DestroyImmediate(col);
+                _spark.transform.SetParent(transform.parent, worldPositionStays: true);
+                _spark.transform.localScale = Vector3.one * (CableDotDiameter * 2.5f);
+                var r = _spark.GetComponent<MeshRenderer>();
+                Material m = VfxMaterials.AdditiveTinted(Color.white);
+                if (m != null) r.sharedMaterial = m;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                _spark.AddComponent<SelfDrivenTint>();
+            }
+            _sparkProgress = 0f;
+            _spark.transform.position = _cablePoints[0];
+            _spark.SetActive(true);
+        }
+
+        private void TickSpark(float dt)
+        {
+            if (_spark == null || !_spark.activeSelf) return;
+            _sparkProgress += dt * SparkSpeed;
+            if (_sparkProgress >= _cablePathLength) { _spark.SetActive(false); return; }
+            _spark.transform.position = PointAlongCable(_sparkProgress);
         }
 
         /// <summary>Everything a death does to this pylon EXCEPT the spark-burst signal — pulled out so
@@ -500,6 +553,7 @@ namespace MaxWorlds.Factories
         public void TickCable(float dt)
         {
             if (!_hasCable) return;
+            TickSpark(dt);
 
             if (_cableFadeElapsed >= 0f)
             {

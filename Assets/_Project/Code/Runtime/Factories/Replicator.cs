@@ -861,6 +861,16 @@ namespace MaxWorlds.Factories
 
         public void OnShieldBlocked(Vector3 point) => _relayDome?.FlashBlocked();
 
+        private readonly DeviceDetonation _detonation = new DeviceDetonation();
+
+        /// <summary>MV-1681: advances the pylon-detonation fuse; on completion the box dies through its ordinary
+        /// destroyed path. A replicator has no death-throes surge to skip.</summary>
+        public void TickDetonation(float dt)
+        {
+            if (_health == null) return;
+            if (_detonation.Tick(dt, Id, IsAlive, transform)) _health.TakeDamage(_health.Current);
+        }
+
         public void TakeDamage(in DamageInfo info)
         {
             if (!IsAlive) return;
@@ -1482,6 +1492,7 @@ namespace MaxWorlds.Factories
             TickConsumption(Time.deltaTime);
 
             UpdateRelayDome();
+            TickDetonation(Time.deltaTime);
 
             FrameCost.End(FrameCost.Bucket.Repl);
         }

@@ -650,12 +650,21 @@ namespace MaxWorlds.Factories
         /// than to count a kill.</summary>
         private void OnDestroy() => FactoryCensus.Forget(this);
 
-        /// <summary>MV-1680: a shed is fed by any pylon naming its id; the red lock dome shows while one stands.
-        /// Look only - damage is unchanged here (immunity is MV-1681).</summary>
+        /// <summary>MV-1680/MV-1681: a shed is fed by any pylon naming its id; the red lock dome shows while one
+        /// stands, and the shed and its guns are completely immune while it does.</summary>
         public bool IsShielded => Pylon.LiveFeedersOf(Id) > 0;
         public void OnShieldBlocked(Vector3 point) => _lockDome?.FlashBlocked();
 
         private RelayDome _lockDome;
+        private readonly DeviceDetonation _detonation = new DeviceDetonation();
+
+        /// <summary>MV-1681: advances the pylon-detonation fuse. Public and dt-parameterised so an EditMode test
+        /// can drive it. When the fuse completes the shed dies through its ordinary destroyed path.</summary>
+        public void TickDetonation(float dt)
+        {
+            if (_health == null) return;
+            if (_detonation.Tick(dt, Id, IsAlive, transform)) _health.TakeDamage(_health.Current);
+        }
 
         /// <summary>MV-1548: the fittings riding this shed (registered by <see cref="ShedFitting.Bind"/>).</summary>
         public System.Collections.Generic.List<ShedFitting> Fittings { get; } = new System.Collections.Generic.List<ShedFitting>();
@@ -664,6 +673,14 @@ namespace MaxWorlds.Factories
         {
             if (!IsAlive) return;
             if (!DamageRules.Applies(info.Attacker, Team)) return; // robots can't wreck their own factory
+
+            // MV-1681: completely immune while any feeding pylon stands.
+            if (IsShielded)
+            {
+                HudSignals.EmitDomeBlocked(info.Point);
+                OnShieldBlocked(info.Point);
+                return;
+            }
 
             // MV-1295: a shut Hatchery Clam refuses the hit entirely (x0) — fired INSTEAD of EmitDamage,
             // never alongside it, same "deflected" shape as ShieldDeflected/DomeBlocked (MV-1281/MV-1284).
@@ -692,7 +709,8 @@ namespace MaxWorlds.Factories
             // source lands as a spike of danger instead of the quietest moment in the fight. Never
             // replayed on a checkpoint restore (see ApplyCheckpointDestroyed) — that would spawn a
             // fresh wave of enemies out of nowhere on RESUME for a kill the player already earned.
-            if (_spawner != null) _spawner.SpawnSurge();
+            // MV-1681: a detonation fires none - its 4 m blast killed the nearby robots instead.
+            if (_spawner != null && !_detonation.Detonated) _spawner.SpawnSurge();
 
             ApplyDestructionEffects();
 
@@ -718,7 +736,9 @@ namespace MaxWorlds.Factories
             // `enabled` on every spawner every frame, so switching the component off stopped this
             // factory for exactly one frame and it produced robots at the FULL rate for the rest of
             // the run.
-            if (_spawner != null) _spawner.EnterPostDestructionMode();
+            // MV-1681: and no trickle any more - a destroyed device makes nothing more. Stop() is owned state, so
+            // dev mode re-asserting `enabled` cannot resurrect it (YT-100).
+            if (_spawner != null) _spawner.Stop();
             if (gate != null) gate.Unlock();                      // one key turned; the gate counts
             FactoryCensus.ReportDestroyed(this);                  // ...and the boss listens to that
 
@@ -789,6 +809,7 @@ namespace MaxWorlds.Factories
         private void Update()
         {
             if (IsAlive) RelayDome.Sync(ref _lockDome, transform, Id, Fittings);
+            TickDetonation(Time.deltaTime);
             if (_isHatcheryClam) TickClamPhase(Time.deltaTime);
 
             if (!_mobile || !IsAlive) return;

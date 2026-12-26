@@ -326,12 +326,16 @@ namespace MaxWorlds.Factories
 
         public void TakeDamage(in DamageInfo info) => TakeDamageCore(info, recordDirect: true);
 
+        /// <summary>MV-1681: the shield owner for a fitting bound with no host (an Assembly Cradle's turrets).</summary>
+        public IFittingHost ShieldHost { get; set; }
+
         private void TakeDamageCore(in DamageInfo info, bool recordDirect)
         {
             if (!IsAlive) return;
             if (!DamageRules.Applies(info.Attacker, Team)) return; // robots can't wreck a fitting either
             // MV-1592: a shielded host's guns are shielded too — one shared check (IFittingHost.IsShielded).
-            if (_hutch is IFittingHost host && host.IsShielded)
+            IFittingHost host = _hutch as IFittingHost ?? ShieldHost; // MV-1681: ShieldHost covers a cradle's host-less turrets
+            if (host != null && host.IsShielded)
             {
                 HudSignals.EmitDomeBlocked(info.Point);
                 host.OnShieldBlocked(info.Point);

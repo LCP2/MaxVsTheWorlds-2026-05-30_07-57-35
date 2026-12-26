@@ -9,10 +9,9 @@ using MaxWorlds.Factories;
 namespace MaxWorlds.Tests.EditMode
 {
     /// <summary>
-    /// MV-456: a shed area is meant to be a renewable cell faucet — destroying the Mower Hutch must
-    /// not permanently silence its <see cref="EnemySpawner"/>, only slow it to a steady trickle.
-    /// Before this fix, <see cref="MowerHutch.OnDestroyed"/> called <see cref="EnemySpawner.Stop"/>,
-    /// which latches <c>_running</c> off for good (YT-100) — the exact bug this ticket exists to fix.
+    /// MV-456, retargeted by MV-1681: the post-destruction trickle is gone. A destroyed Mower Hutch makes
+    /// nothing more - its <see cref="EnemySpawner"/> is stopped for good (Stop is owned state, YT-100, so dev
+    /// mode re-asserting <c>enabled</c> cannot resurrect it) and emits no robot over a simulated 60 s.
     /// </summary>
     public sealed class MV456ShedFaucetTests
     {
@@ -24,7 +23,7 @@ namespace MaxWorlds.Tests.EditMode
                 .Invoke(component, null);
 
         [Test]
-        public void FactoryDestruction_KeepsTheSpawnerRunningAtAReducedCadence()
+        public void FactoryDestruction_StopsTheSpawnerForGood_NoTrickle()
         {
             var go = new GameObject("Hutch");
             try
@@ -38,15 +37,16 @@ namespace MaxWorlds.Tests.EditMode
                 var hutch = go.AddComponent<MowerHutch>();   // RequireComponent brings EnemySpawner
                 InvokeAwake(hutch);
                 var spawner = go.GetComponent<EnemySpawner>();
-                float liveSteadyState = spawner.AuthoredSpawnIntervalMin;
-
                 hutch.TakeDamage(new DamageInfo(hutch.AuthoredMax + 1f, Vector3.zero, Vector3.forward, Team.Player));
 
                 Assert.That(hutch.IsAlive, Is.False, "the hutch must actually be dead for this test to mean anything");
-                Assert.That(spawner.IsRunning, Is.True,
-                    "MV-456: a destroyed shed area must keep streaming robots at a reduced cadence, not stop for good");
-                Assert.That(spawner.CurrentInterval, Is.GreaterThan(liveSteadyState),
-                    "the post-destruction faucet must be slower than the live factory's steady-state cadence");
+                int emittedAtDeath = spawner.Emitted;
+                spawner.enabled = true; // dev mode re-asserts this every frame - it must not matter
+                for (int i = 0; i < 600; i++) spawner.Tick(0.1f);
+                Assert.That(spawner.IsRunning, Is.False,
+                    "MV-1681: a destroyed device makes nothing more - no post-destruction trickle");
+                Assert.That(spawner.Emitted, Is.EqualTo(emittedAtDeath),
+                    "no robot may be emitted over 60 simulated seconds after destruction");
             }
             finally
             {

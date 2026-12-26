@@ -130,7 +130,7 @@ namespace MaxWorlds.Enemies
         /// "mower hutches are no threat" report). <see cref="startingRobots"/>/<see cref="DevTuning.StartingRobots"/>
         /// are kept only as the authored/Settings-panel reference default (<see cref="AuthoredStartingRobots"/>)
         /// — neither drives this any more.</summary>
-        private int EffectiveMaxLiveEnemies => _destroyed ? postDestructionMaxLiveEnemies : maxLiveEnemies;
+        private int EffectiveMaxLiveEnemies => maxLiveEnemies;
 
         /// <summary>The authored starting-robot count, for the Settings panel's reference default
         /// (YT-194) — same pattern as <see cref="AuthoredSpawnIntervalMin"/>.</summary>
@@ -149,15 +149,6 @@ namespace MaxWorlds.Enemies
         [SerializeField] private float spawnIntervalMin = 0.5f;
         [Tooltip("No longer used (MV-1093 replaced the ramp with a flat Invasion-Level lerp).")]
         [SerializeField] private float rampSeconds = 45f;
-
-        [Header("Post-destruction faucet (MV-456) — a destroyed shed's area stays a renewable cell " +
-                "source for a player who grinds here instead of pushing on")]
-        [Tooltip("Steady-state spawn interval once this factory has been destroyed. Slower than the " +
-                 "live floor on purpose — a trickle, not still a threat.")]
-        [SerializeField] private float postDestructionSpawnIntervalMin = 20f;
-        [Tooltip("Max robots alive at once from this factory once destroyed — well under the live cap " +
-                 "so a grinding player isn't fighting live-shed pressure.")]
-        [SerializeField] private int postDestructionMaxLiveEnemies = 4;
 
         [Header("Mouth (YT-70) — robots pour OUT of the factory, toward Max")]
         [Tooltip("How far in front of the factory a robot lands. Must clear the factory body.")]
@@ -405,20 +396,6 @@ namespace MaxWorlds.Enemies
             return zone != null ? AreaAccumulationDirector.AreaIndexOf(zone.id) : 0;
         }
 
-        private bool _destroyed;
-
-        /// <summary>Whether this factory has been destroyed and dropped into the post-destruction
-        /// trickle (MV-456) — distinct from <see cref="IsRunning"/>: a destroyed source keeps
-        /// <c>_running</c> true and just switches <see cref="CurrentInterval"/> and the live cap to
-        /// their reduced steady-state values.</summary>
-        public bool IsDestroyed => _destroyed;
-
-        /// <summary>This factory is gone but the area stays a renewable cell faucet (MV-456): drop to
-        /// a slow steady trickle instead of stopping outright. Called once, from
-        /// <see cref="MaxWorlds.Factories.MowerHutch.OnDestroyed"/>, after the death-throes surge — the
-        /// surge still fires at the live cap; only this call, right after it, switches the cadence.</summary>
-        public void EnterPostDestructionMode() => _destroyed = true;
-
         private bool _areaPaused;
 
         /// <summary>Pause/resume this shed's production (MV-456, generalised by MV-1093): it only
@@ -459,17 +436,15 @@ namespace MaxWorlds.Enemies
         /// replacing the old <see cref="spawnIntervalStart"/>→<see cref="spawnIntervalMin"/> ramp and
         /// the <see cref="DifficultyDirector.SpawnIntervalMultiplier"/> product outright, per Lee's
         /// "mower hutches produce robots way too infrequently" report), and
-        /// <see cref="postDestructionSpawnIntervalMin"/> (MV-456, untouched) once destroyed.</summary>
+        /// nothing at all once destroyed (MV-1681: Stop, no trickle).</summary>
         private const float LiveSpawnIntervalAtZeroInvasion = 4.0f;
         private const float LiveSpawnIntervalAtMaxInvasion = 2.0f;
 
         public float CurrentInterval =>
             DevTuning.SpawnInterval.HasValue
                 ? DevTuning.SpawnInterval.Value
-                : _destroyed
-                    ? postDestructionSpawnIntervalMin
-                    : Mathf.Lerp(LiveSpawnIntervalAtZeroInvasion, LiveSpawnIntervalAtMaxInvasion,
-                        DifficultyDirector.Normalized);
+                : Mathf.Lerp(LiveSpawnIntervalAtZeroInvasion, LiveSpawnIntervalAtMaxInvasion,
+                    DifficultyDirector.Normalized);
 
         /// <summary>The authored steady-state production rate in robots/minute, for the Settings
         /// panel's reference default (YT-194) — same pattern as <see cref="AuthoredSpawnIntervalMin"/>.</summary>
