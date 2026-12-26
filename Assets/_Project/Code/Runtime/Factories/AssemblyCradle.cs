@@ -153,6 +153,11 @@ namespace MaxWorlds.Factories
         /// called.</summary>
         public string Id { get; private set; } = string.Empty;
 
+        /// <summary>MV-1680: fed by any pylon naming this cradle's id; the red lock dome shows while one
+        /// stands. Look only - damage is unchanged here (immunity is MV-1681).</summary>
+        public bool IsShielded => Pylon.LiveFeedersOf(Id) > 0;
+        private RelayDome _lockDome;
+
         /// <summary>Public so an EditMode test can drive identity directly, same reasoning as every other
         /// post-build configure call in this file.</summary>
         public void SetId(string id) => Id = id ?? string.Empty;
@@ -398,6 +403,7 @@ namespace MaxWorlds.Factories
         public void Tick(float dt)
         {
             if (!IsAlive) return;
+            RelayDome.Sync(ref _lockDome, transform, Id, null);
 
             _proximityRing?.Show(transform.position, GroundRing.GroundLift, ProximityRadius,
                 ProximityRingLineWidth, ProximityRingDashCount);
@@ -725,6 +731,7 @@ namespace MaxWorlds.Factories
         /// <see cref="PayoutParts"/> destroy payout.</summary>
         private void OnDestroyed()
         {
+            if (_lockDome != null) { _lockDome.Discard(); _lockDome = null; }
             if (_holdingGlobalSlot) // MV-1297: a build interrupted mid-cycle must give its slot back
             {
                 EnemySpawner.ReleaseCradleReservation();

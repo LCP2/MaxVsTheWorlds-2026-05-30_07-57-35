@@ -593,6 +593,7 @@ namespace MaxWorlds.Arena
             WorldLurkerGrates(cfg, violations);
             WorldGates(cfg, violations);
             WorldReachability(cfg, violations);
+            WorldPylonReachability(cfg, violations);
             WorldVerticality(cfg, violations);
             WorldBridges(cfg, violations);
             WorldChallengePads(cfg, violations);
@@ -1435,6 +1436,179 @@ namespace MaxWorlds.Arena
             {
                 if (a != null && !reached.Contains(a.id))
                     violations.Add($"area '{a.id}' is not reachable from the entry stub '{entry.id}' — no chain of gates reaches it");
+            }
+        }
+
+        /// <summary>MV-1680: a pylon-fed device (shed, replicator, cradle, boss) dies only when its pylons
+        /// do, so every pylon must be reachable WITHOUT that device (or one that depends on it) dying
+        /// first. Fixed-point walk from the entry: D = devices whose pylons are all reachable (a device with
+        /// no pylons joins D once its own area is reached); gates/hatches open on start/primary/sluice, on a
+        /// condition already satisfied by D, or on area-entered:X once X is reached; never never opens.
+        /// Any device with pylons left outside D is a violation, as is a <c>feeds</c> naming no device.</summary>
+        private static void WorldPylonReachability(WorldConfig cfg, List<string> violations)
+        {
+            // device id -> (area id, area index, kind)
+            var devices = new Dictionary<string, (string area, string kind)>();
+            foreach (WorldArea a in cfg.areas)
+            {
+                if (a == null) continue;
+                WorldShed[] sheds = a.Sheds();
+                for (int i = 0; i < sheds.Length; i++) devices[a.ShedId(i, sheds.Length)] = (a.id, "shed");
+                if (a.replicators != null) foreach (WorldReplicator r in a.replicators) if (r != null && r.id != null) devices[r.id] = (a.id, "replicator");
+                if (a.cradles != null) foreach (WorldCradle c in a.cradles) if (c != null && c.id != null) devices[c.id] = (a.id, "cradle");
+                WorldBoss[] bosses = a.Bosses();
+                for (int i = 0; bosses != null && i < bosses.Length; i++) { string bid = a.BossId(bosses[i], i, bosses.Length); if (bosses[i] != null && !string.IsNullOrEmpty(bid)) devices[bid] = (a.id, "boss"); }
+            }
+
+            var pylonsByDevice = new Dictionary<string, List<(WorldPylon p, WorldArea area)>>();
+            foreach (WorldArea a in cfg.areas)
+            {
+                if (a?.pylons == null) continue;
+                foreach (WorldPylon p in a.pylons)
+                {
+                    if (p == null) continue;
+                    if (string.IsNullOrEmpty(p.feeds)) continue; // feeds nothing: no device to deadlock
+                    if (!devices.ContainsKey(p.feeds))
+                    {
+                        violations.Add($"world {cfg.world} area {a.id}: pylon {p.id} feeds '{p.feeds}', which names no device or boss in this world");
+                        continue;
+                    }
+                    if (!pylonsByDevice.TryGetValue(p.feeds, out var list)) pylonsByDevice[p.feeds] = list = new List<(WorldPylon, WorldArea)>();
+                    list.Add((p, a));
+                }
+            }
+            if (pylonsByDevice.Count == 0) return;
+
+            WorldArea entry = FindEntry(cfg);
+            if (entry == null) return;
+
+            var destroyable = new HashSet<string>();
+            HashSet<string> reached;
+            // Why each pylon was blocked, from the last pass: pylon id -> description.
+            var blockedBy = new Dictionary<string, string>();
+
+            while (true)
+            {
+                blockedBy.Clear();
+                reached = new HashSet<string> { entry.id };
+                bool grew = true;
+                while (grew)
+                {
+                    grew = false;
+                    foreach (WorldGate g in cfg.gates)
+                    {
+                        if (g?.from == null || g.to == null) continue;
+                        bool fromIn = reached.Contains(g.from.area), toIn = reached.Contains(g.to.area);
+                        if (fromIn == toIn) continue;
+                        if (!ConditionPassable(cfg, g.opensWith, g, destroyable, reached, devices)) continue;
+                        reached.Add(fromIn ? g.to.area : g.from.area);
+                        grew = true;
+                    }
+                }
+
+                bool changed = false;
+                foreach (var kv in devices)
+                {
+                    if (destroyable.Contains(kv.Key)) continue;
+                    bool ok;
+                    if (!pylonsByDevice.TryGetValue(kv.Key, out var pylons)) ok = reached.Contains(kv.Value.area);
+                    else
+                    {
+                        ok = true;
+                        foreach (var (p, area) in pylons)
+                        {
+                            string block = PylonBlock(cfg, p, area, destroyable, reached, devices);
+                            if (block != null) { ok = false; blockedBy[p.id] = block; }
+                        }
+                    }
+                    if (ok) { destroyable.Add(kv.Key); changed = true; }
+                }
+                if (!changed) break;
+            }
+
+            foreach (var kv in pylonsByDevice)
+            {
+                if (destroyable.Contains(kv.Key)) continue;
+                foreach (var (p, area) in kv.Value)
+                {
+                    if (!blockedBy.TryGetValue(p.id, out string why)) continue;
+                    violations.Add($"world {cfg.world} area {devices[kv.Key].area} device {kv.Key}: pylon {p.id} unreachable ({why})");
+                }
+            }
+        }
+
+        /// <summary>null when the pylon can be walked to; otherwise "behind &lt;id&gt; &lt;opensWith&gt;".</summary>
+        private static string PylonBlock(WorldConfig cfg, WorldPylon p, WorldArea area, HashSet<string> destroyable,
+            HashSet<string> reached, Dictionary<string, (string area, string kind)> devices)
+        {
+            if (!reached.Contains(area.id))
+            {
+                foreach (WorldGate g in cfg.gates)
+                {
+                    if (g?.from == null || g.to == null) continue;
+                    if (g.from.area == area.id || g.to.area == area.id) return $"behind {g.id} {g.opensWith}";
+                }
+                return $"behind area {area.id}";
+            }
+            if (area.hatches != null)
+            {
+                foreach (WorldHatch h in area.hatches)
+                {
+                    if (h == null) continue;
+                    if (Mathf.Abs(p.x - h.x) <= h.w * 0.5f && Mathf.Abs(p.z - h.z) <= h.d * 0.5f &&
+                        !ConditionPassable(cfg, h.opensWith, null, destroyable, reached, devices, area))
+                        return $"behind {h.id} {h.opensWith}";
+                }
+            }
+            return null;
+        }
+
+        private static bool ConditionPassable(WorldConfig cfg, string opensWith, WorldGate gate, HashSet<string> destroyable,
+            HashSet<string> reached, Dictionary<string, (string area, string kind)> devices, WorldArea hatchArea = null)
+        {
+            if (!GateCondition.TryParse(opensWith, out GateCondition c, out _)) return false;
+            switch (c.Kind)
+            {
+                case GateConditionKind.Start:
+                case GateConditionKind.Primary:
+                case GateConditionKind.Sluice:
+                    return true;
+                case GateConditionKind.Never:
+                    return false;
+                case GateConditionKind.AreaEntered:
+                    return reached.Contains(c.AreaEnteredId);
+                case GateConditionKind.CradlesDestroyed:
+                    foreach (var kv in devices) if (kv.Value.kind == "cradle" && !destroyable.Contains(kv.Key)) return false;
+                    return true;
+                case GateConditionKind.ReplicatorsDestroyed:
+                    foreach (var kv in devices)
+                    {
+                        if (kv.Value.kind != "replicator" || destroyable.Contains(kv.Key)) continue;
+                        if (c.ReplicatorsAll) return false;
+                        foreach (string a in c.ReplicatorAreaIds) if (a == kv.Value.area) return false;
+                    }
+                    return true;
+                case GateConditionKind.AllShedsDestroyed:
+                    foreach (var kv in devices) if (kv.Value.kind == "shed" && !destroyable.Contains(kv.Key)) return false;
+                    return true;
+                case GateConditionKind.ShedsDestroyedBefore:
+                {
+                    int idx = hatchArea != null ? hatchArea.index : 0;
+                    if (gate != null)
+                    {
+                        WorldArea fa = cfg.Area(gate.from.area), ta = cfg.Area(gate.to.area);
+                        idx = Mathf.Max(fa != null ? fa.index : 0, ta != null ? ta.index : 0);
+                    }
+                    foreach (var kv in devices)
+                    {
+                        if (kv.Value.kind != "shed" || destroyable.Contains(kv.Key)) continue;
+                        WorldArea sa = cfg.Area(kv.Value.area);
+                        if (sa != null && sa.index < idx) return false;
+                    }
+                    return true;
+                }
+                default:
+                    return false;
             }
         }
 

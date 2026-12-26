@@ -48,6 +48,39 @@ namespace MaxWorlds.Factories
         private float _collapseRemaining;
         private float _flashRemaining;
 
+        /// <summary>MV-1680: the shared lock look for every pylon-fed device (shed, replicator, cradle).
+        /// Keeps <paramref name="dome"/> in sync with <see cref="Pylon.LiveFeedersOf"/> for
+        /// <paramref name="id"/>: spawns it the instant a pylon feeds the device (never for a device with
+        /// none), updates its ring count as pylons die, and leaves it to collapse on its own after the
+        /// last one falls. <paramref name="fittings"/> (optional) widens the dome to enclose guns riding
+        /// the device.</summary>
+        public static void Sync(ref RelayDome dome, Transform body, string id,
+                                System.Collections.Generic.IEnumerable<ShedFitting> fittings)
+        {
+            int live = Pylon.LiveFeedersOf(id);
+            if (dome == null)
+            {
+                if (live <= 0) return;
+                float footprintRadius = Mathf.Max(body.lossyScale.x, body.lossyScale.z) * 0.5f;
+                float groundY = body.position.y - body.lossyScale.y * 0.5f;
+                Vector3 groundCenter = new Vector3(body.position.x, groundY, body.position.z);
+                float domeRadius = footprintRadius + 1f;
+                if (fittings != null)
+                {
+                    foreach (ShedFitting f in fittings)
+                    {
+                        if (f == null) continue;
+                        Vector3 d = f.transform.position - body.position; d.y = 0f;
+                        domeRadius = Mathf.Max(domeRadius, d.magnitude + 0.75f);
+                    }
+                }
+                dome = Spawn(groundCenter, domeRadius, footprintRadius, live);
+                return;
+            }
+
+            dome.SetLiveFeederCount(live);
+        }
+
         public static RelayDome Spawn(Vector3 groundCenter, float radius, float footprintRadius, int initialLiveCount)
         {
             var go = new GameObject("RelayDome (stand-in)");

@@ -650,9 +650,12 @@ namespace MaxWorlds.Factories
         /// than to count a kill.</summary>
         private void OnDestroy() => FactoryCensus.Forget(this);
 
-        /// <summary>MV-1592: sheds carry no pylon dome.</summary>
-        public bool IsShielded => false;
-        public void OnShieldBlocked(Vector3 point) { }
+        /// <summary>MV-1680: a shed is fed by any pylon naming its id; the red lock dome shows while one stands.
+        /// Look only - damage is unchanged here (immunity is MV-1681).</summary>
+        public bool IsShielded => Pylon.LiveFeedersOf(Id) > 0;
+        public void OnShieldBlocked(Vector3 point) => _lockDome?.FlashBlocked();
+
+        private RelayDome _lockDome;
 
         /// <summary>MV-1548: the fittings riding this shed (registered by <see cref="ShedFitting.Bind"/>).</summary>
         public System.Collections.Generic.List<ShedFitting> Fittings { get; } = new System.Collections.Generic.List<ShedFitting>();
@@ -682,6 +685,8 @@ namespace MaxWorlds.Factories
 
         private void OnDestroyed()
         {
+            if (_lockDome != null) { _lockDome.Discard(); _lockDome = null; }
+
             // Death-throes surge (YT-182): fire BEFORE the post-destruction switch below — the
             // wreck coughs up one last wave (and, on a roll, a tougher "elite") so breaking the
             // source lands as a spike of danger instead of the quietest moment in the fight. Never
@@ -783,6 +788,7 @@ namespace MaxWorlds.Factories
 
         private void Update()
         {
+            if (IsAlive) RelayDome.Sync(ref _lockDome, transform, Id, Fittings);
             if (_isHatcheryClam) TickClamPhase(Time.deltaTime);
 
             if (!_mobile || !IsAlive) return;

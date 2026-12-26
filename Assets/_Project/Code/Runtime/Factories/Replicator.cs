@@ -1491,28 +1491,7 @@ namespace MaxWorlds.Factories
         /// feeding this relay (point 4: never for a relay with none), updates its ring count as
         /// pylons die, and otherwise leaves it to collapse/self-destroy on its own once the last one
         /// falls (see <see cref="RelayDome.SetLiveFeederCount"/>).</summary>
-        private void UpdateRelayDome()
-        {
-            int live = Pylon.LiveFeedersOf(Id);
-            if (_relayDome == null)
-            {
-                if (live <= 0) return;
-                float footprintRadius = Mathf.Max(transform.lossyScale.x, transform.lossyScale.z) * 0.5f;
-                Vector3 groundCenter = new Vector3(transform.position.x, GroundY, transform.position.z);
-                // MV-1592: the dome must visibly enclose the guns riding the relay.
-                float domeRadius = footprintRadius + 1f;
-                foreach (var f in Fittings)
-                {
-                    if (f == null) continue;
-                    Vector3 d = f.transform.position - transform.position; d.y = 0f;
-                    domeRadius = Mathf.Max(domeRadius, d.magnitude + 0.75f);
-                }
-                _relayDome = RelayDome.Spawn(groundCenter, domeRadius, footprintRadius, live);
-                return;
-            }
-
-            _relayDome.SetLiveFeederCount(live);
-        }
+        private void UpdateRelayDome() => RelayDome.Sync(ref _relayDome, transform, Id, Fittings);
 
         private void OnDestroyed()
         {

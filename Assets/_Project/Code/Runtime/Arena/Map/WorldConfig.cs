@@ -693,7 +693,8 @@ namespace MaxWorlds.Arena
         public float x;
         public float z;
 
-        /// <summary>The id of the relay or boss this pylon feeds, in this same area. Resolved by
+        /// <summary>The id of the device (shed, replicator/relay, cradle) or boss this pylon feeds, in ANY
+        /// area of the world (MV-1680; a pylon lives in the area it stands in). Resolved by
         /// <see cref="MaxWorlds.Factories.Pylon.LiveFeedersOf"/> against every registered pylon's own
         /// live <see cref="MaxWorlds.Factories.Pylon.IsAlive"/>.</summary>
         public string feeds;
