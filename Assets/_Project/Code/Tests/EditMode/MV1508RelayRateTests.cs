@@ -74,6 +74,11 @@ namespace MaxWorlds.Tests.EditMode
             box.Build();
             if (city) box.ApplyCityRelaySkin();
             box.Configure(2);
+            // MV-1683 retarget: this measures the cycle RATE, so lift the doubling limit well past 120 s of output.
+            box.SetProduction(new MaxWorlds.Arena.DeviceProduction
+            {
+                replicatorDoublings = new[] { 1000f, 1000f }, relayDoublings = new[] { 1000f, 1000f },
+            }, 1, 1);
             var spawner = go.GetComponent<EnemySpawner>();
             int before = spawner.Emitted;
 

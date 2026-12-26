@@ -143,8 +143,10 @@ namespace MaxWorlds.Tests.EditMode
                         spawner.SetAreaPaused(false);
                         for (int t = 0; t < 60; t++) spawner.Tick(0.5f); // 60 x 0.5s = 30 simulated seconds
 
-                        Assert.GreaterOrEqual(spawner.Emitted, 6,
-                            $"{label}: must emit at least 6 robots in 30s with Max present and the field clear");
+                        // MV-1683 retarget: was >= 6; nothing here kills the robots, so a shed stops at its table alive cap
+                        // (4 at area 1, rising to 6) - the smallest cap a shipped shed can have is 4.
+                        Assert.GreaterOrEqual(spawner.Emitted, 4,
+                            $"{label}: must emit at least 4 robots in 30s with Max present and the field clear");
 
                         foreach (EnemyKind kind in (EnemyKind[])System.Enum.GetValues(typeof(EnemyKind)))
                         {

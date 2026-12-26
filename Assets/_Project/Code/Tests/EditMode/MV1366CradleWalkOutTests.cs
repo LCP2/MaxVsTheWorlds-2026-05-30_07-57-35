@@ -38,7 +38,7 @@ namespace MaxWorlds.Tests.EditMode
             cradle.SetMaxInArea(true);
 
             cradle.Tick(1.0f);
-            cradle.Tick(AssemblyCradle.BuildSeconds - 1.0f - 0.01f);
+            cradle.Tick(cradle.BuildSeconds - 1.0f - 0.01f);
             Vector3 previewPos = cradle.DoneStage.position; // the preview body's last position
             Assert.AreEqual(0, spawner.LiveCount, "test setup: robot must not exist before Done");
             cradle.Tick(0.02f);

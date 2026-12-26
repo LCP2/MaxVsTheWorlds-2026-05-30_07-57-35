@@ -2970,6 +2970,8 @@ namespace MaxWorlds.Arena
                 if (mobileSpawner != null) mobileSpawner.ConfigureMobileRobotsRoot(root);
             }
 
+            ProductionFor(map, e, out DeviceProduction shedProd, out int shedArea, out int shedAreas);
+            body.GetComponent<EnemySpawner>().SetProduction(shedProd, shedArea, shedAreas);   // MV-1683
             ThreatFor(map, e, ToughnessClass.Shed, out float threatHealth, out float gunHealth, out float threatDamage);
             hutch.SetThreatHealth(threatHealth);   // MV-1671
             BuildShedFittings(body, e, hutch, gunHealth, threatDamage);
@@ -3031,6 +3033,19 @@ namespace MaxWorlds.Arena
             damageMult = AreaThreat.DamageMultiplier(map.worldIndex, area);
         }
 
+        /// <summary>MV-1683: the world's device production table, the area the entity stands in, and the world's area count
+        /// (defaults, area 1 of 1, when the map has no resolved world).</summary>
+        private static void ProductionFor(MapData map, MapEntity e, out DeviceProduction production, out int area, out int areaCount)
+        {
+            production = null; area = 1; areaCount = 1;
+            if (map == null || map.worldIndex < 0) return;
+            production = AreaThreat.ProductionFor(map.worldIndex, out int n);
+            if (n >= 1) areaCount = n;
+            MapZone zone = map.ZoneAt(e.x, e.z);
+            int a = zone != null ? AreaAccumulationDirector.AreaIndexOf(zone.id) : 0;
+            if (a >= 1) area = a;
+        }
+
         private static void BuildShedFittings(GameObject body, MapEntity e, IDamageable hutch, float threatHealth = 0f, float threatDamage = 1f)
         {
             ShedFittingKind kind = ShedFittingKindEnums.Parse(e.fittingKind);
@@ -3087,6 +3102,8 @@ namespace MaxWorlds.Arena
 
             var replicator = body.AddComponent<Replicator>();
             replicator.Configure(e.capacity);
+            ProductionFor(map, e, out DeviceProduction repProd, out int repArea, out int repAreas);
+            replicator.SetProduction(repProd, repArea, repAreas);   // MV-1683
             replicator.SetFacing(e.facing); // MV-860: which side is the IN face, "S" = today's behaviour
             ThreatFor(map, e, ToughnessClass.Shed, out float threatHealth, out float gunHealth, out float threatDamage);
             replicator.SetThreatHealth(threatHealth);   // MV-1671
@@ -3502,6 +3519,8 @@ namespace MaxWorlds.Arena
             ThreatFor(map, e, ToughnessClass.Shed, out float threatHealth, out float gunHealth, out float threatDamage);
             cradle.SetThreat(threatHealth, gunHealth, threatDamage);   // MV-1671
             cradle.SetTurretKind(ShedFittingKindEnums.Parse(e.fittingKind)); // MV-1246
+            ProductionFor(map, e, out DeviceProduction cradleProd, out int cradleArea, out int cradleAreas);
+            cradle.SetProduction(cradleProd, cradleArea, cradleAreas);   // MV-1683
             body.GetComponent<EnemySpawner>().ConfigureAreaComposition(
                 e.cradleComposition ?? new WorldComposition { rusher = 1 });
 

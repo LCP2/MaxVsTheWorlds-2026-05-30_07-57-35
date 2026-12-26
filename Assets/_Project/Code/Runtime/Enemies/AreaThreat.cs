@@ -26,7 +26,8 @@ namespace MaxWorlds.Enemies
             public float[] PrimaryPower; // 1-based, MV-1673 primary-only single-target dps
             public float[] TankSeconds;  // 1-based, MV-1678 seconds of primary fire in one full tank at the expected rig
             public ToughnessTtk Ttk;
-            public float[] EffHealth;    // 1-based
+            public DeviceProduction Production;   // MV-1683
+            public float[] EffHealth;   // 1-based
         }
 
         private static readonly Dictionary<int, Curve> s_cache = new Dictionary<int, Curve>();
@@ -63,6 +64,7 @@ namespace MaxWorlds.Enemies
                     PrimaryPower = new float[n + 1],
                     TankSeconds = new float[n + 1],
                     Ttk = cfg.dials.toughnessTtk ?? (cfg.dials.toughnessTtk = new ToughnessTtk()),
+                    Production = cfg.dials.deviceProduction ?? (cfg.dials.deviceProduction = new DeviceProduction()),
                     EffHealth = new float[n + 1],
                 };
                 for (int a = 1; a <= n; a++)
@@ -108,6 +110,14 @@ namespace MaxWorlds.Enemies
 
         /// <summary>The world's live toughness dial (the cached config's own object, so a test or tool can retune it).</summary>
         public static ToughnessTtk TtkFor(int worldIndex) => CurveFor(worldIndex)?.Ttk;
+
+        /// <summary>MV-1683: the world's device production table and its area count (null / 0 for an unknown world).</summary>
+        public static DeviceProduction ProductionFor(int worldIndex, out int areaCount)
+        {
+            Curve c = CurveFor(worldIndex);
+            areaCount = c?.AreaCount ?? 0;
+            return c?.Production;
+        }
 
         /// <summary>Seconds of continuous primary fire one full tank gives Max at the end of <paramref name="area"/> (0 for an unknown world).</summary>
         public static float TankSecondsAt(int worldIndex, int area)

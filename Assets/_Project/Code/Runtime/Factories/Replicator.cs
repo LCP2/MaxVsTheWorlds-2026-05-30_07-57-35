@@ -178,6 +178,7 @@ namespace MaxWorlds.Factories
         // that the replication beacon/status-ring/hatch-glow are green, so idle drops to a dim amber.
         [SerializeField] private Color ledIdleColor = new Color(0.60f, 0.45f, 0.15f);    // amber: idle, can take a robot
         [SerializeField] private Color ledBusyColor = new Color(1.00f, 0.18f, 0.14f);    // red: consuming/cycling a robot
+        [SerializeField] private Color ledSpentColor = new Color(0.12f, 0.12f, 0.12f);   // MV-1683: dark - every doubling used
 
         private DestructibleHealth _health;
         private EnemySpawner _spawner;
@@ -495,6 +496,7 @@ namespace MaxWorlds.Factories
             _health.Destroyed += OnDestroyed;
 
             _spawner = GetComponent<EnemySpawner>();
+            _spawner.UseFlatLiveCap();   // MV-1683: the shed table row is not this device's cap
             // This factory never spawns on its own (MV-706 change 2) — SpawnExact bypasses the _running
             // latch entirely, so stopping it here permanently silences the ordinary cadence Update()
             // would otherwise try to run.
@@ -939,7 +941,34 @@ namespace MaxWorlds.Factories
         /// slot the box can no longer pay off. <see cref="MaxQueueSlots"/> is the separate physical
         /// ceiling (how many can ever fit in the line at once); this is whichever of the two is
         /// smaller.</summary>
-        private int EffectiveQueueCap => MaxQueueSlots; // MV-1394: capacity no longer limits anything
+        // MV-1683: the doubling limit is back, from the device production table (replicatorDoublings for a
+        // World 2 replicator, relayDoublings for a City relay) for the area the box sits in. The authored
+        // capacity stays ignored; the authored garrison is never reduced - only doubling is limited.
+        private DeviceProduction _production = new DeviceProduction();
+        private int _prodArea = 1;
+        private int _prodAreaCount = 1;
+
+        /// <summary>MV-1683: binds this box to its world's production table and the area it sits in.</summary>
+        public void SetProduction(DeviceProduction production, int area, int areaCount)
+        {
+            _production = production ?? new DeviceProduction();
+            _prodArea = Mathf.Max(1, area);
+            _prodAreaCount = Mathf.Max(1, areaCount);
+        }
+
+        /// <summary>MV-1683: how many doublings this box may ever perform.</summary>
+        public int DoublingLimit => DeviceProduction.AtInt(
+            IsCityRelay ? _production.relayDoublings : _production.replicatorDoublings, _prodArea, _prodAreaCount);
+
+        /// <summary>MV-1683: the box has emitted every doubling it is allowed - shows the spent LED, accepts nothing.</summary>
+        public bool IsSpent => CompletedPairs >= DoublingLimit;
+
+        // Pairs finished plus pairs already taken in and not yet finished: nothing more is accepted once this
+        // reaches the limit, so a full queue cannot overshoot it.
+        private bool DoublingsExhausted =>
+            CompletedPairs + _pending.Count + (_intakeRobot != null ? 1 : 0) >= DoublingLimit;
+
+        private int EffectiveQueueCap => DoublingsExhausted ? 0 : MaxQueueSlots;
 
         /// <summary>MV-820 Change 1's filter, factored out (MV-869) so the population/Replicator probe
         /// can fold an eligible-count for a given area into its own single walk of
@@ -1117,7 +1146,10 @@ namespace MaxWorlds.Factories
 
             // MV-807: only the robot at slot 0 — nearest the hatch — is ever eligible for Intake. The
             // rest of the queue is still walking toward its own slot further back.
-            if (_intakeRobot == null && _intakeSeq == null && _intakeHold <= 0f && _queue.Count > 0)   // MV-1508: hold between intakes
+            // MV-1683: out of doublings - nothing queued is taken in; release whoever was lured.
+            if (DoublingsExhausted && _queue.Count > 0) ReleaseAllAssignees();
+
+            if (_intakeRobot == null && _intakeSeq == null && _intakeHold <= 0f && _queue.Count > 0 && !DoublingsExhausted)   // MV-1508: hold between intakes
             {
                 RobotEnemy head = _queue[0];
                 // MV-808: horizontal-only — QueueSlotPosition's own Y sits at the hatch's elevation
@@ -1245,7 +1277,7 @@ namespace MaxWorlds.Factories
                     // true, same reasoning as the first twin above.
                     // MV-1394: the second twin re-queues (no NoReplicate tag) while Max is in this area
                     // and the line has a free slot; otherwise it chases Max with the usual tag.
-                    bool requeue = _playerInArea && !_capHeld && _queue.Count < MaxQueueSlots;
+                    bool requeue = _playerInArea && !_capHeld && !DoublingsExhausted && _queue.Count < MaxQueueSlots;
                     int emittedBefore = _spawner.Emitted;
                     List<RobotEnemy> spawned = _spawner.SpawnExact(p.Kind, 1,
                         requeue ? 0f : twinNoRelayS, ignorePerFactoryCap: true);
@@ -1604,8 +1636,8 @@ namespace MaxWorlds.Factories
             // instant Intake begins until the second twin emits (removing the pending entry below).
             // A merely-queued robot (still walking to slot 0) does NOT count; only Intake onward.
             bool busy = _intakeRobot != null || _pending.Count > 0;
-            // MV-1394: a relay never goes spent — the spent colour is gone.
-            Color c = busy ? ledBusyColor : ledIdleColor;
+            // MV-1683: spent again once every allowed doubling has been emitted (reverses MV-1394).
+            Color c = IsSpent ? ledSpentColor : busy ? ledBusyColor : ledIdleColor;
 
             if (_led != null)
             {

@@ -60,13 +60,13 @@ namespace MaxWorlds.Tests.EditMode
             cradle.SetMaxInArea(true);
 
             // (a) six full build cycles must produce exactly six live robots, then stop.
-            for (int i = 0; i < AssemblyCradle.MaxAliveSpawned; i++)
-                cradle.Tick(AssemblyCradle.BuildSeconds);
-            Assert.AreEqual(AssemblyCradle.MaxAliveSpawned, spawner.LiveCount,
+            for (int i = 0; i < cradle.MaxAliveSpawned; i++)
+                cradle.Tick(cradle.BuildSeconds);
+            Assert.AreEqual(cradle.MaxAliveSpawned, spawner.LiveCount,
                 "six full build cycles must produce exactly six live robots");
 
-            cradle.Tick(AssemblyCradle.BuildSeconds); // a would-be 7th cycle while already at the cap
-            Assert.AreEqual(AssemblyCradle.MaxAliveSpawned, spawner.LiveCount,
+            cradle.Tick(cradle.BuildSeconds); // a would-be 7th cycle while already at the cap
+            Assert.AreEqual(cradle.MaxAliveSpawned, spawner.LiveCount,
                 "capped at six — a 7th must never queue while all six slots are full");
 
             // (b) killing one of the six frees a slot; the replacement must land within one full 4.0 s
@@ -75,15 +75,15 @@ namespace MaxWorlds.Tests.EditMode
             var live = (IList)liveField.GetValue(spawner);
             var victim = (RobotEnemy)live[0];
             victim.KillWithoutDrops();
-            Assert.AreEqual(AssemblyCradle.MaxAliveSpawned - 1, spawner.LiveCount,
+            Assert.AreEqual(cradle.MaxAliveSpawned - 1, spawner.LiveCount,
                 "the kill must free its slot immediately");
 
-            cradle.Tick(AssemblyCradle.BuildSeconds - 0.05f);
-            Assert.AreEqual(AssemblyCradle.MaxAliveSpawned - 1, spawner.LiveCount,
+            cradle.Tick(cradle.BuildSeconds - 0.05f);
+            Assert.AreEqual(cradle.MaxAliveSpawned - 1, spawner.LiveCount,
                 "the replacement must not land early — a freed slot still runs a full cycle, not a partial one");
 
             cradle.Tick(0.10f); // crosses BuildSeconds within the ticket's own 4.0 s +/- 0.05 s tolerance
-            Assert.AreEqual(AssemblyCradle.MaxAliveSpawned, spawner.LiveCount,
+            Assert.AreEqual(cradle.MaxAliveSpawned, spawner.LiveCount,
                 "the 7th robot must land within 4.0 s +/- 0.05 of the kill that freed its slot");
 
             // (c) destroyed mid-build (BuildProgress 0.5): the robot in progress must never spawn, and
@@ -98,7 +98,7 @@ namespace MaxWorlds.Tests.EditMode
             var director = _pickupDirectorGo.AddComponent<PickupDirector>();
             FieldInfo pickupsField = typeof(PickupDirector).GetField("_live", BindingFlags.NonPublic | BindingFlags.Instance);
 
-            cradle.Tick(AssemblyCradle.BuildSeconds * 0.5f); // BuildProgress 0.5 — a build is mid-way
+            cradle.Tick(cradle.BuildSeconds * 0.5f); // BuildProgress 0.5 — a build is mid-way
             Assert.AreEqual(0.5f, cradle.BuildProgress, 0.001f, "the cradle must be exactly half-built");
 
             cradle.TakeDamage(new DamageInfo(999999f, cradle.transform.position, Vector3.forward, Team.Player));

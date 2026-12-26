@@ -1343,6 +1343,31 @@ namespace MaxWorlds.Arena
         }
     }
 
+    /// <summary>MV-1683: the device production table - the ONE place device cadence and caps live. Each pair is
+    /// { area 1, last area }, linear by area index (see <see cref="At"/>). A world config may override any pair in
+    /// its <c>dials.deviceProduction</c>; the field initialisers are the shipped table.</summary>
+    [Serializable]
+    public sealed class DeviceProduction
+    {
+        public float[] shedIntervalSeconds = { 5f, 3f };
+        public float[] shedAliveCap = { 4f, 6f };
+        public float[] replicatorDoublings = { 4f, 6f };
+        public float[] relayDoublings = { 6f, 6f };
+        public float[] cradleIntervalSeconds = { 4f, 3f };
+        public float[] cradleAliveCap = { 6f, 8f };
+
+        /// <summary>Linear by t = (area - 1) / (areaCount - 1), clamped to [0, 1]; t = 0 when areaCount &lt; 2.</summary>
+        public static float At(float[] pair, int area, int areaCount)
+        {
+            if (pair == null || pair.Length == 0) return 0f;
+            if (pair.Length == 1) return pair[0];
+            float t = areaCount < 2 ? 0f : Mathf.Clamp01((area - 1) / (float)(areaCount - 1));
+            return Mathf.Lerp(pair[0], pair[1], t);
+        }
+
+        public static int AtInt(float[] pair, int area, int areaCount) => Mathf.RoundToInt(At(pair, area, areaCount));
+    }
+
     public enum ToughnessClass { Small, Medium, Heavy, Brute, Breaker, Shed, Gun, PartsCache, Pylon }
 
     /// <summary>The ~8 designer dials (Confluence MVW 34439170 §8, MV-269): everything a world tunes
@@ -1362,6 +1387,9 @@ namespace MaxWorlds.Arena
         /// <summary>MV-1678: per-class robot/device toughness as seconds-to-kill at Max's average-build primary, capped by a
         /// share of his tank. Editable per world without code (replaces the MV-1671 loadout shares).</summary>
         public ToughnessTtk toughnessTtk = new ToughnessTtk();
+
+        /// <summary>MV-1683: device cadence and caps by area (replaces the Invasion clock for devices).</summary>
+        public DeviceProduction deviceProduction = new DeviceProduction();
 
         /// <summary>MV-1661: the ceiling of the separate DAMAGE ramp. Default 1.0 - robot damage only keeps pace
         /// with Max's effective health; dial up if the world proves too easy.</summary>

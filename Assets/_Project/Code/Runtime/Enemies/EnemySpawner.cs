@@ -130,14 +130,37 @@ namespace MaxWorlds.Enemies
         /// "mower hutches are no threat" report). <see cref="startingRobots"/>/<see cref="DevTuning.StartingRobots"/>
         /// are kept only as the authored/Settings-panel reference default (<see cref="AuthoredStartingRobots"/>)
         /// — neither drives this any more.</summary>
-        private int EffectiveMaxLiveEnemies => maxLiveEnemies;
+        // MV-1683: a shed's cadence and per-shed cap come from the device production table for the area the
+        // shed sits in (never from the Invasion clock). A spawner that is not a shed's (replicator, cradle)
+        // keeps the flat per-spawner cap; those devices read their own rows.
+        private DeviceProduction _production = new DeviceProduction();
+        private int _prodArea = 1;
+        private int _prodAreaCount = 1;
+        private bool _flatCap = true;   // flat until a shed is bound to the table via SetProduction
+
+        /// <summary>MV-1683: a replicator / cradle's spawner keeps the flat per-spawner cap (they read their own
+        /// table rows); only a shed's spawner takes the shed row.</summary>
+        public void UseFlatLiveCap() => _flatCap = true;
+
+        /// <summary>MV-1683: binds this spawner to its world's production table and the area its device sits in.</summary>
+        public void SetProduction(DeviceProduction production, int area, int areaCount)
+        {
+            _production = production ?? new DeviceProduction();
+            _prodArea = Mathf.Max(1, area);
+            _prodAreaCount = Mathf.Max(1, areaCount);
+            _flatCap = false;
+        }
+
+        private int EffectiveMaxLiveEnemies => _flatCap
+            ? maxLiveEnemies
+            : Mathf.Max(1, DeviceProduction.AtInt(_production.shedAliveCap, _prodArea, _prodAreaCount));
 
         /// <summary>The authored starting-robot count, for the Settings panel's reference default
         /// (YT-194) — same pattern as <see cref="AuthoredSpawnIntervalMin"/>.</summary>
         public int AuthoredStartingRobots => startingRobots;
 
         // MV-1093: spawnIntervalStart/rampSeconds no longer drive a live shed's cadence at all — see
-        // CurrentInterval's own LiveSpawnIntervalAtZeroInvasion/AtMaxInvasion, which replaced this ramp
+        // CurrentInterval's own production-table read (MV-1683), which replaced this ramp
         // outright. Kept only so an already-authored prefab round-trips without data loss.
         [Tooltip("No longer used (MV-1093 replaced the ramp with a flat Invasion-Level lerp).")]
         [SerializeField] private float spawnIntervalStart = 1.8f;
@@ -430,21 +453,15 @@ namespace MaxWorlds.Enemies
         /// <summary>Current seconds-between-spawns. Read live every call, so a Settings-panel
         /// <see cref="DevTuning.SpawnInterval"/> pin takes effect on the very next check and always
         /// wins outright — Lee dialling in an exact number must never be silently sped past by
-        /// escalation. Without that pin, MV-1093's flat <see cref="LiveSpawnIntervalAtZeroInvasion"/>→
-        /// <see cref="LiveSpawnIntervalAtMaxInvasion"/> lerp applies for a live shed (one robot every
-        /// 4.0 s at the run's start, shortening to one every 2.0 s at full Invasion Level escalation —
-        /// replacing the old <see cref="spawnIntervalStart"/>→<see cref="spawnIntervalMin"/> ramp and
-        /// the <see cref="DifficultyDirector.SpawnIntervalMultiplier"/> product outright, per Lee's
-        /// "mower hutches produce robots way too infrequently" report), and
-        /// nothing at all once destroyed (MV-1681: Stop, no trickle).</summary>
-        private const float LiveSpawnIntervalAtZeroInvasion = 4.0f;
-        private const float LiveSpawnIntervalAtMaxInvasion = 2.0f;
-
+        /// escalation. Without that pin, MV-1683's device production table applies for a live shed
+        /// (one robot every 5 s at area 1 down to one every 3 s at the world's last area, by the shed's own
+        /// area), and nothing at all once destroyed (MV-1681: Stop, no trickle).</summary>
+        // MV-1683: the Invasion lerp is gone - a live shed's interval is the device production table's
+        // shedIntervalSeconds for the area the shed sits in.
         public float CurrentInterval =>
             DevTuning.SpawnInterval.HasValue
                 ? DevTuning.SpawnInterval.Value
-                : Mathf.Lerp(LiveSpawnIntervalAtZeroInvasion, LiveSpawnIntervalAtMaxInvasion,
-                    DifficultyDirector.Normalized);
+                : DeviceProduction.At(_production.shedIntervalSeconds, _prodArea, _prodAreaCount);
 
         /// <summary>The authored steady-state production rate in robots/minute, for the Settings
         /// panel's reference default (YT-194) — same pattern as <see cref="AuthoredSpawnIntervalMin"/>.</summary>
