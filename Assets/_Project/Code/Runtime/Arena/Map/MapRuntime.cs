@@ -3142,8 +3142,9 @@ namespace MaxWorlds.Arena
             var pylon = body.AddComponent<Pylon>();
             pylon.SetId(e.id);
             pylon.Configure(e.feeds);
-            ThreatFor(map, e, ToughnessClass.Gun, out float threatHealth, out _, out _);
-            pylon.SetThreatHealth(threatHealth);   // MV-1671
+            ThreatFor(map, e, ToughnessClass.Pylon, out float threatHealth, out float gunHealth, out float threatDamage);
+            pylon.SetThreatHealth(threatHealth);   // MV-1671 / MV-1682 own toughness row
+            BuildPylonGuns(body, e, pylon, gunHealth, threatDamage);
 
             if (!string.IsNullOrEmpty(e.feeds) && built.Actors.TryGetValue(e.feeds, out GameObject targetGo) && targetGo != null)
             {
@@ -3156,6 +3157,29 @@ namespace MaxWorlds.Arena
 
             built.Actors[e.id] = body;
             return pylon;
+        }
+
+        /// <summary>MV-1682: roof guns on a pylon, slots A (front left), B (front right), C (rear) - same stats and threat as shed guns.</summary>
+        private static void BuildPylonGuns(GameObject body, MapEntity e, Pylon pylon, float gunHealth, float threatDamage)
+        {
+            if (e.pylonGuns == null) return;
+            float roofY = body.transform.position.y + e.height * 0.5f + FittingSize * 0.5f;
+            Vector2[] slots = { new Vector2(-0.35f, 0.3f), new Vector2(0.35f, 0.3f), new Vector2(0f, -0.4f) };
+            for (int i = 0; i < e.pylonGuns.Length && i < slots.Length; i++)
+            {
+                ShedFittingKind kind = ShedFittingKindEnums.Parse(e.pylonGuns[i]);
+                if (kind == ShedFittingKind.None) continue;
+                var go = new GameObject($"{e.id}_gun{i + 1}");
+                var collider = go.AddComponent<BoxCollider>();
+                collider.size = Vector3.one * (FittingColliderCoverage / FittingSize);
+                Vector3 c = body.transform.position;
+                go.transform.position = new Vector3(c.x + slots[i].x, roofY, c.z + slots[i].y);
+                go.transform.localScale = Vector3.one * FittingSize;
+                go.transform.SetParent(body.transform, worldPositionStays: true);
+                var fitting = go.AddComponent<ShedFitting>();
+                fitting.SetThreat(gunHealth, threatDamage);
+                fitting.Bind(pylon, kind);
+            }
         }
 
         /// <summary>

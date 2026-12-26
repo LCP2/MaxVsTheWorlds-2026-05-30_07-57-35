@@ -94,7 +94,7 @@ namespace MaxWorlds.Tests.EditMode
 
                     Assert.AreEqual(AreaThreat.TargetHealth(city, area, ToughnessClass.Shed), shed.MaxHealth, 1f, $"a{area} shed max health");
                     Assert.AreEqual(AreaThreat.TargetHealth(city, area, ToughnessClass.Gun), laser.MaxHealth, 1f, $"a{area} Laser fitting max health");
-                    Assert.AreEqual(AreaThreat.TargetHealth(city, area, ToughnessClass.Gun), pylon.MaxHealth, 1f, $"a{area} pylon max health");
+                    Assert.AreEqual(AreaThreat.TargetHealth(city, area, ToughnessClass.Pylon), pylon.MaxHealth, 1f, $"a{area} pylon max health");
                     float dm = AreaThreat.DamageMultiplier(city, area);
                     Assert.AreEqual(18f * dm, laser.LaserDpsResolved, 0.1f, $"a{area} Laser DPS");
                     if (area == 1) Assert.AreEqual(18f, laser.LaserDpsResolved, 0.1f, "a1 Laser DPS is the authored value");

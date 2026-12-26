@@ -594,6 +594,7 @@ namespace MaxWorlds.Arena
             WorldGates(cfg, violations);
             WorldReachability(cfg, violations);
             WorldPylonReachability(cfg, violations);
+            WorldPylonGuns(cfg, violations);
             WorldVerticality(cfg, violations);
             WorldBridges(cfg, violations);
             WorldChallengePads(cfg, violations);
@@ -1445,6 +1446,25 @@ namespace MaxWorlds.Arena
         /// no pylons joins D once its own area is reached); gates/hatches open on start/primary/sluice, on a
         /// condition already satisfied by D, or on area-entered:X once X is reached; never never opens.
         /// Any device with pylons left outside D is a violation, as is a <c>feeds</c> naming no device.</summary>
+        /// <summary>MV-1682: a pylon carries at most 3 guns, each spiker / laser / missile.</summary>
+        private static void WorldPylonGuns(WorldConfig cfg, List<string> violations)
+        {
+            if (cfg?.areas == null) return;
+            foreach (WorldArea a in cfg.areas)
+            {
+                if (a?.pylons == null) continue;
+                foreach (WorldPylon p in a.pylons)
+                {
+                    if (p?.guns == null) continue;
+                    if (p.guns.Length > 3)
+                        violations.Add($"world {cfg.world} area {a.id}: pylon {p.id} lists {p.guns.Length} guns; at most 3 (slots A, B, C)");
+                    foreach (string g in p.guns)
+                        if (ShedFittingKindEnums.Parse(g) == ShedFittingKind.None)
+                            violations.Add($"world {cfg.world} area {a.id}: pylon {p.id} has unrecognised gun '{g}' (spiker, laser or missile)");
+                }
+            }
+        }
+
         private static void WorldPylonReachability(WorldConfig cfg, List<string> violations)
         {
             // device id -> (area id, area index, kind)

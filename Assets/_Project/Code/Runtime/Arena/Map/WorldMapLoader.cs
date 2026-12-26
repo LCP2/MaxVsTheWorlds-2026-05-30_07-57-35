@@ -734,6 +734,7 @@ namespace MaxWorlds.Arena
                         height = PylonHeight,
                         depth = PylonFootprint,
                         feeds = p.feeds ?? "",
+                        pylonGuns = p.guns ?? System.Array.Empty<string>(),
                     });
                 }
             }

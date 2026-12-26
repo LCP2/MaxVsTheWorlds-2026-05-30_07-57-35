@@ -296,6 +296,9 @@ namespace MaxWorlds.Arena
         /// <see cref="WorldPylon.feeds"/>. Empty for every other kind.</summary>
         public string feeds = "";
 
+        /// <summary>Pylon only (MV-1682): the guns on its roof, from <see cref="WorldPylon.guns"/>.</summary>
+        public string[] pylonGuns = System.Array.Empty<string>();
+
         /// <summary>Cradle only (MV-1232) — resolved from <see cref="WorldCradle.composition"/>, handed
         /// straight to the built <see cref="MaxWorlds.Enemies.EnemySpawner.ConfigureAreaComposition"/>
         /// call. Null for every other kind.</summary>

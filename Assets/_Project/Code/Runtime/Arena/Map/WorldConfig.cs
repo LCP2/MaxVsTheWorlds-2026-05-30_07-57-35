@@ -698,6 +698,9 @@ namespace MaxWorlds.Arena
         /// <see cref="MaxWorlds.Factories.Pylon.LiveFeedersOf"/> against every registered pylon's own
         /// live <see cref="MaxWorlds.Factories.Pylon.IsAlive"/>.</summary>
         public string feeds;
+
+        /// <summary>MV-1682: guns on the pylon's roof, up to 3 (slot A front-left, B front-right, C rear): spiker, laser or missile. Default none.</summary>
+        public string[] guns = System.Array.Empty<string>();
     }
 
     /// <summary>An explosive canister (MV-1296) — a player-triggered hazard: shoot it down and its
@@ -1318,7 +1321,10 @@ namespace MaxWorlds.Arena
         public float[] breaker = { 12f, 15f, 0.70f };
         public float[] shed = { 8f, 10f, 0.50f };
         public float[] gun = { 2.5f, 3.2f, 0.20f };
+        public float[] pylon = { 5f, 6.5f, 0.35f };   // MV-1682
         public float[] partsCache = { 3f, 4f, 0.25f };
+
+        private static readonly float[] DefaultPylon = { 5f, 6.5f, 0.35f };
 
         public float[] For(ToughnessClass c)
         {
@@ -1331,12 +1337,13 @@ namespace MaxWorlds.Arena
                 case ToughnessClass.Breaker: return breaker;
                 case ToughnessClass.Shed: return shed;
                 case ToughnessClass.Gun: return gun;
+                case ToughnessClass.Pylon: return pylon != null && pylon.Length >= 3 ? pylon : DefaultPylon;
                 default: return partsCache;
             }
         }
     }
 
-    public enum ToughnessClass { Small, Medium, Heavy, Brute, Breaker, Shed, Gun, PartsCache }
+    public enum ToughnessClass { Small, Medium, Heavy, Brute, Breaker, Shed, Gun, PartsCache, Pylon }
 
     /// <summary>The ~8 designer dials (Confluence MVW 34439170 §8, MV-269): everything a world tunes
     /// by hand, with per-area budgets/composition/pacing all derived from these by the engine (MV-268)

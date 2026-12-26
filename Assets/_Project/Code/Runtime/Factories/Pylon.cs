@@ -24,7 +24,7 @@ namespace MaxWorlds.Factories
     /// drops no loot and counts in no economy either.
     /// </summary>
     [MaxWorlds.Core.PerfSection("factories")]
-    public sealed class Pylon : MonoBehaviour, IDamageable, IHealthReadout, IRepairable
+    public sealed class Pylon : MonoBehaviour, IDamageable, IHealthReadout, IRepairable, IFittingHost
     {
         /// <summary>MV-1402: 240 HP (was 120) — Lee: "at least twice as tough".</summary>
         private const float PylonHealth = 240f;
@@ -74,6 +74,12 @@ namespace MaxWorlds.Factories
         private bool _hasCable;
         private float _cableFadeElapsed = -1f;  // < 0 until destroyed
         private float _cableDotElapsed;
+
+        /// <summary>MV-1682: the guns on this pylon's roof (registered by <see cref="ShedFitting.Bind"/>).</summary>
+        public List<ShedFitting> Fittings { get; } = new List<ShedFitting>();
+        /// <summary>A pylon has no protective dome of its own.</summary>
+        public bool IsShielded => false;
+        public void OnShieldBlocked(Vector3 point) { }
 
         public bool IsAlive => _health != null && _health.IsAlive;
         public Team Team => Team.Enemy; // Water Blaster (Team.Player) can damage it; robots can't (ticket: "player side only")
@@ -342,6 +348,7 @@ namespace MaxWorlds.Factories
         {
             if (!IsAlive) return;
             if (!DamageRules.Applies(info.Attacker, Team)) return; // robots can't wreck their own power feed
+            if (ShedFitting.AbsorbBodyHit(Fittings, info, transform.position)) return;   // MV-1682: guns first
             HudSignals.EmitDamage(transform.position + Vector3.up * 1.5f, info.Amount);
             _health.TakeDamage(info.Amount);
         }
