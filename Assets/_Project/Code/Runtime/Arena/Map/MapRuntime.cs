@@ -3159,6 +3159,9 @@ namespace MaxWorlds.Arena
             var pylon = body.AddComponent<Pylon>();
             pylon.SetId(e.id);
             pylon.Configure(e.feeds);
+            pylon.SetAfter(e.after);
+            if (e.linkedWindowSeconds > 0f) LinkedPylonWindow.Seconds = e.linkedWindowSeconds;
+            if (e.driftSpeed > 0f) pylon.SetDrift(e.driftSpeed, e.driftAlongX, e.driftLo, e.driftHi, e.driftSign);
             ThreatFor(map, e, ToughnessClass.Pylon, out float threatHealth, out float gunHealth, out float threatDamage);
             pylon.SetThreatHealth(threatHealth);   // MV-1671 / MV-1682 own toughness row
             BuildPylonGuns(body, e, pylon, gunHealth, threatDamage);
@@ -3169,8 +3172,8 @@ namespace MaxWorlds.Arena
                 pylon.SetFeedTarget(targetGo.transform, CableRoute(map, e.id, e.x, e.z, tp.x, tp.z));
             }
 
-            // A pylon never moves — tag it the same way BuildReplicator tags its own box.
-            TagStatic(map, body, rendererZones);
+            // A pylon never moves — tag it the same way BuildReplicator tags its own box. MV-1685: except a Reef pylon that drifts.
+            if (!pylon.IsDrifting) TagStatic(map, body, rendererZones);
 
             built.Actors[e.id] = body;
             return pylon;

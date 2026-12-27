@@ -701,6 +701,10 @@ namespace MaxWorlds.Arena
 
         /// <summary>MV-1682: guns on the pylon's roof, up to 3 (slot A front-left, B front-right, C rear): spiker, laser or missile. Default none.</summary>
         public string[] guns = System.Array.Empty<string>();
+
+        /// <summary>MV-1685 (City chains): the id of the earlier pylon in this pylon's chain, in any area, feeding any
+        /// device. While that pylon stands this one is fully shielded. Empty (default) = not chained.</summary>
+        public string after = "";
     }
 
     /// <summary>An explosive canister (MV-1296) — a player-triggered hazard: shoot it down and its
@@ -1404,6 +1408,13 @@ namespace MaxWorlds.Arena
         /// which is never intended — so this carries the design default directly rather than through
         /// <see cref="WorldMapLoader"/>'s usual "0 means fall back" idiom.</summary>
         public float sludgeSpeedMultiplier = 0.6f;
+
+        /// <summary>MV-1685 (Reef): metres/second a pylon standing in a current lane ping-pongs along it. 0 = no drift.</summary>
+        public float pylonDriftSpeed = 0f;
+
+        /// <summary>MV-1685 (Mothership): seconds in which every pylon of a device must fall once the first does, or the
+        /// fallen ones rebuild. 0 = rule off.</summary>
+        public float linkedPylonWindowSeconds = 0f;
 
         /// <summary>Elevation, in metres, a <see cref="WorldDeck"/> builds at when it doesn't author its
         /// own <see cref="WorldDeck.height"/> (MV-692).</summary>

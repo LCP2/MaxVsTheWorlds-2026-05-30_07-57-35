@@ -41,7 +41,7 @@ namespace MaxWorlds.Editor
 
         private sealed class Row
         {
-            public string world, area, pylonId, feeds, note;
+            public string world, area, pylonId, feeds, note, after;
             public float x, z, walking, straight;
             public bool moved, hand, hasPos;
         }
@@ -79,15 +79,18 @@ namespace MaxWorlds.Editor
             var rows = new List<Row>();
             var placedByArea = new Dictionary<string, List<WorldPylon>>();
             var moves = new Dictionary<string, (float x, float z)>();
+            var afters = new Dictionary<string, string>();
             int handCount = 0;
 
             if (world == "city")
             {
                 MoveCityPylons(cfg, ctx, rows, moves, report);
+                ChainCityPylons(cfg, ctx, afters);
             }
             else
             {
                 handCount = PlaceWorld(world, cfg, ctx, rows, placedByArea, report);
+                if (world == "reef") RelocateReefDrift(cfg, ctx, placedByArea, moves, report);
             }
 
             // the CSV is the whole picture: every pylon now in the config that feeds a device (placed, authored, or moved)
@@ -99,15 +102,16 @@ namespace MaxWorlds.Editor
                     var pos = new Vector2(p.x, p.z);
                     float? w = ctx.WalkingAny(a, pos, dev);
                     rows.Add(new Row { world = world, area = a.id, pylonId = p.id, feeds = p.feeds, x = p.x, z = p.z, walking = w.HasValue ? Mathf.Max(w.Value, Vector2.Distance(pos, dev.pos)) : Vector2.Distance(pos, dev.pos), // no route on the path grid: the straight line is the lower bound
-                        straight = Vector2.Distance(pos, dev.pos), moved = moves.ContainsKey(p.id), hasPos = true });
+                        straight = Vector2.Distance(pos, dev.pos), moved = moves.ContainsKey(p.id), hasPos = true, after = p.after });
                 }
 
             string patched = Patch(text, cfg, placedByArea, moves);
+            if (afters.Count > 0) patched = PatchAfter(patched, afters);
             if (!Regex.IsMatch(patched, "\"pylonRules\"\\s*:\\s*true"))
                 patched = Regex.Replace(patched, "^([ \\t]*)(\"world\"\\s*:\\s*\"[^\"]*\",)(\\r?\\n)", "$1$2$3$1\"pylonRules\": true,$3", RegexOptions.Multiline);
             if (patched != text) File.WriteAllText(path, patched, new UTF8Encoding(false));
 
-            WriteCsv(Path.Combine(csvDir, world + "_pylons.csv"), world, rows);
+            WriteCsv(Path.Combine(csvDir, world + "_pylons.csv"), world, rows, world == "city");
             report.AppendLine($"{world}: {rows.FindAll(r => !r.hand).Count} pylon rows, {handCount} device(s) NEEDS HAND PLACEMENT" + (world == "city" ? $", {moves.Count} moved" : ""));
             foreach (Row r in rows) if (r.hand) report.AppendLine($"  NEEDS HAND PLACEMENT {r.feeds} (area {r.area}) {r.note}");
             return handCount;
@@ -386,6 +390,186 @@ namespace MaxWorlds.Editor
 
         private const float CityWallMargin = 1.0f;
 
+        // ---------------------------------------------------------------- City chains (MV-1685)
+
+        /// <summary>For every City relay fed by 2 or more pylons: order them nearest first by distance from the entry area along the
+        /// area graph (area-to-area centre distances over the gates, then the straight run from that area's centre to the pylon),
+        /// ties by pylon id; the 2nd pylon is chained <c>after</c> the 1st, the 3rd after the 2nd. Deterministic; no other field changes.</summary>
+        private static void ChainCityPylons(WorldConfig cfg, PylonPlacementRules.Context ctx, Dictionary<string, string> afters)
+        {
+            WorldArea entry = Array.Find(cfg.areas, q => q != null && q.IsEntryRole);
+            if (entry == null) return;
+            var center = new Dictionary<string, Vector2>();
+            foreach (WorldArea a in cfg.areas) if (a != null) center[a.id] = new Vector2((a.XMin + a.XMax) * 0.5f, (a.ZMin + a.ZMax) * 0.5f);
+            var dist = new Dictionary<string, float> { [entry.id] = 0f };
+            var open = new List<string> { entry.id };
+            while (open.Count > 0)
+            {
+                open.Sort((l, r) => dist[l] != dist[r] ? dist[l].CompareTo(dist[r]) : string.CompareOrdinal(l, r));
+                string cur = open[0]; open.RemoveAt(0);
+                foreach (WorldGate g in cfg.gates ?? Array.Empty<WorldGate>())
+                {
+                    if (g?.from == null || g.to == null) continue;
+                    string other = g.from.area == cur ? g.to.area : g.to.area == cur ? g.from.area : null;
+                    if (other == null || !center.ContainsKey(other)) continue;
+                    float nd = dist[cur] + Vector2.Distance(center[cur], center[other]);
+                    if (dist.TryGetValue(other, out float old) && old <= nd) continue;
+                    dist[other] = nd;
+                    if (!open.Contains(other)) open.Add(other);
+                }
+            }
+
+            var byRelay = new Dictionary<string, List<(WorldPylon p, float d)>>();
+            foreach (WorldArea a in cfg.areas)
+            {
+                if (a?.pylons == null) continue;
+                foreach (WorldPylon p in a.pylons)
+                {
+                    PylonPlacementRules.Device dev = p == null ? null : ctx.DeviceById(p.feeds);
+                    if (dev == null || dev.kind != "replicator") continue;
+                    float d = (dist.TryGetValue(a.id, out float ad) ? ad : 9999f) + Vector2.Distance(center[a.id], new Vector2(p.x, p.z));
+                    if (!byRelay.TryGetValue(p.feeds, out var list)) byRelay[p.feeds] = list = new List<(WorldPylon, float)>();
+                    list.Add((p, d));
+                }
+            }
+            foreach (var kv in byRelay)
+            {
+                if (kv.Value.Count < 2) continue;
+                kv.Value.Sort((l, r) => l.d != r.d ? l.d.CompareTo(r.d) : string.CompareOrdinal(l.p.id, r.p.id));
+                kv.Value[0].p.after = "";
+                for (int i = 1; i < kv.Value.Count; i++)
+                {
+                    kv.Value[i].p.after = kv.Value[i - 1].p.id;
+                    afters[kv.Value[i].p.id] = kv.Value[i].p.after;
+                }
+            }
+        }
+
+        /// <summary>Writes <c>"after": "id"</c> into each named pylon object (replacing an existing value), touching nothing else.</summary>
+        private static string PatchAfter(string text, Dictionary<string, string> afters)
+        {
+            string nl = text.Contains("\r\n") ? "\r\n" : "\n";
+            var ids = new List<string>(afters.Keys);
+            ids.Sort(string.CompareOrdinal);
+            foreach (string pid in ids)
+            {
+                Match m = Regex.Match(text, "\"id\"\\s*:\\s*\"" + Regex.Escape(pid) + "\"");
+                if (!m.Success) throw new InvalidOperationException("pylon " + pid + " not found for chain patching");
+                int objStart = text.LastIndexOf('{', m.Index);
+                int objEnd = MatchClose(text, objStart);
+                string obj = text.Substring(objStart, objEnd - objStart + 1);
+                Match ex = Regex.Match(obj, "\"after\"\\s*:\\s*\"([^\"]*)\"");
+                if (ex.Success)
+                {
+                    text = text.Substring(0, objStart + ex.Groups[1].Index) + afters[pid] + text.Substring(objStart + ex.Groups[1].Index + ex.Groups[1].Length);
+                    continue;
+                }
+                Match fm = Regex.Match(obj, "\"feeds\"\\s*:\\s*\"[^\"]*\"");
+                if (!fm.Success) throw new InvalidOperationException("pylon " + pid + " has no feeds to chain after");
+                int lineStart = obj.LastIndexOf('\n', fm.Index) + 1;
+                string lead = obj.Substring(lineStart, fm.Index - lineStart);
+                string sep = string.IsNullOrWhiteSpace(lead) && lineStart > 0 ? nl + lead : " ";
+                text = text.Insert(objStart + fm.Index + fm.Length, "," + sep + "\"after\": \"" + afters[pid] + "\"");
+            }
+            return text;
+        }
+
+        // ---------------------------------------------------------------- Reef drift (MV-1685)
+
+        /// <summary>A Reef pylon on a current lane drifts, so BOTH ends of its span must pass the placement rules. One that fails moves to
+        /// the nearest 0.5 m lane spot (any lane of its own area) whose own spot and both span ends pass, keeping id and feeds.</summary>
+        private static void RelocateReefDrift(WorldConfig cfg, PylonPlacementRules.Context ctx, Dictionary<string, List<WorldPylon>> placedByArea,
+            Dictionary<string, (float x, float z)> moves, StringBuilder report)
+        {
+            int baseline = MapValidation.PylonReachabilityViolations(cfg).Count;
+            foreach (WorldArea a in cfg.areas)
+            {
+                if (a?.pylons == null) continue;
+                foreach (WorldPylon p in a.pylons)
+                {
+                    if (p == null || ctx.DeviceById(p.feeds) == null) continue;
+                    if (!PylonDrift.TryLane(a, p.x, p.z, out _, out _, out _, out _)) continue;
+                    if (DriftSpanOk(ctx, a, p)) continue;
+                    float ox = p.x, oz = p.z, bestD = float.MaxValue, bx = ox, bz = oz;
+                    bool found = false;
+                    foreach (WorldCurrent c in a.currents)
+                    {
+                        if (c == null) continue;
+                        Rect r = a.WorldRectOf(c.x, c.z, c.w, c.d);
+                        for (float x = Mathf.Ceil(r.xMin / Step) * Step; x <= r.xMax; x += Step)
+                        for (float z = Mathf.Ceil(r.yMin / Step) * Step; z <= r.yMax; z += Step)
+                        {
+                            float disp = Vector2.Distance(new Vector2(ox, oz), new Vector2(x, z));
+                            if (disp >= bestD || NearPickup(a, x, z)) continue;
+                            p.x = x; p.z = z;
+                            if (!DriftSpanOk(ctx, a, p) || !PylonDrift.TryLane(a, x, z, out _, out _, out _, out _)) continue;
+                            if (MapValidation.PylonReachabilityViolations(cfg).Count > baseline) continue;
+                            bestD = disp; bx = x; bz = z; found = true;
+                        }
+                    }
+                    p.x = ox; p.z = oz;
+                    if (!found)
+                    {
+                        // No lane of this area has a span clear of cover/walls/sludge, so this pylon cannot drift: it goes to the nearest
+                        // valid spot OFF every lane (it then stands still, like any pylon on no lane). Id and feeds are kept.
+                        string why = DriftWhy(ctx, a, p);
+                        float x0 = Mathf.Ceil((a.XMin + WallMargin) / Step) * Step, z0 = Mathf.Ceil((a.ZMin + WallMargin) / Step) * Step;
+                        for (float x = x0; x <= a.XMax - WallMargin; x += Step)
+                        for (float z = z0; z <= a.ZMax - WallMargin; z += Step)
+                        {
+                            float disp = Vector2.Distance(new Vector2(ox, oz), new Vector2(x, z));
+                            if (disp >= bestD || NearPickup(a, x, z) || PylonDrift.TryLane(a, x, z, out _, out _, out _, out _)) continue;
+                            p.x = x; p.z = z;
+                            if (!ctx.GeometryOk(a, p, false) || ctx.Check(a, p).Count > 0) continue;
+                            if (MapValidation.PylonReachabilityViolations(cfg).Count > baseline) continue;
+                            bestD = disp; bx = x; bz = z; found = true;
+                        }
+                        p.x = ox; p.z = oz;
+                        report.AppendLine(found
+                            ? $"  REEF: {p.id} in {a.id} cannot drift on any lane ({why}); moved off the lanes to {F(bx)},{F(bz)} ({F(bestD)} m)"
+                            : $"  REEF: no valid spot for {p.id} in {a.id}; left as authored ({why})");
+                        if (!found) continue;
+                    }
+                    p.x = bx; p.z = bz;
+                    if (!placedByArea.ContainsKey(a.id)) moves[p.id] = (bx, bz);
+                }
+            }
+        }
+
+        private static string DriftWhy(PylonPlacementRules.Context ctx, WorldArea a, WorldPylon p)
+        {
+            PylonDrift.TryLane(a, p.x, p.z, out bool alongX, out float lo, out float hi, out _);
+            float ox = p.x, oz = p.z;
+            var sb = new StringBuilder();
+            try
+            {
+                foreach (float end in new[] { lo, hi })
+                {
+                    if (alongX) p.x = end; else p.z = end;
+                    sb.Append($"[end {F(p.x)},{F(p.z)}: {string.Join(" | ", ctx.Check(a, p))}] ");
+                }
+            }
+            finally { p.x = ox; p.z = oz; }
+            return sb.ToString();
+        }
+
+        private static bool DriftSpanOk(PylonPlacementRules.Context ctx, WorldArea a, WorldPylon p)
+        {
+            if (!PylonDrift.TryLane(a, p.x, p.z, out bool alongX, out float lo, out float hi, out _)) return ctx.Check(a, p).Count == 0;
+            float ox = p.x, oz = p.z;
+            try
+            {
+                if (ctx.Check(a, p).Count > 0) return false;
+                foreach (float end in new[] { lo, hi })
+                {
+                    if (alongX) p.x = end; else p.z = end;
+                    if (ctx.Check(a, p).Count > 0) return false;
+                }
+                return true;
+            }
+            finally { p.x = ox; p.z = oz; }
+        }
+
         private static float CoverGapPoint(WorldArea a, float x, float z)
         {
             float worst = 9999f;
@@ -410,13 +594,13 @@ namespace MaxWorlds.Editor
 
         private static string F(float v) => v.ToString("0.##", CultureInfo.InvariantCulture);
 
-        private static void WriteCsv(string path, string world, List<Row> rows)
+        private static void WriteCsv(string path, string world, List<Row> rows, bool withAfter)
         {
-            var sb = new StringBuilder("world,area,pylonId,feeds,x,z,walkingM,straightM,moved\r\n");
+            var sb = new StringBuilder("world,area,pylonId,feeds,x,z,walkingM,straightM,moved" + (withAfter ? ",after" : "") + "\r\n");
             foreach (Row r in rows)
             {
-                if (r.hand) sb.Append($"{world},{r.area},NEEDS HAND PLACEMENT,{r.feeds},,,,,\r\n");
-                else sb.Append($"{world},{r.area},{r.pylonId},{r.feeds},{F(r.x)},{F(r.z)},{F(r.walking)},{F(r.straight)},{(r.moved ? 1 : 0)}\r\n");
+                if (r.hand) sb.Append($"{world},{r.area},NEEDS HAND PLACEMENT,{r.feeds},,,,,{(withAfter ? "," : "")}\r\n");
+                else sb.Append($"{world},{r.area},{r.pylonId},{r.feeds},{F(r.x)},{F(r.z)},{F(r.walking)},{F(r.straight)},{(r.moved ? 1 : 0)}{(withAfter ? "," + r.after : "")}\r\n");
             }
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
         }

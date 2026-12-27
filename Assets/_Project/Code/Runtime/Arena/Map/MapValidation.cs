@@ -596,6 +596,7 @@ namespace MaxWorlds.Arena
             WorldPylonReachability(cfg, violations);
             WorldPylonGuns(cfg, violations);
             WorldPylonPlacement(cfg, violations);
+            WorldPylonChains(cfg, violations);
             WorldVerticality(cfg, violations);
             WorldBridges(cfg, violations);
             WorldChallengePads(cfg, violations);
@@ -1462,6 +1463,58 @@ namespace MaxWorlds.Arena
                         violations.Add($"world {cfg.world} area {a.id} pylon {p.id} feeds {p.feeds}: {reason}");
                 }
             }
+            WorldPylonDriftSpans(cfg, ctx, violations);
+        }
+
+        /// <summary>MV-1685: every <c>after</c> names a pylon in this world, and no chain loops.</summary>
+        private static void WorldPylonChains(WorldConfig cfg, List<string> violations)
+        {
+            var after = new Dictionary<string, string>();
+            foreach (WorldArea a in cfg.areas)
+                if (a?.pylons != null)
+                    foreach (WorldPylon p in a.pylons)
+                        if (p != null && !string.IsNullOrEmpty(p.id)) after[p.id] = p.after ?? "";
+            foreach (var kv in after)
+            {
+                if (string.IsNullOrEmpty(kv.Value)) continue;
+                if (!after.ContainsKey(kv.Value))
+                {
+                    violations.Add($"world {cfg.world}: pylon {kv.Key} is chained after '{kv.Value}', which names no pylon in this world");
+                    continue;
+                }
+                string cur = kv.Value;
+                for (int hops = 0; hops <= after.Count; hops++)
+                {
+                    if (cur == kv.Key) { violations.Add($"world {cfg.world}: pylon {kv.Key} is in a chain cycle"); break; }
+                    if (!after.TryGetValue(cur, out string next) || string.IsNullOrEmpty(next)) break;
+                    cur = next;
+                }
+            }
+        }
+
+        /// <summary>MV-1685: both ends of a drifting Reef pylon's span meet the placement rules.</summary>
+        private static void WorldPylonDriftSpans(WorldConfig cfg, PylonPlacementRules.Context ctx, List<string> violations)
+        {
+            if (!(cfg.dials != null && cfg.dials.pylonDriftSpeed > 0f)) return;
+            foreach (WorldArea a in cfg.areas)
+            {
+                if (a?.pylons == null) continue;
+                foreach (WorldPylon p in a.pylons)
+                {
+                    if (p == null || !PylonDrift.TryLane(a, p.x, p.z, out bool alongX, out float lo, out float hi, out _)) continue;
+                    float ox = p.x, oz = p.z;
+                    try
+                    {
+                        foreach (float end in new[] { lo, hi })
+                        {
+                            if (alongX) p.x = end; else p.z = end;
+                            foreach (string reason in ctx.Check(a, p))
+                                violations.Add($"world {cfg.world} area {a.id} pylon {p.id} drift end ({p.x:0.##}, {p.z:0.##}): {reason}");
+                        }
+                    }
+                    finally { p.x = ox; p.z = oz; }
+                }
+            }
         }
 
         /// <summary>MV-1682: a pylon carries at most 3 guns, each spiker / laser / missile.</summary>
@@ -1507,6 +1560,11 @@ namespace MaxWorlds.Arena
             }
 
             var pylonsByDevice = new Dictionary<string, List<(WorldPylon p, WorldArea area)>>();
+            var pylonById = new Dictionary<string, (WorldPylon p, WorldArea area)>();
+            foreach (WorldArea a in cfg.areas)
+                if (a?.pylons != null)
+                    foreach (WorldPylon p in a.pylons)
+                        if (p != null && !string.IsNullOrEmpty(p.id)) pylonById[p.id] = (p, a);
             foreach (WorldArea a in cfg.areas)
             {
                 if (a?.pylons == null) continue;
@@ -1563,7 +1621,7 @@ namespace MaxWorlds.Arena
                         ok = true;
                         foreach (var (p, area) in pylons)
                         {
-                            string block = PylonBlock(cfg, p, area, destroyable, reached, devices);
+                            string block = PylonBlock(cfg, p, area, destroyable, reached, devices, pylonById, 0);
                             if (block != null) { ok = false; blockedBy[p.id] = block; }
                         }
                     }
@@ -1585,8 +1643,15 @@ namespace MaxWorlds.Arena
 
         /// <summary>null when the pylon can be walked to; otherwise "behind &lt;id&gt; &lt;opensWith&gt;".</summary>
         private static string PylonBlock(WorldConfig cfg, WorldPylon p, WorldArea area, HashSet<string> destroyable,
-            HashSet<string> reached, Dictionary<string, (string area, string kind)> devices)
+            HashSet<string> reached, Dictionary<string, (string area, string kind)> devices,
+            Dictionary<string, (WorldPylon p, WorldArea area)> pylonById, int depth)
         {
+            // MV-1685: a chained pylon is destroyable only once the pylon it waits on is.
+            if (!string.IsNullOrEmpty(p.after) && depth < 32 && pylonById.TryGetValue(p.after, out var prev))
+            {
+                string chained = PylonBlock(cfg, prev.p, prev.area, destroyable, reached, devices, pylonById, depth + 1);
+                if (chained != null) return $"chained after {p.after}, which is {chained}";
+            }
             if (!reached.Contains(area.id))
             {
                 foreach (WorldGate g in cfg.gates)

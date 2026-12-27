@@ -10,6 +10,7 @@
   "pressureNoun": "",
   "pressureCaption": "",
   "dials": {
+    "linkedPylonWindowSeconds": 6,
     "areaCount": 30,
     "baseThreat": 20,
     "threatGrowth": 0.1,

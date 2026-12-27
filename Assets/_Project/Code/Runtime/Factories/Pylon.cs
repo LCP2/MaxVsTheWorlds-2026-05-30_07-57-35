@@ -77,9 +77,84 @@ namespace MaxWorlds.Factories
 
         /// <summary>MV-1682: the guns on this pylon's roof (registered by <see cref="ShedFitting.Bind"/>).</summary>
         public List<ShedFitting> Fittings { get; } = new List<ShedFitting>();
-        /// <summary>A pylon has no protective dome of its own.</summary>
-        public bool IsShielded => false;
-        public void OnShieldBlocked(Vector3 point) { }
+        /// <summary>MV-1685: the id of the earlier pylon in this pylon's chain (empty = not chained).</summary>
+        public string After { get; private set; } = string.Empty;
+
+        /// <summary>Public so an EditMode test can drive it directly.</summary>
+        public void SetAfter(string afterId) => After = afterId ?? string.Empty;
+
+        /// <summary>MV-1685: shielded (fully immune, guns included) while the pylon named by <see cref="After"/> stands.</summary>
+        public bool IsShielded
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(After)) return false;
+                for (int i = 0; i < Registered.Count; i++)
+                {
+                    Pylon p = Registered[i];
+                    if (p != null && p != this && p.Id == After) return p.IsAlive;
+                }
+                return false;
+            }
+        }
+
+        public void OnShieldBlocked(Vector3 point) { if (_chainDome != null) _chainDome.FlashBlocked(); }
+
+        private RelayDome _chainDome;
+
+        /// <summary>MV-1685: the lock look - the shared relay dome, one ring, sized to the pylon, up while shielded.</summary>
+        private void UpdateChainDome()
+        {
+            int live = IsShielded && IsAlive ? 1 : 0;
+            if (_chainDome == null)
+            {
+                if (live == 0) return;
+                Vector3 c = transform.position;
+                _chainDome = RelayDome.Spawn(new Vector3(c.x, c.y - WorldMapLoader.PylonHeight * 0.5f, c.z),
+                    WorldMapLoader.PylonFootprint * 0.5f + 1f, WorldMapLoader.PylonFootprint * 0.5f, 1);
+                return;
+            }
+            _chainDome.SetLiveFeederCount(live);
+        }
+
+        // --- MV-1685: Reef drift (ping-pong along a current lane) ---
+        private float _driftSpeed, _driftLo, _driftHi, _driftSign = 1f;
+        private bool _driftAlongX;
+        private Renderer _crownRenderer;
+
+        /// <summary>MV-1685: start drifting along the lane span [lo, hi] on the given axis, heading <paramref name="sign"/>.</summary>
+        public void SetDrift(float speed, bool alongX, float lo, float hi, float sign)
+        {
+            _driftSpeed = speed; _driftAlongX = alongX; _driftLo = lo; _driftHi = hi; _driftSign = sign < 0f ? -1f : 1f;
+        }
+
+        public bool IsDrifting => _driftSpeed > 0f;
+
+        /// <summary>Public and dt-parameterised so a test can drive it. A dead pylon stays where it fell.</summary>
+        public void TickDrift(float dt)
+        {
+            if (_driftSpeed <= 0f || !IsAlive || dt <= 0f) return;
+            Vector3 pos = transform.position;
+            float coord = _driftAlongX ? pos.x : pos.z;
+            PylonDrift.Advance(ref coord, ref _driftSign, _driftLo, _driftHi, _driftSpeed * dt);
+            if (_driftAlongX) pos.x = coord; else pos.z = coord;
+            transform.position = pos;
+            FollowCable();
+        }
+
+        /// <summary>The cable's first point rides the pylon (no allocation: writes into the existing polyline).</summary>
+        private void FollowCable()
+        {
+            if (!_hasCable || _cablePoints.Length < 2) return;
+            Vector3 start = transform.position; start.y = CableHeight;
+            _cablePoints[0] = start;
+            if (_cableRoute == null && _cablePoints.Length == 3 && _feedTarget != null)
+                _cablePoints[1] = new Vector3(_cablePoints[2].x, CableHeight, start.z);
+            _cablePathLength = 0f;
+            for (int i = 1; i < _cablePoints.Length; i++) _cablePathLength += Vector3.Distance(_cablePoints[i - 1], _cablePoints[i]);
+            _cableLine.SetPosition(0, _cablePoints[0]);
+            if (_cablePoints.Length == 3 && _cableRoute == null) _cableLine.SetPosition(1, _cablePoints[1]);
+        }
 
         public bool IsAlive => _health != null && _health.IsAlive;
         public Team Team => Team.Enemy; // Water Blaster (Team.Player) can damage it; robots can't (ticket: "player side only")
@@ -143,6 +218,9 @@ namespace MaxWorlds.Factories
         // wiring, and a pylon is neither a shed-equivalent factory nor counted in any of those systems. ---
         private static readonly List<Pylon> Registered = new List<Pylon>(8);
 
+        /// <summary>MV-1685: read-only view for <see cref="LinkedPylonWindow"/>.</summary>
+        internal static IReadOnlyList<Pylon> RegisteredPylons => Registered;
+
         /// <summary>Wipe the registry. Called by <see cref="MapRuntime.Build"/> when a level starts
         /// building, same reasoning as <see cref="FactoryCensus.Reset"/> — a level loaded a second time
         /// (the game, or a test run) must count its own pylons, not the previous level's (or the previous
@@ -152,7 +230,7 @@ namespace MaxWorlds.Factories
         /// finds it, tries to invoke it as an instance message, and fails with "Failed to call static
         /// function Reset because an object was provided" — the same reason <c>RobotEnemy</c>'s own
         /// registry-clear method is <c>ResetRegistry</c>, not <c>Reset</c>.</summary>
-        public static void ResetRegistry() => Registered.Clear();
+        public static void ResetRegistry() { Registered.Clear(); LinkedPylonWindow.Reset(); }
 
         /// <summary>How many currently-registered, currently-ALIVE pylons feed <paramref name="targetId"/>
         /// (MV-1294's own public query, for MV-1304's relay dome and MV-1309's GRIDLOCK shield) — a relay
@@ -252,6 +330,7 @@ namespace MaxWorlds.Factories
         {
             Registered.Remove(this);
             RepairableRegistry.Unregister(this);
+            if (_chainDome != null) { if (Application.isPlaying) Object.Destroy(_chainDome.gameObject); else Object.DestroyImmediate(_chainDome.gameObject); }
             if (_spark != null) { if (Application.isPlaying) Object.Destroy(_spark); else Object.DestroyImmediate(_spark); }
         }
 
@@ -290,6 +369,8 @@ namespace MaxWorlds.Factories
             BuildPart(_mast, "MastUpper", new Vector3(0f, mastFootY + segmentHeight * 1.5f, 0f),
                 new Vector3(MastTopSize, segmentHeight, MastTopSize), SteelColor);
             BuildCrownLight(_mast, new Vector3(0f, halfHeight - CrownLightSize * 0.5f, 0f));
+            Transform crown = _mast.Find("CrownLight");
+            if (crown != null) _crownRenderer = crown.GetComponent<Renderer>();
 
             // Stub — the husk OnDestroyed leaves standing instead of the mast, inactive until then.
             var stubGo = new GameObject("Stub");
@@ -348,6 +429,12 @@ namespace MaxWorlds.Factories
         {
             if (!IsAlive) return;
             if (!DamageRules.Applies(info.Attacker, Team)) return; // robots can't wreck their own power feed
+            if (IsShielded) // MV-1685: chained - fully immune while the earlier pylon stands
+            {
+                HudSignals.EmitDomeBlocked(info.Point);
+                OnShieldBlocked(info.Point);
+                return;
+            }
             if (ShedFitting.AbsorbBodyHit(Fittings, info, transform.position)) return;   // MV-1682: guns first
             HudSignals.EmitDamage(transform.position + Vector3.up * 1.5f, info.Amount);
             _health.TakeDamage(info.Amount);
@@ -596,7 +683,15 @@ namespace MaxWorlds.Factories
 
         private void Update()
         {
+            TickDrift(Time.deltaTime);
             TickCable(Time.deltaTime);
+            UpdateChainDome();
+            LinkedPylonWindow.TickFrame(Time.frameCount, Time.deltaTime);
+            if (_crownRenderer != null) // MV-1685: a running window blinks the crown light of each standing pylon
+            {
+                bool on = !(IsAlive && LinkedPylonWindow.IsRunning(Feeds)) || ((int)(Time.time * 6f) % 2 == 0);
+                if (_crownRenderer.enabled != on) _crownRenderer.enabled = on;
+            }
         }
     }
 

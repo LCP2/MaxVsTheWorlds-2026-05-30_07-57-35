@@ -724,6 +724,9 @@ namespace MaxWorlds.Arena
                 {
                     WorldPylon p = pylons[i];
                     if (p == null) continue;
+                    float driftSpeed = cfg.dials?.pylonDriftSpeed ?? 0f;
+                    bool drifts = driftSpeed > 0f && PylonDrift.TryLane(a, p.x, p.z, out _, out _, out _, out _);
+                    PylonDrift.TryLane(a, p.x, p.z, out bool driftX, out float driftLo, out float driftHi, out float driftSign);
                     entities.Add(new MapEntity
                     {
                         id = string.IsNullOrEmpty(p.id) ? $"{a.id}_pylon{i + 1}" : p.id,
@@ -735,6 +738,10 @@ namespace MaxWorlds.Arena
                         depth = PylonFootprint,
                         feeds = p.feeds ?? "",
                         pylonGuns = p.guns ?? System.Array.Empty<string>(),
+                        after = p.after ?? "",
+                        driftSpeed = drifts ? driftSpeed : 0f,
+                        driftAlongX = driftX, driftLo = driftLo, driftHi = driftHi, driftSign = driftSign,
+                        linkedWindowSeconds = cfg.dials?.linkedPylonWindowSeconds ?? 0f,
                     });
                 }
             }

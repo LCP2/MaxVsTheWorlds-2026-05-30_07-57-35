@@ -7,6 +7,7 @@
  "units": "1 world unit = 1 metre = 1 Max-width (Max footprint 1x1)",
  "wallHeight": 3,
  "dials": {
+  "pylonDriftSpeed": 1.0,
   "areaCount": 30,
   "baseThreat": 29.25,
   "threatGrowth": 0.09,
@@ -2306,7 +2307,7 @@
     {
      "id": "a4_shed_py1",
      "x": 88,
-     "z": 3.5,
+     "z": 4,
      "feeds": "a4_shed"
     },
     {
@@ -4622,7 +4623,7 @@
    "pylons": [
     {
      "id": "a9_shed_py1",
-     "x": 175,
+     "x": 176,
      "z": 82,
      "feeds": "a9_shed"
     },
@@ -5176,8 +5177,8 @@
    "pylons": [
     {
      "id": "a10_shed_py1",
-     "x": 185.5,
-     "z": 126.5,
+     "x": 192,
+     "z": 112,
      "feeds": "a10_shed"
     },
     {
@@ -5975,13 +5976,13 @@
     {
      "id": "a12_shed_py1",
      "x": 114.5,
-     "z": 107.5,
+     "z": 106,
      "feeds": "a12_shed"
     },
     {
      "id": "a12_shed_py2",
      "x": 91,
-     "z": 103.5,
+     "z": 104,
      "feeds": "a12_shed"
     }
    ]
@@ -6511,8 +6512,8 @@
    "pylons": [
     {
      "id": "a13_shed_py1",
-     "x": 34,
-     "z": 119.5,
+     "x": 36,
+     "z": 115,
      "feeds": "a13_shed"
     },
     {
@@ -6978,7 +6979,7 @@
    "pylons": [
     {
      "id": "a14_shed_py1",
-     "x": 67,
+     "x": 66.5,
      "z": 73.5,
      "feeds": "a14_shed"
     },
@@ -10251,14 +10252,14 @@
    "pylons": [
     {
      "id": "a20_shed_py1",
-     "x": 46.5,
-     "z": 38,
+     "x": 47.5,
+     "z": 31,
      "feeds": "a20_shed"
     },
     {
      "id": "a20_shed_py2",
      "x": 36.5,
-     "z": 39.5,
+     "z": 40,
      "feeds": "a20_shed"
     }
    ]
@@ -10800,13 +10801,13 @@
    "pylons": [
     {
      "id": "a21_shed_py1",
-     "x": 50,
+     "x": 48.5,
      "z": 77,
      "feeds": "a21_shed"
     },
     {
      "id": "a21_shed_py2",
-     "x": 33.5,
+     "x": 34,
      "z": 87,
      "feeds": "a21_shed"
     }
@@ -11918,8 +11919,8 @@
    "pylons": [
     {
      "id": "a23_shed_py1",
-     "x": 3.5,
-     "z": 118.5,
+     "x": 5,
+     "z": 118,
      "feeds": "a23_shed"
     },
     {
@@ -15115,13 +15116,13 @@
     {
      "id": "a28_shed_py1",
      "x": 184.5,
-     "z": 150,
+     "z": 145,
      "feeds": "a28_shed"
     },
     {
      "id": "a28_shed_py2",
      "x": 169,
-     "z": 145.5,
+     "z": 145,
      "feeds": "a28_shed"
     }
    ]
@@ -15951,7 +15952,7 @@
     {
      "id": "a29_shed_py1",
      "x": 213,
-     "z": 171,
+     "z": 171.5,
      "feeds": "a29_shed"
     },
     {

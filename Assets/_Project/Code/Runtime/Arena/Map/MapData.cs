@@ -299,6 +299,17 @@ namespace MaxWorlds.Arena
         /// <summary>Pylon only (MV-1682): the guns on its roof, from <see cref="WorldPylon.guns"/>.</summary>
         public string[] pylonGuns = System.Array.Empty<string>();
 
+        /// <summary>Pylon only (MV-1685): <see cref="WorldPylon.after"/>.</summary>
+        public string after = "";
+
+        /// <summary>Pylon only (MV-1685): drift (0 speed = none). Axis X when <see cref="driftAlongX"/>, between
+        /// <see cref="driftLo"/> and <see cref="driftHi"/> (absolute metres), starting heading <see cref="driftSign"/>.</summary>
+        public float driftSpeed, driftLo, driftHi, driftSign = 1f;
+        public bool driftAlongX;
+
+        /// <summary>Pylon only (MV-1685): <see cref="WorldDials.linkedPylonWindowSeconds"/>.</summary>
+        public float linkedWindowSeconds;
+
         /// <summary>Cradle only (MV-1232) — resolved from <see cref="WorldCradle.composition"/>, handed
         /// straight to the built <see cref="MaxWorlds.Enemies.EnemySpawner.ConfigureAreaComposition"/>
         /// call. Null for every other kind.</summary>
