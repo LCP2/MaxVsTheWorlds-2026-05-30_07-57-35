@@ -226,6 +226,8 @@ namespace MaxWorlds.Factories
         float IHealthReadout.HealthCurrent => _health != null ? _health.Current : 0f;
         string IHealthReadout.ReadoutName => "GUN";
         public ShedFittingKind Kind => _kind;
+        /// <summary>MV-1687: what this fitting currently aims at (a pylon's prefab guns track it).</summary>
+        public Transform Target => _target;
         public float Range => StatsFor(_kind).Range;
         public float Cadence => StatsFor(_kind).Cadence;
 

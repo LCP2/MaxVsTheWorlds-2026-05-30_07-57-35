@@ -42,6 +42,7 @@ namespace MaxWorlds.Factories
             if (!Started)
             {
                 if (Pylon.TotalFeedersOf(id) <= 0 || Pylon.LiveFeedersOf(id) > 0) return false;
+                if (!Pylon.AllSparksArrived(id)) return false;   // MV-1687: the 1 s flash starts when the death spark reaches the device
                 Started = true;
                 _elapsed = 0f;
                 _flashRenderers = CollectRenderers(body);

@@ -1578,9 +1578,15 @@ namespace MaxWorlds.Arena
                     if (p?.guns == null) continue;
                     if (p.guns.Length > 3)
                         violations.Add($"world {cfg.world} area {a.id}: pylon {p.id} lists {p.guns.Length} guns; at most 3 (slots A, B, C)");
+                    var kindsSeen = new HashSet<ShedFittingKind>();
                     foreach (string g in p.guns)
-                        if (ShedFittingKindEnums.Parse(g) == ShedFittingKind.None)
+                    {
+                        ShedFittingKind k = ShedFittingKindEnums.Parse(g);
+                        if (k == ShedFittingKind.None)
                             violations.Add($"world {cfg.world} area {a.id}: pylon {p.id} has unrecognised gun '{g}' (spiker, laser or missile)");
+                        else if (!kindsSeen.Add(k))
+                            violations.Add($"world {cfg.world} area {a.id}: pylon {p.id} lists gun '{g}' twice; the prefab has one mount per kind (MV-1687)");
+                    }
                 }
             }
         }

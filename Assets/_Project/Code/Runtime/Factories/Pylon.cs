@@ -33,20 +33,15 @@ namespace MaxWorlds.Factories
         /// <see cref="WorldMapLoader.PylonHeight"/>/2 above centre (this body's own pivot is its vertical
         /// centre, same convention as every other MapRuntime-built actor), so this clears the crown light
         /// with margin, same "above its own rendered top" reasoning as Replicator.ReplicatorBarHeightAboveCentre.</summary>
-        private const float PylonBarHeightAboveCentre = 2.4f;
+        private const float PylonBarHeightAboveCentre = 1.7f;   // MV-1687: body centre is 0.5 m up; gun tops reach 1.8 m, so 1.2 m above centre + margin
 
         private const float PylonBarWorldWidth = 1.0f;
 
-        // --- Body proportions (MV-1294 ticket: "3.0 m tall on a 1.4 m square plinth") ---
-        private const float PlinthHeight = 0.3f;
-        private const float PlinthSize = 1.4f;
-        private const float MastBaseSize = 1.0f;
-        private const float MastTopSize = 0.5f;      // narrower at the crown than the base — the "tapered lattice" read
-        private const float StubHeight = 0.6f;       // the husk OnDestroyed leaves standing
-        private const float CrownLightSize = 0.3f;
-
-        private static readonly Color SteelColor = new Color(0.72f, 0.74f, 0.76f);       // "white/grey steel"
-        private static readonly Color CrownLightColor = new Color(1f, 0.12f, 0.1f);       // "red insulator crown light"
+        // --- MV-1687: the signed-off Pylon_v1 package replaces the procedural mast. The prefab (per world) is
+        // instantiated under the body root; PylonVisual (visual only) shows the health states. ---
+        private const string PrefabFolder = "Models/Pylon/Pylon_W";
+        private static readonly GameObject[] PrefabCache = new GameObject[6];
+        private const int GunMountCount = 3;                     // A spiker, B laser, C missile
 
         // --- Cable (MV-1294 ticket: "a glowing red cable ... with small bright dots travelling along it
         // toward the target, >= 6 px, ~1 m/s") ---
@@ -59,8 +54,13 @@ namespace MaxWorlds.Factories
 
         private DestructibleHealth _health;
         private Transform _bodyRoot;
-        private Transform _mast;      // hidden on death
-        private Transform _stub;      // shown on death
+        private PylonVisual _visual;                              // MV-1687
+        private int _worldIndex = -1;                             // MV-1687: -1 (hand-built map) uses the City prefab
+        private readonly bool[] _listed = new bool[GunMountCount];   // MV-1687: which mounts a listed gun kind shows
+        private readonly bool[] _retired = new bool[GunMountCount];  // MV-1687: gun destroyed in combat - mount nulled
+        private readonly bool[] _shed = new bool[GunMountCount];     // MV-1687: gun shed by the damaged state - mount stays "last", kept hidden
+        private GameObject[] _mountGos;                           // MV-1687: the prefab instance's mounts, in A, B, C order
+        private readonly ShedFitting[] _mountFitting = new ShedFitting[GunMountCount];
         private Collider _collider;
 
         private Transform _feedTarget;
@@ -120,7 +120,6 @@ namespace MaxWorlds.Factories
         // --- MV-1685: Reef drift (ping-pong along a current lane) ---
         private float _driftSpeed, _driftLo, _driftHi, _driftSign = 1f;
         private bool _driftAlongX;
-        private Renderer _crownRenderer;
 
         /// <summary>MV-1685: start drifting along the lane span [lo, hi] on the given axis, heading <paramref name="sign"/>.</summary>
         public void SetDrift(float speed, bool alongX, float lo, float hi, float sign)
@@ -183,6 +182,7 @@ namespace MaxWorlds.Factories
             if (IsAlive)
             {
                 _health.Heal(amount);
+                SyncVisual();
                 return;
             }
 
@@ -345,75 +345,193 @@ namespace MaxWorlds.Factories
             }
 
             _bodyRoot = ParentScale.MakeMetreSpace(new GameObject("Body").transform, transform);
-
-            // This body's own pivot sits at its vertical centre (MapData.GroundedCenter), same convention
-            // every other MapRuntime-built actor uses — so the plinth starts half the full height down.
-            float halfHeight = WorldMapLoader.PylonHeight * 0.5f;
-            float baseY = -halfHeight;
-
-            // Plinth — always visible, alive or destroyed.
-            BuildPart(_bodyRoot, "Plinth", new Vector3(0f, baseY + PlinthHeight * 0.5f, 0f),
-                new Vector3(PlinthSize, PlinthHeight, PlinthSize), SteelColor);
-
-            // Mast — a tapered two-segment lattice read, hidden on death.
-            var mastGo = new GameObject("Mast");
-            _mast = mastGo.transform;
-            _mast.SetParent(_bodyRoot, false);
-            _mast.localPosition = Vector3.zero;
-
-            float mastHeight = WorldMapLoader.PylonHeight - PlinthHeight;
-            float segmentHeight = mastHeight * 0.5f;
-            float mastFootY = baseY + PlinthHeight;
-            BuildPart(_mast, "MastLower", new Vector3(0f, mastFootY + segmentHeight * 0.5f, 0f),
-                new Vector3(MastBaseSize, segmentHeight, MastBaseSize), SteelColor);
-            BuildPart(_mast, "MastUpper", new Vector3(0f, mastFootY + segmentHeight * 1.5f, 0f),
-                new Vector3(MastTopSize, segmentHeight, MastTopSize), SteelColor);
-            BuildCrownLight(_mast, new Vector3(0f, halfHeight - CrownLightSize * 0.5f, 0f));
-            Transform crown = _mast.Find("CrownLight");
-            if (crown != null) _crownRenderer = crown.GetComponent<Renderer>();
-
-            // Stub — the husk OnDestroyed leaves standing instead of the mast, inactive until then.
-            var stubGo = new GameObject("Stub");
-            _stub = stubGo.transform;
-            _stub.SetParent(_bodyRoot, false);
-            _stub.localPosition = Vector3.zero;
-            BuildPart(_stub, "StubBody", new Vector3(0f, mastFootY + StubHeight * 0.5f, 0f),
-                new Vector3(MastBaseSize, StubHeight, MastBaseSize), SteelColor);
-            _stub.gameObject.SetActive(false);
+            BuildVisual();
         }
 
-        private static void BuildPart(Transform parent, string partName, Vector3 localPosition, Vector3 size, Color color)
+        /// <summary>MV-1687: the prefab id suffix (1..5) for a 0-based world index, resolved through the
+        /// <see cref="WorldCatalog"/> id and never a raw index guess; a hand-built map (-1) uses the City.</summary>
+        public static int PrefabNumberFor(int worldIndex)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = partName;
-            var col = go.GetComponent<Collider>();
-            if (col != null) Object.DestroyImmediate(col); // cosmetic only — the body's own root primitive carries the real collider
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPosition;
-            go.transform.localScale = size;
-
-            // MV-1483: the skin director claims every renderer under a damageable body and re-skins it (it turned the
-            // City pylon's white/grey steel teal, and PartsCache's parts the same way). The pylon's steel is authored.
-            go.AddComponent<SelfDrivenTint>();
-            var rend = go.GetComponent<MeshRenderer>();
-            Material mat = MaterialLibrary.Tinted(SurfaceKind.Metal, color);
-            if (mat != null) rend.sharedMaterial = mat;
+            if (worldIndex < 0) return 3;
+            switch (WorldCatalog.Get(worldIndex).Id)
+            {
+                case WorldIds.Backyard: return 1;
+                case WorldIds.Stormdrain: return 2;
+                case WorldIds.City: return 3;
+                case WorldIds.Reef: return 4;
+                case WorldIds.Mothership: return 5;
+                default: return 3;
+            }
         }
 
-        private static void BuildCrownLight(Transform parent, Vector3 localPosition)
+        /// <summary>MV-1687: which world's prefab this pylon wears. Safe before or after <see cref="Build"/>.</summary>
+        public void SetWorldIndex(int worldIndex)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            go.name = "CrownLight";
-            var col = go.GetComponent<Collider>();
-            if (col != null) Object.DestroyImmediate(col);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPosition;
-            go.transform.localScale = Vector3.one * CrownLightSize;
+            if (_worldIndex == worldIndex) return;
+            _worldIndex = worldIndex;
+            if (_bodyRoot != null) BuildVisual();
+        }
 
-            go.AddComponent<SelfDrivenTint>();   // MV-1483: authored red crown, not re-skinned
-            var rend = go.GetComponent<MeshRenderer>();
-            Material mat = VfxMaterials.AdditiveTinted(CrownLightColor);
-            if (mat != null) rend.sharedMaterial = mat;
+        /// <summary>MV-1687: the instantiated prefab's state driver; null before <see cref="Build"/>.</summary>
+        public PylonVisual Visual => _visual;
+
+        private static void Discard(Object o)
+        {
+            if (o == null) return;
+            if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o);
+        }
+
+        private static Transform FindDeep(Transform root, string childName)
+        {
+            if (root.name == childName) return root;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                Transform t = FindDeep(root.GetChild(i), childName);
+                if (t != null) return t;
+            }
+            return null;
+        }
+
+        private void BuildVisual()
+        {
+            if (_visual != null) Discard(_visual.gameObject);
+            _visual = null;
+            _mountGos = null;
+
+            int n = PrefabNumberFor(_worldIndex);
+            GameObject prefab = PrefabCache[n];
+            if (prefab == null) prefab = PrefabCache[n] = Resources.Load<GameObject>(PrefabFolder + n);
+            if (prefab == null)
+            {
+                Debug.LogWarning($"[Pylon] Models/Pylon/Pylon_W{n} missing from Resources; {name} has no visual.");
+                return;
+            }
+
+            GameObject go = Object.Instantiate(prefab, _bodyRoot, false);
+            go.name = "PylonVisual";
+            // This body's own pivot sits at its vertical centre (MapData.GroundedCenter): drop the prefab to the floor.
+            go.transform.localPosition = new Vector3(0f, -WorldMapLoader.PylonHeight * 0.5f, 0f);
+            go.transform.localRotation = Quaternion.identity;
+
+            // The gameplay collider is the body cube's; the prefab brings none of its own into play.
+            foreach (Collider c in go.GetComponentsInChildren<Collider>(true)) Discard(c);
+            // MV-1483: the skin director would re-skin every renderer under a damageable body; the signed-off package is authored.
+            foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
+                if (r.GetComponent<SelfDrivenTint>() == null) r.gameObject.AddComponent<SelfDrivenTint>();
+
+            _visual = go.GetComponentInChildren<PylonVisual>(true);
+            if (_visual == null) return;
+
+            // The routed MV-1657 cable is the in-game cable: the prefab's straight Cable and its Spark dots never draw.
+            Transform prefabCable = FindDeep(go.transform, "Cable");
+            if (prefabCable != null) prefabCable.gameObject.SetActive(false);
+            Transform prefabSpark = FindDeep(go.transform, "Spark");
+            if (prefabSpark != null) prefabSpark.gameObject.SetActive(false);
+            _visual.sparks = System.Array.Empty<Transform>();
+
+            // Edit mode never runs Awake on a non-ExecuteAlways script; it only builds the property block and re-asserts full health.
+            if (!Application.isPlaying)
+                typeof(PylonVisual).GetMethod("Awake", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(_visual, null);
+            ApplyMounts();
+            PlaceCableEnd();
+            SyncVisual();
+        }
+
+        /// <summary>MV-1687: shows the mount of each listed gun kind (A spiker, B laser, C missile) and removes the
+        /// rest, so the prefab's mounts are chosen by kind. A kind listed twice uses its mount once.</summary>
+        public void SetListedGuns(IEnumerable<ShedFittingKind> kinds)
+        {
+            for (int i = 0; i < GunMountCount; i++) _listed[i] = false;
+            if (kinds != null)
+                foreach (ShedFittingKind k in kinds)
+                {
+                    int i = MountIndex(k);
+                    if (i >= 0) _listed[i] = true;
+                }
+            ApplyMounts();
+            SyncVisual();
+        }
+
+        private static int MountIndex(ShedFittingKind kind) =>
+            kind == ShedFittingKind.Spiker ? 0 : kind == ShedFittingKind.Laser ? 1 : kind == ShedFittingKind.Missile ? 2 : -1;
+
+        private void ApplyMounts()
+        {
+            if (_visual == null || _visual.guns == null) return;
+            if (_mountGos == null) _mountGos = (GameObject[])_visual.guns.Clone();   // the prefab's own A, B, C
+            for (int i = 0; i < _visual.guns.Length && i < GunMountCount; i++)
+            {
+                GameObject mount = _mountGos[i];
+                if (mount == null) continue;
+                bool keep = _listed[i] && !_retired[i];
+                if (!keep) mount.SetActive(false);
+                _visual.guns[i] = keep ? mount : null;   // null = empty slot, never re-activated by SetHealth01
+            }
+        }
+
+        /// <summary>MV-1687: puts a pylon-hosted gun's <see cref="ShedFitting"/> on its mount (by kind). Its
+        /// own procedural body is not drawn (bind it with buildVisual false) so only the prefab's gun shows.</summary>
+        public void AttachGun(ShedFitting fitting, ShedFittingKind kind)
+        {
+            int i = MountIndex(kind);
+            if (fitting == null || i < 0) return;
+            _listed[i] = true;
+            _mountFitting[i] = fitting;
+            GameObject mount = _mountGos != null ? _mountGos[i] : null;
+            if (mount != null) fitting.transform.position = mount.transform.position;
+            ApplyMounts();
+            SyncVisual();
+        }
+
+        private void PlaceCableEnd()
+        {
+            if (_visual == null || _visual.cableEnd == null || _feedTarget == null) return;
+            _visual.cableEnd.position = _feedTarget.position;
+        }
+
+        /// <summary>MV-1687: drives <see cref="PylonVisual.SetHealth01"/> from the health model (damage, death, rebuild)
+        /// and keeps what is seen equal to what shoots.</summary>
+        private void SyncVisual()
+        {
+            if (_visual == null) return;
+            SyncMounts();
+            float h = _health != null ? Normalized : 1f;
+            _visual.SetHealth01(h);
+
+            GameObject[] guns = _visual.guns;
+            if (guns != null)
+            {
+                for (int i = 0; i < guns.Length && i < GunMountCount; i++)
+                    if (_shed[i] && guns[i] != null) guns[i].SetActive(false);   // SetHealth01 re-activates what the state allows
+
+                if (h > 0f && h < 0.66f)
+                {
+                    int last = -1;
+                    for (int i = 0; i < guns.Length; i++) if (guns[i] != null) last = i;
+                    if (last >= 0 && last < GunMountCount && _mountFitting[last] != null)
+                    {
+                        ShedFitting f = _mountFitting[last];
+                        Fittings.Remove(f);
+                        _mountFitting[last] = null;
+                        _shed[last] = true;
+                        Discard(f.gameObject);
+                    }
+                }
+            }
+        }
+
+        /// <summary>MV-1687: a gun destroyed in combat deactivates its mount and nulls its entry, so the next
+        /// <see cref="PylonVisual.SetHealth01"/> never brings it back.</summary>
+        private void SyncMounts()
+        {
+            for (int i = 0; i < GunMountCount; i++)
+            {
+                ShedFitting f = _mountFitting[i];
+                if (f == null || f.IsAlive) continue;
+                _mountFitting[i] = null;
+                _retired[i] = true;
+            }
+            ApplyMounts();
         }
 
         /// <summary>MV-1294: the same <see cref="WorldHealthBar.Attach"/> every gate/sentinel/robot/Max/
@@ -438,6 +556,7 @@ namespace MaxWorlds.Factories
             if (ShedFitting.AbsorbBodyHit(Fittings, info, transform.position)) return;   // MV-1682: guns first
             HudSignals.EmitDamage(transform.position + Vector3.up * 1.5f, info.Amount);
             _health.TakeDamage(info.Amount);
+            SyncVisual();   // MV-1687
         }
 
         private void OnDestroyed()
@@ -452,10 +571,25 @@ namespace MaxWorlds.Factories
             if (!string.IsNullOrEmpty(Feeds) && LiveFeedersOf(Feeds) == 0) StartSpark();
         }
 
-        // --- MV-1681: the detonation spark - one bright dot racing the cable from this pylon to the device ---
-        private const float SparkSpeed = 12f; // metres/second
+        // --- MV-1681: the detonation spark - one bright dot racing the cable from this pylon to the device.
+        // MV-1687: its timing is PylonVisual.DeathSparkProgress (0.5 s), and the device's 1 s flash starts when it arrives. ---
         private GameObject _spark;
-        private float _sparkProgress;
+        private bool _sparkSkipped;   // a silent checkpoint restore never races a spark
+
+        /// <summary>MV-1687: true once this (dead) pylon's death spark has reached the device. Immediate when it
+        /// has no cable or visual to race along.</summary>
+        public bool DeathSparkArrived => _sparkSkipped || !_hasCable || _cablePathLength <= 0f || _visual == null || _visual.DeathSparkProgress() >= 1f;
+
+        /// <summary>MV-1687: whether every dead pylon feeding <paramref name="targetId"/> has delivered its spark.</summary>
+        public static bool AllSparksArrived(string targetId)
+        {
+            for (int i = 0; i < Registered.Count; i++)
+            {
+                Pylon p = Registered[i];
+                if (p != null && p.Feeds == targetId && !p.IsAlive && !p.DeathSparkArrived) return false;
+            }
+            return true;
+        }
 
         private void StartSpark()
         {
@@ -474,17 +608,16 @@ namespace MaxWorlds.Factories
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 _spark.AddComponent<SelfDrivenTint>();
             }
-            _sparkProgress = 0f;
             _spark.transform.position = _cablePoints[0];
             _spark.SetActive(true);
         }
 
-        private void TickSpark(float dt)
+        private void TickSpark()
         {
             if (_spark == null || !_spark.activeSelf) return;
-            _sparkProgress += dt * SparkSpeed;
-            if (_sparkProgress >= _cablePathLength) { _spark.SetActive(false); return; }
-            _spark.transform.position = PointAlongCable(_sparkProgress);
+            float u = _visual != null ? _visual.DeathSparkProgress() : 1f;
+            if (u >= 1f) { _spark.SetActive(false); return; }
+            _spark.transform.position = PointAlongCable(u * _cablePathLength);
         }
 
         /// <summary>Everything a death does to this pylon EXCEPT the spark-burst signal — pulled out so
@@ -493,8 +626,7 @@ namespace MaxWorlds.Factories
         /// <see cref="Replicator"/>'s own ApplyDestructionEffects/OnDestroyed keeps.</summary>
         private void ApplyDestructionEffects()
         {
-            if (_mast != null) _mast.gameObject.SetActive(false);
-            if (_stub != null) _stub.gameObject.SetActive(true);
+            if (_visual != null) _visual.SetHealth01(0f);   // MV-1687: the 0.35 m husk
             if (_collider != null) _collider.enabled = false;
 
             if (_hasCable) _cableFadeElapsed = 0f; // starts the ticket's own 0.3 s cable fade-to-dark
@@ -508,9 +640,8 @@ namespace MaxWorlds.Factories
         /// re-read it live, so "one shield ring returns" needs nothing further here.</summary>
         private void ApplyRebuildEffects()
         {
-            if (_mast != null) _mast.gameObject.SetActive(true);
-            if (_stub != null) _stub.gameObject.SetActive(false);
             if (_collider != null) _collider.enabled = true;
+            SyncVisual();   // MV-1687: SetHealth01(1)
 
             if (_hasCable)
             {
@@ -528,6 +659,7 @@ namespace MaxWorlds.Factories
         {
             if (_health == null || !_health.IsAlive) return;
             _health.SilentlyDestroy();
+            _sparkSkipped = true;
             ApplyDestructionEffects();
             _cableFadeElapsed = CableFadeSeconds;
             SetCableVisible(false);
@@ -548,6 +680,7 @@ namespace MaxWorlds.Factories
         public void SetFeedTarget(Transform target, IReadOnlyList<Vector3> route)
         {
             _feedTarget = target;
+            PlaceCableEnd();   // MV-1687
             if (route != null && route.Count >= 2)
             {
                 _cableRoute = new Vector3[route.Count];
@@ -647,7 +780,7 @@ namespace MaxWorlds.Factories
         public void TickCable(float dt)
         {
             if (!_hasCable) return;
-            TickSpark(dt);
+            TickSpark();
 
             if (_cableFadeElapsed >= 0f)
             {
@@ -687,11 +820,23 @@ namespace MaxWorlds.Factories
             TickCable(Time.deltaTime);
             UpdateChainDome();
             LinkedPylonWindow.TickFrame(Time.frameCount, Time.deltaTime);
-            if (_crownRenderer != null) // MV-1685: a running window blinks the crown light of each standing pylon
+            if (_visual != null)
             {
-                bool on = !(IsAlive && LinkedPylonWindow.IsRunning(Feeds)) || ((int)(Time.time * 6f) % 2 == 0);
-                if (_crownRenderer.enabled != on) _crownRenderer.enabled = on;
+                PlaceCableEnd();
+                SyncMounts();
+                _visual.aimAt = AimPoint();
             }
+        }
+
+        /// <summary>MV-1687: Max's position while a live gun on this pylon has a target, else null (the guns sweep).</summary>
+        private Vector3? AimPoint()
+        {
+            for (int i = 0; i < GunMountCount; i++)
+            {
+                ShedFitting f = _mountFitting[i];
+                if (f != null && f.IsAlive && f.Target != null) return f.Target.position;
+            }
+            return null;
         }
     }
 

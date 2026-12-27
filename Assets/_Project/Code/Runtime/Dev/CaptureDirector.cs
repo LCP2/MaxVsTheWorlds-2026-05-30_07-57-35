@@ -729,6 +729,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1526BoosterTray());
             Add(BuildMv1667HudBars());
             Add(BuildMv1684PylonPlacement());
+            Add(BuildMv1687Pylon());
             Add(BuildMv1554BottomlessTray());
             Add(BuildMv1561LppeBolt());
             Add(BuildMv1605ZeroPointWave());
@@ -4086,6 +4087,59 @@ namespace MaxWorlds.Dev
                 },
                 Prepare = Prepare,
                 Shots = new List<CaptureShot> { new CaptureShot("MV-1667-capture", NoSetup) },
+            };
+        }
+
+        /// <summary>MV-1687: ONE capture of a City pylon in game at the play camera. Writes <c>MV-1687-capture.png</c> into the images
+        /// folder. Run via <c>cc-mv1687-capture.bat</c>. Evidence for Lee's judgment only - never tuned from.</summary>
+        private static CapturePreset BuildMv1687Pylon()
+        {
+            const string outDir = @"C:\Dev\MaxVsTheWorlds-Images";
+
+            IEnumerator Prepare(Camera cam)
+            {
+                for (int i = 0; i < 6; i++) yield return null;
+                if (!DevModeController.TryJumpToArea("a1"))
+                    throw new CaptureAbortException("DevModeController.TryJumpToArea(a1) found no map/player to jump");
+                float until = Time.time + 3f;
+                while (Time.time < until) yield return null;
+                Pylon target = null;
+                foreach (var p in FindObjectsByType<Pylon>(FindObjectsSortMode.None))
+                    if (p != null && p.IsAlive && p.Visual != null) { target = p; break; }
+                if (target == null) throw new CaptureAbortException("no live Pylon with a visual in the City");
+                GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
+                if (playerObj == null) throw new CaptureAbortException("no Player");
+                var cc = playerObj.GetComponent<CharacterController>();
+                bool was = cc != null && cc.enabled;
+                if (cc != null) cc.enabled = false;
+                playerObj.transform.position = target.transform.position + new Vector3(3.5f, 0f, -1.5f);
+                if (cc != null) cc.enabled = was;
+                until = Time.time + 3f;
+                while (Time.time < until) yield return null;
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1687pylon",
+                LogTag = "[MV1687Capture]",
+                Flag = "-mv1687shot",
+                ArmFile = "Temp/mv1687.arm",
+                HeadlessMarker = "Temp/mv1687.headless",
+                DoneFileName = "_mv1687_done.txt",
+                Width = 1920,
+                Height = 1080,
+                DisableBrain = false,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 200,
+                BeforeSceneLoad = () =>
+                {
+                    SaveSlotData data = SaveSystem.Load(0);
+                    data.WorldIndex = WorldCatalog.IndexOf(WorldIds.City);
+                    SaveSystem.Save(0, data);
+                    SaveSystem.ActiveSlot = 0;
+                },
+                Prepare = Prepare,
+                Shots = new List<CaptureShot> { new CaptureShot("MV-1687-capture", NoSetup) },
             };
         }
 

@@ -45,13 +45,13 @@ namespace MaxWorlds.Arena
         /// preset scales a probe body to).</summary>
         public const float CradleSize = 3f;
 
-        /// <summary>A pylon's plinth footprint, square, in metres (MV-1294 ticket: "a 1.4 m square
-        /// plinth").</summary>
-        public const float PylonFootprint = 1.4f;
+        /// <summary>A pylon's base slab footprint, square, in metres (MV-1687: the signed-off substation
+        /// prefab's 2.6 x 2.6 m slab; was MV-1294's 1.4 m plinth).</summary>
+        public const float PylonFootprint = 2.6f;
 
-        /// <summary>A pylon's built height (plinth + mast), in metres (MV-1294 ticket: "a lattice
-        /// substation mast 3.0 m tall").</summary>
-        public const float PylonHeight = 3f;
+        /// <summary>A pylon's gameplay body height, in metres (MV-1687: the 1.0 m body below the 1.5 m walls;
+        /// the gun tops reach 1.8 m. Was MV-1294's 3.0 m mast).</summary>
+        public const float PylonHeight = 1f;
 
         /// <summary>An explosive canister's built footprint, diameter, in metres (MV-1296 ticket: "a
         /// drum 0.8 m across").</summary>

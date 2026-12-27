@@ -3162,6 +3162,7 @@ namespace MaxWorlds.Arena
             pylon.SetAfter(e.after);
             if (e.linkedWindowSeconds > 0f) LinkedPylonWindow.Seconds = e.linkedWindowSeconds;
             if (e.driftSpeed > 0f) pylon.SetDrift(e.driftSpeed, e.driftAlongX, e.driftLo, e.driftHi, e.driftSign);
+            pylon.SetWorldIndex(map.worldIndex);   // MV-1687: the world's signed-off prefab
             ThreatFor(map, e, ToughnessClass.Pylon, out float threatHealth, out float gunHealth, out float threatDamage);
             pylon.SetThreatHealth(threatHealth);   // MV-1671 / MV-1682 own toughness row
             BuildPylonGuns(body, e, pylon, gunHealth, threatDamage);
@@ -3183,22 +3184,27 @@ namespace MaxWorlds.Arena
         private static void BuildPylonGuns(GameObject body, MapEntity e, Pylon pylon, float gunHealth, float threatDamage)
         {
             if (e.pylonGuns == null) return;
-            float roofY = body.transform.position.y + e.height * 0.5f + FittingSize * 0.5f;
-            Vector2[] slots = { new Vector2(-0.35f, 0.3f), new Vector2(0.35f, 0.3f), new Vector2(0f, -0.4f) };
-            for (int i = 0; i < e.pylonGuns.Length && i < slots.Length; i++)
+            // MV-1687: the prefab's mounts are chosen by kind (A spiker, B laser, C missile), one mount per kind.
+            var seen = new HashSet<ShedFittingKind>();
+            var kinds = new List<ShedFittingKind>();
+            for (int i = 0; i < e.pylonGuns.Length && i < 3; i++)
             {
                 ShedFittingKind kind = ShedFittingKindEnums.Parse(e.pylonGuns[i]);
-                if (kind == ShedFittingKind.None) continue;
-                var go = new GameObject($"{e.id}_gun{i + 1}");
+                if (kind != ShedFittingKind.None && seen.Add(kind)) kinds.Add(kind);
+            }
+            pylon.SetListedGuns(kinds);
+            foreach (ShedFittingKind kind in kinds)
+            {
+                var go = new GameObject($"{e.id}_gun_{kind}");
                 var collider = go.AddComponent<BoxCollider>();
                 collider.size = Vector3.one * (FittingColliderCoverage / FittingSize);
-                Vector3 c = body.transform.position;
-                go.transform.position = new Vector3(c.x + slots[i].x, roofY, c.z + slots[i].y);
+                go.transform.position = body.transform.position;
                 go.transform.localScale = Vector3.one * FittingSize;
                 go.transform.SetParent(body.transform, worldPositionStays: true);
                 var fitting = go.AddComponent<ShedFitting>();
                 fitting.SetThreat(gunHealth, threatDamage);
-                fitting.Bind(pylon, kind);
+                fitting.Bind(pylon, kind, buildVisual: false);   // only the prefab's gun shows
+                pylon.AttachGun(fitting, kind);
             }
         }
 
