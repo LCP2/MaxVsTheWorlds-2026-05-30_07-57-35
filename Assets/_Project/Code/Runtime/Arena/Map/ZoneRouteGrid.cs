@@ -335,12 +335,32 @@ namespace MaxWorlds.Arena
             {
                 float straight = Vector2.Distance(from, to);
                 if (LineClear(from, to)) return straight;
+                // A device's foot can stand inside inflated cover (a City relay ringed by cover): the walk then ends at the
+                // nearest open cell, plus the short hop to the foot itself.
+                float hop = 0f;
+                Vector2Int g = CellOf(to);
+                if (IsBlocked(g.x, g.y))
+                {
+                    Vector2 snapped = default;
+                    float best = float.MaxValue;
+                    for (int dc = -4; dc <= 4; dc++)
+                    for (int dr = -4; dr <= 4; dr++)
+                    {
+                        int c = g.x + dc, r = g.y + dr;
+                        if (c < 0 || c >= _cols || r < 0 || r >= _rows || IsBlocked(c, r)) continue;
+                        float dd = dc * dc + dr * dr;
+                        if (dd < best) { best = dd; snapped = CellCenter(new Vector2Int(c, r)); }
+                    }
+                    if (best == float.MaxValue) return null;
+                    hop = Vector2.Distance(snapped, to);
+                    to = snapped;
+                }
                 List<Vector2Int> path = FindPath(from, to);
                 if (path == null) return null;
                 float len = 0f;
                 for (int i = 1; i < path.Count; i++)
                     len += (path[i].x != path[i - 1].x && path[i].y != path[i - 1].y) ? CellSize * Sqrt2 : CellSize;
-                return Mathf.Max(len, straight);
+                return Mathf.Max(len + hop, straight);
             }
 
             /// <summary>MV-1684: Dijkstra over the same 8-connected, no-corner-cutting graph as <see cref="FindPath"/>, from one

@@ -728,6 +728,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1524EdgeIcons());
             Add(BuildMv1526BoosterTray());
             Add(BuildMv1667HudBars());
+            Add(BuildMv1684PylonPlacement());
             Add(BuildMv1554BottomlessTray());
             Add(BuildMv1561LppeBolt());
             Add(BuildMv1605ZeroPointWave());
@@ -4085,6 +4086,57 @@ namespace MaxWorlds.Dev
                 },
                 Prepare = Prepare,
                 Shots = new List<CaptureShot> { new CaptureShot("MV-1667-capture", NoSetup) },
+            };
+        }
+
+        /// <summary>MV-1684: ONE capture per world of one named area, for Lee's sign-off of the proposed pylon positions (evidence, not a gate).
+        /// Run via <c>cc-mv1684-capture.bat</c>, which passes <c>-mv1684target &lt;world&gt;:&lt;area&gt;</c> (e.g. backyard:a11); writes
+        /// <c>C:\Dev\MaxVsTheWorlds-Images\MV-1684-captures\&lt;file&gt;.png</c>.</summary>
+        private static CapturePreset BuildMv1684PylonPlacement()
+        {
+            const string outDir = @"C:\Dev\MaxVsTheWorlds-Images\MV-1684-captures";
+            string world = WorldIds.City, area = "a10", file = "city_a10";
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (!string.Equals(args[i], "-mv1684target", StringComparison.OrdinalIgnoreCase)) continue;
+                string[] parts = args[i + 1].Split(':');
+                if (parts.Length != 3) break;
+                world = parts[0]; area = parts[1]; file = parts[2];
+            }
+
+            IEnumerator Prepare(Camera cam)
+            {
+                for (int i = 0; i < 6; i++) yield return null;
+                if (!DevModeController.TryJumpToArea(area))
+                    throw new CaptureAbortException("DevModeController.TryJumpToArea(" + area + ") found no map/player to jump");
+                float until = Time.time + 3f;
+                while (Time.time < until) yield return null;
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1684pylonplacement",
+                LogTag = "[MV1684Capture]",
+                Flag = "-mv1684shot",
+                ArmFile = "Temp/mv1684.arm",
+                HeadlessMarker = "Temp/mv1684.headless",
+                DoneFileName = "_mv1684_done.txt",
+                Width = 2556,
+                Height = 1179,
+                DisableBrain = false,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 200,
+                BeforeSceneLoad = () =>
+                {
+                    System.IO.Directory.CreateDirectory(outDir);
+                    SaveSlotData data = SaveSystem.Load(0);
+                    data.WorldIndex = WorldCatalog.IndexOf(world);
+                    SaveSystem.Save(0, data);
+                    SaveSystem.ActiveSlot = 0;
+                },
+                Prepare = Prepare,
+                Shots = new List<CaptureShot> { new CaptureShot(file, NoSetup) },
             };
         }
 

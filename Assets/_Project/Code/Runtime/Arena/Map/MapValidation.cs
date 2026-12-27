@@ -1483,6 +1483,14 @@ namespace MaxWorlds.Arena
             }
         }
 
+        /// <summary>MV-1684: the MV-1680 reachability walk on its own, for the Editor-only PylonPlacer (empty = every pylon reachable).</summary>
+        public static List<string> PylonReachabilityViolations(WorldConfig cfg)
+        {
+            var v = new List<string>();
+            WorldPylonReachability(cfg, v);
+            return v;
+        }
+
         private static void WorldPylonReachability(WorldConfig cfg, List<string> violations)
         {
             // device id -> (area id, area index, kind)

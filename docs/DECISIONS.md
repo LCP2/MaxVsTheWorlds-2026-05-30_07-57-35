@@ -174,3 +174,11 @@ required and never "waiting on another ticket".
 
 **Always read a ticket back after creating or editing it** — Jira silently truncates text where a bold span
 wraps a line break.
+
+**Pylon positions: the placer proposes, the sheet decides (MV-1684, Lee 26-27 Dec).** `Assets/_Project/Code/Editor/PylonPlacer.cs`
+(menu Tools/MV-1684/Place Pylons, or `cc-pylons.bat`) writes `WorldArea.pylons` for every shed / replicator / cradle that has none,
+under `PylonPlacementRules` (the same rules `MapValidation.ValidateWorldConfig` enforces on the shipped configs). It is a PROPOSER:
+Lee's workbooks stay the source of truth and his edits win. The workbook mark is the City legend's own glyph `PYn` (n = the device's
+number in its area), white bold on cyan fill `00B8D4`, one cell per pylon, with a cell comment `feeds <deviceId>`; the placer
+writes `<workbook>_PYLONS.xlsx` copies beside the latest version and never overwrites his file. Devices with no valid spot are
+listed `NEEDS HAND PLACEMENT` in `C:\Dev\MaxVsTheWorlds-Images\pylons\<world>_pylons.csv` for Lee to place on the copy.

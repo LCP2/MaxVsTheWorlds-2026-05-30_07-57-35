@@ -17,7 +17,8 @@ namespace MaxWorlds.Arena
     ///   2. Its 2.6 x 2.6 m footprint clears every cover piece and every wall of its area by at least 1.6 m.
     ///   3. At least 2 m from every gate mouth of its area; not on sludge.
     ///   4. At least 8 m (straight line) from every other pylon in the world.
-    ///   5. Never nearer (straight line) to another device than to its own.
+    ///   5. Never nearer (straight line) to another device than to its own, unless it stays at least
+///      <see cref="CrowdedWalkingM"/> by walking distance from every device it does not feed (Lee, 27 Dec: crowded areas).
     /// A pylon whose <c>feeds</c> is not a device (a boss, or nothing) is outside these rules: the ticket is about devices.
     /// </summary>
     public static class PylonPlacementRules
@@ -27,6 +28,9 @@ namespace MaxWorlds.Arena
         public const float MinCoverWallClearanceM = 1.6f;
         public const float MinGateMouthM = 2f;
         public const float MinPylonSeparationM = 8f;
+        public const float CrowdedWalkingM = 6f;
+        /// <summary>City only (<see cref="WorldConfig.pylonCoverRelaxed"/>): the pylon's centre this far from every cover rect.</summary>
+        public const float CityCentreCoverM = 0.85f;
 
         /// <summary>One device a pylon can feed: a shed, a replicator (City: relay) or a cradle.</summary>
         public sealed class Device
@@ -101,6 +105,19 @@ namespace MaxWorlds.Arena
             /// <summary>A pylon added to the config after this context was built (the placer does this as it goes).</summary>
             public void Register(WorldPylon p) { if (p != null && !_pylons.Contains(p)) _pylons.Add(p); }
 
+            public void Unregister(WorldPylon p) { _pylons.Remove(p); }
+
+            /// <summary>Smallest gap in metres from a 2.6 m footprint centred at <paramref name="pos"/> to any cover piece of the area (large when none).</summary>
+            public float CoverGap(WorldArea area, Vector2 pos)
+            {
+                WorldArea src = !string.IsNullOrEmpty(area.overlays) && _areas.TryGetValue(area.overlays, out WorldArea t) ? t : area;
+                float half = _cfg.pylonCoverRelaxed ? 0f : FootprintM * 0.5f;
+                var foot = new Rect(pos.x - half, pos.y - half, half * 2f, half * 2f);
+                float worst = 9999f;
+                foreach ((string id, Rect fp) c in CoverOf(src)) worst = Mathf.Min(worst, RectGap(foot, c.fp));
+                return worst;
+            }
+
             /// <summary>Walking measure of one area's floor: its authored cover (an overlay area shares its target's), nothing else.</summary>
             public ZoneRouteGrid.WalkMeasure MeasureOf(WorldArea area)
             {
@@ -134,8 +151,11 @@ namespace MaxWorlds.Arena
                 if (Vector2.Distance(pos, own.pos) < MinWalkingM)
                 {
                     float? w = Walking(area, pos, own, MinWalkingM);
+                    float straight = Vector2.Distance(pos, own.pos);
                     if (w.HasValue && w.Value < MinWalkingM)
                         reasons.Insert(0, $"walking-distance rule: {w.Value:0.##} m on foot to {own.id}, needs at least {MinWalkingM:0.##} m ({w.Value:0.##})");
+                    else if (!w.HasValue)
+                        reasons.Insert(0, $"walking-distance rule: no walking route found to {own.id} and only {straight:0.##} m in a straight line, needs at least {MinWalkingM:0.##} m ({straight:0.##})");
                 }
                 return reasons;
             }
@@ -149,7 +169,22 @@ namespace MaxWorlds.Arena
             }
 
             /// <summary>True when <see cref="CheckGeometry"/> would return nothing (no strings built; the placer calls this per candidate).</summary>
-            public bool GeometryOk(WorldArea area, WorldPylon p) => Geometry(area, p, null);
+            public bool GeometryOk(WorldArea area, WorldPylon p, bool strictOwn = false) => Geometry(area, p, null, strictOwn);
+
+            /// <summary>The areas joined to <paramref name="areaId"/> by a gate (either direction), in gate order, no duplicates.</summary>
+            public List<string> Neighbours(string areaId)
+            {
+                var r = new List<string>();
+                foreach (Door d in _doors)
+                {
+                    string o = d.areaA == areaId ? d.areaB : d.areaB == areaId ? d.areaA : null;
+                    if (o != null && o != areaId && !r.Contains(o)) r.Add(o);
+                }
+                return r;
+            }
+
+            /// <summary>Shortest walking distance (any bound) from <paramref name="from"/> in <paramref name="area"/> to the device; null if no route.</summary>
+            public float? WalkingAny(WorldArea area, Vector2 from, Device dev) => Walking(area, from, dev, float.MaxValue);
 
             private readonly Dictionary<string, List<(string id, Rect fp)>> _cover = new Dictionary<string, List<(string, Rect)>>();
 
@@ -168,7 +203,7 @@ namespace MaxWorlds.Arena
                 return list;
             }
 
-            private bool Geometry(WorldArea area, WorldPylon p, List<string> reasons)
+            private bool Geometry(WorldArea area, WorldPylon p, List<string> reasons, bool strictOwn = false)
             {
                 Device own = DeviceById(p?.feeds);
                 if (own == null || area == null) return true;
@@ -194,11 +229,21 @@ namespace MaxWorlds.Arena
                     float gap = RectGap(foot, c.fp);
                     if (gap < worstGap) { worstGap = gap; worstCover = c.id; }
                 }
-                if (worstGap < MinCoverWallClearanceM)
+                float needCover = _cfg.pylonCoverRelaxed ? CityCentreCoverM : MinCoverWallClearanceM;
+                if (_cfg.pylonCoverRelaxed)
+                {
+                    worstGap = float.MaxValue;
+                    foreach ((string id, Rect fp) c in CoverOf(src))
+                    {
+                        float gap = RectGap(new Rect(pos.x, pos.y, 0f, 0f), c.fp);
+                        if (gap < worstGap) { worstGap = gap; worstCover = c.id; }
+                    }
+                }
+                if (worstGap < needCover)
                 {
                     ok = false;
                     if (reasons == null) return false;
-                    reasons.Add($"cover clearance rule: footprint {worstGap:0.##} m from cover {worstCover}, needs at least {MinCoverWallClearanceM:0.##} m ({worstGap:0.##})");
+                    reasons.Add($"cover clearance rule: {(_cfg.pylonCoverRelaxed ? "centre" : "footprint")} {worstGap:0.##} m from cover {worstCover}, needs at least {needCover:0.##} m ({worstGap:0.##})");
                 }
 
                 foreach (Door d in _doors)
@@ -240,6 +285,14 @@ namespace MaxWorlds.Arena
                     if (d == own) continue;
                     float dist = Vector2.Distance(pos, d.pos);
                     if (dist >= ownDist) continue;
+                    if (!strictOwn)
+                    {
+                        // crowded-area relaxation: nearer another device is fine while at least CrowdedWalkingM on foot from it
+                        if (dist >= CrowdedWalkingM) continue;
+                        WorldArea da = AreaById(d.area);
+                        float? w = da == null ? (float?)null : Walking(area, pos, d, CrowdedWalkingM);
+                        if (!w.HasValue || w.Value >= CrowdedWalkingM) continue;
+                    }
                     ok = false;
                     if (reasons == null) return false;
                     reasons.Add($"own-device rule: nearer to {d.id} ({dist:0.##} m) than to {own.id} ({ownDist:0.##} m)");
@@ -248,15 +301,12 @@ namespace MaxWorlds.Arena
             }
 
             /// <summary>Shortest walking distance from <paramref name="from"/> (standing in <paramref name="area"/>) to the device's foot,
-            /// or null when that is <paramref name="bound"/> or more (or there is no route). Same area: one path on that floor's grid.
-            /// Another area: Dijkstra over the gates' resolved doors, each leg measured on its own area's grid.</summary>
+            /// or null when there is no route at all. A result at or above <paramref name="bound"/> only means "at least that far".
+            /// Same area: one path on that floor's grid. Another area: Dijkstra over the gates' resolved doors, each leg measured on
+            /// its own area's grid.</summary>
             public float? Walking(WorldArea area, Vector2 from, Device dev, float bound)
             {
-                if (area.id == dev.area)
-                {
-                    float? d = MeasureOf(area).Length(from, dev.pos);
-                    return d.HasValue && d.Value < bound ? d : (float?)null;
-                }
+                if (area.id == dev.area) return MeasureOf(area).Length(from, dev.pos);
 
                 // nodes: 0 = the pylon, 1 = the device, 2+i = door i
                 int n = 2 + _doors.Count;
@@ -267,9 +317,9 @@ namespace MaxWorlds.Arena
                 while (true)
                 {
                     int cur = -1;
-                    for (int i = 0; i < n; i++) if (!done[i] && dist[i] < bound && (cur < 0 || dist[i] < dist[cur])) cur = i;
+                    for (int i = 0; i < n; i++) if (!done[i] && !float.IsInfinity(dist[i]) && (cur < 0 || dist[i] < dist[cur])) cur = i;
                     if (cur < 0) return null;
-                    if (cur == 1) return dist[1];
+                    if (cur == 1 || dist[cur] >= bound) return dist[cur];
                     done[cur] = true;
 
                     Vector2 here = NodePos(cur, from, dev);

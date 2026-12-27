@@ -1,6 +1,7 @@
 {
  "$schema": "MaxVsTheWorlds/world-config@0.6-draft",
  "world": "World 1 \u2014 Backyard",
+ "pylonRules": true,
  "revision": "WORLD 1 v12d 2026-09-02: areas a1-a30 rebuilt from MVW_World1_Level_Design_V12d.xlsx. The sheet is the design: fence, cover, gates, robot counts, robot positions, sheds and bosses are all what is drawn. A shed or boss the sheet does not draw does not exist. Cover cells the drawing places inside a shed spawn ring, a mobile shed's 7 m clearance, a boss's 12 m clear radius or 2 m of a doorway are removed cell-by-cell, and robots inside the 1 m cover gap or a shed ring are nudged the minimum distance - those are MapValidation load gates, not design choices.",
  "note": "Authored in-chat to trial the World & Difficulty Framework (Confluence MVW 34439170). enemyTypes.thv were relative placeholders (1.0/2.5/4.5/7.0) at LOCK time; MV-270 replaced them with values derived from EnemyArchetype's real hp/contact-damage/speed via THV=(hp+shield)*dps*speedFactor*archetypeWeight (shield=0, archetypeWeight=1, dps=contactDamage/attackCycle) then scaled by x1.2 so R=MPL/EPL (PowerScoring) lands in the 0.85-1.4 band against the Water Blaster's real per-level DPS across Areas 1-7 \u2014 see World1CalibrationTests. The derived shape (1.0 : 2.6 : 4.49 : 7.11) came out almost identical to the original placeholder ratio, so the curve's SHAPE stood; only the magnitude moved.",
  "units": "1 world unit = 1 metre = 1 Max-width (Max footprint 1x1)",
@@ -1034,6 +1035,14 @@
       "z": 123.5
      }
     }
+   ],
+   "pylons": [
+    {
+     "id": "a3_shed_py1",
+     "x": 34,
+     "z": 119,
+     "feeds": "a3_shed"
+    }
    ]
   },
   {
@@ -1674,7 +1683,15 @@
     "x": 94.0,
     "z": 128.0,
     "produces": "reinforcements + power-up on destroy"
-   }
+   },
+   "pylons": [
+    {
+     "id": "a7_shed_py1",
+     "x": 97.5,
+     "z": 114.5,
+     "feeds": "a7_shed"
+    }
+   ]
   },
   {
    "id": "a8",
@@ -2556,6 +2573,14 @@
      "x": 152.5,
      "z": 57.5
     }
+   ],
+   "pylons": [
+    {
+     "id": "a11_shed_py1",
+     "x": 133.5,
+     "z": 67.5,
+     "feeds": "a11_shed"
+    }
    ]
   },
   {
@@ -2941,6 +2966,14 @@
      "kind": "gunner",
      "x": 141.5,
      "z": 11.5
+    }
+   ],
+   "pylons": [
+    {
+     "id": "a12_shed_py1",
+     "x": 150,
+     "z": 41,
+     "feeds": "a12_shed"
     }
    ]
   },
@@ -3596,6 +3629,14 @@
      "x": 179.55,
      "z": 93.504
     }
+   ],
+   "pylons": [
+    {
+     "id": "a15_shed_py1",
+     "x": 165,
+     "z": 88,
+     "feeds": "a15_shed"
+    }
    ]
   },
   {
@@ -3828,6 +3869,14 @@
      "kind": "bolter",
      "x": 169.5,
      "z": 111.5
+    }
+   ],
+   "pylons": [
+    {
+     "id": "a16_shed_py1",
+     "x": 173,
+     "z": 118,
+     "feeds": "a16_shed"
     }
    ]
   },
@@ -4250,6 +4299,14 @@
      "x": 224.5,
      "z": 77.5
     }
+   ],
+   "pylons": [
+    {
+     "id": "a18_shed_py1",
+     "x": 217.5,
+     "z": 99.5,
+     "feeds": "a18_shed"
+    }
    ]
   },
   {
@@ -4482,6 +4539,14 @@
      "kind": "gunner",
      "x": 202.5,
      "z": 47.5
+    }
+   ],
+   "pylons": [
+    {
+     "id": "a19_shed_py1",
+     "x": 212.5,
+     "z": 70.5,
+     "feeds": "a19_shed"
     }
    ]
   },
@@ -4814,6 +4879,14 @@
      "x": 228.5,
      "z": -4.5
     }
+   ],
+   "pylons": [
+    {
+     "id": "a20_shed_py1",
+     "x": 217,
+     "z": 31.5,
+     "feeds": "a20_shed"
+    }
    ]
   },
   {
@@ -5076,6 +5149,14 @@
      "kind": "bolter",
      "x": 248.5,
      "z": -2.5
+    }
+   ],
+   "pylons": [
+    {
+     "id": "a21_shed_py1",
+     "x": 248.5,
+     "z": -1.5,
+     "feeds": "a21_shed"
     }
    ]
   },
@@ -5504,6 +5585,14 @@
      "kind": "launcher",
      "x": 251.525,
      "z": 26.457
+    }
+   ],
+   "pylons": [
+    {
+     "id": "a22_shed_py1",
+     "x": 240,
+     "z": 63,
+     "feeds": "a22_shed"
     }
    ]
   },
@@ -6233,6 +6322,14 @@
      "x": 244.629,
      "z": 72.653
     }
+   ],
+   "pylons": [
+    {
+     "id": "a23_shed_py1",
+     "x": 242.5,
+     "z": 78.5,
+     "feeds": "a23_shed"
+    }
    ]
   },
   {
@@ -6455,6 +6552,14 @@
      "kind": "blinker",
      "x": 253.5,
      "z": 107.5
+    }
+   ],
+   "pylons": [
+    {
+     "id": "a24_shed_py1",
+     "x": 257,
+     "z": 105,
+     "feeds": "a24_shed"
     }
    ]
   },
@@ -6908,6 +7013,20 @@
      "kind": "brute",
      "x": 261.5,
      "z": 88.5
+    }
+   ],
+   "pylons": [
+    {
+     "id": "a25_shed_py1",
+     "x": 283,
+     "z": 121,
+     "feeds": "a25_shed"
+    },
+    {
+     "id": "a26_shed_py1",
+     "x": 264,
+     "z": 92,
+     "feeds": "a26_shed"
     }
    ]
   },
@@ -7639,6 +7758,14 @@
      "kind": "bruiser",
      "x": 290.5,
      "z": 17.5
+    }
+   ],
+   "pylons": [
+    {
+     "id": "a27_shed_py1",
+     "x": 269,
+     "z": 32,
+     "feeds": "a27_shed"
     }
    ]
   },
@@ -8580,6 +8707,14 @@
      "kind": "bolter",
      "x": 323.5,
      "z": 39.5
+    }
+   ],
+   "pylons": [
+    {
+     "id": "a29_shed_py1",
+     "x": 325,
+     "z": 69,
+     "feeds": "a29_shed"
     }
    ]
   },
