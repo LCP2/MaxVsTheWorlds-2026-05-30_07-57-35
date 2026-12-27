@@ -1619,11 +1619,6 @@ namespace MaxWorlds.Arena
         /// 4 m from its relay (the MV-1294 / MV-1304 / MV-1592 fixtures) still loads.</summary>
         public bool pylonRules;
 
-        /// <summary>MV-1684: the City only. Its areas are so dense with cover that no 2.6 m footprint can stand 1.6 m clear of it in
-        /// six areas (a4, a5, a10, a11, a13, a18), so the cover rule there is MV1308CityPylonPlacementTests' own: the pylon's centre
-        /// at least 0.85 m from every cover rect. Every other rule is unchanged.</summary>
-        public bool pylonCoverRelaxed;
-
         /// <summary>MV-741: the fixed word the Invasion Dial shows for the current pressure on THIS
         /// world (e.g. World 2's "FLOOD"), replacing the default three-band INVASION/INFESTATION/
         /// DOMINATION cycle a world that leaves this empty (World 1) still gets. Same "empty means not

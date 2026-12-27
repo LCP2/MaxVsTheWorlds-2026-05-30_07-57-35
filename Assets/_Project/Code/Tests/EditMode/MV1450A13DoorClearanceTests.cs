@@ -47,10 +47,10 @@ namespace MaxWorlds.Tests.EditMode
             ("a13_w20", 126.5f, 222.5f),
             ("a13_w21", 103.5f, 222.5f),
             ("a13_w18", 126.5f, 250.5f),
-            ("a13_rep1_pylon2", 131f, 232.5f),
+            ("a13_rep1_pylon2", 135f, 233f),
             ("a13_rep1_pylon1", 114.9f, 229.5f),
-            ("a13_rep2_pylon1", 133f, 241f),
-            ("a13_rep2_pylon2", 115f, 237.5f)
+            ("a13_rep2_pylon1", 135f, 241f),
+            ("a13_rep2_pylon2", 115.1f, 232.5f)
         };
 
         private static Transform FindById(Transform root, string id)

@@ -75,7 +75,6 @@ namespace MaxWorlds.Editor
             WorldConfig cfg = JsonUtility.FromJson<WorldConfig>(text);
             cfg.areas ??= Array.Empty<WorldArea>();
             cfg.gates ??= Array.Empty<WorldGate>();
-            if (world == "city") cfg.pylonCoverRelaxed = true; // the config gets the flag below; the rules must see it now
             PylonPlacementRules.Context ctx = PylonPlacementRules.Begin(cfg);
             var rows = new List<Row>();
             var placedByArea = new Dictionary<string, List<WorldPylon>>();
@@ -106,8 +105,6 @@ namespace MaxWorlds.Editor
             string patched = Patch(text, cfg, placedByArea, moves);
             if (!Regex.IsMatch(patched, "\"pylonRules\"\\s*:\\s*true"))
                 patched = Regex.Replace(patched, "^([ \\t]*)(\"world\"\\s*:\\s*\"[^\"]*\",)(\\r?\\n)", "$1$2$3$1\"pylonRules\": true,$3", RegexOptions.Multiline);
-            if (world == "city" && !Regex.IsMatch(patched, "\"pylonCoverRelaxed\""))
-                patched = Regex.Replace(patched, "^([ \\t]*)(\"pylonRules\": true,)(\\r?\\n)", "$1$2$3$1\"pylonCoverRelaxed\": true,$3", RegexOptions.Multiline);
             if (patched != text) File.WriteAllText(path, patched, new UTF8Encoding(false));
 
             WriteCsv(Path.Combine(csvDir, world + "_pylons.csv"), world, rows);
@@ -347,6 +344,9 @@ namespace MaxWorlds.Editor
 
         // ---------------------------------------------------------------- City move
 
+        /// <summary>City (Lee, 27 Dec 20:36): only a pylon under 10 m WALKING from its relay moves. It goes to the nearest 0.5 m cell of the area it
+        /// is authored in that is 10 m on foot from its relay, keeps the MV-1315 cover clearance (centre to cover rect, 1.85 m for a5_rep1 else
+        /// 2 m), 2 m from gates and 1.6 m from other pylons (MV1308's rules), and passes the MV-1680 reachability walk. Every other pylon is untouched.</summary>
         private static void MoveCityPylons(WorldConfig cfg, PylonPlacementRules.Context ctx, List<Row> rows,
             Dictionary<string, (float x, float z)> moves, StringBuilder report)
         {
@@ -356,44 +356,54 @@ namespace MaxWorlds.Editor
                 foreach (WorldPylon p in a.pylons)
                 {
                     if (p == null || ctx.DeviceById(p.feeds) == null) continue;
-                    PylonPlacementRules.Device dev = ctx.DeviceById(p.feeds);
-                    bool bad = ctx.Check(a, p).Count > 0;
-                    if (bad)
+                    if (ctx.Check(a, p).Count == 0) continue; // 10 m on foot already: stays byte-for-byte
+                    float need = MapValidation.RequiredPylonCoverClearance(p.feeds);
+                    float ox = p.x, oz = p.z;
+                    Vector2 from = new Vector2(ox, oz);
+                    float bestD = float.MaxValue, bx = ox, bz = oz;
+                    bool found = false;
+                    float x0 = Mathf.Ceil((a.XMin + CityWallMargin) / Step) * Step, z0 = Mathf.Ceil((a.ZMin + CityWallMargin) / Step) * Step;
+                    for (float x = x0; x <= a.XMax - CityWallMargin + 1e-3f; x += Step)
+                    for (float z = z0; z <= a.ZMax - CityWallMargin + 1e-3f; z += Step)
                     {
-                        Vector2 from = new Vector2(p.x, p.z);
-                        float bestD = float.MaxValue, bx = p.x, bz = p.z;
-                        bool found = false;
-                        float x0 = Mathf.Ceil((a.XMin + WallMargin) / Step) * Step, z0 = Mathf.Ceil((a.ZMin + WallMargin) / Step) * Step;
-                        float ox = p.x, oz = p.z;
-                        for (float x = x0; x <= a.XMax - WallMargin + 1e-3f; x += Step)
-                        for (float z = z0; z <= a.ZMax - WallMargin + 1e-3f; z += Step)
-                        {
-                            float disp = Vector2.Distance(from, new Vector2(x, z));
-                            if (disp >= bestD) continue;
-                            if (NearPickup(a, x, z)) continue;
-                            p.x = x; p.z = z;
-                            if (ctx.Check(a, p).Count > 0) continue;
-                            bestD = disp; bx = x; bz = z; found = true;
-                        }
-                        p.x = ox; p.z = oz;
-                        if (!found)
-                        {
-                            var tally = new Dictionary<string, int>();
-                            for (float x = x0; x <= a.XMax - WallMargin + 1e-3f; x += Step)
-                            for (float z = z0; z <= a.ZMax - WallMargin + 1e-3f; z += Step)
-                            {
-                                p.x = x; p.z = z;
-                                foreach (string r in ctx.Check(a, p)) { string k = r.Substring(0, r.IndexOf(':')); tally[k] = tally.TryGetValue(k, out int n) ? n + 1 : 1; }
-                            }
-                            p.x = ox; p.z = oz;
-                            var sb2 = new StringBuilder();
-                            foreach (var kv in tally) sb2.Append($" [{kv.Key}={kv.Value}]");
-                            report.AppendLine($"  CITY: no valid spot for {p.id} in {a.id} ({a.size.w}x{a.size.d}); blocked by:{sb2}; original: {string.Join(" | ", ctx.Check(a, p))}");
-                        }
-                        else { p.x = bx; p.z = bz; moves[p.id] = (bx, bz); }
+                        float disp = Vector2.Distance(from, new Vector2(x, z));
+                        if (disp >= bestD) continue;
+                        if (NearPickup(a, x, z)) continue;
+                        if (CoverGapPoint(a, x, z) < need - 1e-4f) continue;
+                        if (ctx.NearestDoor(a, new Vector2(x, z)) < 2f) continue;
+                        if (NearOtherPylon(a, p, x, z)) continue;
+                        p.x = x; p.z = z;
+                        if (ctx.Check(a, p).Count > 0) continue;
+                        if (MapValidation.PylonReachabilityViolations(cfg).Count > 0) continue;
+                        bestD = disp; bx = x; bz = z; found = true;
                     }
+                    p.x = ox; p.z = oz;
+                    if (!found) report.AppendLine($"  CITY: no valid spot for {p.id} in {a.id}; left as authored ({string.Join(" | ", ctx.Check(a, p))})");
+                    else { p.x = bx; p.z = bz; moves[p.id] = (bx, bz); }
                 }
             }
+        }
+
+        private const float CityWallMargin = 1.0f;
+
+        private static float CoverGapPoint(WorldArea a, float x, float z)
+        {
+            float worst = 9999f;
+            foreach (WorldCover c in a.cover ?? Array.Empty<WorldCover>())
+            {
+                if (c == null) continue;
+                float dx = Mathf.Max(0f, Mathf.Max(c.x - c.width * 0.5f - x, x - (c.x + c.width * 0.5f)));
+                float dz = Mathf.Max(0f, Mathf.Max(c.z - c.depth * 0.5f - z, z - (c.z + c.depth * 0.5f)));
+                worst = Mathf.Min(worst, Mathf.Sqrt(dx * dx + dz * dz));
+            }
+            return worst;
+        }
+
+        private static bool NearOtherPylon(WorldArea a, WorldPylon self, float x, float z)
+        {
+            foreach (WorldPylon o in a.pylons ?? Array.Empty<WorldPylon>())
+                if (o != null && !ReferenceEquals(o, self) && Vector2.Distance(new Vector2(x, z), new Vector2(o.x, o.z)) < 1.6f) return true;
+            return false;
         }
 
         // ---------------------------------------------------------------- CSV

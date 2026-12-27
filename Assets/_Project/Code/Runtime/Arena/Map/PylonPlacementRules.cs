@@ -29,8 +29,6 @@ namespace MaxWorlds.Arena
         public const float MinGateMouthM = 2f;
         public const float MinPylonSeparationM = 8f;
         public const float CrowdedWalkingM = 6f;
-        /// <summary>City only (<see cref="WorldConfig.pylonCoverRelaxed"/>): the pylon's centre this far from every cover rect.</summary>
-        public const float CityCentreCoverM = 0.85f;
 
         /// <summary>One device a pylon can feed: a shed, a replicator (City: relay) or a cradle.</summary>
         public sealed class Device
@@ -96,6 +94,9 @@ namespace MaxWorlds.Arena
                 _deviceList.Add(d);
             }
 
+            /// <summary>The City (Lee, 27 Dec 20:36): exempt from the footprint / cover / wall / spacing / own-device rules.</summary>
+            public bool IsCity => _cfg.world != null && _cfg.world.IndexOf("City", StringComparison.Ordinal) >= 0;
+
             public IReadOnlyList<Device> Devices => _deviceList;
 
             public Device DeviceById(string id) => !string.IsNullOrEmpty(id) && _devices.TryGetValue(id, out Device d) ? d : null;
@@ -111,7 +112,7 @@ namespace MaxWorlds.Arena
             public float CoverGap(WorldArea area, Vector2 pos)
             {
                 WorldArea src = !string.IsNullOrEmpty(area.overlays) && _areas.TryGetValue(area.overlays, out WorldArea t) ? t : area;
-                float half = _cfg.pylonCoverRelaxed ? 0f : FootprintM * 0.5f;
+                float half = FootprintM * 0.5f;
                 var foot = new Rect(pos.x - half, pos.y - half, half * 2f, half * 2f);
                 float worst = 9999f;
                 foreach ((string id, Rect fp) c in CoverOf(src)) worst = Mathf.Min(worst, RectGap(foot, c.fp));
@@ -216,6 +217,7 @@ namespace MaxWorlds.Arena
             {
                 Device own = DeviceById(p?.feeds);
                 if (own == null || area == null) return true;
+                if (IsCity) return true; // Lee, 27 Dec 20:36: the City keeps its own MV-1315 rules; only the 10 m walking rule is new there
 
                 bool ok = true;
                 var pos = new Vector2(p.x, p.z);
@@ -238,21 +240,11 @@ namespace MaxWorlds.Arena
                     float gap = RectGap(foot, c.fp);
                     if (gap < worstGap) { worstGap = gap; worstCover = c.id; }
                 }
-                float needCover = _cfg.pylonCoverRelaxed ? CityCentreCoverM : MinCoverWallClearanceM;
-                if (_cfg.pylonCoverRelaxed)
-                {
-                    worstGap = float.MaxValue;
-                    foreach ((string id, Rect fp) c in CoverOf(src))
-                    {
-                        float gap = RectGap(new Rect(pos.x, pos.y, 0f, 0f), c.fp);
-                        if (gap < worstGap) { worstGap = gap; worstCover = c.id; }
-                    }
-                }
-                if (worstGap < needCover)
+                if (worstGap < MinCoverWallClearanceM)
                 {
                     ok = false;
                     if (reasons == null) return false;
-                    reasons.Add($"cover clearance rule: {(_cfg.pylonCoverRelaxed ? "centre" : "footprint")} {worstGap:0.##} m from cover {worstCover}, needs at least {needCover:0.##} m ({worstGap:0.##})");
+                    reasons.Add($"cover clearance rule: footprint {worstGap:0.##} m from cover {worstCover}, needs at least {MinCoverWallClearanceM:0.##} m ({worstGap:0.##})");
                 }
 
                 foreach (Door d in _doors)
