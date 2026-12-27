@@ -171,6 +171,15 @@ namespace MaxWorlds.Arena
             /// <summary>True when <see cref="CheckGeometry"/> would return nothing (no strings built; the placer calls this per candidate).</summary>
             public bool GeometryOk(WorldArea area, WorldPylon p, bool strictOwn = false) => Geometry(area, p, null, strictOwn);
 
+            /// <summary>Straight-line distance from <paramref name="pos"/> to the nearest gate mouth of <paramref name="area"/> (large when it has none).</summary>
+            public float NearestDoor(WorldArea area, Vector2 pos)
+            {
+                float best = 9999f;
+                foreach (Door d in _doors)
+                    if (d.areaA == area.id || d.areaB == area.id) best = Mathf.Min(best, Vector2.Distance(pos, d.pos));
+                return best;
+            }
+
             /// <summary>The areas joined to <paramref name="areaId"/> by a gate (either direction), in gate order, no duplicates.</summary>
             public List<string> Neighbours(string areaId)
             {

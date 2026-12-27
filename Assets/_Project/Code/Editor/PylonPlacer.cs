@@ -27,6 +27,14 @@ namespace MaxWorlds.Editor
         private const float Step = 0.5f;
         private const float WallMargin = 2.9f;
         private const float TargetWalkM = 15f;
+        private const float GateApproachM = 10f;
+
+        /// <summary>Lanes a pylon's 2.6 m footprint must never cover, per world: authored walking lanes other guards walk a probe along.
+        /// World 2 a4: MV831World2ColliderAuditTests walks a 1 m CharacterController from (83, 91.6) to (76, 91.6).</summary>
+        private static readonly (string world, Rect lane, string why)[] KeepOut =
+        {
+            ("world2", new Rect(75.5f, 89.6f, 8.5f, 4f), "MV-831 a4 collider-audit probe lane"),
+        };
 
         private sealed class Row
         {
@@ -230,8 +238,15 @@ namespace MaxWorlds.Editor
                         walk = straight;
                     }
                     var probe = new WorldPylon { id = d.id + "_py" + ordinal, x = x, z = z, feeds = d.id };
+                    bool inLane = false;
+                    foreach (var k in KeepOut)
+                        if (k.world == world && new Rect(x - 1.3f, z - 1.3f, 2.6f, 2.6f).Overlaps(k.lane)) { inLane = true; break; }
+                    if (inLane) continue;
                     if (!ctx.GeometryOk(a, probe, strict)) continue;
                     float score = Mathf.Abs(walk - TargetWalkM) + Flavour(world, a, d, pos, mine, ctx);
+                    // keep the approach to every gate clear where there is room: a soft penalty inside GateApproachM (MV-831's audit lane runs in from a gate)
+                    float door = ctx.NearestDoor(a, pos);
+                    if (door < GateApproachM) score += (GateApproachM - door) * 2f;
                     cands.Add((score, x, z, a));
                 }
             }
