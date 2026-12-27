@@ -25,7 +25,22 @@ namespace MaxWorlds.Tests.EditMode
                 if (!l.StartsWith("      \"id\": \"a") || lines[i - 1].TrimEnd('\r') != "    {") continue;
                 int j = i;
                 while (!lines[j].TrimEnd('\r').StartsWith("    }")) j++;
-                string body = string.Join("\n", lines.Skip(i - 1).Take(j - i + 2).Select(x => x.TrimEnd('\r').TrimEnd(',')));
+                // MV-1684: the placer-owned "pylons" key is not part of Lee's sheet object, so it is left out of both sides.
+                var kept = new List<string>();
+                string skipIndent = null;
+                foreach (string raw in lines.Skip(i - 1).Take(j - i + 2))
+                {
+                    string t = raw.TrimEnd('\r').TrimEnd(',');
+                    if (skipIndent != null) { if (t == skipIndent + "]") skipIndent = null; continue; }
+                    if (t.TrimStart().StartsWith("\"pylons\": ["))
+                    {
+                        skipIndent = t.Substring(0, t.Length - t.TrimStart().Length);
+                        if (t.TrimEnd().EndsWith("]")) skipIndent = null;
+                        continue;
+                    }
+                    kept.Add(t);
+                }
+                string body = string.Join("\n", kept);
                 map[l.Trim().Split('"')[3]] = body;
             }
             return map;

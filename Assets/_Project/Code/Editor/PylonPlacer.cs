@@ -28,6 +28,9 @@ namespace MaxWorlds.Editor
         private const float WallMargin = 2.9f;
         private const float TargetWalkM = 15f;
         private const float GateApproachM = 10f;
+        /// <summary>A pylon's centre stays this far from an authored Parts Cache, Rocket Crate, canister or repair bay (MV-1479 holds a cache 1.6 m
+        /// from a pylon body; the 2.6 m footprint adds 1.3 m).</summary>
+        private const float PickupClearM = 3.5f;
 
         /// <summary>Lanes a pylon's 2.6 m footprint must never cover, per world: authored walking lanes other guards walk a probe along.
         /// World 2 a4: MV831World2ColliderAuditTests walks a 1 m CharacterController from (83, 91.6) to (76, 91.6).</summary>
@@ -102,9 +105,9 @@ namespace MaxWorlds.Editor
 
             string patched = Patch(text, cfg, placedByArea, moves);
             if (!Regex.IsMatch(patched, "\"pylonRules\"\\s*:\\s*true"))
-                patched = Regex.Replace(patched, "(\"world\"\\s*:\\s*\"[^\"]*\",(\\r?\\n))", "$1" + " \"pylonRules\": true," + "$2", RegexOptions.None);
+                patched = Regex.Replace(patched, "^([ \\t]*)(\"world\"\\s*:\\s*\"[^\"]*\",)(\\r?\\n)", "$1$2$3$1\"pylonRules\": true,$3", RegexOptions.Multiline);
             if (world == "city" && !Regex.IsMatch(patched, "\"pylonCoverRelaxed\""))
-                patched = Regex.Replace(patched, "(\"pylonRules\": true,(\\r?\\n))", "$1 \"pylonCoverRelaxed\": true,$2");
+                patched = Regex.Replace(patched, "^([ \\t]*)(\"pylonRules\": true,)(\\r?\\n)", "$1$2$3$1\"pylonCoverRelaxed\": true,$3", RegexOptions.Multiline);
             if (patched != text) File.WriteAllText(path, patched, new UTF8Encoding(false));
 
             WriteCsv(Path.Combine(csvDir, world + "_pylons.csv"), world, rows);
@@ -241,7 +244,7 @@ namespace MaxWorlds.Editor
                     bool inLane = false;
                     foreach (var k in KeepOut)
                         if (k.world == world && new Rect(x - 1.3f, z - 1.3f, 2.6f, 2.6f).Overlaps(k.lane)) { inLane = true; break; }
-                    if (inLane) continue;
+                    if (inLane || NearPickup(a, x, z)) continue;
                     if (!ctx.GeometryOk(a, probe, strict)) continue;
                     float score = Mathf.Abs(walk - TargetWalkM) + Flavour(world, a, d, pos, mine, ctx);
                     // keep the approach to every gate clear where there is room: a soft penalty inside GateApproachM (MV-831's audit lane runs in from a gate)
@@ -273,6 +276,20 @@ namespace MaxWorlds.Editor
                 return new Placed { area = c.area, pylon = p };
             }
             return null;
+        }
+
+        private static bool NearPickup(WorldArea a, float x, float z)
+        {
+            var p = new Vector2(x, z);
+            foreach (WorldPartsCache c in a.partsCaches ?? Array.Empty<WorldPartsCache>())
+                if (c != null && Vector2.Distance(p, new Vector2(c.x, c.z)) < PickupClearM) return true;
+            foreach (WorldRocketCrate c in a.rocketCrates ?? Array.Empty<WorldRocketCrate>())
+                if (c != null && Vector2.Distance(p, new Vector2(c.x, c.z)) < PickupClearM) return true;
+            foreach (WorldCanister c in a.canisters ?? Array.Empty<WorldCanister>())
+                if (c != null && Vector2.Distance(p, new Vector2(c.x, c.z)) < PickupClearM) return true;
+            foreach (WorldRepairBay c in a.repairBays ?? Array.Empty<WorldRepairBay>())
+                if (c != null && Vector2.Distance(p, new Vector2(c.x, c.z)) < PickupClearM) return true;
+            return false;
         }
 
         /// <summary>Score adjustments (lower is better): flavour bonuses, and later pylons prefer the side of the device away from the first.</summary>
@@ -353,6 +370,7 @@ namespace MaxWorlds.Editor
                         {
                             float disp = Vector2.Distance(from, new Vector2(x, z));
                             if (disp >= bestD) continue;
+                            if (NearPickup(a, x, z)) continue;
                             p.x = x; p.z = z;
                             if (ctx.Check(a, p).Count > 0) continue;
                             bestD = disp; bx = x; bz = z; found = true;
@@ -423,19 +441,27 @@ namespace MaxWorlds.Editor
                     WorldArea pa = Array.Find(cfg.areas, q => q != null && q.id == areaId);
                     WorldPylon[] list = pa.pylons;
                     int existing = FindKey(text, start, end, "pylons");
+                    // indentation follows the file: the area's own indent, its keys one unit deeper, the pylon fields two
+                    int lineStart = text.LastIndexOf('\n', start) + 1;
+                    string areaIndent = text.Substring(lineStart, start - lineStart);
+                    int firstKey = NextNonSpace(text, start + 1);
+                    int keyLineStart = text.LastIndexOf('\n', firstKey) + 1;
+                    string keyIndent = text.Substring(keyLineStart, firstKey - keyLineStart);
+                    string unit = keyIndent.Length > areaIndent.Length ? keyIndent.Substring(areaIndent.Length) : " ";
+                    string i1 = keyIndent, i2 = keyIndent + unit, i3 = keyIndent + unit + unit;
                     var sb = new StringBuilder();
                     sb.Append("[").Append(nl);
                     for (int k = 0; k < list.Length; k++)
                     {
                         WorldPylon p = list[k];
-                        sb.Append("    {").Append(nl)
-                          .Append("     \"id\": \"").Append(p.id).Append("\",").Append(nl)
-                          .Append("     \"x\": ").Append(F(p.x)).Append(',').Append(nl)
-                          .Append("     \"z\": ").Append(F(p.z)).Append(',').Append(nl)
-                          .Append("     \"feeds\": \"").Append(p.feeds).Append('"').Append(nl)
-                          .Append("    }").Append(k < list.Length - 1 ? "," : "").Append(nl);
+                        sb.Append(i2).Append("{").Append(nl)
+                          .Append(i3).Append("\"id\": \"").Append(p.id).Append("\",").Append(nl)
+                          .Append(i3).Append("\"x\": ").Append(F(p.x)).Append(',').Append(nl)
+                          .Append(i3).Append("\"z\": ").Append(F(p.z)).Append(',').Append(nl)
+                          .Append(i3).Append("\"feeds\": \"").Append(p.feeds).Append('"').Append(nl)
+                          .Append(i2).Append("}").Append(k < list.Length - 1 ? "," : "").Append(nl);
                     }
-                    sb.Append("   ]");
+                    sb.Append(i1).Append("]");
                     if (existing >= 0)
                     {
                         int vs = text.IndexOf('[', existing);
@@ -445,7 +471,7 @@ namespace MaxWorlds.Editor
                     {
                         int back = end - 1;
                         while (char.IsWhiteSpace(text[back])) back--;
-                        edits.Add((back + 1, 0, "," + nl + "   \"pylons\": " + sb));
+                        edits.Add((back + 1, 0, "," + nl + i1 + "\"pylons\": " + sb));
                     }
                 }
                 if (moves.Count > 0)
