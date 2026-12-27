@@ -37,11 +37,25 @@ namespace MaxWorlds.Factories
         /// cycles with room to spare).</summary>
         public enum BuildStage { None, Standby, Frame, Plates, Done }
 
-        // Lee's first-pass numbers (17 Oct, Cradle tab) — tuning comes after a play, not this ticket.
-        public const float BuildSeconds = 4.0f;
-        public const float FrameAtSeconds = 1.5f;
-        public const float PlatesAtSeconds = 3.0f;
-        public const int MaxAliveSpawned = 6;
+        // MV-1683: build time and alive cap are per-instance, read from the device production table for the
+        // cradle's own area (DeviceProduction.cradleIntervalSeconds / cradleAliveCap). The frame / plates stages
+        // keep their 1.5/4 and 3.0/4 ratios of the build.
+        private DeviceProduction _production = new DeviceProduction();
+        private int _prodArea = 1;
+        private int _prodAreaCount = 1;
+
+        /// <summary>MV-1683: binds this cradle to its world's production table and the area it sits in.</summary>
+        public void SetProduction(DeviceProduction production, int area, int areaCount)
+        {
+            _production = production ?? new DeviceProduction();
+            _prodArea = Mathf.Max(1, area);
+            _prodAreaCount = Mathf.Max(1, areaCount);
+        }
+
+        public float BuildSeconds => Mathf.Max(0.1f, DeviceProduction.At(_production.cradleIntervalSeconds, _prodArea, _prodAreaCount));
+        public float FrameAtSeconds => BuildSeconds * (1.5f / 4f);
+        public float PlatesAtSeconds => BuildSeconds * (3.0f / 4f);
+        public int MaxAliveSpawned => DeviceProduction.AtInt(_production.cradleAliveCap, _prodArea, _prodAreaCount);
 
         /// <summary>MV-1297 (Lee-approved 27 Oct): a cradle builds only while Max is within this of it —
         /// measured horizontally, "(same level)", the same ignore-Y convention Replicator's own queue
@@ -259,6 +273,7 @@ namespace MaxWorlds.Factories
             _health = new DestructibleHealth(_threatHp > 0f ? _threatHp : CradleHealth);
             _health.Destroyed += OnDestroyed;
             _spawner = GetComponent<EnemySpawner>();
+            _spawner.UseFlatLiveCap();   // MV-1683: the shed table row is not this device's cap
             _spawner.Stop();
 
             BuildVisual();
