@@ -41,6 +41,7 @@ namespace MaxWorlds.Tests.EditMode
             WeaponSystemState.Reset();   // also resets RigState and RigBoard back to World 1
             PendingMorphingModule.Reset();
             PickupWallet.Reset();
+            Time.timeScale = 1f;   // MV-1688: WeaponsScreen.Open() freezes time and this fixture never closes it; the leak dirtied ProjectSettings/TimeManager.asset after shard 2 and made cc-verify finish stale
         }
 
         [Test]
