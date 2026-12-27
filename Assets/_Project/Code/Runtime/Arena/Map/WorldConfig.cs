@@ -1614,6 +1614,11 @@ namespace MaxWorlds.Arena
         public string world = "Untitled World";
         public string revision;
 
+        /// <summary>MV-1684: true on the five shipped world configs. Makes <see cref="MapValidation.ValidateWorldConfig"/> hold every
+        /// pylon that feeds a device to <see cref="PylonPlacementRules"/>. Off by default so a hand-built test world with a pylon
+        /// 4 m from its relay (the MV-1294 / MV-1304 / MV-1592 fixtures) still loads.</summary>
+        public bool pylonRules;
+
         /// <summary>MV-741: the fixed word the Invasion Dial shows for the current pressure on THIS
         /// world (e.g. World 2's "FLOOD"), replacing the default three-band INVASION/INFESTATION/
         /// DOMINATION cycle a world that leaves this empty (World 1) still gets. Same "empty means not

@@ -1,6 +1,7 @@
 {
   "$schema": "MaxVsTheWorlds/world-config@0.6-draft",
   "world": "World 2 \u2014 Stormdrain",
+  "pylonRules": true,
   "revision": "WORLD 2 V14 2026-12-14: Lee's V14 sheet edits (booster spots authored per replicator, a6/a7/a9/a14/a19/a21/a31 changes, a31 re-authored; 37 a31 robots nudged <=0.2 m off cover and 1 boxed-in Sludge Drone removed to meet MinGarrisonCoverGap). Built on WORLD 2 V11 2026-10-07: ten new areas a22-a31 appended after",
   "note": "DESIGN v1 2026-09-07 \u2014 authored by the build chat from the World 2 brief; not yet approved",
   "units": "1 world unit = 1 metre",
@@ -903,6 +904,14 @@
           "z": 121.5,
           "level": 0
         }
+      ],
+      "pylons": [
+        {
+          "id": "a2_rep1_py1",
+          "x": 41,
+          "z": 108.5,
+          "feeds": "a2_rep1"
+        }
       ]
     },
     {
@@ -1095,6 +1104,14 @@
           "x": 76.5,
           "z": 118.5,
           "level": 0
+        }
+      ],
+      "pylons": [
+        {
+          "id": "a3_rep1_py1",
+          "x": 71,
+          "z": 107,
+          "feeds": "a3_rep1"
         }
       ]
     },
@@ -1298,6 +1315,14 @@
           "x": 92.5,
           "z": 94.5,
           "level": 0
+        }
+      ],
+      "pylons": [
+        {
+          "id": "a4_rep1_py1",
+          "x": 91,
+          "z": 90,
+          "feeds": "a4_rep1"
         }
       ]
     },
@@ -1700,6 +1725,20 @@
           "z": 97.5,
           "level": 0
         }
+      ],
+      "pylons": [
+        {
+          "id": "a6_rep1_py1",
+          "x": 142,
+          "z": 77,
+          "feeds": "a6_rep1"
+        },
+        {
+          "id": "a6_rep2_py1",
+          "x": 143,
+          "z": 97,
+          "feeds": "a6_rep2"
+        }
       ]
     },
     {
@@ -1847,6 +1886,14 @@
           "x": 173.5,
           "z": 91.5,
           "level": 0
+        }
+      ],
+      "pylons": [
+        {
+          "id": "a7_rep1_py1",
+          "x": 165,
+          "z": 91,
+          "feeds": "a7_rep1"
         }
       ]
     },
@@ -2089,6 +2136,14 @@
           "z": 93.5,
           "level": 0
         }
+      ],
+      "pylons": [
+        {
+          "id": "a8_rep1_py1",
+          "x": 194,
+          "z": 86,
+          "feeds": "a8_rep1"
+        }
       ]
     },
     {
@@ -2291,6 +2346,14 @@
           "x": 218.5,
           "z": 78.5,
           "level": 0
+        }
+      ],
+      "pylons": [
+        {
+          "id": "a9_rep1_py1",
+          "x": 208,
+          "z": 82,
+          "feeds": "a9_rep1"
         }
       ]
     },
@@ -3459,6 +3522,26 @@
           "z": 116.5,
           "level": 1
         }
+      ],
+      "pylons": [
+        {
+          "id": "a11_rep2_py1",
+          "x": 229,
+          "z": 107,
+          "feeds": "a11_rep2"
+        },
+        {
+          "id": "a11_rep3_py1",
+          "x": 232,
+          "z": 117,
+          "feeds": "a11_rep3"
+        },
+        {
+          "id": "a11_rep1_py1",
+          "x": 243,
+          "z": 117,
+          "feeds": "a11_rep1"
+        }
       ]
     },
     {
@@ -3701,6 +3784,32 @@
           "x": 256.5,
           "z": 116.5,
           "level": 1
+        }
+      ],
+      "pylons": [
+        {
+          "id": "a12_rep1_py1",
+          "x": 254,
+          "z": 95,
+          "feeds": "a12_rep1"
+        },
+        {
+          "id": "a12_rep2_py1",
+          "x": 256,
+          "z": 117,
+          "feeds": "a12_rep2"
+        },
+        {
+          "id": "a13_rep1_py1",
+          "x": 267,
+          "z": 98,
+          "feeds": "a13_rep1"
+        },
+        {
+          "id": "a13_rep2_py1",
+          "x": 263,
+          "z": 109.5,
+          "feeds": "a13_rep2"
         }
       ]
     },
@@ -4959,6 +5068,50 @@
           "z": 115.5,
           "level": 0
         }
+      ],
+      "pylons": [
+        {
+          "id": "a14_rep1_py1",
+          "x": 309,
+          "z": 111,
+          "feeds": "a14_rep1"
+        },
+        {
+          "id": "a14_rep5_py1",
+          "x": 318,
+          "z": 95,
+          "feeds": "a14_rep5"
+        },
+        {
+          "id": "a13_rep6_py1",
+          "x": 305,
+          "z": 94.5,
+          "feeds": "a13_rep6"
+        },
+        {
+          "id": "a13_rep21_py1",
+          "x": 307,
+          "z": 103,
+          "feeds": "a13_rep21"
+        },
+        {
+          "id": "a14_rep2_py1",
+          "x": 333,
+          "z": 106,
+          "feeds": "a14_rep2"
+        },
+        {
+          "id": "a14_rep3_py1",
+          "x": 317.5,
+          "z": 107,
+          "feeds": "a14_rep3"
+        },
+        {
+          "id": "a14_rep4_py1",
+          "x": 326.5,
+          "z": 95,
+          "feeds": "a14_rep4"
+        }
       ]
     },
     {
@@ -5885,6 +6038,14 @@
           "z": 107.5,
           "level": 1
         }
+      ],
+      "pylons": [
+        {
+          "id": "a10_rep1_py1",
+          "x": 186.5,
+          "z": 115.5,
+          "feeds": "a10_rep1"
+        }
       ]
     },
     {
@@ -6279,6 +6440,44 @@
           "x": 62.5,
           "z": 76.5,
           "level": 0
+        }
+      ],
+      "pylons": [
+        {
+          "id": "a18_rep1_py1",
+          "x": 54,
+          "z": 91.5,
+          "feeds": "a18_rep1"
+        },
+        {
+          "id": "a18_rep1_py2",
+          "x": 62,
+          "z": 91.5,
+          "feeds": "a18_rep1"
+        },
+        {
+          "id": "a18_rep2_py1",
+          "x": 71,
+          "z": 90,
+          "feeds": "a18_rep2"
+        },
+        {
+          "id": "a18_rep2_py2",
+          "x": 69,
+          "z": 65,
+          "feeds": "a18_rep2"
+        },
+        {
+          "id": "a19_rep5_py2",
+          "x": 57.5,
+          "z": 72,
+          "feeds": "a19_rep5"
+        },
+        {
+          "id": "a19_rep6_py2",
+          "x": 66.5,
+          "z": 74,
+          "feeds": "a19_rep6"
         }
       ]
     },
@@ -6718,6 +6917,50 @@
           "z": 22.5,
           "level": 0
         }
+      ],
+      "pylons": [
+        {
+          "id": "a19_rep1_py1",
+          "x": 51,
+          "z": 27,
+          "feeds": "a19_rep1"
+        },
+        {
+          "id": "a19_rep1_py2",
+          "x": 43,
+          "z": 35,
+          "feeds": "a19_rep1"
+        },
+        {
+          "id": "a19_rep3_py1",
+          "x": 43,
+          "z": 59,
+          "feeds": "a19_rep3"
+        },
+        {
+          "id": "a19_rep3_py2",
+          "x": 49,
+          "z": 53,
+          "feeds": "a19_rep3"
+        },
+        {
+          "id": "a19_rep2_py2",
+          "x": 52.5,
+          "z": 36,
+          "feeds": "a19_rep2"
+        },
+        {
+          "id": "a19_rep4_py1",
+          "x": 45.5,
+          "z": 44.5,
+          "feeds": "a19_rep4"
+        },
+        {
+          "id": "a19_rep4_py2",
+          "x": 43,
+          "z": 25,
+          "feeds": "a19_rep4"
+        }
       ]
     },
     {
@@ -6859,6 +7102,38 @@
           "x": 90.5,
           "z": 43.5,
           "level": 0
+        }
+      ],
+      "pylons": [
+        {
+          "id": "a19_rep2_py1",
+          "x": 78.5,
+          "z": 34,
+          "feeds": "a19_rep2"
+        },
+        {
+          "id": "a19_rep6_py1",
+          "x": 78.5,
+          "z": 52,
+          "feeds": "a19_rep6"
+        },
+        {
+          "id": "a19_rep7_py1",
+          "x": 87.5,
+          "z": 34,
+          "feeds": "a19_rep7"
+        },
+        {
+          "id": "a19_rep7_py2",
+          "x": 87.5,
+          "z": 42,
+          "feeds": "a19_rep7"
+        },
+        {
+          "id": "a19_rep5_py1",
+          "x": 87.5,
+          "z": 52,
+          "feeds": "a19_rep5"
         }
       ]
     },
@@ -8948,6 +9223,56 @@
           "z": -1.5,
           "level": 0
         }
+      ],
+      "pylons": [
+        {
+          "id": "a21_rep1_py1",
+          "x": 112,
+          "z": -7,
+          "feeds": "a21_rep1"
+        },
+        {
+          "id": "a21_rep1_py2",
+          "x": 95,
+          "z": 7,
+          "feeds": "a21_rep1"
+        },
+        {
+          "id": "a21_rep2_py1",
+          "x": 148,
+          "z": -7,
+          "feeds": "a21_rep2"
+        },
+        {
+          "id": "a21_rep2_py2",
+          "x": 165,
+          "z": 7,
+          "feeds": "a21_rep2"
+        },
+        {
+          "id": "a21_rep3_py1",
+          "x": 150.5,
+          "z": 53,
+          "feeds": "a21_rep3"
+        },
+        {
+          "id": "a21_rep3_py2",
+          "x": 149,
+          "z": 61,
+          "feeds": "a21_rep3"
+        },
+        {
+          "id": "a21_rep4_py1",
+          "x": 105,
+          "z": 44.5,
+          "feeds": "a21_rep4"
+        },
+        {
+          "id": "a21_rep4_py2",
+          "x": 113.5,
+          "z": 56,
+          "feeds": "a21_rep4"
+        }
       ]
     },
     {
@@ -9810,6 +10135,32 @@
           "z": -10.5,
           "level": 0
         }
+      ],
+      "pylons": [
+        {
+          "id": "a23_rep1_py1",
+          "x": 199,
+          "z": 4.5,
+          "feeds": "a23_rep1"
+        },
+        {
+          "id": "a23_rep1_py2",
+          "x": 175.5,
+          "z": 21.5,
+          "feeds": "a23_rep1"
+        },
+        {
+          "id": "a23_rep2_py1",
+          "x": 183,
+          "z": 2.5,
+          "feeds": "a23_rep2"
+        },
+        {
+          "id": "a23_rep2_py2",
+          "x": 191,
+          "z": 2.5,
+          "feeds": "a23_rep2"
+        }
       ]
     },
     {
@@ -10382,6 +10733,32 @@
           "x": 244.5,
           "z": -8.5,
           "level": 0
+        }
+      ],
+      "pylons": [
+        {
+          "id": "a24_rep1_py1",
+          "x": 221,
+          "z": -6,
+          "feeds": "a24_rep1"
+        },
+        {
+          "id": "a24_rep1_py2",
+          "x": 231.5,
+          "z": 18,
+          "feeds": "a24_rep1"
+        },
+        {
+          "id": "a24_rep2_py1",
+          "x": 233.5,
+          "z": -6.5,
+          "feeds": "a24_rep2"
+        },
+        {
+          "id": "a24_rep2_py2",
+          "x": 241,
+          "z": 13,
+          "feeds": "a24_rep2"
         }
       ]
     },
@@ -11532,6 +11909,20 @@
           "z": 51.5,
           "level": 0
         }
+      ],
+      "pylons": [
+        {
+          "id": "a26_rep1_py1",
+          "x": 234.5,
+          "z": 62,
+          "feeds": "a26_rep1"
+        },
+        {
+          "id": "a26_rep1_py2",
+          "x": 238,
+          "z": 54.5,
+          "feeds": "a26_rep1"
+        }
       ]
     },
     {
@@ -12463,6 +12854,50 @@
           "z": 45.5,
           "level": 0
         }
+      ],
+      "pylons": [
+        {
+          "id": "a27_rep2_py1",
+          "x": 286,
+          "z": 77,
+          "feeds": "a27_rep2"
+        },
+        {
+          "id": "a27_rep3_py1",
+          "x": 265,
+          "z": 47,
+          "feeds": "a27_rep3"
+        },
+        {
+          "id": "a27_rep4_py1",
+          "x": 284.5,
+          "z": 47,
+          "feeds": "a27_rep4"
+        },
+        {
+          "id": "a27_rep1_py1",
+          "x": 262,
+          "z": 54.5,
+          "feeds": "a27_rep1"
+        },
+        {
+          "id": "a27_rep1_py2",
+          "x": 284,
+          "z": 63,
+          "feeds": "a27_rep1"
+        },
+        {
+          "id": "a27_rep2_py2",
+          "x": 265.5,
+          "z": 62,
+          "feeds": "a27_rep2"
+        },
+        {
+          "id": "a27_rep3_py2",
+          "x": 253,
+          "z": 70,
+          "feeds": "a27_rep3"
+        }
       ]
     },
     {
@@ -13078,6 +13513,38 @@
           "x": 278.5,
           "z": 13.5,
           "level": 0
+        }
+      ],
+      "pylons": [
+        {
+          "id": "a28_rep1_py1",
+          "x": 259.5,
+          "z": 41,
+          "feeds": "a28_rep1"
+        },
+        {
+          "id": "a28_rep1_py2",
+          "x": 270,
+          "z": 37,
+          "feeds": "a28_rep1"
+        },
+        {
+          "id": "a28_rep2_py1",
+          "x": 285,
+          "z": 30,
+          "feeds": "a28_rep2"
+        },
+        {
+          "id": "a28_rep2_py2",
+          "x": 272,
+          "z": 16.5,
+          "feeds": "a28_rep2"
+        },
+        {
+          "id": "a27_rep4_py2",
+          "x": 282,
+          "z": 37.5,
+          "feeds": "a27_rep4"
         }
       ]
     },
@@ -14363,6 +14830,20 @@
           "x": 322.5,
           "z": -10.5,
           "level": 0
+        }
+      ],
+      "pylons": [
+        {
+          "id": "a30_rep1_py1",
+          "x": 323,
+          "z": 5,
+          "feeds": "a30_rep1"
+        },
+        {
+          "id": "a30_rep1_py2",
+          "x": 308.5,
+          "z": -3,
+          "feeds": "a30_rep1"
         }
       ]
     },

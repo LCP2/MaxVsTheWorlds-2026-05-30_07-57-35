@@ -964,7 +964,7 @@ namespace MaxWorlds.Arena
         /// resolve to a single physical opening: the midpoint of the two, which
         /// <see cref="MapValidation.ValidateWorldConfig"/> has already proven sits inside the walls'
         /// shared span with room for the gate's full width.</summary>
-        private static void ResolveDoorPosition(WorldArea from, Wall fromWall, float fromPos,
+        internal static void ResolveDoorPosition(WorldArea from, Wall fromWall, float fromPos,
                                                  WorldArea to, Wall toWall, float toPos,
                                                  out float x, out float z)
         {

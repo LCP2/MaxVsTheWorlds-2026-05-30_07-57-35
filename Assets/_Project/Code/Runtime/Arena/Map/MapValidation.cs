@@ -595,6 +595,7 @@ namespace MaxWorlds.Arena
             WorldReachability(cfg, violations);
             WorldPylonReachability(cfg, violations);
             WorldPylonGuns(cfg, violations);
+            WorldPylonPlacement(cfg, violations);
             WorldVerticality(cfg, violations);
             WorldBridges(cfg, violations);
             WorldChallengePads(cfg, violations);
@@ -1446,6 +1447,23 @@ namespace MaxWorlds.Arena
         /// no pylons joins D once its own area is reached); gates/hatches open on start/primary/sluice, on a
         /// condition already satisfied by D, or on area-entered:X once X is reached; never never opens.
         /// Any device with pylons left outside D is a violation, as is a <c>feeds</c> naming no device.</summary>
+        /// <summary>MV-1684: every pylon that feeds a device meets <see cref="PylonPlacementRules"/> (shipped configs only: <see cref="WorldConfig.pylonRules"/>).</summary>
+        private static void WorldPylonPlacement(WorldConfig cfg, List<string> violations)
+        {
+            if (!cfg.pylonRules) return;
+            PylonPlacementRules.Context ctx = PylonPlacementRules.Begin(cfg);
+            foreach (WorldArea a in cfg.areas)
+            {
+                if (a?.pylons == null) continue;
+                foreach (WorldPylon p in a.pylons)
+                {
+                    if (p == null) continue;
+                    foreach (string reason in ctx.Check(a, p))
+                        violations.Add($"world {cfg.world} area {a.id} pylon {p.id} feeds {p.feeds}: {reason}");
+                }
+            }
+        }
+
         /// <summary>MV-1682: a pylon carries at most 3 guns, each spiker / laser / missile.</summary>
         private static void WorldPylonGuns(WorldConfig cfg, List<string> violations)
         {
@@ -1463,6 +1481,14 @@ namespace MaxWorlds.Arena
                             violations.Add($"world {cfg.world} area {a.id}: pylon {p.id} has unrecognised gun '{g}' (spiker, laser or missile)");
                 }
             }
+        }
+
+        /// <summary>MV-1684: the MV-1680 reachability walk on its own, for the Editor-only PylonPlacer (empty = every pylon reachable).</summary>
+        public static List<string> PylonReachabilityViolations(WorldConfig cfg)
+        {
+            var v = new List<string>();
+            WorldPylonReachability(cfg, v);
+            return v;
         }
 
         private static void WorldPylonReachability(WorldConfig cfg, List<string> violations)
