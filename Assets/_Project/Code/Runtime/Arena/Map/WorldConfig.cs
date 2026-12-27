@@ -1416,6 +1416,17 @@ namespace MaxWorlds.Arena
         /// fallen ones rebuild. 0 = rule off.</summary>
         public float linkedPylonWindowSeconds = 0f;
 
+        /// <summary>MV-1686: pylons in areas before this carry no guns; from it on, one gun. 0 = gate off.</summary>
+        public int pylonGunsFromArea = 0;
+        /// <summary>MV-1686: from this area the one pylon gun is a Laser. 0 = off.</summary>
+        public int pylonLaserFromArea = 0;
+        /// <summary>MV-1686: from this area the one pylon gun is a Missile. 0 = off.</summary>
+        public int pylonMissileFromArea = 0;
+        /// <summary>MV-1686: a shed in an area before this must not be mobile. 0 = gate off.</summary>
+        public int mobileShedsFromArea = 0;
+        /// <summary>MV-1686: every shed is fed by exactly this many pylons, in its own (or the adjacent) area. 0 = off.</summary>
+        public int pylonsPerShed = 0;
+
         /// <summary>Elevation, in metres, a <see cref="WorldDeck"/> builds at when it doesn't author its
         /// own <see cref="WorldDeck.height"/> (MV-692).</summary>
         public float deckHeight = 2.5f;

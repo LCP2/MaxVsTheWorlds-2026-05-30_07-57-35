@@ -41,7 +41,7 @@ namespace MaxWorlds.Editor
 
         private sealed class Row
         {
-            public string world, area, pylonId, feeds, note, after;
+            public string world, area, pylonId, feeds, note, after, guns;
             public float x, z, walking, straight;
             public bool moved, hand, hasPos;
         }
@@ -102,16 +102,29 @@ namespace MaxWorlds.Editor
                     var pos = new Vector2(p.x, p.z);
                     float? w = ctx.WalkingAny(a, pos, dev);
                     rows.Add(new Row { world = world, area = a.id, pylonId = p.id, feeds = p.feeds, x = p.x, z = p.z, walking = w.HasValue ? Mathf.Max(w.Value, Vector2.Distance(pos, dev.pos)) : Vector2.Distance(pos, dev.pos), // no route on the path grid: the straight line is the lower bound
-                        straight = Vector2.Distance(pos, dev.pos), moved = moves.ContainsKey(p.id), hasPos = true, after = p.after });
+                        straight = Vector2.Distance(pos, dev.pos), moved = moves.ContainsKey(p.id), hasPos = true, after = p.after, guns = string.Join("|", p.guns ?? Array.Empty<string>()) });
                 }
 
+            // MV-1686: World 1 gun pass - deterministic, positions untouched; the guns come from WorldPacingRules (config dials)
+            var gunsById = new Dictionary<string, string[]>();
+            if (world == "world1")
+                foreach (WorldArea a in cfg.areas)
+                    foreach (WorldPylon p in a?.pylons ?? Array.Empty<WorldPylon>())
+                    {
+                        string[] g = WorldPacingRules.PylonGunsFor(cfg.dials, WorldPacingRules.AreaNumber(a.id));
+                        if (p == null || g == null) continue;
+                        p.guns = g;
+                        gunsById[p.id] = g;
+                    }
+
             string patched = Patch(text, cfg, placedByArea, moves);
+            if (gunsById.Count > 0) patched = PatchGuns(patched, gunsById);
             if (afters.Count > 0) patched = PatchAfter(patched, afters);
             if (!Regex.IsMatch(patched, "\"pylonRules\"\\s*:\\s*true"))
                 patched = Regex.Replace(patched, "^([ \\t]*)(\"world\"\\s*:\\s*\"[^\"]*\",)(\\r?\\n)", "$1$2$3$1\"pylonRules\": true,$3", RegexOptions.Multiline);
             if (patched != text) File.WriteAllText(path, patched, new UTF8Encoding(false));
 
-            WriteCsv(Path.Combine(csvDir, world + "_pylons.csv"), world, rows, world == "city");
+            WriteCsv(Path.Combine(csvDir, world + "_pylons.csv"), world, rows, world == "city", world == "world1");
             report.AppendLine($"{world}: {rows.FindAll(r => !r.hand).Count} pylon rows, {handCount} device(s) NEEDS HAND PLACEMENT" + (world == "city" ? $", {moves.Count} moved" : ""));
             foreach (Row r in rows) if (r.hand) report.AppendLine($"  NEEDS HAND PLACEMENT {r.feeds} (area {r.area}) {r.note}");
             return handCount;
@@ -474,6 +487,40 @@ namespace MaxWorlds.Editor
             return text;
         }
 
+        /// <summary>MV-1686: writes <c>"guns": ["laser"]</c> into each named pylon object (replacing an existing array), touching nothing else.
+        /// An empty list removes nothing and adds nothing (no guns is the default).</summary>
+        private static string PatchGuns(string text, Dictionary<string, string[]> guns)
+        {
+            string nl = text.Contains("\r\n") ? "\r\n" : "\n";
+            var ids = new List<string>(guns.Keys);
+            ids.Sort(string.CompareOrdinal);
+            foreach (string pid in ids)
+            {
+                string[] g = guns[pid];
+                if (g.Length == 0) continue;
+                string arr = "[" + string.Join(", ", Array.ConvertAll(g, x => "\"" + x + "\"")) + "]";
+                Match m = Regex.Match(text, "\"id\"\\s*:\\s*\"" + Regex.Escape(pid) + "\"");
+                if (!m.Success) throw new InvalidOperationException("pylon " + pid + " not found for gun patching");
+                int objStart = text.LastIndexOf('{', m.Index);
+                int objEnd = MatchClose(text, objStart);
+                string obj = text.Substring(objStart, objEnd - objStart + 1);
+                Match ex = Regex.Match(obj, "\"guns\"\\s*:\\s*\\[[^\\]]*\\]");
+                if (ex.Success)
+                {
+                    int vs = objStart + ex.Index + ex.Value.IndexOf('[');
+                    text = text.Substring(0, vs) + arr + text.Substring(objStart + ex.Index + ex.Length);
+                    continue;
+                }
+                Match fm = Regex.Match(obj, "\"feeds\"\\s*:\\s*\"[^\"]*\"");
+                if (!fm.Success) throw new InvalidOperationException("pylon " + pid + " has no feeds to add guns after");
+                int lineStart = obj.LastIndexOf('\n', fm.Index) + 1;
+                string lead = obj.Substring(lineStart, fm.Index - lineStart);
+                string sep = string.IsNullOrWhiteSpace(lead) && lineStart > 0 ? nl + lead : " ";
+                text = text.Insert(objStart + fm.Index + fm.Length, "," + sep + "\"guns\": " + arr);
+            }
+            return text;
+        }
+
         // ---------------------------------------------------------------- Reef drift (MV-1685)
 
         /// <summary>A Reef pylon on a current lane drifts, so BOTH ends of its span must pass the placement rules. One that fails moves to
@@ -594,13 +641,13 @@ namespace MaxWorlds.Editor
 
         private static string F(float v) => v.ToString("0.##", CultureInfo.InvariantCulture);
 
-        private static void WriteCsv(string path, string world, List<Row> rows, bool withAfter)
+        private static void WriteCsv(string path, string world, List<Row> rows, bool withAfter, bool withGuns = false)
         {
-            var sb = new StringBuilder("world,area,pylonId,feeds,x,z,walkingM,straightM,moved" + (withAfter ? ",after" : "") + "\r\n");
+            var sb = new StringBuilder("world,area,pylonId,feeds,x,z,walkingM,straightM,moved" + (withAfter ? ",after" : "") + (withGuns ? ",guns" : "") + "\r\n");
             foreach (Row r in rows)
             {
-                if (r.hand) sb.Append($"{world},{r.area},NEEDS HAND PLACEMENT,{r.feeds},,,,,{(withAfter ? "," : "")}\r\n");
-                else sb.Append($"{world},{r.area},{r.pylonId},{r.feeds},{F(r.x)},{F(r.z)},{F(r.walking)},{F(r.straight)},{(r.moved ? 1 : 0)}{(withAfter ? "," + r.after : "")}\r\n");
+                if (r.hand) sb.Append($"{world},{r.area},NEEDS HAND PLACEMENT,{r.feeds},,,,,{(withAfter ? "," : "")}{(withGuns ? "," : "")}\r\n");
+                else sb.Append($"{world},{r.area},{r.pylonId},{r.feeds},{F(r.x)},{F(r.z)},{F(r.walking)},{F(r.straight)},{(r.moved ? 1 : 0)}{(withAfter ? "," + r.after : "")}{(withGuns ? "," + r.guns : "")}\r\n");
             }
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
         }

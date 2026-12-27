@@ -28,6 +28,11 @@
   "threatGrowth": 0.1,
   "threatRampEnd": 1.5,
   "threatDamageRampEnd": 1.0,
+  "pylonGunsFromArea": 12,
+  "pylonLaserFromArea": 18,
+  "pylonMissileFromArea": 25,
+  "mobileShedsFromArea": 20,
+  "pylonsPerShed": 1,
   "band": {
    "up": 0.4,
    "down": -0.15
@@ -2973,7 +2978,8 @@
      "id": "a12_shed_py1",
      "x": 150,
      "z": 41,
-     "feeds": "a12_shed"
+     "feeds": "a12_shed",
+     "guns": ["spiker"]
     }
    ]
   },
@@ -3635,7 +3641,8 @@
      "id": "a15_shed_py1",
      "x": 165,
      "z": 88,
-     "feeds": "a15_shed"
+     "feeds": "a15_shed",
+     "guns": ["spiker"]
     }
    ]
   },
@@ -3876,7 +3883,8 @@
      "id": "a16_shed_py1",
      "x": 173,
      "z": 118,
-     "feeds": "a16_shed"
+     "feeds": "a16_shed",
+     "guns": ["spiker"]
     }
    ]
   },
@@ -4038,7 +4046,7 @@
      "x": 205.0,
      "z": 105.9,
      "produces": "mixed",
-     "mobile": true
+     "mobile": false
     }
    ],
    "shedFittings": "laser",
@@ -4305,7 +4313,8 @@
      "id": "a18_shed_py1",
      "x": 217.5,
      "z": 99.5,
-     "feeds": "a18_shed"
+     "feeds": "a18_shed",
+     "guns": ["laser"]
     }
    ]
   },
@@ -4329,7 +4338,7 @@
      "x": 199.0,
      "z": 67.0,
      "produces": "mixed",
-     "mobile": true
+     "mobile": false
     }
    ],
    "shedFittings": "laser",
@@ -4546,7 +4555,8 @@
      "id": "a19_shed_py1",
      "x": 212,
      "z": 62,
-     "feeds": "a19_shed"
+     "feeds": "a19_shed",
+     "guns": ["laser"]
     }
    ]
   },
@@ -4885,7 +4895,8 @@
      "id": "a20_shed_py1",
      "x": 217,
      "z": 31.5,
-     "feeds": "a20_shed"
+     "feeds": "a20_shed",
+     "guns": ["laser"]
     }
    ]
   },
@@ -5156,7 +5167,8 @@
      "id": "a21_shed_py1",
      "x": 248.5,
      "z": -1.5,
-     "feeds": "a21_shed"
+     "feeds": "a21_shed",
+     "guns": ["laser"]
     }
    ]
   },
@@ -5592,7 +5604,8 @@
      "id": "a22_shed_py1",
      "x": 252,
      "z": 43,
-     "feeds": "a22_shed"
+     "feeds": "a22_shed",
+     "guns": ["laser"]
     }
    ]
   },
@@ -6328,7 +6341,8 @@
      "id": "a23_shed_py1",
      "x": 242.5,
      "z": 78.5,
-     "feeds": "a23_shed"
+     "feeds": "a23_shed",
+     "guns": ["laser"]
     }
    ]
   },
@@ -6559,7 +6573,8 @@
      "id": "a24_shed_py1",
      "x": 239,
      "z": 121,
-     "feeds": "a24_shed"
+     "feeds": "a24_shed",
+     "guns": ["laser"]
     }
    ]
   },
@@ -7020,13 +7035,15 @@
      "id": "a25_shed_py1",
      "x": 283,
      "z": 121,
-     "feeds": "a25_shed"
+     "feeds": "a25_shed",
+     "guns": ["missile"]
     },
     {
      "id": "a26_shed_py1",
      "x": 264,
      "z": 92,
-     "feeds": "a26_shed"
+     "feeds": "a26_shed",
+     "guns": ["missile"]
     }
    ]
   },
@@ -7765,7 +7782,8 @@
      "id": "a27_shed_py1",
      "x": 269,
      "z": 32,
-     "feeds": "a27_shed"
+     "feeds": "a27_shed",
+     "guns": ["missile"]
     }
    ]
   },
@@ -8714,7 +8732,8 @@
      "id": "a29_shed_py1",
      "x": 325,
      "z": 69,
-     "feeds": "a29_shed"
+     "feeds": "a29_shed",
+     "guns": ["missile"]
     }
    ]
   },

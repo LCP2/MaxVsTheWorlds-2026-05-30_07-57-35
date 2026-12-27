@@ -597,6 +597,7 @@ namespace MaxWorlds.Arena
             WorldPylonGuns(cfg, violations);
             WorldPylonPlacement(cfg, violations);
             WorldPylonChains(cfg, violations);
+            WorldPacing(cfg, violations);
             WorldVerticality(cfg, violations);
             WorldBridges(cfg, violations);
             WorldChallengePads(cfg, violations);
@@ -1513,6 +1514,54 @@ namespace MaxWorlds.Arena
                         }
                     }
                     finally { p.x = ox; p.z = oz; }
+                }
+            }
+        }
+
+        /// <summary>MV-1686: World 1 pacing gates (all off when the dials are 0).</summary>
+        private static void WorldPacing(WorldConfig cfg, List<string> violations)
+        {
+            WorldDials d = cfg.dials;
+            if (d == null || cfg.areas == null) return;
+            foreach (WorldArea a in cfg.areas)
+            {
+                if (a == null) continue;
+                int n = WorldPacingRules.AreaNumber(a.id);
+                if (d.mobileShedsFromArea > 0 && !WorldPacingRules.ShedMayBeMobile(d, n))
+                    foreach (WorldShed s in a.Sheds())
+                        if (s.mobile)
+                            violations.Add($"world {cfg.world} area {a.id}: shed {s.id} is mobile, but sheds before area {d.mobileShedsFromArea} must be static");
+                string[] want = WorldPacingRules.PylonGunsFor(d, n);
+                if (want == null || a.pylons == null) continue;
+                foreach (WorldPylon p in a.pylons)
+                {
+                    if (p == null) continue;
+                    string[] have = p.guns ?? Array.Empty<string>();
+                    if (!have.SequenceEqual(want))
+                        violations.Add($"world {cfg.world} area {a.id}: pylon {p.id} guns expected [{string.Join(",", want)}], found [{string.Join(",", have)}]");
+                }
+            }
+            if (d.pylonsPerShed <= 0) return;
+            foreach (WorldArea a in cfg.areas)
+            {
+                if (a == null) continue;
+                WorldShed[] sheds = a.Sheds();
+                for (int i = 0; i < sheds.Length; i++)
+                {
+                    string deviceId = a.ShedId(i, sheds.Length);
+                    int found = 0;
+                    foreach (WorldArea pa in cfg.areas)
+                        if (pa?.pylons != null)
+                            foreach (WorldPylon p in pa.pylons)
+                            {
+                                if (p == null || p.feeds != deviceId) continue;
+                                found++;
+                                // MV-1684's own-area-else-adjacent fallback (Lee, 27 Dec) is the only way a pylon stands elsewhere
+                                if (pa.id != a.id && Math.Abs(WorldPacingRules.AreaNumber(pa.id) - WorldPacingRules.AreaNumber(a.id)) != 1)
+                                    violations.Add($"world {cfg.world}: pylon {p.id} feeds shed {deviceId} (area {a.id}) but stands in non-adjacent area {pa.id}");
+                            }
+                    if (found != d.pylonsPerShed)
+                        violations.Add($"world {cfg.world} area {a.id}: shed {deviceId} is fed by {found} pylon(s), expected exactly {d.pylonsPerShed}");
                 }
             }
         }
