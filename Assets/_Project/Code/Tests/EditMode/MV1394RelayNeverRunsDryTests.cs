@@ -79,12 +79,16 @@ namespace MaxWorlds.Tests.EditMode
             box.OnAreaEntered(1); // Max is in the area: the lone robot is queued
             Assert.IsTrue(head.IsAssignedToReplicator, "setup failure: the lone robot must be queued");
 
-            for (int cycle = 1; cycle <= 10; cycle++)
+            // MV-1683 retarget: the doubling limit is back (device production table), so "forever" is now
+            // the box's own DoublingLimit; capacity 1 (authored) still limits nothing.
+            int limit = box.DoublingLimit;
+            for (int cycle = 1; cycle <= limit; cycle++)
             {
                 head.transform.position = head.ReplicatorSeekTarget; // arrives at slot 0 -> Intake
                 int guard = 0;
                 while (spawner.Emitted < cycle * 2 && guard++ < 2000) box.TickConsumption(0.02f);
                 Assert.AreEqual(cycle * 2, spawner.Emitted, $"cycle {cycle}: the pair must emerge in full (box must not be spent)");
+                if (cycle == limit) break;   // MV-1683: the last allowed pair is not re-queued
 
                 RobotEnemy queued = null;
                 int queuedCount = 0;
@@ -98,7 +102,8 @@ namespace MaxWorlds.Tests.EditMode
                 head = queued;
             }
 
-            Assert.AreEqual(20, spawner.Emitted, "10 completed cycles must have emitted 20 twins");
+            Assert.AreEqual(limit * 2, spawner.Emitted, "every allowed cycle must have emitted its twins");
+            Assert.IsTrue(box.IsSpent, "MV-1683: the box is spent once every allowed doubling is emitted");
         }
     }
 }
