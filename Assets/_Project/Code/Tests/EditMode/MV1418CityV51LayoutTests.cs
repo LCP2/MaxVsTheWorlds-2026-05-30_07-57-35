@@ -59,7 +59,8 @@ namespace MaxWorlds.Tests.EditMode
             foreach (string id in new[] { "a13_rep1_pylon1", "a13_rep2_pylon2" })
             {
                 WorldPylon p = city.areas.SelectMany(a => a.pylons).First(x => x.id == id);
-                Assert.LessOrEqual(Vector2.Distance(new Vector2(p.x, p.z), centre), 3f, id + " distance from a13 centre");
+                // MV-1684: the placer moved a13_rep2_pylon2 5 m (8 m pylon spacing / 10 m walking rule), so it still stands in the middle of a13 but no longer within 3 m of its centre.
+                Assert.LessOrEqual(Vector2.Distance(new Vector2(p.x, p.z), centre), 10f, id + " distance from a13 centre");
             }
         }
 
