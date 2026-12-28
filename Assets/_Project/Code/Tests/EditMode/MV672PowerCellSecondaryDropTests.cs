@@ -3,6 +3,7 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using MaxWorlds.Arena;
 using MaxWorlds.Core;
 using MaxWorlds.Enemies;
 using MaxWorlds.Pickups;
@@ -99,7 +100,7 @@ namespace MaxWorlds.Tests.EditMode
                 KillOneLargeRobot(_director, new Vector3(i, 0f, 0f));
 
             int secondaryDrops = LiveList(_director).Count(p => p.Kind == PickupKind.PowerCellSecondary);
-            int expected = Mathf.FloorToInt(kills / 3f);   // MV-1677: robot-kill ammo drops at a third of the old 1.0 rate
+            int expected = Mathf.FloorToInt(kills * WorldCatalog.Get(0).SecondaryKillDropShare);   // MV-1677 a third; MV-1690 World 1 (no area director = world 0) pays the full share
 
             Assert.That(secondaryDrops, Is.InRange(expected - 1, expected + 1),
                 $"expected ~{expected} Power Cells across {kills} kills at a third of the old 1.0 ratio (MV-1677), got {secondaryDrops}");

@@ -323,6 +323,16 @@ namespace MaxWorlds.Arena
         /// so every world but the City reproduces its current behaviour exactly.</summary>
         public float RocketsPerLargeKill = -1f;
 
+        /// <summary>MV-1690: the share of a large kill's Parts-linked secondary ammo this world drops (MV-1677 set 1/3 for
+        /// every world; Lee found World 1 starved). Defaults to <see cref="MaxWorlds.Pickups.CellEconomyTuning.SecondaryKillDropShare"/>;
+        /// only World 1 raises it. Does not apply to a world's flat <see cref="RocketsPerLargeKill"/> branch's authored value
+        /// beyond the same multiply, so City and Reef (default share) are unchanged.</summary>
+        public float SecondaryKillDropShare = MaxWorlds.Pickups.CellEconomyTuning.SecondaryKillDropShare;
+
+        /// <summary>MV-1690: secondary ammo (Power Cell secondary) one SMALL kill adds to a deterministic accumulator in this
+        /// world (0.2 = one per five small kills). 0 (the default) = small kills drop nothing, as before. Only World 1 sets it.</summary>
+        public float SmallKillSecondaryAmmo;
+
         /// <summary>MV-1478 (Lee, 27 Nov: "after World 2, Parts should have locations"): true = robots in this world
         /// drop NO Parts; each area's Parts sit in a sealed Parts Cache (<see cref="MaxWorlds.Factories.PartsCache"/>)
         /// that opens once the area's own robots are dead. Worlds 3-5 only. Read through this flag, never a world number.</summary>
@@ -681,6 +691,8 @@ namespace MaxWorlds.Arena
                 RigBoardResourcePath = RigBoardLibrary.World1ResourcePath,
                 PrimaryWeapon = WeaponCatalog.PrimaryKind.Rcda,
                 SecondaryWeapon = SecondaryKind.WaterBalloon,
+                SecondaryKillDropShare = 1f,        // MV-1690: World 1 was starved at MV-1677's third
+                SmallKillSecondaryAmmo = 0.2f,      // MV-1690: one secondary per five small kills
                 CarrySecondaryAcrossMorph = false,
                 SecondaryMysteryLockedOnMorph = true,
                 PrimarySplitSeeded = false,

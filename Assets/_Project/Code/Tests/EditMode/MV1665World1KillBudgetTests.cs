@@ -47,7 +47,7 @@ namespace MaxWorlds.Tests.EditMode
                 int rockets = live.FindAll(p => p.Kind == PickupKind.PowerCellSecondary).Count;
 
                 // Base 9edf910: the legacy roll (multiplier 1) x DefaultPowerCellDropRatio, 60 kills.
-                float expectedRockets = 60f * CellEconomyTuning.CellsForArea(5) / large * CellEconomyTuning.DefaultPowerCellDropRatio * CellEconomyTuning.SecondaryKillDropShare;   // MV-1677: a third
+                float expectedRockets = 60f * CellEconomyTuning.CellsForArea(5) / large * CellEconomyTuning.DefaultPowerCellDropRatio * WorldCatalog.Get(0).SecondaryKillDropShare;   // MV-1677 a third; MV-1690 World 1 back to full share
                 Assert.That(a5Paid, Is.LessThanOrEqualTo(Mathf.FloorToInt(row.KillBudget(5))), $"a5 Parts paid {a5Paid} vs budget {row.KillBudget(5)}");
                 Assert.That(rockets, Is.InRange(Mathf.FloorToInt(expectedRockets) - 1, Mathf.CeilToInt(expectedRockets) + 1), $"rockets {rockets}, legacy {expectedRockets}");
                 Assert.That(a15, Is.InRange(0.20f, 0.32f), "World 1 Parts through a15 (MV-1677)");

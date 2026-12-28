@@ -194,6 +194,9 @@ namespace MaxWorlds.Pickups
         /// ratio (e.g. 0.1) still lands on the right long-run average instead of rounding away.</summary>
         private float _powerCellSecondaryAccum;
 
+        /// <summary>MV-1690: fractional carry for <see cref="WorldDefinition.SmallKillSecondaryAmmo"/> (run-scoped).</summary>
+        private float _smallKillSecondaryAccum;
+
         /// <summary>The area <see cref="_bruiserRemaining"/> is currently counting down (MV-401) —
         /// reset whenever a Bruiser dies in a different area so a fresh area starts from that area's
         /// own solved Bruiser count instead of carrying over a stale one.</summary>
@@ -216,7 +219,26 @@ namespace MaxWorlds.Pickups
         {
             // WV-226: the small tier drops nothing at all — only large kills carry loot. Bruiser,
             // heavy and brute (MV-224) all count as "large" for economy purposes.
-            if (!EnemyArchetype.IsLarge(kind)) return;
+            if (!EnemyArchetype.IsLarge(kind))
+            {
+                // MV-1690: a world with SmallKillSecondaryAmmo (World 1) pays secondary ammo per small kill through a
+                // deterministic accumulator. No Parts, no _largeKills, no area burst - the early return stays.
+                float perSmall = WorldCatalog.Get(ResolvePlayedWorldIndex()).SmallKillSecondaryAmmo;
+                if (perSmall > 0f)
+                {
+                    _smallKillSecondaryAccum += DevTuning.PowerCellDropRatio.HasValue ? DevTuning.PowerCellDropRatio.Value * perSmall : perSmall;
+                    int smallAmmo = Mathf.FloorToInt(_smallKillSecondaryAccum);
+                    _smallKillSecondaryAccum -= smallAmmo;
+                    for (int i = 0; i < smallAmmo; i++)
+                    {
+                        float ang = i * (Mathf.PI * 2f / smallAmmo);
+                        Vector3 off = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * ScatterRadius;
+                        Pickup dropped = SpawnDrop(PickupKind.PowerCellSecondary, pos + off);
+                        if (dropped != null) MarkAgesOnGround(dropped);
+                    }
+                }
+                return;
+            }
 
             _largeKills++;
 
@@ -288,7 +310,7 @@ namespace MaxWorlds.Pickups
                 ? rocketLinkedCells * DevTuning.PowerCellDropRatio.Value
                 : (rocketsPerKill >= 0f
                     ? rocketsPerKill
-                    : rocketLinkedCells * CellEconomyTuning.DefaultPowerCellDropRatio) * CellEconomyTuning.SecondaryKillDropShare;
+                    : rocketLinkedCells * CellEconomyTuning.DefaultPowerCellDropRatio) * WorldCatalog.Get(ResolvePlayedWorldIndex()).SecondaryKillDropShare;   // MV-1690: per-world share
             int powerCellSecondaries = Mathf.FloorToInt(_powerCellSecondaryAccum);
             _powerCellSecondaryAccum -= powerCellSecondaries;
             for (int i = 0; i < powerCellSecondaries; i++)

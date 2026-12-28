@@ -71,7 +71,7 @@ namespace MaxWorlds.Tests.EditMode
                 var live = (List<Pickup>)typeof(PickupDirector).GetField("_live", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(director);
                 int rockets = live.FindAll(p => p.Kind == PickupKind.PowerCellSecondary).Count;
                 float oldRockets = 40f * CellEconomyTuning.CellsForArea(10) / large * CellEconomyTuning.DefaultPowerCellDropRatio;
-                float third = oldRockets / 3f;
+                float third = oldRockets * WorldCatalog.Get(0).SecondaryKillDropShare;   // MV-1690: World 1 is back to the full share (1.0), other worlds keep a third
                 report.AppendLine($"[MV-1677] W1 a10 (large {large}): worst per-kill {worst}, kills paid {last}, burst {burst}, total {total}, budget {budget}; rockets {rockets} vs old {oldRockets:0.#}/3 = {third:0.#}");
                 if (worst > 2) failures.AppendLine($"a kill paid {worst} Parts (max 2)");
                 if (Mathf.Abs(total - budget) > 1) failures.AppendLine($"W1 a10 total paid {total} vs budget {budget}");
