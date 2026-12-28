@@ -1392,6 +1392,12 @@ namespace MaxWorlds.Arena
         /// share of his tank. Editable per world without code (replaces the MV-1671 loadout shares).</summary>
         public ToughnessTtk toughnessTtk = new ToughnessTtk();
 
+        public const string DamageFirstModel = "damageFirst";
+
+        /// <summary>MV-1689: which primary-power curve ROBOT classes (Small..Breaker) are sized to: "evenSpread" (default; every RIG node
+        /// at the even-spread level) or "damageFirst" (all banked Parts spent on p_dmg first). Devices and sentinels always use even-spread.</summary>
+        public string toughnessPowerModel = "evenSpread";
+
         /// <summary>MV-1683: device cadence and caps by area (replaces the Invasion clock for devices).</summary>
         public DeviceProduction deviceProduction = new DeviceProduction();
 

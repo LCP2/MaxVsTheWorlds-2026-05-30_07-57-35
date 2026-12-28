@@ -88,12 +88,12 @@ namespace MaxWorlds.Tests.EditMode
         [Test]
         public void RobotAndShedHealth_IsPrimaryDpsTimesSecondsToKill_InEveryWorld_AndCapacityDoesNotMoveIt()
         {
-            var ttk = new ToughnessTtk();
             for (int w = 0; w < WorldCatalog.Count; w++)
             {
                 WorldDefinition row = WorldCatalog.Get(w);
                 WorldConfig cfg = WorldLibrary.Load(row.ConfigKey);
                 int n = cfg.dials.areaCount;
+                ToughnessTtk ttk = cfg.dials.toughnessTtk;   // MV-1689: World 1 carries its own (higher) robot ttk rows
                 Assert.IsTrue(WorldMapLoader.TryLoad(Fixture(cfg.world), out MapData map, out string why), why);
                 Assert.AreEqual(w, map.worldIndex, $"{row.Id}: the fixture must resolve to its own world");
 
@@ -112,7 +112,8 @@ namespace MaxWorlds.Tests.EditMode
                         float brute = AreaThreat.Apply(EnemyArchetype.For(EnemyKind.Brute, cfg), cfg, w, a).MaxHealth;
                         float shed = a != 1 && a != 30 ? 0f : built.Actors[$"a{a}_shed"].GetComponent<MowerHutch>().MaxHealth;
                         log.Add($"a{a}: DPS={dps:F1} TankSeconds={tank:F1} Bruiser={bruiser:F0} Brute={brute:F0} Shed={(a != 1 && a != 30 ? "-" : shed.ToString("F0"))}");
-                        float eb = Expected(dps, tank, ttk.medium, a, n), er = Expected(dps, tank, ttk.brute, a, n), es = Expected(dps, tank, ttk.shed, a, n);
+                        float rdps = AreaThreat.RobotPrimaryPowerAt(w, a);   // MV-1689: robots are sized to the world's toughnessPowerModel curve
+                        float eb = Expected(rdps, tank, ttk.medium, a, n), er = Expected(rdps, tank, ttk.brute, a, n), es = Expected(dps, tank, ttk.shed, a, n);
                         Assert.AreEqual(eb, bruiser, eb * 0.01f, $"{row.Id} a{a} Bruiser");
                         Assert.AreEqual(er, brute, er * 0.01f, $"{row.Id} a{a} Brute");
                         if (a == 1 || a == 30)

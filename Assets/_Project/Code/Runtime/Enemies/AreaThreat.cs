@@ -24,6 +24,7 @@ namespace MaxWorlds.Enemies
             public float AuthoredDamageRampEnd = 1f;
             public float[] Power;        // 1-based, single-target dps at the expected rig of each area
             public float[] PrimaryPower; // 1-based, MV-1673 primary-only single-target dps
+            public float[] RobotPrimaryPower; // 1-based, MV-1689 primary dps robot classes are sized to (damage-first or even-spread per world)
             public float[] TankSeconds;  // 1-based, MV-1678 seconds of primary fire in one full tank at the expected rig
             public ToughnessTtk Ttk;
             public DeviceProduction Production;   // MV-1683
@@ -62,11 +63,14 @@ namespace MaxWorlds.Enemies
                     AuthoredDamageRampEnd = cfg.dials.threatDamageRampEnd,
                     Power = new float[n + 1],
                     PrimaryPower = new float[n + 1],
+                    RobotPrimaryPower = new float[n + 1],
                     TankSeconds = new float[n + 1],
                     Ttk = cfg.dials.toughnessTtk ?? (cfg.dials.toughnessTtk = new ToughnessTtk()),
                     Production = cfg.dials.deviceProduction ?? (cfg.dials.deviceProduction = new DeviceProduction()),
                     EffHealth = new float[n + 1],
                 };
+                bool damageFirst = string.Equals(cfg.dials.toughnessPowerModel, WorldDials.DamageFirstModel, System.StringComparison.OrdinalIgnoreCase);
+                int dmgIdx = System.Array.IndexOf(ids, "p_dmg");
                 for (int a = 1; a <= n; a++)
                 {
                     float u = economy.FullUpgradeCost > 0f ? Mathf.Clamp01(economy.CumulativeThrough(a) / economy.FullUpgradeCost) : 0f;
@@ -74,6 +78,19 @@ namespace MaxWorlds.Enemies
                     curve.Power[a] = MaxPowerModel.DamagePerSecond(worldIndex, levels);
                     curve.PrimaryPower[a] = MaxPowerModel.PrimaryDamagePerSecond(worldIndex, levels);
                     curve.TankSeconds[a] = MaxPowerModel.TankSeconds(worldIndex, levels);
+                    curve.RobotPrimaryPower[a] = curve.PrimaryPower[a];
+                    if (damageFirst && dmgIdx >= 0)
+                    {
+                        // MV-1689: every Part banked by the end of area a goes into p_dmg first, in level order at its real prices.
+                        var df = new Dictionary<string, int>(ids.Length);
+                        for (int i = 0; i < ids.Length; i++) df[ids[i]] = start[i];
+                        float budget = economy.CumulativeThrough(a);
+                        int lv = start[dmgIdx];
+                        if (lv == 0 && max[dmgIdx] >= 1 && budget >= CellSpend.UnlockCostFor("p_dmg")) { budget -= CellSpend.UnlockCostFor("p_dmg"); lv = 1; }
+                        while (lv >= 1 && lv < max[dmgIdx] && budget >= CellSpend.UpgradeCostFor("p_dmg", lv)) { budget -= CellSpend.UpgradeCostFor("p_dmg", lv); lv++; }
+                        df["p_dmg"] = lv;
+                        curve.RobotPrimaryPower[a] = MaxPowerModel.PrimaryDamagePerSecond(worldIndex, df);
+                    }
                     curve.EffHealth[a] = MaxPowerModel.EffectiveHealth(worldIndex, levels);
                 }
                 return curve;
@@ -143,7 +160,18 @@ namespace MaxWorlds.Enemies
         {
             Curve c = CurveFor(worldIndex);
             if (c == null) return 0f;
-            return c.PrimaryPower[ClampArea(c, area)] * SecondsToKill(worldIndex, area, cls);
+            bool robot = cls == ToughnessClass.Small || cls == ToughnessClass.Medium || cls == ToughnessClass.Heavy
+                         || cls == ToughnessClass.Brute || cls == ToughnessClass.Breaker;
+            float dps = robot ? c.RobotPrimaryPower[ClampArea(c, area)] : c.PrimaryPower[ClampArea(c, area)];
+            return dps * SecondsToKill(worldIndex, area, cls);
+        }
+
+        /// <summary>MV-1689: the primary dps robot classes are sized to at the end of <paramref name="area"/> - the damage-first curve
+        /// when the world's <c>toughnessPowerModel</c> is "damageFirst", else the even-spread <see cref="PrimaryPowerAt"/>.</summary>
+        public static float RobotPrimaryPowerAt(int worldIndex, int area)
+        {
+            Curve c = CurveFor(worldIndex);
+            return c == null ? 0f : c.RobotPrimaryPower[ClampArea(c, area)];
         }
 
         public static ToughnessClass ClassOf(EnemyKind kind)
