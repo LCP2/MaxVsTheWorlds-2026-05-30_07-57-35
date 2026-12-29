@@ -1534,7 +1534,7 @@ namespace MaxWorlds.Factories
         /// feeding this relay (point 4: never for a relay with none), updates its ring count as
         /// pylons die, and otherwise leaves it to collapse/self-destroy on its own once the last one
         /// falls (see <see cref="RelayDome.SetLiveFeederCount"/>).</summary>
-        private void UpdateRelayDome() => RelayDome.Sync(ref _relayDome, transform, Id, Fittings);
+        private void UpdateRelayDome() => RelayDome.Sync(ref _relayDome, transform, Id, Fittings, legacySizing: IsCityRelay);
 
         private void OnDestroyed()
         {

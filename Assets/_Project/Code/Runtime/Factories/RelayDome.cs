@@ -39,6 +39,7 @@ namespace MaxWorlds.Factories
         private MaterialPropertyBlock _domeMpb;
         private readonly List<GameObject> _rings = new List<GameObject>(MaxRings);
         private float _radius;
+        private float _height;
         private float _footprintRadius;
 
         private int _liveCount;
@@ -54,40 +55,94 @@ namespace MaxWorlds.Factories
         /// none), updates its ring count as pylons die, and leaves it to collapse on its own after the
         /// last one falls. <paramref name="fittings"/> (optional) widens the dome to enclose guns riding
         /// the device.</summary>
+        /// <summary>MV-1691: the margin the City relay's dome leaves beyond its rendered hull (dome 2.0 m vs
+        /// hull + glow half-extent 1.08 m, measured in EditMode) - every other device gets the same margin.</summary>
+        public const float RenderedMargin = 0.9f;
+        /// <summary>MV-1691: the dome top must clear the tallest rendered part by at least this.</summary>
+        public const float TopClearance = 0.5f;
+        /// <summary>MV-1691: renderers thinner than this are ground decals (lane dashes, chevrons) and do not size the dome.</summary>
+        public const float DecalHeight = 0.05f;
+
+        /// <summary>MV-1691: the horizontal half-extent (per axis, from <paramref name="body"/>'s centre) and the
+        /// height above <paramref name="groundY"/> of every enabled mesh renderer under <paramref name="body"/>
+        /// (dressing and fittings included, flat ground decals excluded). False when it has none.</summary>
+        public static bool RenderedExtent(Transform body, float groundY, out float halfExtent, out float topAboveGround)
+        {
+            halfExtent = 0f; topAboveGround = 0f;
+            bool any = false;
+            Vector3 c = body.position;
+            foreach (Renderer r in body.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled || !(r is MeshRenderer || r is SkinnedMeshRenderer)) continue;
+                Bounds b = r.bounds;
+                if (b.size.y < DecalHeight) continue;
+                any = true;
+                halfExtent = Mathf.Max(halfExtent, b.max.x - c.x, c.x - b.min.x, b.max.z - c.z, c.z - b.min.z);
+                topAboveGround = Mathf.Max(topAboveGround, b.max.y - groundY);
+            }
+            return any;
+        }
+
+        /// <summary>MV-1691: dome horizontal radius and vertical (top) extent for a device. The City relay
+        /// (<paramref name="legacySizing"/>) keeps its original body-based size - it is the reference look; every
+        /// other device is sized from its rendered bounds, never smaller than the legacy size.</summary>
+        public static void SizeFor(Transform body, System.Collections.Generic.IEnumerable<ShedFitting> fittings,
+                                   bool legacySizing, out float footprintRadius, out float groundY,
+                                   out float domeRadius, out float domeHeight)
+        {
+            footprintRadius = Mathf.Max(body.lossyScale.x, body.lossyScale.z) * 0.5f;
+            groundY = body.position.y - body.lossyScale.y * 0.5f;
+            domeRadius = footprintRadius + 1f;
+            if (fittings != null)
+            {
+                foreach (ShedFitting f in fittings)
+                {
+                    if (f == null) continue;
+                    Vector3 d = f.transform.position - body.position; d.y = 0f;
+                    domeRadius = Mathf.Max(domeRadius, d.magnitude + 0.75f);
+                }
+            }
+            domeHeight = domeRadius;
+            if (legacySizing) return;
+            if (RenderedExtent(body, groundY, out float half, out float top))
+            {
+                domeRadius = Mathf.Max(domeRadius, half + RenderedMargin);
+                domeHeight = Mathf.Max(domeRadius, top + TopClearance);
+            }
+        }
+
+        /// <summary>MV-1680: the shared lock look for every pylon-fed device (shed, replicator, cradle).
+        /// Keeps <paramref name="dome"/> in sync with <see cref="Pylon.LiveFeedersOf"/> for
+        /// <paramref name="id"/>: spawns it the instant a pylon feeds the device (never for a device with
+        /// none), updates its ring count as pylons die, and leaves it to collapse on its own after the
+        /// last one falls. <paramref name="fittings"/> (optional) widens the dome to enclose guns riding
+        /// the device. MV-1691: sized from rendered bounds unless <paramref name="legacySizing"/> (City relay).</summary>
         public static void Sync(ref RelayDome dome, Transform body, string id,
-                                System.Collections.Generic.IEnumerable<ShedFitting> fittings)
+                                System.Collections.Generic.IEnumerable<ShedFitting> fittings,
+                                bool legacySizing = false)
         {
             int live = Pylon.LiveFeedersOf(id);
             if (dome == null)
             {
                 if (live <= 0) return;
-                float footprintRadius = Mathf.Max(body.lossyScale.x, body.lossyScale.z) * 0.5f;
-                float groundY = body.position.y - body.lossyScale.y * 0.5f;
+                SizeFor(body, fittings, legacySizing, out float footprintRadius, out float groundY,
+                        out float domeRadius, out float domeHeight);
                 Vector3 groundCenter = new Vector3(body.position.x, groundY, body.position.z);
-                float domeRadius = footprintRadius + 1f;
-                if (fittings != null)
-                {
-                    foreach (ShedFitting f in fittings)
-                    {
-                        if (f == null) continue;
-                        Vector3 d = f.transform.position - body.position; d.y = 0f;
-                        domeRadius = Mathf.Max(domeRadius, d.magnitude + 0.75f);
-                    }
-                }
-                dome = Spawn(groundCenter, domeRadius, footprintRadius, live);
+                dome = Spawn(groundCenter, domeRadius, footprintRadius, live, domeHeight);
                 return;
             }
 
             dome.SetLiveFeederCount(live);
         }
 
-        public static RelayDome Spawn(Vector3 groundCenter, float radius, float footprintRadius, int initialLiveCount)
+        public static RelayDome Spawn(Vector3 groundCenter, float radius, float footprintRadius, int initialLiveCount, float height = -1f)
         {
             var go = new GameObject("RelayDome (stand-in)");
             go.transform.position = groundCenter;
             var dome = go.AddComponent<RelayDome>();
             dome._domeMpb = new MaterialPropertyBlock();
             dome._radius = radius;
+            dome._height = height > 0f ? height : radius;
             dome._footprintRadius = footprintRadius;
             dome.Build();
             dome._liveCount = Mathf.Clamp(initialLiveCount, 0, MaxRings);
@@ -108,7 +163,7 @@ namespace MaxWorlds.Factories
             }
             vis.transform.SetParent(transform, worldPositionStays: false);
             vis.transform.localPosition = Vector3.zero;
-            vis.transform.localScale = Vector3.one * _radius * 2f;
+            vis.transform.localScale = new Vector3(_radius * 2f, _height * 2f, _radius * 2f);
 
             // Anything driving its own renderer colour through a MaterialPropertyBlock must carry
             // this, or RuntimeSurfaceDirector's sweep claims it within a frame (same note
