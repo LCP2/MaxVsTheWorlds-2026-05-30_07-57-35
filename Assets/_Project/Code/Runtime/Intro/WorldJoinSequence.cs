@@ -87,6 +87,18 @@ namespace MaxWorlds.Intro
         private const float BankEndExtension = 6f;
         private const float BankTint = 0.7f;
 
+        // --- MV-1693: no coincident faces, no void.
+        // The corridor's first floor used to start at the door mouth at y = 0, the same plane as the
+        // world's own map floor, which runs on past the mouth under the wall band (Segment A Floor vs
+        // Map Floor, 5.00 x 2.40 m overlap on World 1) -- the two coplanar tops z-fought as the camera
+        // moved. MapFloorOverlapAlong measures that overrun so Segment A's floor starts where it ends.
+        // A large dark slab under the whole corridor / shell, below the join floor's own underside
+        // (y = -0.12), so the camera clear colour never shows past the banks (Lee, device: a flat blue
+        // void beside the corridor and the arrival room).
+        private const float SkirtMargin = 60f;
+        private const float SkirtTopY = -0.15f;
+        private const float SkirtThickness = 0.2f;
+
         // --- MV-1123 §5: the far/arrival door's own jamb lamps — red while closed, green while open.
 
         private const float JambLampDiameter = 0.25f;
@@ -175,6 +187,7 @@ namespace MaxWorlds.Intro
         private Transform _segmentBRoot;
         private Transform _segmentCRoot;
         private Transform _arrivalRoot;
+        private Transform _arrivalSkirt;   // MV-1693: outlives the shell, see Finish
 
         // --- MV-1123: the far gate (exit side only — the arrival side's own door is _doorGate, above)
         // plus whichever gate's jamb lamps this instance is driving.
@@ -356,7 +369,8 @@ namespace MaxWorlds.Intro
             Material floorC = IntroBuild.Lit($"{keyPrefix}_C_floor", groundC);
 
             _segmentARoot = BuildSegment(root, "A", wallHeight, wallThickness, 0f, _entry.SegmentAEnd,
-                floorA, IntroBuild.Lit($"{keyPrefix}_A_wall", from.ColorFor(SurfaceKind.Wall)));
+                floorA, IntroBuild.Lit($"{keyPrefix}_A_wall", from.ColorFor(SurfaceKind.Wall)),
+                floorTrimStart: Mathf.Min(MapFloorOverlapAlong(), _entry.SegmentAEnd * 0.5f));
 
             _segmentBRoot = BuildSegment(root, "B", wallHeight, wallThickness, _entry.SegmentAEnd, _entry.SegmentBEnd,
                 floorB, IntroBuild.Lit($"{keyPrefix}_B_wall", Color.Lerp(from.ColorFor(SurfaceKind.Wall), to.ColorFor(SurfaceKind.Wall), 0.5f)));
@@ -371,6 +385,7 @@ namespace MaxWorlds.Intro
                 (0f, _entry.SegmentAEnd, groundA),
                 (_entry.SegmentAEnd, _entry.SegmentBEnd, groundB),
                 (_entry.SegmentBEnd, _entry.CorridorLength, groundC));
+            BuildGroundSkirt(root, 0f, _entry.CorridorLength, groundA);   // MV-1693
 
             // MV-1123 §3: guide-light floor strips the whole corridor length, in the accent of the
             // world ahead (the destination this corridor leads to).
@@ -473,7 +488,10 @@ namespace MaxWorlds.Intro
             // MV-1497: the City carries one uniform outside mass (CityDressing.BuildOutsideMass) around the
             // shell instead - banks here ended at their own ragged places beside it.
             if (WorldCatalog.Get(toWorld).ArrivalDressing != ArrivalDressingKind.ArrivalCity)
+            {
                 BuildBanks(_arrivalRoot, wallThickness, wallHeight, (0f, _entry.ArrivalShellLength, ground));
+                _arrivalSkirt = BuildGroundSkirt(_arrivalRoot, 0f, _entry.ArrivalShellLength, ground);   // MV-1693
+            }
 
             // MV-1123 §3: guide lights, same as the exit corridor -- the world ahead, here, is simply
             // the world Max has already arrived in.
@@ -837,13 +855,13 @@ namespace MaxWorlds.Intro
         /// and material as the rest of this floor box, giving the segment's own far end real ground past
         /// wherever a door sits flush with it.</summary>
         private Transform BuildSegment(Transform parent, string label, float wallHeight, float wallThickness,
-            float alongMin, float alongMax, Material floorMat, Material wallMat, float floorExtraPastEnd = 0f)
+            float alongMin, float alongMax, Material floorMat, Material wallMat, float floorExtraPastEnd = 0f, float floorTrimStart = 0f)
         {
             Transform segRoot = new GameObject($"Corridor Segment {label}").transform;
             segRoot.SetParent(parent, worldPositionStays: false);
 
             float halfWidth = WorldTransitionEntry.CorridorWidth * 0.5f;
-            BuildBox(segRoot, $"Segment {label} Floor", alongMin, alongMax + floorExtraPastEnd, 0f, WorldTransitionEntry.CorridorWidth, 0.1f, -0.05f, floorMat);
+            BuildBox(segRoot, $"Segment {label} Floor", alongMin + floorTrimStart, alongMax + floorExtraPastEnd, 0f, WorldTransitionEntry.CorridorWidth, 0.1f, -0.05f, floorMat);
             BuildBox(segRoot, $"Segment {label} Wall 1", alongMin, alongMax, halfWidth + wallThickness * 0.5f, wallThickness, wallHeight, wallHeight * 0.5f, wallMat);
             BuildBox(segRoot, $"Segment {label} Wall 2", alongMin, alongMax, -(halfWidth + wallThickness * 0.5f), wallThickness, wallHeight, wallHeight * 0.5f, wallMat);
 
@@ -1135,6 +1153,37 @@ namespace MaxWorlds.Intro
                 MarkApron(BuildBox(root, "Bank E", alongMin, alongMax, sideCenter, BankSideWidth, wallHeight, centerY, bankMat));
                 MarkApron(BuildBox(root, "Bank W", alongMin, alongMax, -sideCenter, BankSideWidth, wallHeight, centerY, bankMat));
             }
+        }
+
+        /// <summary>MV-1693: how far (metres, outward from the door mouth) the world's own floor slab
+        /// runs on under the corridor's first floor at the same y = 0 top plane; 0 when it does not.</summary>
+        private float MapFloorOverlapAlong()
+        {
+            Rect corridor = FootprintRect(_doorMouth, _wall, -1000f, 1000f, WorldTransitionEntry.CorridorWidth);
+            float overlap = 0f;
+            foreach (StructuralFloor f in FindObjectsByType<StructuralFloor>(FindObjectsSortMode.None))
+            {
+                var r = f.GetComponent<Renderer>();
+                if (r == null || !r.enabled || IsOwnOrPlayer(r.transform)) continue;
+                Bounds b = r.bounds;
+                if (Mathf.Abs(b.max.y) > 0.01f) continue;
+                if (!corridor.Overlaps(new Rect(b.min.x, b.min.z, b.size.x, b.size.z))) continue;
+                float a0 = AlongDistance(b.min, _doorMouth, _wall), a1 = AlongDistance(b.max, _doorMouth, _wall);
+                float lo = Mathf.Min(a0, a1), hi = Mathf.Max(a0, a1);
+                if (lo < 0.01f && hi > overlap) overlap = hi;
+            }
+            return overlap;
+        }
+
+        /// <summary>MV-1693: one big ground slab under the whole run, SkirtMargin past every side, so no
+        /// view from the play camera ever reaches the clear colour.</summary>
+        private Transform BuildGroundSkirt(Transform root, float alongMin, float alongMax, Color ground)
+        {
+            Material mat = IntroBuild.Lit($"skirt_{GetInstanceID()}", ground * BankTint);
+            GameObject go = BuildBox(root, "Ground Skirt", alongMin - SkirtMargin, alongMax + SkirtMargin,
+                0f, SkirtMargin * 2f + WorldTransitionEntry.CorridorWidth, SkirtThickness, SkirtTopY - SkirtThickness * 0.5f, mat);
+            MarkApron(go);
+            return go.transform;
         }
 
         /// <summary>Decoration only: strips the primitive cube's default collider (ticket AC: "no
@@ -1540,6 +1589,9 @@ namespace MaxWorlds.Intro
 
             if (_mode == Mode.Arrival)
             {
+                // MV-1693: the shell is torn down now that Max is inside, but the ground slab under it
+                // is the only thing between the stub's outer wall and the clear colour -- keep it.
+                if (_arrivalSkirt != null && Application.isPlaying) _arrivalSkirt.SetParent(null, worldPositionStays: true);
                 RestoreGameplay();
                 _onFinished?.Invoke();
                 if (Application.isPlaying) Destroy(gameObject);

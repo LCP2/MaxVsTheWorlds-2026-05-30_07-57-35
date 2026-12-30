@@ -639,6 +639,8 @@ namespace MaxWorlds.Dev
             Add(BuildMv913MissileLauncherCheck());
             Add(BuildMv939W2ColorCheck());
             Add(BuildMv965Corridor());
+            Add(BuildMv1693Transition(arrival: false));
+            Add(BuildMv1693Transition(arrival: true));
             Add(BuildMv1126Ramp());
             Add(BuildMv967Corridor());
             Add(BuildMv993Crossing());
@@ -12525,6 +12527,105 @@ namespace MaxWorlds.Dev
                     new CaptureShot("MV-965-corridor-d22", cam => FrameAt(cam, shotD[2])),
                 },
                 Cleanup = Composite,
+            };
+        }
+
+        // ---- Mv1693Transition (MV-1693 AC1) -----------------------------------------------------
+
+        /// <summary>MV-1693 AC1: ONE shot each, from the production camera, of the World 1 -> World 2
+        /// transition -- <c>MV-1693-mid.png</c> from the corridor midpoint (World 1 boots, the real
+        /// <see cref="WorldJoinSequence.OpenExitDoor"/> builds the corridor) and <c>MV-1693-arrival.png</c>
+        /// from just inside World 2's arrival room (World 2 boots, the real
+        /// <see cref="WorldJoinSequence.TryPlayArrival"/> builds the shell). Run via
+        /// <c>cc-mv1693-capture.bat</c>.</summary>
+        private static CapturePreset BuildMv1693Transition(bool arrival)
+        {
+            const string outDir = @"C:\Dev\MaxVsTheWorlds-Images";
+            string shotName = arrival ? "MV-1693-arrival" : "MV-1693-mid";
+            string key = arrival ? "mv1693arrival" : "mv1693mid";
+            Vector3 Out(Wall w) => w switch { Wall.N => Vector3.forward, Wall.S => Vector3.back, Wall.E => Vector3.right, _ => Vector3.left };
+            Vector3 focus = default;
+
+            IEnumerator Prepare(Camera cam)
+            {
+                for (int i = 0; i < 6; i++) yield return null;
+                var path = FindFirstObjectByType<BackyardPath>();
+                if (path == null || path.Cfg == null || path.Map == null)
+                    throw new CaptureAbortException("the world built no BackyardPath");
+                WorldTransitionEntry entry = WorldTransitions.For(0);
+                if (entry == null) throw new CaptureAbortException("World 1 has no WorldTransitions entry into World 2");
+                var player = FindFirstObjectByType<PlayerController>();
+                if (player == null) throw new CaptureAbortException("no Max in the scene");
+                var cc = player.GetComponent<CharacterController>();
+
+                Vector2 mouth;
+                Vector3 at;
+                if (!arrival)
+                {
+                    WorldJoinSequence.OpenExitDoor(path.Cfg, path.Map, entry, 0, path.ExitGate);
+                    for (int i = 0; i < 4; i++) yield return null;
+                    if (FindFirstObjectByType<WorldJoinSequence>() == null)
+                        throw new CaptureAbortException("WorldJoinSequence failed to build the exit corridor");
+                    mouth = entry.ExitDoorMouth(path.Cfg);
+                    // BeginCorridorWalk re-teleports Max to d=1 on first crossing: cross once, then place.
+                    if (cc != null) cc.enabled = false;
+                    player.transform.position = new Vector3(mouth.x, player.transform.position.y, mouth.y) + Out(entry.ExitWall) * 2f;
+                    if (cc != null) cc.enabled = true;
+                    for (int i = 0; i < 4; i++) yield return null;
+                    at = new Vector3(mouth.x, player.transform.position.y, mouth.y) + Out(entry.ExitWall) * (entry.CorridorLength * 0.5f);
+                }
+                else
+                {
+                    WorldTransitions.PendingArrivalFrom = 0;
+                    if (!WorldJoinSequence.TryPlayArrival() && FindFirstObjectByType<WorldJoinSequence>() == null)
+                        throw new CaptureAbortException("WorldJoinSequence failed to build the arrival shell");
+                    float until = Time.realtimeSinceStartup + 6f;   // fade-in + title card
+                    while (Time.realtimeSinceStartup < until) yield return null;
+                    mouth = entry.ArrivalDoorMouth(path.Cfg);
+                    at = new Vector3(mouth.x, player.transform.position.y, mouth.y) - Out(entry.ArrivalWall) * 2f;
+                }
+
+                var hud = FindFirstObjectByType<HudController>();
+                if (hud != null) hud.gameObject.SetActive(false);
+                if (cc != null) cc.enabled = false;
+                player.transform.position = at;
+                if (cc != null) cc.enabled = true;
+                focus = at;
+                for (int i = 0; i < 4; i++) yield return null;
+            }
+
+            IEnumerator Frame(Camera cam)
+            {
+                var rig = FindFirstObjectByType<FixedAngleCameraRig>();
+                float pitch = rig != null ? rig.Pitch : 60f;
+                float distance = rig != null ? rig.Distance : 20f;
+                var rot = Quaternion.Euler(pitch, 0f, 0f);
+                cam.transform.SetPositionAndRotation(new Vector3(focus.x, 1f, focus.z) - rot * Vector3.forward * distance, rot);
+                CaptureDirector.WarmUpRender(cam);
+                for (int i = 0; i < 3; i++) yield return null;
+            }
+
+            return new CapturePreset
+            {
+                Key = key,
+                LogTag = "[MV1693Capture]",
+                Flag = "-" + key,
+                ArmFile = $"Temp/{key}.arm",
+                HeadlessMarker = $"Temp/{key}.headless",
+                DoneFileName = $"_{key}_done.txt",
+                Width = 1600,
+                Height = 1000,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 120,
+                BeforeSceneLoad = () =>
+                {
+                    SaveSlotData data = SaveSystem.Load(0);
+                    data.WorldIndex = arrival ? 1 : 0;
+                    SaveSystem.Save(0, data);
+                    SaveSystem.ActiveSlot = 0;
+                },
+                Prepare = Prepare,
+                Shots = new List<CaptureShot> { new CaptureShot(shotName, Frame) },
             };
         }
 
