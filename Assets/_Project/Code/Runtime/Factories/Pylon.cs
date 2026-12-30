@@ -49,6 +49,8 @@ namespace MaxWorlds.Factories
         private const float CableDotSpeed = 1f;            // metres/second
         private const float CableDotDiameter = 0.16f;      // >= 6 px at the play camera's ~48 px/m (docs/DECISIONS.md §3)
         private const float CableHeight = 0.05f;           // just above the floor, avoids z-fighting
+        /// <summary>MV-1694: world y of the floor this pylon stands on (its body pivot is at vertical centre).</summary>
+        private float CableY => transform.position.y - WorldMapLoader.PylonHeight * 0.5f + CableHeight;
         private const int CableDotCount = 3;
         private const float CableFadeSeconds = 0.3f;       // ticket: "cable goes dark over 0.3 s"
 
@@ -145,10 +147,10 @@ namespace MaxWorlds.Factories
         private void FollowCable()
         {
             if (!_hasCable || _cablePoints.Length < 2) return;
-            Vector3 start = transform.position; start.y = CableHeight;
+            Vector3 start = transform.position; start.y = CableY;
             _cablePoints[0] = start;
             if (_cableRoute == null && _cablePoints.Length == 3 && _feedTarget != null)
-                _cablePoints[1] = new Vector3(_cablePoints[2].x, CableHeight, start.z);
+                _cablePoints[1] = new Vector3(_cablePoints[2].x, CableY, start.z);
             _cablePathLength = 0f;
             for (int i = 1; i < _cablePoints.Length; i++) _cablePathLength += Vector3.Distance(_cablePoints[i - 1], _cablePoints[i]);
             _cableLine.SetPosition(0, _cablePoints[0]);
@@ -684,7 +686,7 @@ namespace MaxWorlds.Factories
             if (route != null && route.Count >= 2)
             {
                 _cableRoute = new Vector3[route.Count];
-                for (int i = 0; i < route.Count; i++) { Vector3 v = route[i]; v.y = CableHeight; _cableRoute[i] = v; }
+                for (int i = 0; i < route.Count; i++) { Vector3 v = route[i]; v.y = CableY; _cableRoute[i] = v; }
             }
             TryBuildCable();
         }
@@ -704,11 +706,11 @@ namespace MaxWorlds.Factories
             }
             else
             {
-                Vector3 start = transform.position; start.y = CableHeight;
-                Vector3 end = targetWorldPos; end.y = CableHeight;
+                Vector3 start = transform.position; start.y = CableY;
+                Vector3 end = targetWorldPos; end.y = CableY;
                 // An "L" route (ticket: "routed in straight runs ... an L is fine") — bend horizontally
                 // first, then vertically, toward the target.
-                Vector3 bend = new Vector3(end.x, CableHeight, start.z);
+                Vector3 bend = new Vector3(end.x, CableY, start.z);
                 pts = new[] { start, bend, end };
             }
 

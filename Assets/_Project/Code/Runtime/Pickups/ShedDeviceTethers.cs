@@ -628,6 +628,11 @@ namespace MaxWorlds.Pickups
         /// <summary>MV-1602: cable vertices every this many metres, and the world-up height the surface probe starts from.</summary>
         public const float DrapeStep = 0.1f, DrapeProbeTop = 4f;
 
+        /// <summary>MV-1694: the cable lies on the level its own tower stands on; a surface or scenery whose top is more than this
+        /// above the tower's floor is another level
+        /// (ticket said 1.0 m, but City cover a8_r39 is 1.1 m and MV-1602 requires the cable to clear it; real decks stand at 2.5 m) (a deck, bridge, walkway, overlay) and never lifts the cable.</summary>
+        public const float SameLevelRise = 1.25f;
+
         /// <summary>Re-routes the cable: tower foot -> bend -> the shed (L-shaped, just above the floor), draped over any static
         /// surface in its way (MV-1602). Kept current every tick so a mobile shed stays joined; the (physics-probing) drape is only
         /// recomputed when the shed has moved.</summary>
@@ -709,7 +714,9 @@ namespace MaxWorlds.Pickups
                 if (ht.IsChildOf(t.Root.transform) || (t.Shed != null && (ht.IsChildOf(t.Shed) || t.Shed.IsChildOf(ht)))) continue;
                 if (hit.collider.GetComponentInParent<Pickup>() != null) continue;
                 if (hit.collider.GetComponentInParent<IDamageable>() != null) continue;
-                return Mathf.Max(0f, hit.point.y - t.Root.transform.position.y);
+                float rise = hit.point.y - t.Root.transform.position.y;
+                if (rise > SameLevelRise) continue;   // MV-1694: a level above this one - look through it to the floor below
+                return Mathf.Max(0f, rise);
             }
             return 0f;
         }
@@ -766,7 +773,10 @@ namespace MaxWorlds.Pickups
             float top = 0f;
             foreach (Bounds b in near)
                 if (p.x >= b.min.x && p.x <= b.max.x && p.z >= b.min.z && p.z <= b.max.z)
-                    top = Mathf.Max(top, b.max.y - t.Root.transform.position.y);
+                {
+                    float rise = b.max.y - t.Root.transform.position.y;
+                    if (rise <= SameLevelRise) top = Mathf.Max(top, rise);   // MV-1694: another level's scenery is not on this cable's level
+                }
             return top;
         }
 
