@@ -24,6 +24,10 @@ public class PylonVisual : MonoBehaviour
     public bool Dead => Health <= 0f;
     public float DeathTime { get; private set; } = -1f;
     public const float HuskHeight = 0.35f;
+    // MV-1699: the wreck is a flat plate Max walks over - nothing visible after death rises above this (m) off the floor.
+    public const float WreckPlateHeight = 0.05f;
+    Vector3 _rootBaseScale = Vector3.one;
+    bool _rootBaseCaptured;
     MaterialPropertyBlock _mpb;
     float _sweep;
 
@@ -42,11 +46,31 @@ public class PylonVisual : MonoBehaviour
         if (deck) deck.SetActive(!dead);
         if (lens) lens.gameObject.SetActive(!dead);
         if (body) body.localScale = new Vector3(1f, dead ? HuskHeight : 1f, 1f);
+        FlattenWreck(dead);
         if (dead && !wasDead)
         {
             DeathTime = Time.time;
             if (scorch != null) foreach (var r in scorch) if (r) { r.GetPropertyBlock(_mpb); _mpb.SetColor("_BaseColor", r.sharedMaterial.GetColor("_BaseColor") * 0.35f); r.SetPropertyBlock(_mpb); }
         }
+    }
+
+    // MV-1699: squash the whole visual (its pivot is the floor) so every renderer left visible after death tops out at
+    // WreckPlateHeight; the husk body scale and scorch look are unchanged. Rebuild restores the captured base scale.
+    void FlattenWreck(bool dead)
+    {
+        if (!_rootBaseCaptured) { _rootBaseScale = transform.localScale; _rootBaseCaptured = true; }
+        transform.localScale = _rootBaseScale;
+        if (!dead) return;
+        float floor = transform.position.y, top = floor;
+        foreach (var r in GetComponentsInChildren<Renderer>(false))
+        {
+            if (r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer) continue;
+            top = Mathf.Max(top, r.bounds.max.y);
+        }
+        float h = top - floor;
+        if (h <= WreckPlateHeight) return;
+        var s = _rootBaseScale;
+        transform.localScale = new Vector3(s.x, s.y * WreckPlateHeight / h, s.z);
     }
 
     int LastGunIndex()
