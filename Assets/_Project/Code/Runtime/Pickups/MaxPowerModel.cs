@@ -22,6 +22,9 @@ namespace MaxWorlds.Pickups
     /// </summary>
     public static class MaxPowerModel
     {
+        /// <summary>MV-1706: the LPPE's damage is modelled on its pre-cut base so robot HP / sentinel damage do not follow the cut.</summary>
+        private const float LppeToughnessScale = PulseLaser.ToughnessBasisDamagePerPulse / PulseLaser.DefaultDamagePerPulse;
+
         /// <summary>Every RIG node of <paramref name="worldIndex"/>'s native board with its world-start level and
         /// max, derived exactly as <see cref="WorldEconomyModel.FullUpgradeCostFor"/> does (ENERGY/MOVE carried at
         /// the previous world's own caps). Points <see cref="RigBoard"/> at that board; callers that care restore it.</summary>
@@ -75,7 +78,7 @@ namespace MaxWorlds.Pickups
             {
                 case WeaponCatalog.PrimaryKind.Rcda: dps = V("p_dmg") / WaterBlaster.DefaultFireInterval; break;
                 case WeaponCatalog.PrimaryKind.Undertow: dps = V("p_dmg") / Undertow.DefaultFireInterval; break;
-                case WeaponCatalog.PrimaryKind.Lppe:
+                case WeaponCatalog.PrimaryKind.Lppe: dps = V("p_dmg") * LppeToughnessScale * V("p_rof"); break;
                 case WeaponCatalog.PrimaryKind.Ricochet: dps = V("p_dmg") * V("p_rof"); break;
                 case WeaponCatalog.PrimaryKind.LightMissile: dps = V("p_dmg") * V("p_cnt") * V("p_rof"); break;
             }
@@ -105,7 +108,7 @@ namespace MaxWorlds.Pickups
             {
                 case WeaponCatalog.PrimaryKind.Rcda: return V("p_dmg") / WaterBlaster.DefaultFireInterval;
                 case WeaponCatalog.PrimaryKind.Undertow: return V("p_dmg") / Undertow.DefaultFireInterval;
-                case WeaponCatalog.PrimaryKind.Lppe:
+                case WeaponCatalog.PrimaryKind.Lppe: return V("p_dmg") * LppeToughnessScale * V("p_rof");
                 case WeaponCatalog.PrimaryKind.Ricochet: return V("p_dmg") * V("p_rof");
                 case WeaponCatalog.PrimaryKind.LightMissile: return V("p_dmg") * V("p_cnt") * V("p_rof");
             }

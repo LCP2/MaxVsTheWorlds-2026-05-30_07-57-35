@@ -25,7 +25,13 @@ namespace MaxWorlds.Combat
     public sealed class PulseLaser : MonoBehaviour, IPrimaryEnergy
     {
         public const float DefaultPulseInterval = 0.22f;
-        public const float DefaultDamagePerPulse = 12f;
+        /// <summary>MV-1706: World 2's base pulse damage, cut from 12 so every robot takes one more shot at the beginning levels
+        /// (10.45 is the value that adds exactly one shot to the most robot class/area pairs without ever adding none).</summary>
+        public const float DefaultDamagePerPulse = 10.45f;
+
+        /// <summary>MV-1706: the pre-cut base (12) the robot TOUGHNESS model keeps sizing HP against, so the damage cut makes
+        /// robots take more shots instead of shrinking their health. Read only by <see cref="MaxWorlds.Pickups.MaxPowerModel"/>.</summary>
+        public const float ToughnessBasisDamagePerPulse = 12f;
 
         /// <summary>MV-1567: the LPPE's own POWER step (+25% of base per level: L1 x1.00 ... L8 x2.75). Deliberately
         /// NOT <see cref="WeaponCatalog.DefaultRcdaDamagePerLevel"/> (0.2), which stays World 1's / every other weapon's.</summary>
