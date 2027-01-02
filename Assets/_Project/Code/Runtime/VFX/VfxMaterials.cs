@@ -54,6 +54,23 @@ namespace MaxWorlds.VFX
         /// the Backyard's golden/grass palette.</summary>
         public static Material Additive(Texture2D tex) => Get("add:" + tex.name, tex, additive: true);
 
+        /// <summary>MV-1698: a clone of <paramref name="source"/> pinned to an explicit render queue, cached per
+        /// (source, queue). Ground pads (Repair Bay, Challenge Pad) use queues 2001..2005 - after the opaque
+        /// floor (2000) and BEFORE every character (Max sits at <see cref="CharacterQueue"/>) - so a pad layer can
+        /// never be composited over a character. Other ground decals keep the shared Transparent-queue material.</summary>
+        public static Material WithQueue(Material source, int queue)
+        {
+            if (source == null) return null;
+            string key = "q" + queue + ":" + source.name;
+            if (s_materials.TryGetValue(key, out var cached) && cached != null) return cached;
+            var m = new Material(source) { name = key, hideFlags = HideFlags.HideAndDontSave, renderQueue = queue };
+            s_materials[key] = m;
+            return m;
+        }
+
+        /// <summary>MV-1698: Max's body material queue (Max_B_Bright.mat) - above every ground-pad layer queue.</summary>
+        public const int CharacterQueue = 2010;
+
         /// <summary>Alpha-blended — droplets and spray that should read as water volume, not light.</summary>
         public static Material AlphaBlend(Texture2D tex) => Get("alpha:" + tex.name, tex, additive: false);
 

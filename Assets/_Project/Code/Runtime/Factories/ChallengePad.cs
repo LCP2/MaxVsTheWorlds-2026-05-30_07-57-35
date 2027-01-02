@@ -242,10 +242,15 @@ namespace MaxWorlds.Factories
             _inner = GroundRing.Create($"{name} Inner", solid);
             _centreGlow = GroundRing.Create($"{name} Centre Glow", VfxMaterials.Glow(), additive: true);
             _highlight = GroundRing.Create($"{name} Highlight", solid);
+            _spill.SetQueue(2001);   // MV-1698: draws before characters
             _spill.Lift = 0.060f;
+            _border.SetQueue(2002);   // MV-1698: draws before characters
             _border.Lift = 0.064f;
+            _inner.SetQueue(2003);   // MV-1698: draws before characters
             _inner.Lift = 0.068f;
+            _centreGlow.SetQueue(2004);   // MV-1698: draws before characters
             _centreGlow.Lift = 0.072f;
+            _highlight.SetQueue(2005);   // MV-1698: draws before characters
             _highlight.Lift = 0.076f;
             _icon = CameraFacingFlare.Create($"{name} Icon");
 

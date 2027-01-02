@@ -723,6 +723,7 @@ namespace MaxWorlds.Dev
             Add(BuildMv1499CityCar());
             Add(BuildMv1506CarBay());
             Add(BuildMv1507RepairRecharge());
+            Add(BuildMv1698RepairBayPad());
             Add(BuildMv1510Overshield());
             Add(BuildMv1511EmpPulse());
             Add(BuildMv1512Overdrive());
@@ -3727,6 +3728,65 @@ namespace MaxWorlds.Dev
                 },
                 Prepare = Prepare,
                 Shots = new List<CaptureShot> { new CaptureShot("mv1507-repair-recharge", NoSetup) },
+            };
+        }
+
+        /// <summary>MV-1698 AC2: ONE capture of Max standing on a READY City repair bay, from the play camera, HUD hidden.
+        /// The bay's Update is disabled so standing on it does not spend it. Writes <c>MV-1698-after.png</c> into the images
+        /// folder. Run via <c>cc-mv1698-capture.bat</c>.</summary>
+        private static CapturePreset BuildMv1698RepairBayPad()
+        {
+            string outDir = @"C:\Dev\MaxVsTheWorlds-Images";
+
+            IEnumerator Prepare(Camera cam)
+            {
+                for (int i = 0; i < 6; i++) yield return null;
+                var hud = FindFirstObjectByType<HudController>();
+                if (hud != null) hud.gameObject.SetActive(false);
+                if (!DevModeController.TryJumpToArea("a1"))
+                    throw new CaptureAbortException("DevModeController.TryJumpToArea(a1) found no map/player to jump");
+                float until = Time.time + 3f;
+                while (Time.time < until) yield return null;
+                var player = GameObject.FindGameObjectWithTag("Player");
+                if (player == null) throw new CaptureAbortException("no Player");
+
+                RepairBay bay = null;
+                foreach (RepairBay b in FindObjectsByType<RepairBay>(FindObjectsSortMode.None))
+                    if (b.Id.Length > 0 && (bay == null || b.transform.position.z < bay.transform.position.z)) bay = b;
+                if (bay == null) throw new CaptureAbortException("no repair bay built");
+
+                bay.enabled = false;   // stay READY with Max standing on it
+                var cc = player.GetComponent<CharacterController>();
+                if (cc != null) cc.enabled = false;
+                Vector3 bp = bay.transform.position;
+                player.transform.position = new Vector3(bp.x, player.transform.position.y, bp.z);
+                if (cc != null) cc.enabled = true;
+                until = Time.time + 2f;
+                while (Time.time < until) yield return null;
+            }
+
+            return new CapturePreset
+            {
+                Key = "mv1698pad",
+                LogTag = "[MV1698Capture]",
+                Flag = "-mv1698shot",
+                ArmFile = "Temp/mv1698.arm",
+                HeadlessMarker = "Temp/mv1698.headless",
+                DoneFileName = "_mv1698_done.txt",
+                Width = 1600,
+                Height = 1000,
+                DisableBrain = false,
+                OutputDirs = new[] { outDir },
+                TimeoutSeconds = 200,
+                BeforeSceneLoad = () =>
+                {
+                    SaveSlotData data = SaveSystem.Load(0);
+                    data.WorldIndex = WorldCatalog.IndexOf(WorldIds.City);
+                    SaveSystem.Save(0, data);
+                    SaveSystem.ActiveSlot = 0;
+                },
+                Prepare = Prepare,
+                Shots = new List<CaptureShot> { new CaptureShot("MV-1698-after", NoSetup) },
             };
         }
 

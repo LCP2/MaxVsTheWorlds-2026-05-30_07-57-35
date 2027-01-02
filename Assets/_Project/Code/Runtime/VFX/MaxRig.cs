@@ -750,6 +750,25 @@ namespace MaxWorlds.VFX
             return m;
         }
 
+        /// <summary>MV-1698: Max's body draws AFTER every ground-pad layer (Repair Bay / Challenge Pad use queues
+        /// 2001..2005) so a pad can never be composited over him. His model's material is the signed-off imported
+        /// asset, so the queue is set on this rig's own material instances, never on the asset.</summary>
+        private static void DrawAfterGroundPads(MaxModelRig model)
+        {
+            if (model == null || model.Instance == null) return;
+            foreach (var r in model.Instance.GetComponentsInChildren<Renderer>(true))
+            {
+                // Clones, never r.materials: that call leaks (and logs) in edit mode, and the asset must stay untouched.
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] == null || mats[i].renderQueue >= VfxMaterials.CharacterQueue) continue;
+                    mats[i] = new Material(mats[i]) { hideFlags = HideFlags.HideAndDontSave, renderQueue = VfxMaterials.CharacterQueue };
+                }
+                r.sharedMaterials = mats;
+            }
+        }
+
         // ---------------------------------------------------------------- the kid
 
         /// <summary>
@@ -825,6 +844,7 @@ namespace MaxWorlds.VFX
 
             // MV-1608: the model (MaxModelRig.Attach, above)
             _model = MaxModelRig.Attach(feet);
+            DrawAfterGroundPads(_model);
 
             // MV-1609: the sockets. The gun moves onto the right hand's socket and the rack onto the Spine2
             // socket; MaxSockets.Sync keeps each on the pose this rig already gives it.

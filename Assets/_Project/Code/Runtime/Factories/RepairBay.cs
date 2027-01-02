@@ -32,6 +32,8 @@ namespace MaxWorlds.Factories
         private const float PulseHeight = 2.5f;
 
         private static readonly Color ReadyColor = new Color(0.22f, 0.92f, 0.42f);  // green, matches the design image
+        /// <summary>MV-1698: the ready disc's centre - brighter than the old dark green, darker than <see cref="ArcGreen"/> so the rim still reads as the edge.</summary>
+        public static readonly Color ReadyDiscColor = new Color(0.25f, 0.80f, 0.40f);
         private static readonly Color UsedColor = new Color(0.22f, 0.22f, 0.24f);    // dark grey, same as ChallengePad.UsedColor
         private static readonly Color DimGreen = new Color(0.14f, 0.27f, 0.19f);     // MV-1507: unfilled part of the recharge ring
         private static readonly Color ArcGreen = new Color(0.22f, 0.95f, 0.42f);     // MV-1507: filled part of the recharge ring
@@ -138,13 +140,13 @@ namespace MaxWorlds.Factories
         {
             if (_ringOuter != null) return; // already built
 
-            _ringOuter = RepairBayArc.Create($"{name} Ring Outer", transform, 0f);
-            _ringInner = RepairBayArc.Create($"{name} Ring Inner", transform, 0.002f);
+            _ringOuter = RepairBayArc.Create($"{name} Ring Outer", transform, 0f, queue: 2002);
+            _ringInner = RepairBayArc.Create($"{name} Ring Inner", transform, 0.002f, queue: 2003);
             _icon = CameraFacingFlare.Create($"{name} Icon");
-            _halo = RepairBayArc.Create($"{name} Halo", transform, -0.002f, additive: true);
+            _halo = RepairBayArc.Create($"{name} Halo", transform, -0.002f, additive: true, queue: 2001);
             _head = CameraFacingFlare.Create($"{name} Arc Head");
-            _rim = RepairBayArc.Create($"{name} Rim", transform, 0.003f);
-            _arc = RepairBayArc.Create($"{name} Arc", transform, 0.004f);
+            _rim = RepairBayArc.Create($"{name} Rim", transform, 0.003f, queue: 2004);
+            _arc = RepairBayArc.Create($"{name} Arc", transform, 0.004f, queue: 2005);
 
             if (!Registered.Contains(this)) Registered.Add(this);
             UpdateVisual();
@@ -240,7 +242,7 @@ namespace MaxWorlds.Factories
                     // Slow flash between bright and normal green, 1.5 s period; the full rim glows.
                     float k = 0.5f + 0.5f * Mathf.Sin(_clock * (2f * Mathf.PI / FlashPeriod));
                     Color c = Color.Lerp(FlashNormal, FlashBright, k);
-                    ShowDisc(pos, new Color(0.05f, 0.16f, 0.09f));
+                    ShowDisc(pos, ReadyDiscColor);
                     _arc.Show(pos, ArcInnerRadius_, ArcOuterRadius_, 1f, c);
                     _halo.Show(pos, ArcOuterRadius_, HaloOuterRadius, 1f, new Color(0.22f, 0.92f, 0.42f, 0.18f + 0.14f * k));
                     _head.Hide(); _rim.Hide();
@@ -327,7 +329,7 @@ namespace MaxWorlds.Factories
                 }
             }
 
-            public static RepairBayArc Create(string name, Transform parent, float lift, bool additive = false)
+            public static RepairBayArc Create(string name, Transform parent, float lift, bool additive = false, int queue = 0)
             {
                 var go = new GameObject(name);
                 go.transform.SetParent(parent, false);
@@ -344,6 +346,8 @@ namespace MaxWorlds.Factories
                 }
                 arc._lift = lift;
                 arc._renderer.sharedMaterial = additive ? VfxMaterials.Additive(s_white) : VfxMaterials.AlphaBlend(s_white);
+                // MV-1698: pad layers draw in the opaque range (after the floor, before Max) in a fixed order.
+                if (queue > 0) arc._renderer.sharedMaterial = VfxMaterials.WithQueue(arc._renderer.sharedMaterial, queue);
                 arc._renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 arc._renderer.receiveShadows = false;
 

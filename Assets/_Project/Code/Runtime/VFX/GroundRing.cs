@@ -89,6 +89,14 @@ namespace MaxWorlds.VFX
             return ring;
         }
 
+        /// <summary>MV-1698: pin this ring to an explicit render queue (a ground pad's layer), so it draws
+        /// before characters. Call once, right after <see cref="Create"/>.</summary>
+        public GroundRing SetQueue(int queue)
+        {
+            _renderer.sharedMaterial = VfxMaterials.WithQueue(_renderer.sharedMaterial, queue);
+            return this;
+        }
+
         public bool Visible => gameObject.activeSelf;
 
         /// <summary>MV-1380: the ring's resolved material tint (a fixed-tint ring), Tier 2.</summary>
