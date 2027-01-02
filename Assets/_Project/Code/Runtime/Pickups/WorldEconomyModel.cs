@@ -92,19 +92,50 @@ namespace MaxWorlds.Pickups
         /// <summary>Cumulative Parts through <paramref name="area"/> as a share of <see cref="FullUpgradeCost"/>.</summary>
         public float CoverageThrough(int area) => FullUpgradeCost > 0f ? CumulativeThrough(area) / FullUpgradeCost : 0f;
 
-        public static WorldEconomyModel Compute(int worldIndex)
+        /// <summary>MV-1704: the Parts a guaranteed power-up cache (<c>PowerupCadence</c>, an <c>EntityKind.Pickup</c>) pays - a Supercell
+        /// (<see cref="PickupWallet.SupercellCellValue"/>) plus the shed-cache ring (<c>PickupDirector.PlacePartsCache</c>, not area-capped).</summary>
+        public static float PowerupCacheParts => PickupWallet.SupercellCellValue + PickupDirector.ShedCellCacheAmount;
+
+        /// <summary>Computes the model. <paramref name="toughnessBasis"/> (MV-1704, World 1 only) reproduces the model exactly as it stood before MV-1704
+        /// - old kill budget, no power-up caches, old shed/Device rule, old prices - because robot toughness (<c>AreaThreat</c>) is sized from it and
+        /// Lee is happy with it; World 1 income and prices are retuned without moving toughness.</summary>
+        public static WorldEconomyModel Compute(int worldIndex, bool toughnessBasis = false)
+        {
+            bool prevIgnore = CellSpend.IgnoreWorld1NodePremium;
+            bool legacyW1 = toughnessBasis && WorldCatalog.Get(worldIndex).Id == WorldIds.Backyard;
+            CellSpend.IgnoreWorld1NodePremium = legacyW1;
+            try { return ComputeCore(worldIndex, legacyW1); }
+            finally { CellSpend.IgnoreWorld1NodePremium = prevIgnore; }
+        }
+
+        private static WorldEconomyModel ComputeCore(int worldIndex, bool legacyW1)
         {
             WorldDefinition row = WorldCatalog.Get(worldIndex);
+            bool isW1 = row.Id == WorldIds.Backyard && !legacyW1;
             WorldConfig cfg = WorldLibrary.Load(row.ConfigKey);
             var m = new WorldEconomyModel { WorldIndex = worldIndex };
             int areaCount = cfg.dials != null ? cfg.dials.areaCount : 0;
             m.PartsByArea = new float[areaCount + 1];
 
             float supercell = PickupWallet.SupercellCellValue;
-            int lockedCategories = LockedCategoriesAtWorldStart(worldIndex);
+            int lockedCategories = LockedCategoriesAtWorldStart(worldIndex, legacyW1);
             int initiallyLocked = lockedCategories;
             m.FamiliesUnlockedThrough = new int[areaCount + 1];
             int factoryOrdinal = 0, cradleOrdinal = 0;
+            var deviceAreaSet = new HashSet<int>();
+            if (isW1 && cfg.deviceAreas != null)
+                foreach (string id in cfg.deviceAreas)
+                    if (!string.IsNullOrEmpty(id) && id.Length > 1 && (id[0] == 'a' || id[0] == 'A') && int.TryParse(id.Substring(1), out int da)) deviceAreaSet.Add(da);
+            // MV-1704: the guaranteed power-up caches (PowerupCadence.EnsureCoverage; WorldMapLoader places one walk-over Pickup in each area that
+            // has no shed of its own where the cadence forces it) - a Parts source the model never counted.
+            bool[] powerupCache = new bool[areaCount + 1];
+            if (isW1 && cfg.dials != null)
+            {
+                var hasShed = new bool[areaCount];
+                for (int i = 0; i < areaCount; i++) hasShed[i] = cfg.AreaByIndex(i + 1)?.hasShed ?? false;
+                bool[] coverage = PowerupCadence.EnsureCoverage(areaCount, hasShed, cfg.dials.powerupCadence);
+                for (int i = 0; i < areaCount; i++) powerupCache[i + 1] = coverage[i] && !hasShed[i] && cfg.AreaByIndex(i + 1) != null;
+            }
 
             for (int n = 1; n <= areaCount; n++)
             {
@@ -116,7 +147,7 @@ namespace MaxWorlds.Pickups
                 m.LargeKills += large;
 
                 // --- kills (MV-1478: in a Parts Cache world the same amount is paid by the area's cache instead) ---
-                float kills = KillPartsFor(row, comp, n);
+                float kills = KillPartsFor(row, comp, n, legacyW1);
                 if (row.UsesPartsCaches) Add(m, n, "caches", Mathf.RoundToInt(kills));
                 else Add(m, n, "kills", kills);
 
@@ -128,10 +159,13 @@ namespace MaxWorlds.Pickups
                 // --- sheds / replicators ---
                 int factories = area.replicators.Length + area.Sheds().Length;
                 float shedParts = 0f;
+                bool deviceTaken = false;
                 for (int f = 0; f < factories; f++)
                 {
                     factoryOrdinal++;
-                    if (lockedCategories > 0 && factoryOrdinal % 2 == 1) { lockedCategories--; continue; }   // a Device: no Parts
+                    // MV-1704: World 1's authored deviceAreas - the FIRST shed of each listed area is a Device (no Parts); the rest pay a cache.
+                    if (isW1) { if (!deviceTaken && deviceAreaSet.Contains(n) && lockedCategories > 0) { deviceTaken = true; lockedCategories--; continue; } }
+                    else if (lockedCategories > 0 && factoryOrdinal % 2 == 1) { lockedCategories--; continue; }   // a Device: no Parts
                     shedParts += PickupDirector.ShedCellCacheAmount;
                     budgetClaimed = true;   // a cache's Supercell, if the budget is still open, is the area's one
                     areaSuper = 1f;
@@ -147,6 +181,7 @@ namespace MaxWorlds.Pickups
                 m.FamiliesUnlockedThrough[n] = initiallyLocked - lockedCategories;
                 Add(m, n, "areaSupercell", areaSuper * supercell);
                 Add(m, n, "shedCache", shedParts);
+                if (powerupCache[n]) Add(m, n, "powerupCache", PowerupCacheParts);
 
                 // --- authored caches ---
                 int secrets = 0;
@@ -175,10 +210,11 @@ namespace MaxWorlds.Pickups
         /// <summary>The Parts an area's large kills are worth in this world (expected value): the flat per-kill rate or the
         /// per-area budget, Breaker kills double, Dreadnought +4, a Reef Brute +2. In a <see cref="WorldDefinition.UsesPartsCaches"/>
         /// world this is the amount the area's Parts Cache holds (MV-1478).</summary>
-        private static float KillPartsFor(WorldDefinition row, DifficultyEngine.Composition comp, int n)
+        private static float KillPartsFor(WorldDefinition row, DifficultyEngine.Composition comp, int n, bool legacyW1 = false)
         {
             int large = comp.LargeCount;
             // MV-1587: a world with a kill-budget curve pays exactly that per area (the runtime cap), no more.
+            if (legacyW1) return large > 0 ? Mathf.Floor(CellEconomyTuning.World1LegacyKillBudget(n)) : 0f;
             if (row.KillBudget != null) return large > 0 ? Mathf.Floor(row.KillBudget(n)) : 0f;
             float multiplier = row.PartsMultiplier != null ? row.PartsMultiplier() : 1f;
             float perKill = row.PartsPerLargeKill > 0f
@@ -212,14 +248,15 @@ namespace MaxWorlds.Pickups
 
         /// <summary>RIG categories still locked when the world starts: everything but ENERGY/MOVE (carried), the
         /// world's own PRIMARY (granted by the Weapon Core) and, where it carries, SECONDARY.</summary>
-        private static int LockedCategoriesAtWorldStart(int worldIndex)
+        private static int LockedCategoriesAtWorldStart(int worldIndex, bool legacyW1 = false)
         {
             WorldDefinition row = WorldCatalog.Get(worldIndex);
             UseBoard(worldIndex);
             int locked = 0;
+            bool w1 = row.Id == WorldIds.Backyard && !legacyW1;   // MV-1704: World 1 really starts with ENERGY and MOVE locked (four Devices)
             foreach (string cat in RigBoard.AllCategoryIds)
             {
-                if (cat == "ENERGY" || cat == "MOVE" || cat == "PRIMARY") continue;
+                if ((!w1 && (cat == "ENERGY" || cat == "MOVE")) || cat == "PRIMARY") continue;
                 if (cat == "SECONDARY" && row.CarrySecondaryAcrossMorph) continue;
                 locked++;
             }

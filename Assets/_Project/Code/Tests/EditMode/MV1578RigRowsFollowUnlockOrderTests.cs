@@ -7,7 +7,7 @@ namespace MaxWorlds.Tests.EditMode
 {
     /// <summary>
     /// MV-1578 (the one new test): THE RIG draws category columns in the board's unlockOrder when it
-    /// defines one (World 1: PRIMARY, SECONDARY, MOVE, ENERGY, SUPPORT); a board without it keeps column order.
+    /// defines one (World 1: PRIMARY, SECONDARY, ENERGY, MOVE, SUPPORT); a board without it keeps column order.
     /// </summary>
     public sealed class MV1578RigRowsFollowUnlockOrderTests
     {
@@ -29,7 +29,7 @@ namespace MaxWorlds.Tests.EditMode
         public void World1BuildsMoveBeforeEnergy_World2KeepsColumnOrder()
         {
             Assert.That(Built(WorldIds.Backyard),
-                Is.EqualTo(new[] { "PRIMARY", "SECONDARY", "MOVE", "ENERGY", "SUPPORT" }));
+                Is.EqualTo(new[] { "PRIMARY", "SECONDARY", "ENERGY", "MOVE", "SUPPORT" }));
             Assert.That(Built(WorldIds.Stormdrain),
                 Is.EqualTo(new[] { "PRIMARY", "SECONDARY", "ENERGY", "MOVE", "SUPPORT" }));
         }

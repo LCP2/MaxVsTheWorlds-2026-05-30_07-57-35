@@ -1019,7 +1019,12 @@ namespace MaxWorlds.UI
             }
             if (candidateIds.Length == 1)
             {
-                string id = candidateIds[0];
+                string id = RigDraft.ResolveQueuedCategory(candidateIds[0]);
+                if (id == null)
+                {
+                    Debug.Log("[WeaponsScreen] Morphing Module consumed - every family is already open.");
+                    return;
+                }
                 string categoryId = RigBoard.Exists(id) ? RigBoard.Category(id) : id;
                 GrantDraftCandidate(id);
 

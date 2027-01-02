@@ -63,7 +63,14 @@ namespace MaxWorlds.Pickups
 
         /// <summary>MV-1665: World 1's kill budget for 1-based <paramref name="area"/> - the old MV-1663 supply (CellsForArea x 4.33)
         /// as a per-area cap, so kills stop paying once an area's budget is paid however many robots sheds spawn.</summary>
-        public static float World1KillBudget(int area) => Mathf.Max(0f, World1KillBudgetStart + World1KillBudgetSlope * (area - 1));   // MV-1677: a near-flat budget, no longer the rising CellsForArea line
+        public static float World1KillBudget(int area) => Mathf.Max(0f, World1PartsScale * (World1KillBudgetStart + World1KillBudgetSlope * (area - 1)));   // MV-1677: a near-flat budget, no longer the rising CellsForArea line
+
+        /// <summary>MV-1704: the ONE World 1 Parts-income dial - scales the kill budget line (<see cref="World1KillBudget"/>). Tuned against the corrected
+        /// <see cref="WorldEconomyModel"/> (power-up caches counted, four authored Devices) so World 1 coverage is a17 <= 40%, a30 65-75%.</summary>
+        public const float World1PartsScale = 1.4f;
+
+        /// <summary>MV-1704: the MV-1677 World 1 kill budget, frozen - <see cref="WorldEconomyModel"/>'s toughness basis (what AreaThreat sizes robots to) keeps it so retuning income never moves robot toughness.</summary>
+        public static float World1LegacyKillBudget(int area) => Mathf.Max(0f, 26f - 0.215f * (area - 1));
 
         /// <summary>MV-1677: World 1's kill budget line (Parts per area) - supply is scarce, a full RIG is never reachable within the world.</summary>
         public const float World1KillBudgetStart = 26f, World1KillBudgetSlope = -0.215f;   // MV-1677: scarce - a15 ~26%, a30 ~60% of the full-upgrade cost (was a22 ~100%)

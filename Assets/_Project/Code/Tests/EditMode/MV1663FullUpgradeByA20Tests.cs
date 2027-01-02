@@ -28,7 +28,7 @@ namespace MaxWorlds.Tests.EditMode
                 WorldEconomyModel m = WorldEconomyModel.Compute(WorldCatalog.IndexOf(ids[w]));
                 float a15 = m.CoverageThrough(15), a30 = m.CoverageThrough(30);
                 report.AppendLine($"[MV-1677] {ids[w]}: full {m.FullUpgradeCost:0.#}, a15 {a15:P1}, a20 {m.CoverageThrough(20):P1}, a30 {a30:P1}");
-                float lo15 = w == 0 ? 0.20f : 0.22f, hi15 = w == 0 ? 0.32f : 0.35f, lo30 = w == 0 ? 0.55f : 0.65f, hi30 = w == 0 ? 0.65f : 0.75f;
+                float lo15 = w == 0 ? 0.20f : 0.22f, hi15 = w == 0 ? 0.40f : 0.35f, lo30 = 0.65f, hi30 = 0.75f;   // MV-1704: World 1 a30 is now 65-75% too (a15 <= 40%)
                 if (a15 < lo15 || a15 > hi15) failures.AppendLine($"{ids[w]} a15 coverage {a15:P1}");
                 if (a30 < lo30 || a30 > hi30) failures.AppendLine($"{ids[w]} a30 coverage {a30:P1}");
                 RigBoard.ResetForTests();

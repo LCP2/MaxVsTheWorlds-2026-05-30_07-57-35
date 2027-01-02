@@ -72,7 +72,7 @@ namespace MaxWorlds.Tests.EditMode
             RigBoard.Selection live = RigBoard.CaptureSelection();
             try
             {
-                WorldEconomyModel economy = WorldEconomyModel.Compute(world);
+                WorldEconomyModel economy = WorldEconomyModel.Compute(world, toughnessBasis: true);   // MV-1704: robots are sized from the frozen toughness basis
                 MaxPowerModel.BoardLevels(world, out string[] ids, out int[] start, out int[] max);
                 float u = Mathf.Clamp01(economy.CumulativeThrough(area) / economy.FullUpgradeCost);
                 Dictionary<string, int> levels = MaxPowerModel.LevelsAt(ids, start, max, u);

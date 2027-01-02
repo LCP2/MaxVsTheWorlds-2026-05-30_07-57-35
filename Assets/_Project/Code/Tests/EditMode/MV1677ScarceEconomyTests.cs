@@ -34,7 +34,7 @@ namespace MaxWorlds.Tests.EditMode
                 WorldEconomyModel m = WorldEconomyModel.Compute(wi);
                 float c15 = m.CoverageThrough(15), c30 = m.CoverageThrough(30);
                 report.AppendLine($"[MV-1677] {ids[w]}: a10 {m.CoverageThrough(10):P1} a15 {c15:P1} a20 {m.CoverageThrough(20):P1} a30 {c30:P1}; parts/area a5 {m.PartsByArea[5]:0.#} a15 {m.PartsByArea[15]:0.#} a25 {m.PartsByArea[25]:0.#}");
-                float lo15 = w == 0 ? 0.20f : 0.22f, hi15 = w == 0 ? 0.32f : 0.35f, lo30 = w == 0 ? 0.55f : 0.65f, hi30 = w == 0 ? 0.65f : 0.75f;
+                float lo15 = w == 0 ? 0.20f : 0.22f, hi15 = w == 0 ? 0.40f : 0.35f, lo30 = 0.65f, hi30 = 0.75f;   // MV-1704: World 1 a30 65-75%, a15 <= 40%
                 if (c15 < lo15 || c15 > hi15) failures.AppendLine($"{ids[w]} a15 coverage {c15:P1} not in [{lo15:P0},{hi15:P0}]");
                 if (c30 < lo30 || c30 > hi30) failures.AppendLine($"{ids[w]} a30 coverage {c30:P1} not in [{lo30:P0},{hi30:P0}]");
                 RigBoard.ResetForTests();

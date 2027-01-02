@@ -64,8 +64,16 @@ namespace MaxWorlds.Weapons
             float familyMultiplier = (category == "PRIMARY" || category == "SECONDARY")
                 ? world.PrimarySecondaryCostMultiplier
                 : 1f;
-            return familyMultiplier * world.UpgradeCostScale;
+            // MV-1704: in World 1 only, SPEED, TELEPORT and FORCE FIELD cost double (unlock 20, then 20/30/40/40...).
+            float nodeMultiplier = !IgnoreWorld1NodePremium && world.Id == WorldIds.Backyard && (id == "m_spd" || id == "m_tp" || id == "e_ff") ? World1DearNodeMultiplier : 1f;
+            return familyMultiplier * world.UpgradeCostScale * nodeMultiplier;
         }
+
+        /// <summary>MV-1704: World 1's price multiplier for <c>m_spd</c>, <c>m_tp</c> and <c>e_ff</c>.</summary>
+        public const float World1DearNodeMultiplier = 2f;
+
+        /// <summary>MV-1704: set only by <see cref="WorldEconomyModel"/>'s frozen toughness basis, so World 1 robot toughness keeps pricing the board at the pre-MV-1704 prices.</summary>
+        public static bool IgnoreWorld1NodePremium;
 
         /// <summary>Cost to unlock <paramref name="id"/> with cells — <see cref="s_flatNodeCost"/>'s
         /// price if it has one, else the global <see cref="UnlockCostCells"/>, scaled by

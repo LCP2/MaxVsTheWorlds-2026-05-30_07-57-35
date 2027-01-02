@@ -27,11 +27,11 @@ namespace MaxWorlds.Tests.EditMode
             RigState.Reset();
             RigState.UnlockCategory("PRIMARY");
             RigState.UnlockCategory("SECONDARY");
-            Assert.That(Next(), Is.EqualTo("MOVE"), "World 1: MOVE is drawn after PRIMARY+SECONDARY");
-            RigState.UnlockCategory("MOVE");
-            Assert.That(Next(), Is.EqualTo("ENERGY"), "World 1: ENERGY after MOVE");
+            Assert.That(Next(), Is.EqualTo("ENERGY"), "World 1 (MV-1704): ENERGY is drawn after PRIMARY+SECONDARY");
             RigState.UnlockCategory("ENERGY");
-            Assert.That(Next(), Is.EqualTo("SUPPORT"), "World 1: SUPPORT after ENERGY");
+            Assert.That(Next(), Is.EqualTo("MOVE"), "World 1 (MV-1704): MOVE after ENERGY");
+            RigState.UnlockCategory("MOVE");
+            Assert.That(Next(), Is.EqualTo("SUPPORT"), "World 1: SUPPORT after MOVE");
 
             RigBoard.UseWorld(WorldCatalog.IndexOf(WorldIds.Stormdrain));
             RigState.Reset();

@@ -38,6 +38,18 @@ namespace MaxWorlds.Weapons
             return new string[0];
         }
 
+        /// <summary>MV-1704: a Device banks its candidate when it is COLLECTED, so two Devices collected before THE RIG is
+        /// opened both banked the same first-locked family and the second unlocked nothing (World 1 never got ENERGY/SUPPORT).
+        /// Resolved when the banked draft is OPENED instead: a family that is still locked stands; one already open is
+        /// replaced by the next locked family in board order; null when none is left. A non-category id passes through.</summary>
+        public static string ResolveQueuedCategory(string banked)
+        {
+            if (string.IsNullOrEmpty(banked) || RigBoard.Exists(banked)) return banked;
+            if (!RigState.IsCategoryUnlocked(banked)) return banked;
+            foreach (string category in RigState.LockedCategoryIds()) return category;
+            return null;
+        }
+
         private static string[] Sample(IEnumerable<string> eligible, int max)
         {
             var pool = new List<string>(eligible);

@@ -54,7 +54,7 @@ namespace MaxWorlds.Enemies
             RigBoard.Selection live = RigBoard.CaptureSelection();
             try
             {
-                WorldEconomyModel economy = WorldEconomyModel.Compute(worldIndex);
+                WorldEconomyModel economy = WorldEconomyModel.Compute(worldIndex, toughnessBasis: true);   // MV-1704: World 1 robot toughness stays on its pre-MV-1704 basis
                 MaxPowerModel.BoardLevels(worldIndex, out string[] ids, out int[] start, out int[] max);
                 int n = cfg.dials.areaCount;
                 var curve = new Curve

@@ -99,7 +99,7 @@ namespace MaxWorlds.Tests.EditMode
         [Test]
         public void ShedUnlocksFollowTheFixedLeftToRightOrder_NotARandomDraft_MV595()
         {
-            string[] expectedOrder = { "SECONDARY", "MOVE", "ENERGY", "SUPPORT" }; // MV-1534: World 1 board unlockOrder
+            string[] expectedOrder = { "SECONDARY", "ENERGY", "MOVE", "SUPPORT" }; // MV-1704 (was MV-1534): World 1 board unlockOrder
 
             for (int run = 0; run < 50; run++)
             {

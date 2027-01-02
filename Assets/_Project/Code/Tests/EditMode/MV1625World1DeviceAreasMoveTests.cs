@@ -8,7 +8,7 @@ using MaxWorlds.Weapons;
 
 namespace MaxWorlds.Tests.EditMode
 {
-    /// <summary>MV-1625 (the one new test): World 1's ability Devices come from the first sheds of a3, a11, a16 and a24
+    /// <summary>MV-1625 (the one new test): World 1's ability Devices come from the first sheds of a3, a11, a16 and a24 (MV-1704: SECONDARY, ENERGY, MOVE, SUPPORT)
     /// (ENERGY moved a15 -> a16, SUPPORT moved a20 -> a24); a15 and a20 now carry boosters only.</summary>
     public sealed class MV1625World1DeviceAreasMoveTests
     {
@@ -49,7 +49,7 @@ namespace MaxWorlds.Tests.EditMode
                 RigState.UnlockCategory(c);
                 unlocked.Add(c);
             }
-            CollectionAssert.AreEqual(new[] { "SECONDARY", "MOVE", "ENERGY", "SUPPORT" }, unlocked);
+            CollectionAssert.AreEqual(new[] { "SECONDARY", "ENERGY", "MOVE", "SUPPORT" }, unlocked);
         }
     }
 }
