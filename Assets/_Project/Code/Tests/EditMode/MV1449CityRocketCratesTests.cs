@@ -18,7 +18,7 @@ namespace MaxWorlds.Tests.EditMode
         private static readonly string[] Crates =
         {
             "a1 a1_rc55 9.5 11.5", "a2 a2_rocketcrate1 19.5 70.8", "a3 a3_rocketcrate1 72.2 53.6",
-            "a4 a4_rocketcrate1 56.32 81.68", "a5 a5_rocketcrate1 3.5 77.5",
+            "a4 a4_rocketcrate1 56.32 81.68", "a5 a5_rocketcrate1 3.5 82",
         };
 
         private GameObject _host;

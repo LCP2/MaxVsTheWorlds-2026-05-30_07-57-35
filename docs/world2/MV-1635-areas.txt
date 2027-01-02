@@ -554,7 +554,7 @@
         {
           "id": "a6_rocketcrate1",
           "x": 135.5,
-          "z": 75.5
+          "z": 78.5
         }
       ],
       "hasShed": false,
@@ -796,7 +796,7 @@
         {
           "id": "a7_rocketcrate1",
           "x": 161.5,
-          "z": 75.5
+          "z": 78.5
         }
       ],
       "hasShed": false,
@@ -1147,7 +1147,7 @@
         {
           "id": "a11_rocketcrate1",
           "x": 244.5,
-          "z": 98.5
+          "z": 100.5
         },
         {
           "id": "a11_rocketcrate2",
@@ -4154,17 +4154,17 @@
         {
           "id": "a21_rocketcrate51",
           "x": 157.5,
-          "z": -8.5
+          "z": -7.5
         },
         {
           "id": "a21_rocketcrate52",
           "x": 158.5,
-          "z": -8.5
+          "z": -7.5
         },
         {
           "id": "a21_rocketcrate53",
           "x": 159.5,
-          "z": -8.5
+          "z": -7.5
         },
         {
           "id": "a21_rocketcrate54",
@@ -4184,7 +4184,7 @@
         {
           "id": "a21_rocketcrate57",
           "x": 165.5,
-          "z": -8.5
+          "z": -5.5
         },
         {
           "id": "a21_rocketcrate58",
